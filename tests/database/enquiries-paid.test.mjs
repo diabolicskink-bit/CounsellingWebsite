@@ -7,7 +7,7 @@ import { neon } from "@neondatabase/serverless";
 import { monthlyEnquiryMetricsSql } from "../../src/server/reporting/queries.ts";
 
 const fixtureSql = `WITH
-visit_ledger(visit_id, visitor_id, started_at, is_bot, traffic_source) AS (
+fixture_visits(visit_id, visitor_id, started_at, is_bot, traffic_source) AS (
   VALUES
     (1, 1, '2026-08-15T02:00:00Z'::TIMESTAMPTZ, FALSE, 'paid'),
     (2, 1, '2026-09-10T02:00:00Z', FALSE, 'direct'),
@@ -28,6 +28,12 @@ visit_ledger(visit_id, visitor_id, started_at, is_bot, traffic_source) AS (
     (17, 11, '2026-08-31T15:00:00Z', FALSE, 'paid'),
     (18, 12, '2026-09-16T02:00:00Z', FALSE, 'paid'),
     (19, 12, '2026-09-15T02:00:00Z', FALSE, 'paid')
+),
+visit_ledger AS (
+  SELECT fixture_visits.*, visit_id::TEXT AS gclid,
+    NULL::TEXT AS ad_code, NULL::TEXT AS network_code,
+    NULL::TEXT AS matched_keyword, NULL::TEXT AS match_type
+  FROM fixture_visits
 ),
 analytics_excluded_visitors(visitor_id) AS (
   VALUES (6)

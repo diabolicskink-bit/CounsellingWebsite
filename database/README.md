@@ -52,6 +52,12 @@ join the visit-level request diagnostics from `site_visits`. The separately
 protected `GET|PUT /api/analytics/exclusions` function lists and updates visitor
 exclusions; it does not delete visit history.
 
+The reporting queries additionally derive `repeat_paid` for repeated GCLIDs with
+matching ad details across all retained history. This does not change the view
+or stored visits and requires no migration. See
+[reporting semantics](../docs/reference/SYSTEM.md#reporting-semantics) for the
+matching rule, filters and enquiry attribution.
+
 Repository-owned Neon saved-query templates live in `database/queries/`. The
 queries apply explicit ordering and Australia/Perth reporting dates; a view does
 not guarantee its own row order. Full referrer URLs and identifiers are private

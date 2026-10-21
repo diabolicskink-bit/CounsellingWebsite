@@ -15,10 +15,15 @@ export const analyticsTrafficSources = [
   "direct",
   "internal",
   "paid",
+  "repeat_paid",
   "referral",
 ] as const;
 
 export type AnalyticsTrafficSource = (typeof analyticsTrafficSources)[number];
+
+export function isPaidTrafficSource(source: AnalyticsTrafficSource) {
+  return source === "paid" || source === "repeat_paid";
+}
 
 export const enquiryEventTypes = [
   visitEventTypes.enquirySent,
@@ -85,6 +90,7 @@ export type MonthlyAnalyticsReport = {
   paidAttributedEnquiries: number;
   paidVisits: number;
   paidVisitsWithEnquiry: number;
+  repeatPaidVisits: number;
   type: "monthly";
   visits: AnalyticsVisit[];
 };
@@ -132,6 +138,7 @@ export type KeywordAnalyticsSummary = {
   latestVisitAt: string;
   matchTypes: string[];
   pageViews: number;
+  repeatPaidVisits: number;
   returningVisits: number;
   visits: number;
 };
@@ -146,6 +153,7 @@ export type KeywordAnalyticsReport = {
   totalEnquiryVisits: number;
   totalPageViews: number;
   totalPaidVisits: number;
+  totalRepeatPaidVisits: number;
   type: "keywords";
 };
 
@@ -403,9 +411,11 @@ function isKeywordAnalyticsSummary(value: unknown): value is KeywordAnalyticsSum
     && isAnalyticsTimestamp(value.latestVisitAt)
     && isArrayOf(value.matchTypes, isNonEmptyString)
     && isNonNegativeInteger(value.pageViews)
+    && isNonNegativeInteger(value.repeatPaidVisits)
     && isNonNegativeInteger(value.returningVisits)
     && isPositiveInteger(value.visits)
     && value.enquiryVisits <= value.visits
+    && value.repeatPaidVisits <= value.visits
     && value.returningVisits <= value.visits;
 }
 
@@ -428,6 +438,7 @@ function isMonthlyReport(report: UnknownRecord) {
     && isNonNegativeInteger(report.paidAttributedEnquiries)
     && isNonNegativeInteger(report.paidVisits)
     && isNonNegativeInteger(report.paidVisitsWithEnquiry)
+    && isNonNegativeInteger(report.repeatPaidVisits)
     && report.paidVisitsWithEnquiry <= report.paidVisits
     && isArrayOf(report.visits, isAnalyticsVisit);
 }
@@ -486,18 +497,21 @@ function isKeywordsReport(report: UnknownRecord) {
     || !isNonNegativeInteger(report.totalEnquiryVisits)
     || !isNonNegativeInteger(report.totalPageViews)
     || !isNonNegativeInteger(report.totalPaidVisits)
+    || !isNonNegativeInteger(report.totalRepeatPaidVisits)
   ) {
     return false;
   }
 
   const taggedVisits = sumOf(keywords, (keyword) => keyword.visits);
   const taggedEnquiryVisits = sumOf(keywords, (keyword) => keyword.enquiryVisits);
+  const taggedRepeatPaidVisits = sumOf(keywords, (keyword) => keyword.repeatPaidVisits);
 
   return taggedVisits === report.taggedVisits
     && taggedEnquiryVisits === report.taggedEnquiryVisits
-    && taggedVisits <= report.totalPaidVisits
+    && taggedVisits - taggedRepeatPaidVisits <= report.totalPaidVisits
+    && taggedRepeatPaidVisits <= report.totalRepeatPaidVisits
     && taggedEnquiryVisits <= report.totalEnquiryVisits
-    && report.totalEnquiryVisits <= report.totalPaidVisits
+    && report.totalEnquiryVisits <= report.totalPaidVisits + report.totalRepeatPaidVisits
     && sumOf(keywords, (keyword) => keyword.activeSeconds) <= report.totalActiveSeconds
     && sumOf(keywords, (keyword) => keyword.pageViews) <= report.totalPageViews;
 }

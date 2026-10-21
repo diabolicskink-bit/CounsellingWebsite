@@ -221,6 +221,7 @@ function MonthlyEnquiries({
     paidAttributedEnquiries,
     paidVisits,
     paidVisitsWithEnquiry,
+    repeatPaidVisits,
     visits,
   } = report;
   // Visits contain their full event history; the enquiry's occurrence month selects the row.
@@ -277,7 +278,13 @@ function MonthlyEnquiries({
           ))}
         </dl>
         <dl className="signal-report__summary monthly-enquiries__paid-summary">
-          <div><dt>Paid visits</dt><dd>{paidVisits}</dd></div>
+          <div>
+            <dt>Paid visits</dt>
+            <dd>
+              {paidVisits}
+              <small>{repeatPaidVisits} repeat paid {repeatPaidVisits === 1 ? "visit" : "visits"}</small>
+            </dd>
+          </div>
           <div><dt>Enquiries with paid history</dt><dd>{paidAttributedEnquiries}</dd></div>
           <div>
             <dt>Paid visit enquiry rate</dt>
@@ -325,9 +332,10 @@ function MonthlyEnquiries({
       <p className="signal-footnote">
         Phone and email enquiries are recorded when their contact links are clicked; this does not confirm that a call was placed or an email was sent.
         Each form outcome appears as one row, so a failed submission followed by a retry appears twice.
-        Paid visits started in the selected month. Enquiries with paid history occurred this month after a paid visit by the same browser, including visits from earlier months.
-        The rate is the share of this month's paid visits credited with an enquiry this month; each enquiry credits the latest preceding paid visit by that browser.
-        Average cost per enquiry is this month's paid visits at {formattedPaidVisitCost} each, divided by enquiries with paid history.{" "}
+        Paid visits started in the selected month and exclude repeat visits with the same GCLID and ad details.
+        Enquiries with paid history occurred this month after a paid or repeat paid visit by the same browser, including visits from earlier months.
+        The rate is the share of this month's paid visits credited with an enquiry this month; each enquiry uses the latest preceding paid history, with repeat visits credited to their original paid visit.
+        Average cost per enquiry is this month's paid visits at {formattedPaidVisitCost} each, divided by enquiries with paid history. Repeat paid visits add no estimated cost; this is not a verified Google Ads click count.{" "}
         {includeBots ? "Bot visits are included in this view." : "Visits identified as bots are excluded; unclassified records are treated as visits."}
       </p>
     </>

@@ -104,6 +104,7 @@ function createReports() {
         matchTypes: ["p"],
         pageViews: 2,
         returningVisits: 1,
+        repeatPaidVisits: 0,
         visits: 1,
       }],
       startDate: "2026-08-01",
@@ -113,6 +114,7 @@ function createReports() {
       totalEnquiryVisits: 1,
       totalPageViews: 2,
       totalPaidVisits: 1,
+      totalRepeatPaidVisits: 0,
       type: "keywords",
     },
     monthly: {
@@ -120,6 +122,7 @@ function createReports() {
       paidAttributedEnquiries: 2,
       paidVisits: 3,
       paidVisitsWithEnquiry: 1,
+      repeatPaidVisits: 2,
       type: "monthly",
       visits: [createVisit()],
     },
@@ -227,6 +230,9 @@ test("rejects malformed aggregate rows and report context", () => {
     ["invalid daily date", { ...daily, date: "2026-02-30" }],
     ["invalid monthly date", { ...monthly, month: "2026-13" }],
     ["missing paid-visit total", { ...monthly, paidVisits: undefined }],
+    ["missing repeat-paid total", { ...monthly, repeatPaidVisits: undefined }],
+    ["repeat keyword count beyond its visits", { ...keywords, keywords: [{ ...keyword, repeatPaidVisits: 2 }] }],
+    ["repeat keyword count beyond report total", { ...keywords, keywords: [{ ...keyword, repeatPaidVisits: 1 }] }],
     ["paid enquiry rate above 100%", { ...monthly, paidVisitsWithEnquiry: 4 }],
   ];
 

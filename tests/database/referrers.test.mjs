@@ -9,7 +9,7 @@ import { isAnalyticsReport } from "../../src/contracts/analyticsContract.ts";
 import { readAnalytics } from "../../src/server/reporting/reader.ts";
 
 const fixtureSql = `WITH
-visit_ledger(visit_id, visitor_id, referrer_host, started_at, is_bot, traffic_source) AS (
+fixture_visits(visit_id, visitor_id, referrer_host, started_at, is_bot, traffic_source) AS (
   VALUES
     (1, 1, 'www.Google.COM', '2026-08-14T16:00:00Z'::TIMESTAMPTZ, FALSE, 'paid'),
     (2, 2, 'google.com', '2026-08-15T15:59:59Z'::TIMESTAMPTZ, FALSE, 'referral'),
@@ -31,6 +31,12 @@ visit_ledger(visit_id, visitor_id, referrer_host, started_at, is_bot, traffic_so
     (18, 18, 'google.de', '2026-08-15T01:00:00Z'::TIMESTAMPTZ, FALSE, 'referral'),
     (19, 19, 'google.com.example', '2026-08-15T01:00:00Z'::TIMESTAMPTZ, FALSE, 'referral'),
     (20, 20, 'notgoogle.com', '2026-08-15T01:00:00Z'::TIMESTAMPTZ, FALSE, 'paid')
+),
+visit_ledger AS (
+  SELECT fixture_visits.*, visit_id::TEXT AS gclid,
+    NULL::TEXT AS ad_code, NULL::TEXT AS network_code,
+    NULL::TEXT AS matched_keyword, NULL::TEXT AS match_type
+  FROM fixture_visits
 ),
 analytics_excluded_visitors(visitor_id) AS (VALUES (10)),
 site_page_views(visit_id, active_seconds, viewed_at) AS (

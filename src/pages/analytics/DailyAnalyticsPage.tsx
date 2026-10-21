@@ -217,6 +217,7 @@ function DailyObservatory({
     internal: includedVisits.filter((visit) => visit.trafficSource === "internal").length,
     pages: includedVisits.reduce((total, visit) => total + visit.pageViews.length, 0),
     paid: includedVisits.filter((visit) => visit.trafficSource === "paid").length,
+    repeatPaid: includedVisits.filter((visit) => visit.trafficSource === "repeat_paid").length,
     referral: includedVisits.filter((visit) => visit.trafficSource === "referral").length,
     returning: includedVisits.filter((visit) => visit.visitNumber > 1).length,
     visits: includedVisits.length,
@@ -239,11 +240,13 @@ function DailyObservatory({
   const isToday = dateKey === todayKey;
   const denominator = Math.max(summary.visits, 1);
   const paidEnd = (summary.paid / denominator) * 360;
-  const referralEnd = paidEnd + (summary.referral / denominator) * 360;
+  const repeatPaidEnd = paidEnd + (summary.repeatPaid / denominator) * 360;
+  const referralEnd = repeatPaidEnd + (summary.referral / denominator) * 360;
   const internalEnd = referralEnd + (summary.internal / denominator) * 360;
   const spectrumStyle = {
     "--signal-internal-end": `${internalEnd}deg`,
     "--signal-paid-end": `${paidEnd}deg`,
+    "--signal-repeat-paid-end": `${repeatPaidEnd}deg`,
     "--signal-referral-end": `${referralEnd}deg`,
   } as CSSProperties;
   const returningPercentage = summary.visits
@@ -269,7 +272,7 @@ function DailyObservatory({
 
         <div className="signal-visits">
           <div
-            aria-label={`${summary.visits} visits: ${summary.paid} paid, ${summary.referral} referral, ${summary.internal} internal and ${summary.direct} direct`}
+            aria-label={`${summary.visits} visits: ${summary.paid} paid, ${summary.repeatPaid} repeat paid, ${summary.referral} referral, ${summary.internal} internal and ${summary.direct} direct`}
             className={summary.visits ? "signal-spectrum__orbit" : "signal-spectrum__orbit signal-spectrum__orbit--empty"}
             role="img"
             style={spectrumStyle}
@@ -281,6 +284,7 @@ function DailyObservatory({
           </div>
           <div className="signal-spectrum__legend">
             <span className="signal-spectrum__paid"><i />{summary.paid} paid</span>
+            <span className="signal-spectrum__repeat-paid"><i />{summary.repeatPaid} repeat paid</span>
             <span className="signal-spectrum__referral"><i />{summary.referral} referral</span>
             <span className="signal-spectrum__internal"><i />{summary.internal} internal</span>
             <span className="signal-spectrum__direct"><i />{summary.direct} direct</span>
@@ -458,6 +462,7 @@ function DailyObservatory({
       </section>
 
       <p className="signal-footnote">
+        Repeat paid means an earlier retained visit has the same GCLID, ad code, network, matched keyword and match type. It remains a separate visit but adds no new paid count.{" "}
         Records page loads, visible active time, outbound link clicks and enquiry lifecycle events shown here. {includeBots ? "Bot visits are included in this view." : "Identified bot visits are excluded; unclassified records are treated as visits."} Bot names are best-effort identifications. Form contents are not included in this report.
       </p>
     </>

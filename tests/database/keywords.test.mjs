@@ -16,6 +16,9 @@ visit_ledger AS (
     '2026-09-17T02:00:00Z'::TIMESTAMPTZ AS started_at,
     FALSE AS is_bot,
     'paid' AS traffic_source,
+    visit_id::TEXT AS gclid,
+    NULL::TEXT AS ad_code,
+    NULL::TEXT AS network_code,
     CASE WHEN visit_id = 7 THEN NULL ELSE 'counselling' END AS matched_keyword,
     'e' AS match_type
   FROM GENERATE_SERIES(1, 7) AS visits(visit_id)
