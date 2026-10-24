@@ -131,7 +131,7 @@ function TrafficDiagnostics({ visits }: { visits: AnalyticsVisit[] }) {
 }
 
 function visitContactProgress(events: AnalyticsVisit["events"]): VisitContactProgress | null {
-  const enquiryType = enquiryEventTypes.find((type) => events.some((event) => event.eventType === type));
+  const enquiryType = enquiryEventTypes.find((type) => events.some((event) => event.eventType === type && !event.isEnquiryExcluded));
   if (enquiryType) return enquiryProgress[enquiryType];
 
   if (events.some((visitEvent) => visitEvent.eventType === "enquiry_failed")) {

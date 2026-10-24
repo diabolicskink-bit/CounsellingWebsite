@@ -33,6 +33,7 @@ function createEventRow(overrides = {}) {
   return {
     eventType: "contact_option_selected",
     id: "21ed6eca-8270-461e-bf7a-ea3a63e4d3ac",
+    isEnquiryExcluded: false,
     occurredAt: new Date("2026-08-15T03:04:00.000Z"),
     pageViewId: "e6bb1f87-203f-4ea8-812b-97d80b2d5e98",
     properties: { option: "appointment" },

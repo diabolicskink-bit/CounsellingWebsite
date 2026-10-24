@@ -30,7 +30,7 @@ site_page_views AS (
   SELECT visit_id, 10 AS active_seconds
   FROM visit_ledger CROSS JOIN GENERATE_SERIES(1, 2)
 ),
-site_visit_events(visit_id, event_type) AS (
+fixture_events(visit_id, event_type) AS (
   VALUES
     (1, 'enquiry_sent'),
     (2, 'email_link_clicked'), (2, 'email_link_clicked'),
@@ -40,7 +40,11 @@ site_visit_events(visit_id, event_type) AS (
     (5, 'enquiry_failed'),
     (6, 'enquiry_sent'), (6, 'phone_link_clicked'), (6, 'email_link_clicked'),
     (7, 'email_link_clicked')
-),`;
+),
+site_visit_events AS (
+  SELECT ROW_NUMBER() OVER () AS id, fixture_events.* FROM fixture_events
+),
+analytics_excluded_enquiries AS (SELECT NULL::BIGINT AS event_id WHERE FALSE),`;
 
 test("keyword enquiry visits include all contact channels once, excluding social clicks and incomplete forms", async () => {
   const preview = parseEnv(await readFile(new URL("../../.env.preview.local", import.meta.url), "utf8"));

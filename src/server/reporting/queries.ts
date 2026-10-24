@@ -4,6 +4,15 @@ import { paidAttributionCtes } from "./paid-attribution.ts";
 // These literals come only from the shared reporting contract, never request input.
 const enquiryEventTypesSql = enquiryEventTypes.map((type) => `'${type}'`).join(", ");
 
+// Use only for enquiry counts; raw journey events remain available for review and restoration.
+const includedEnquirySql = `
+  visit_events.event_type IN (${enquiryEventTypesSql})
+  AND NOT EXISTS (
+    SELECT 1 FROM analytics_excluded_enquiries AS enquiry_exclusions
+    WHERE enquiry_exclusions.event_id = visit_events.id
+  )
+`;
+
 const analyticsVisitColumns = `
   ledger.visit_id::TEXT AS "id",
   ledger.visitor_id::TEXT AS "visitorId",
@@ -64,6 +73,10 @@ const analyticsVisitColumns = `
         JSON_BUILD_OBJECT(
           'id', visit_events.id::TEXT,
           'eventType', visit_events.event_type,
+          'isEnquiryExcluded', EXISTS (
+            SELECT 1 FROM analytics_excluded_enquiries AS enquiry_exclusions
+            WHERE enquiry_exclusions.event_id = visit_events.id
+          ),
           'occurredAt', visit_events.occurred_at,
           'pageViewId', visit_events.page_view_id::TEXT,
           'properties', visit_events.properties,
@@ -160,7 +173,7 @@ monthly_enquiries AS (
   INNER JOIN visit_ledger AS ledger
     ON ledger.visit_id = visit_events.visit_id
   CROSS JOIN month_bounds
-  WHERE visit_events.event_type IN (${enquiryEventTypesSql})
+  WHERE ${includedEnquirySql}
     AND visit_events.occurred_at >= month_bounds.start_at
     AND visit_events.occurred_at < month_bounds.end_at
     AND ($2::BOOLEAN OR ledger.is_bot IS DISTINCT FROM TRUE)
@@ -295,7 +308,7 @@ visit_outcomes AS (
   SELECT visit_events.visit_id, TRUE AS has_enquiry
   FROM site_visit_events AS visit_events
   INNER JOIN included_visits ON included_visits.visit_id = visit_events.visit_id
-  WHERE visit_events.event_type IN (${enquiryEventTypesSql})
+  WHERE ${includedEnquirySql}
   GROUP BY visit_events.visit_id
 ),
 referrer_rows AS (
@@ -363,7 +376,7 @@ visit_outcomes AS (
   FROM site_visit_events AS visit_events
   INNER JOIN included_paid_visits
     ON included_paid_visits.visit_id = visit_events.visit_id
-  WHERE visit_events.event_type IN (${enquiryEventTypesSql})
+  WHERE ${includedEnquirySql}
   GROUP BY visit_events.visit_id
 ),
 tagged_visits AS (

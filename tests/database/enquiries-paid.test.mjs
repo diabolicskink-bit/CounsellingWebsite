@@ -38,7 +38,7 @@ visit_ledger AS (
 analytics_excluded_visitors(visitor_id) AS (
   VALUES (6)
 ),
-site_visit_events(visit_id, event_type, occurred_at) AS (
+fixture_events(visit_id, event_type, occurred_at) AS (
   VALUES
     (2, 'enquiry_sent', '2026-09-10T03:00:00Z'::TIMESTAMPTZ),
     (2, 'email_link_clicked', '2026-09-10T03:01:00Z'),
@@ -54,6 +54,13 @@ site_visit_events(visit_id, event_type, occurred_at) AS (
     (18, 'email_link_clicked', '2026-09-16T03:01:00Z'),
     (3, 'enquiry_failed', '2026-09-05T03:00:00Z'),
     (3, 'instagram_link_clicked', '2026-09-05T03:01:00Z')
+),
+site_visit_events AS (
+  SELECT ROW_NUMBER() OVER () AS id, fixture_events.* FROM fixture_events
+),
+analytics_excluded_enquiries AS (
+  SELECT id AS event_id FROM site_visit_events
+  WHERE visit_id = 18 AND event_type = ANY($3::TEXT[])
 ),`;
 
 test("monthly paid enquiry metrics use event month and prior paid history", async () => {
@@ -62,7 +69,7 @@ test("monthly paid enquiry metrics use event month and prior paid history", asyn
   const sql = neon(preview.DATABASE_URL);
   const query = fixtureSql + monthlyEnquiryMetricsSql.replace(/^\s*WITH/, "");
 
-  const [withoutBots] = await sql.query(query, ["2026-09", false]);
+  const [withoutBots] = await sql.query(query, ["2026-09", false, []]);
   assert.deepEqual({
     paidVisits: withoutBots.paidVisits,
     paidAttributedEnquiries: withoutBots.paidAttributedEnquiries,
@@ -73,7 +80,17 @@ test("monthly paid enquiry metrics use event month and prior paid history", asyn
     paidVisitsWithEnquiry: 3,
   });
 
-  const [withBots] = await sql.query(query, ["2026-09", true]);
+  // Excluding the email click leaves this visit's genuine form enquiry counted.
+  const [oneExcluded] = await sql.query(query, ["2026-09", false, ["email_link_clicked"]]);
+  assert.equal(oneExcluded.paidVisits, 7);
+  assert.equal(oneExcluded.paidAttributedEnquiries, 6);
+  assert.equal(oneExcluded.paidVisitsWithEnquiry, 3);
+  const [bothExcluded] = await sql.query(query, ["2026-09", false, ["email_link_clicked", "enquiry_sent"]]);
+  assert.equal(bothExcluded.paidVisits, 7);
+  assert.equal(bothExcluded.paidAttributedEnquiries, 5);
+  assert.equal(bothExcluded.paidVisitsWithEnquiry, 2);
+
+  const [withBots] = await sql.query(query, ["2026-09", true, []]);
   assert.deepEqual({
     paidVisits: withBots.paidVisits,
     paidAttributedEnquiries: withBots.paidAttributedEnquiries,

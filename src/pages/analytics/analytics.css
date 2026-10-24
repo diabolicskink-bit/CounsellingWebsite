@@ -1364,6 +1364,53 @@ body:has(.visit-dashboard) {
   grid-template-columns: 38px 130px minmax(190px, 1fr) minmax(180px, 0.9fr) 22px;
 }
 
+.monthly-enquiries__exclusion-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  font-size: 0.8rem;
+}
+
+.monthly-enquiries__exclusion-controls label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+
+.monthly-enquiries__exclusion-controls p {
+  margin: 0;
+  color: #a52c49;
+}
+
+.monthly-enquiries__row--excluded .signal-report__list-button {
+  background: #f0f0f5;
+  border-style: dashed;
+}
+
+.monthly-enquiries__actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 4px 12px;
+}
+
+.monthly-enquiries__actions button {
+  padding: 5px 8px;
+  border: 1px solid var(--report-line);
+  border-radius: 6px;
+  background: white;
+  color: var(--report-purple-dark);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.monthly-enquiries__actions button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
 .monthly-enquiries__date {
   display: flex;
   flex-direction: column;

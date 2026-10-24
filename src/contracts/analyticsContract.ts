@@ -43,6 +43,7 @@ export type AnalyticsPageView = {
 export type AnalyticsVisitEvent = {
   eventType: string;
   id: string;
+  isEnquiryExcluded: boolean;
   occurredAt: string;
   pageViewId: string | null;
   properties: VisitEventProperties;
@@ -208,6 +209,14 @@ export type AnalyticsExclusionUpdateApiResponse = {
   };
 };
 
+export function isAnalyticsEnquiryExclusionUpdate(value: unknown): value is {
+  data: { eventId: string; isExcluded: boolean };
+} {
+  return isRecord(value) && isRecord(value.data)
+    && isAnalyticsId(value.data.eventId)
+    && typeof value.data.isExcluded === "boolean";
+}
+
 type UnknownRecord = Record<string, unknown>;
 
 const analyticsIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -308,7 +317,7 @@ export function isAnalyticsTimestamp(value: unknown): value is string {
     && !Number.isNaN(Date.parse(value));
 }
 
-function isAnalyticsId(value: unknown): value is string {
+export function isAnalyticsId(value: unknown): value is string {
   return typeof value === "string" && analyticsIdPattern.test(value);
 }
 
@@ -348,6 +357,8 @@ function isAnalyticsVisitEvent(value: unknown): value is AnalyticsVisitEvent {
   return isRecord(value)
     && isNonEmptyString(value.eventType)
     && isAnalyticsId(value.id)
+    && typeof value.isEnquiryExcluded === "boolean"
+    && (!value.isEnquiryExcluded || isEnquiryEventType(value.eventType))
     && isAnalyticsTimestamp(value.occurredAt)
     && (value.pageViewId === null || isAnalyticsId(value.pageViewId))
     && isStringRecord(value.properties)

@@ -44,7 +44,7 @@ site_page_views(visit_id, active_seconds, viewed_at) AS (
   UNION ALL VALUES (1, 20, '2026-08-17T00:00:00Z'::TIMESTAMPTZ),
                    (1, 30, '2026-08-17T00:01:00Z'::TIMESTAMPTZ)
 ),
-site_visit_events(visit_id, event_type, occurred_at) AS (
+fixture_events(visit_id, event_type, occurred_at) AS (
   SELECT visit_id, event_type, '2026-08-17T00:00:00Z'::TIMESTAMPTZ
   FROM (VALUES
     (1, 'enquiry_sent'), (1, 'enquiry_sent'), (1, 'phone_link_clicked'), (1, 'email_link_clicked'),
@@ -52,7 +52,11 @@ site_visit_events(visit_id, event_type, occurred_at) AS (
     (8, 'email_link_clicked'), (10, 'enquiry_sent'), (13, 'phone_link_clicked'),
     (15, 'enquiry_sent'), (4, 'instagram_link_clicked'), (4, 'linkedin_link_clicked')
   ) AS events(visit_id, event_type)
-),`;
+),
+site_visit_events AS (
+  SELECT ROW_NUMBER() OVER () AS id, fixture_events.* FROM fixture_events
+),
+analytics_excluded_enquiries AS (SELECT NULL::BIGINT AS event_id WHERE FALSE),`;
 
 test("referrer SQL splits paid and organic Google arrivals without multiplying journey totals", async () => {
   const preview = parseEnv(await readFile(new URL("../../.env.preview.local", import.meta.url), "utf8"));

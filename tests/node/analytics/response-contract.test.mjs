@@ -23,6 +23,7 @@ function createEvent(overrides = {}) {
   return {
     eventType: "contact_option_selected",
     id: "21ed6eca-8270-461e-bf7a-ea3a63e4d3ac",
+    isEnquiryExcluded: false,
     occurredAt: "2026-08-15T03:04:00.000Z",
     pageViewId: "a948d3b9-f4d3-4f53-bf5f-0f04150d3aaf",
     properties: { option: "appointment" },
@@ -169,6 +170,8 @@ test("requires the report discriminator expected by the requesting page", () => 
 test("rejects malformed nested visits, page views, and events", () => {
   const { daily, visitor } = createReports();
   const invalidCases = [
+    ["missing event exclusion state", { ...daily, visits: [createVisit({ events: [createEvent({ isEnquiryExcluded: undefined })] })] }],
+    ["excluded non-enquiry event", { ...daily, visits: [createVisit({ events: [createEvent({ isEnquiryExcluded: true })] })] }],
     [
       "fractional page-view active time",
       {

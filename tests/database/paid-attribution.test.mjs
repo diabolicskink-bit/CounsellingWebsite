@@ -57,18 +57,26 @@ site_visit_events AS (
   FROM visit_ledger WHERE visit_id IN (${[2, 3, 4, 11, 13, 15].map((id) => `'${uuid(id)}'::UUID`).join(",")})
 ),`;
 
-test("repeat attribution survives report filters and retains enquiry and journey activity", async () => {
-  const preview = parseEnv(await readFile(new URL("../../.env.preview.local", import.meta.url), "utf8"));
-  assert.ok(preview.DATABASE_URL, "Configure Preview DATABASE_URL in .env.preview.local before running test:database.");
-  const sql = neon(preview.DATABASE_URL);
-  const database = {
+function fixtureDatabase(sql, excludedIds = []) {
+  const exclusionsSql = `analytics_excluded_enquiries AS (
+    SELECT id AS event_id FROM site_visit_events
+    WHERE id = ANY(ARRAY[${excludedIds.map((id) => `'${uuid(id)}'::UUID`).join(",")}]::UUID[])
+  ),`;
+  return {
     async query(query, parameters) {
       const [rows] = await sql.transaction([
-        sql.query(fixtureSql + query.replace(/^\s*WITH/, ""), parameters),
+        sql.query(fixtureSql + exclusionsSql + query.replace(/^\s*WITH/, ""), parameters),
       ], { readOnly: true });
       return rows;
     },
   };
+}
+
+test("repeat attribution survives report filters and retains enquiry and journey activity", async () => {
+  const preview = parseEnv(await readFile(new URL("../../.env.preview.local", import.meta.url), "utf8"));
+  assert.ok(preview.DATABASE_URL, "Configure Preview DATABASE_URL in .env.preview.local before running test:database.");
+  const sql = neon(preview.DATABASE_URL);
+  const database = fixtureDatabase(sql);
 
   const daily = await readAnalytics({ type: "daily", date: "2026-09-01" }, database);
   const source = (id) => daily.visits.find((visit) => visit.id === uuid(id))?.trafficSource;
@@ -116,4 +124,35 @@ test("repeat attribution survives report filters and retains enquiry and journey
     assert.equal(extended.totalPaidVisits, includeBots ? 9 : 8);
     assert.equal(extended.totalRepeatPaidVisits, 5);
   }
+});
+
+test("individual exclusions remove enquiry credit across reports but preserve visits and journey events", async () => {
+  const preview = parseEnv(await readFile(new URL("../../.env.preview.local", import.meta.url), "utf8"));
+  assert.ok(preview.DATABASE_URL);
+  const sql = neon(preview.DATABASE_URL);
+  const database = fixtureDatabase(sql, [4, 11]);
+  const selection = { type: "monthly", month: "2026-09", includeBots: false };
+  const monthly = await readAnalytics(selection, database);
+  assert.equal(monthly.paidVisits, 7);
+  assert.equal(monthly.repeatPaidVisits, 5);
+  assert.equal(monthly.paidAttributedEnquiries, 4);
+  assert.equal(monthly.paidVisitsWithEnquiry, 0);
+  assert.equal(monthly.visits.flatMap((visit) => visit.events).filter((event) => event.isEnquiryExcluded).length, 2);
+  assert.equal(monthly.visits.length, 6);
+  const history = await readAnalytics({ type: "visitor", visitorId: uuid(4) }, database);
+  assert.equal(history.visits[0].events[0].isEnquiryExcluded, true);
+  assert.equal(history.visits[0].pageViews.length, 1);
+
+  const range = { startDate: "2026-09-01", endDate: "2026-09-01", includeBots: false };
+  const keywords = await readAnalytics({ type: "keywords", ...range }, database);
+  const referrers = await readAnalytics({ type: "referrers", ...range }, database);
+  assert.equal(keywords.totalEnquiryVisits, 4);
+  assert.equal(keywords.totalPageViews, 12);
+  assert.equal(keywords.totalPaidVisits, 7);
+  assert.equal(referrers.totalEnquiryVisits, 4);
+  assert.equal(referrers.totalVisits, 12);
+
+  const restored = await readAnalytics(selection, fixtureDatabase(sql));
+  assert.equal(restored.paidAttributedEnquiries, 6);
+  assert.equal(restored.paidVisitsWithEnquiry, 2);
 });

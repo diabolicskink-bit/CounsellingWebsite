@@ -40,6 +40,7 @@ function normalizeEvents(value: unknown) {
     return {
       eventType: row.eventType,
       id: row.id,
+      isEnquiryExcluded: row.isEnquiryExcluded,
       occurredAt: timestampString(row.occurredAt, "event time"),
       pageViewId: row.pageViewId ?? null,
       properties: jsonValue(row.properties),
