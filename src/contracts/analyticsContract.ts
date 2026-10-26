@@ -209,13 +209,12 @@ export type AnalyticsExclusionUpdateApiResponse = {
   };
 };
 
-export function isAnalyticsEnquiryExclusionUpdate(value: unknown): value is {
-  data: { eventId: string; isExcluded: boolean };
-} {
-  return isRecord(value) && isRecord(value.data)
-    && isAnalyticsId(value.data.eventId)
-    && typeof value.data.isExcluded === "boolean";
-}
+export type AnalyticsEnquiryExclusionUpdateApiResponse = {
+  data: {
+    eventId: string;
+    isExcluded: boolean;
+  };
+};
 
 type UnknownRecord = Record<string, unknown>;
 
@@ -558,4 +557,13 @@ export function isAnalyticsApiResponseOfType<Type extends AnalyticsReportType>(
   expectedType: Type,
 ): value is { data: AnalyticsReportOfType<Type> } {
   return isRecord(value) && isAnalyticsReportOfType(value.data, expectedType);
+}
+
+export function isAnalyticsEnquiryExclusionUpdateApiResponse(
+  value: unknown,
+): value is AnalyticsEnquiryExclusionUpdateApiResponse {
+  return isRecord(value)
+    && isRecord(value.data)
+    && isAnalyticsId(value.data.eventId)
+    && typeof value.data.isExcluded === "boolean";
 }

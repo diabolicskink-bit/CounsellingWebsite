@@ -1380,9 +1380,10 @@ body:has(.visit-dashboard) {
   cursor: pointer;
 }
 
-.monthly-enquiries__exclusion-controls p {
-  margin: 0;
+.monthly-enquiries__exclusion-error {
+  margin: 0 0 14px;
   color: #a52c49;
+  font-size: 0.8rem;
 }
 
 .monthly-enquiries__row--excluded .signal-report__list-button {

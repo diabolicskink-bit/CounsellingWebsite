@@ -306,7 +306,7 @@ function KeywordReport({
         and repeat paid visits. A visit is counted once per
         matched keyword. Page depth and active time include the complete visit, not only its landing
         page. Enquiries count visits containing at least one successful form send, email-link click
-        or phone-link click. Social clicks do not count as enquiries. {includeBots
+        or phone-link click. Excluded events and social clicks do not count as enquiries. {includeBots
           ? "Bot visits are included."
           : "Identified bot visits are excluded."}
       </p>

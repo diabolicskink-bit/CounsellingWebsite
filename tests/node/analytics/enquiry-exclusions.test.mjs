@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createAnalyticsEnquiryExclusionsHandler } from "../../../api/analytics/enquiry-exclusions.ts";
-import { isAnalyticsEnquiryExclusionUpdate } from "../../../src/contracts/analyticsContract.ts";
+import { isAnalyticsEnquiryExclusionUpdateApiResponse } from "../../../src/contracts/analyticsContract.ts";
 import { AnalyticsDataUnavailableError } from "../../../src/server/reporting/database.ts";
 import {
   setEnquiryExclusion,
@@ -36,12 +36,12 @@ test("enquiry exclusions validate and persist both explicit states without cachi
     });
     assert.equal(result.statusCode, 200);
     assert.equal(result.headers["cache-control"], "private, no-store");
-    assert.equal(isAnalyticsEnquiryExclusionUpdate(result.body), true);
+    assert.equal(isAnalyticsEnquiryExclusionUpdateApiResponse(result.body), true);
     assert.deepEqual(result.body, { data: { eventId, isExcluded: excluded } });
   }
   assert.deepEqual(updates, [[eventId, true], [eventId, false]]);
   for (const body of [null, {}, { data: { eventId, isExcluded: "true" } }]) {
-    assert.equal(isAnalyticsEnquiryExclusionUpdate(body), false);
+    assert.equal(isAnalyticsEnquiryExclusionUpdateApiResponse(body), false);
   }
 });
 

@@ -2,8 +2,8 @@
 // filter, so a filter never promotes a repeat to a new paid visit.
 // traffic_source keeps the view's arrival classification, where 'paid' still covers
 // repeats; reporting_traffic_source separates 'repeat_paid'.
-// Visits sharing a GCLID and identical ad details (nulls match) are one ad click,
-// originating at the earliest visit with the visit ID as a deterministic tie-breaker.
+// Treat matching GCLIDs and ad details (nulls match) as one paid origin for reporting;
+// this does not validate a Google Ads click. Choose the earliest visit, then visit ID.
 // A paid visit without a GCLID is always its own origin.
 export const paidAttributionCtes = `
 paid_origin_visits AS (
