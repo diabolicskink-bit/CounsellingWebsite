@@ -6,7 +6,7 @@ Use stable IDs when discussing or working on these items, such as `DEBT-1`. Do n
 
 ## Tracker Metadata
 
-- `Next ID`: `DEBT-48`
+- `Next ID`: `DEBT-49`
 
 ## How To Maintain This Tracker
 
@@ -518,6 +518,26 @@ Each active item should include enough direction that a future session can choos
 - `Dependencies`: `None`
 - `Notes`: Source-backed finding; no process failure or dashboard browser scenario was executed for this record.
 - `Links`: `scripts/qa/run-analytics-qa.mjs` (`runPreviewTests`, `waitForPreview`, `waitForExit`, `stopPreview`)
+
+
+### DEBT-48 - Vite tooling needs a patched Picomatch release
+
+- `Priority`: `P3`
+- `Size`: `XS`
+- `Priority Rationale`: The high-severity npm finding is confined to the development dependency tree. The runtime-only audit reports zero high findings after the lockfile update.
+- `Status`: `Open`
+- `Detected`: 2026-11-18
+- `Source`: `npm audit` and the [Picomatch advisory](https://github.com/advisories/GHSA-fc5q-39xc-vjpf)
+- `Area`: Security, Development tooling
+- `Problem`: Vite and Tinyglobby resolve to Picomatch 4.0.7. The advisory lists no patched release as of 2026-11-18.
+- `Why It Matters`: The vulnerable glob matcher can consume excessive CPU when it processes a crafted pattern.
+- `Preferred Direction`: Keep the current Vite major version and update the dependency chain when a patched release is available.
+- `Resolution Path`: Refresh the lockfile to pick up patched Picomatch, then verify the Vite build, local preview and full npm audit.
+- `Next Action`: Check the advisory and npm for a patched release before updating the affected dependencies.
+- `Resolved When`: `npm audit` clears the Picomatch advisory and its dependent entries, and the build and preview pass.
+- `Related Items`: None
+- `Dependencies`: `None`
+- `Links`: `package-lock.json`, `vite.config.ts`
 
 
 ## Resolved Item Archive
