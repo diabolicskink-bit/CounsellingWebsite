@@ -22,6 +22,12 @@ Consequential decisions and milestones that help later work. Git retains detaile
 - When adding the first entry for a new month, move completed months to `archive/DECISIONS-YYYY-MM.md` and update the archive index. Preserve links to moved entries or update their incoming references.
 - Condense older history around decisions, outcomes and consequential transitions. Git preserves routine detail. Retain meaningful dates and tracker IDs; replace superseded pending statements with the recorded later outcome, and ensure unresolved work remains discoverable through its current owner. Routine log maintenance does not need its own milestone.
 
+## 2026-12-15 - Single Visitor Journey Page
+
+- Replaced the visitor histories embedded in Daily, Enquiries and both Excluded lists with one [journey route](../reference/SYSTEM.md#private-reporting), `/analytics/journey`. Each page had shown the same component with different controls and bot filtering. The single page always shows bots and both kinds of exclusion control, and it adds a lifeline, enquiry paths, contact progress and pages read.
+- Return context travels in router history state rather than the URL, so journey links stay clean; links opened in a new tab return to Daily. The Enquiries cost assumption moved into the URL so it survives the round trip; it now also survives reloads.
+- Verified locally with unit tests for the journey derivations and a mocked browser render; no Preview or real-data check yet.
+
 ## 2026-09-18 - Instruction Structure Rebuilt Around Task Owners
 
 - Rebuilt [AGENTS.md](../../AGENTS.md) as the core working agreement and direct task router. [Guidance](../README.md#task-guidance) now owns domain decisions and procedures, [reference](../reference/SYSTEM.md) owns system/practice facts, and this directory owns project memory. Existing release permissions, private analytics boundaries, public-writing preferences and the agreed design/reuse direction remain in force.

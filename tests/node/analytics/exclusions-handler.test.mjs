@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createAnalyticsExclusionsHandler } from "../../../api/analytics/exclusions.ts";
+import { matchesExclusionUpdate } from "../../../src/contracts/analyticsContract.ts";
 import { AnalyticsDataUnavailableError } from "../../../src/server/reporting/database.ts";
 import { UnknownAnalyticsVisitorError } from "../../../src/server/reporting/exclusions.ts";
 import { createResponse } from "../support/http-response.mjs";
@@ -59,6 +60,9 @@ test("sets and removes exclusions with the exact JSON contract", async () => {
   assert.equal(restored.statusCode, 200);
   assert.deepEqual(excluded.body, { data: { isExcluded: true, visitorId } });
   assert.deepEqual(restored.body, { data: { isExcluded: false, visitorId } });
+  assert.equal(matchesExclusionUpdate(excluded.body, "visitorId", visitorId, true), true);
+  assert.equal(matchesExclusionUpdate(restored.body, "visitorId", visitorId, false), true);
+  assert.equal(matchesExclusionUpdate(restored.body, "visitorId", "another-visitor", false), false);
 });
 
 test("requires exactly a visitor ID and a boolean exclusion flag", async (context) => {

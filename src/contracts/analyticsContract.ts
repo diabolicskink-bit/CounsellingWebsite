@@ -599,11 +599,14 @@ export function isAnalyticsApiResponseOfType<Type extends AnalyticsReportType>(
   return isRecord(value) && isAnalyticsReportOfType(value.data, expectedType);
 }
 
-export function isAnalyticsEnquiryExclusionUpdateApiResponse(
+export function matchesExclusionUpdate(
   value: unknown,
-): value is AnalyticsEnquiryExclusionUpdateApiResponse {
+  field: "eventId" | "visitorId",
+  id: string,
+  excluded: boolean,
+) {
   return isRecord(value)
     && isRecord(value.data)
-    && isAnalyticsId(value.data.eventId)
-    && typeof value.data.isExcluded === "boolean";
+    && value.data[field] === id
+    && value.data.isExcluded === excluded;
 }

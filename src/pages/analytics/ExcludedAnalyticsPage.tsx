@@ -1,21 +1,18 @@
-import { useEffect } from "react";
 import { ChevronRight, CircleCheck, EyeOff } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
-import {
-  getPerthDateKey,
-  type EnquiryEventType,
-  type ExcludedEnquiriesReport,
-  type ExcludedEnquirySummary,
-  type ExcludedVisitorsReport,
-  type ExcludedVisitorSummary,
+import type {
+  ExcludedEnquiriesReport,
+  ExcludedEnquirySummary,
+  ExcludedVisitorsReport,
+  ExcludedVisitorSummary,
 } from "../../contracts/analyticsContract";
 import { privateRoutePaths } from "../../data/routes";
 import useDocumentMetadata from "../../hooks/useDocumentMetadata";
-import { formatDate, formatTime, visitorLabel } from "./analyticsFormatters";
+import { formatDateTime, formatPerthDate, outcomeDisplay, visitorLabel } from "./analyticsFormatters";
 import { AnalyticsShell, ReportState } from "./AnalyticsShell";
+import { enquiryChannels } from "./enquiryOutcomes";
+import { journeyLink } from "./journeyNavigation";
 import useAnalyticsReport from "./useAnalyticsReport";
-import useEnquiryExclusion from "./useEnquiryExclusion";
-import VisitorHistory from "./VisitorHistory";
 
 const enquiriesViewPath = `${privateRoutePaths.analyticsExcluded}?view=enquiries`;
 
@@ -24,8 +21,8 @@ const exclusionViews = {
     title: "Excluded visitors",
     listUrl: "/api/analytics/exclusions",
     description: "Reports omit all past and future visits from these visitors.",
-    instructions: "Open a visitor to review their retained history or include them in reports again.",
-    empty: "Visitors excluded from their history page will appear here.",
+    instructions: "Open a visitor’s journey to review their visits or include them in reports again.",
+    empty: "Visitors you exclude from a journey will appear here.",
     singular: "visitor",
     plural: "visitors",
   },
@@ -40,36 +37,15 @@ const exclusionViews = {
   },
 } as const;
 
-const enquiryLabels = {
-  enquiry_sent: "Form enquiry",
-  email_link_clicked: "Email enquiry",
-  phone_link_clicked: "Phone enquiry",
-} satisfies Record<EnquiryEventType, string>;
-
-function formatPerthDate(timestamp: string) {
-  return formatDate(getPerthDateKey(new Date(timestamp)), true);
-}
-
-function formatDateTime(timestamp: string) {
-  return `${formatPerthDate(timestamp)} at ${formatTime(timestamp)}`;
-}
-
-function ExcludedVisitors({
-  onOpen,
-  visitors,
-}: {
-  onOpen: (visitorId: string) => void;
-  visitors: ExcludedVisitorSummary[];
-}) {
+function ExcludedVisitors({ visitors }: { visitors: ExcludedVisitorSummary[] }) {
   return (
     <ol className="signal-report__list excluded-visitors__list">
       {visitors.map((visitor) => (
         <li key={visitor.visitorId}>
-          <button
+          <Link
             aria-label={`Open ${visitorLabel(visitor.visitorId)}, excluded ${formatDateTime(visitor.excludedAt)}`}
-            className="signal-report__list-button"
-            onClick={() => onOpen(visitor.visitorId)}
-            type="button"
+            className="signal-report__list-link"
+            {...journeyLink(visitor, "excluded visitors")}
           >
             <span className="signal-report__status signal-report__status--excluded">
               <EyeOff aria-hidden="true" size={18} />
@@ -91,34 +67,24 @@ function ExcludedVisitors({
               <small>{visitor.totalVisits === 1 ? "visit" : "visits"}</small>
             </span>
             <ChevronRight aria-hidden="true" size={18} />
-          </button>
+          </Link>
         </li>
       ))}
     </ol>
   );
 }
 
-function ExcludedEnquiries({
-  enquiries,
-  onOpen,
-}: {
-  enquiries: ExcludedEnquirySummary[];
-  onOpen: (enquiry: ExcludedEnquirySummary) => void;
-}) {
+function ExcludedEnquiries({ enquiries }: { enquiries: ExcludedEnquirySummary[] }) {
   return (
     <ol className="signal-report__list excluded-enquiries__list">
       {enquiries.map((enquiry) => (
         <li key={enquiry.eventId}>
-          <button
-            className="signal-report__list-button"
-            onClick={() => onOpen(enquiry)}
-            type="button"
-          >
+          <Link className="signal-report__list-link" {...journeyLink(enquiry, "excluded enquiries")}>
             <span className="signal-report__status signal-report__status--excluded">
               <EyeOff aria-hidden="true" size={18} />
             </span>
             <span className="exclusions__identity">
-              <strong>{enquiryLabels[enquiry.eventType]}</strong>
+              <strong>{outcomeDisplay[enquiryChannels[enquiry.eventType]].label}</strong>
               <small>{formatDateTime(enquiry.occurredAt)}</small>
             </span>
             <span className="exclusions__detail excluded-enquiries__visitor">
@@ -130,22 +96,14 @@ function ExcludedEnquiries({
               <strong>{formatDateTime(enquiry.excludedAt)}</strong>
             </span>
             <ChevronRight aria-hidden="true" size={18} />
-          </button>
+          </Link>
         </li>
       ))}
     </ol>
   );
 }
 
-function ExclusionList({
-  onOpenEnquiry,
-  onOpenVisitor,
-  report,
-}: {
-  onOpenEnquiry: (enquiry: ExcludedEnquirySummary) => void;
-  onOpenVisitor: (visitorId: string) => void;
-  report: ExcludedVisitorsReport | ExcludedEnquiriesReport;
-}) {
+function ExclusionList({ report }: { report: ExcludedVisitorsReport | ExcludedEnquiriesReport }) {
   const view = exclusionViews[report.type];
   const count = report.type === "excluded" ? report.visitors.length : report.enquiries.length;
   const label = count === 1 ? view.singular : view.plural;
@@ -178,9 +136,9 @@ function ExclusionList({
             <p>{view.empty}</p>
           </div>
         ) : report.type === "excludedEnquiries" ? (
-          <ExcludedEnquiries enquiries={report.enquiries} onOpen={onOpenEnquiry} />
+          <ExcludedEnquiries enquiries={report.enquiries} />
         ) : (
-          <ExcludedVisitors onOpen={onOpenVisitor} visitors={report.visitors} />
+          <ExcludedVisitors visitors={report.visitors} />
         )}
       </section>
     </>
@@ -188,73 +146,35 @@ function ExclusionList({
 }
 
 export default function ExcludedAnalyticsPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const showEnquiries = searchParams.get("view") === "enquiries";
-  const requestedVisitorId = searchParams.get("visitor");
-  const focusedVisitId = searchParams.get("visit");
-  const focusedEventId = searchParams.get("event");
   const listType = showEnquiries ? "excludedEnquiries" : "excluded";
   const view = exclusionViews[listType];
-  const requestUrl = requestedVisitorId
-    ? `/api/analytics?visitor=${encodeURIComponent(requestedVisitorId)}`
-    : view.listUrl;
-  const { report, retry, status } = useAnalyticsReport(requestUrl, requestedVisitorId ? "visitor" : listType);
-  const { enquiryExclusion, exclusionError } = useEnquiryExclusion(retry);
+  const { report, retry, status } = useAnalyticsReport(view.listUrl, listType);
 
   useDocumentMetadata(
     `${view.title} | Vive Analytics`,
     "Private visitor and enquiry exclusions for Vive Counselling analytics.",
   );
 
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "auto" });
-  }, [requestedVisitorId, showEnquiries]);
-
-  function openVisitor(visitorId: string) {
-    setSearchParams({ visitor: visitorId });
-  }
-
-  function openEnquiry({ eventId, visitId, visitorId }: ExcludedEnquirySummary) {
-    setSearchParams({ view: "enquiries", event: eventId, visit: visitId, visitor: visitorId });
-  }
-
-  function closeVisitor() {
-    setSearchParams(showEnquiries ? { view: "enquiries" } : {});
-  }
-
   return (
     <AnalyticsShell
-      detailTitle={requestedVisitorId
-        ? (focusedEventId ? "Enquiry journey" : "Visitor history")
-        : view.title}
-      includeBots={false}
+      detailTitle={view.title}
       onRefresh={retry}
       status={status}
     >
-      {!requestedVisitorId ? (
-        <nav className="signal-views exclusions__views" aria-label="Exclusion type">
-          <Link aria-current={!showEnquiries ? "page" : undefined} to={privateRoutePaths.analyticsExcluded}>
-            Visitors
-          </Link>
-          <Link aria-current={showEnquiries ? "page" : undefined} to={enquiriesViewPath}>
-            Enquiries
-          </Link>
-        </nav>
-      ) : null}
-      {showEnquiries && exclusionError ? <p className="signal-exclusion-error" role="alert">{exclusionError}</p> : null}
+      <nav className="signal-views exclusions__views" aria-label="Exclusion type">
+        <Link aria-current={!showEnquiries ? "page" : undefined} to={privateRoutePaths.analyticsExcluded}>
+          Visitors
+        </Link>
+        <Link aria-current={showEnquiries ? "page" : undefined} to={enquiriesViewPath}>
+          Enquiries
+        </Link>
+      </nav>
       {status !== "ready" ? (
         <ReportState onRetry={retry} status={status} />
-      ) : report?.type === "visitor" ? (
-        <VisitorHistory
-          backLabel={`excluded ${view.plural}`}
-          enquiryExclusion={showEnquiries ? enquiryExclusion : undefined}
-          focusedEventId={focusedEventId}
-          focusedVisitId={focusedVisitId}
-          onBack={closeVisitor}
-          report={report}
-        />
       ) : report ? (
-        <ExclusionList onOpenEnquiry={openEnquiry} onOpenVisitor={openVisitor} report={report} />
+        <ExclusionList report={report} />
       ) : null}
     </AnalyticsShell>
   );
