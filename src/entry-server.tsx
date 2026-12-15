@@ -2,6 +2,8 @@ import { renderToString } from "react-dom/server";
 import { getArticleRouteMetadata } from "./content/articles/manifest";
 import { StaticApp } from "./app/StaticApp";
 
+export { privateRoutePaths } from "./data/routes";
+
 export type RenderRouteOptions = {
   initialRenderAt: string;
 };

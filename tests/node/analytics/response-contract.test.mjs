@@ -95,6 +95,18 @@ function createReports() {
         visitorId,
       }],
     },
+    excludedEnquiries: {
+      enquiries: [{
+        eventId: "21ed6eca-8270-461e-bf7a-ea3a63e4d3ac",
+        eventType: "phone_link_clicked",
+        excludedAt: "2026-08-15T04:00:00.000Z",
+        isVisitorExcluded: false,
+        occurredAt: "2026-08-15T03:00:00.000Z",
+        visitId: "1a560836-220d-4d33-a05e-5f364891f9cb",
+        visitorId,
+      }],
+      type: "excludedEnquiries",
+    },
     keywords: {
       endDate: "2026-08-15",
       keywords: [{
@@ -209,10 +221,11 @@ test("rejects malformed nested visits, page views, and events", () => {
 });
 
 test("rejects malformed aggregate rows and report context", () => {
-  const { daily, excluded, keywords, monthly, pageViews } = createReports();
+  const { daily, excluded, excludedEnquiries, keywords, monthly, pageViews } = createReports();
   const [route] = pageViews.routes;
   const [keyword] = keywords.keywords;
   const [excludedVisitor] = excluded.visitors;
+  const [excludedEnquiry] = excludedEnquiries.enquiries;
   const invalidCases = [
     ["reversed report dates", { ...pageViews, endDate: "2026-07-31" }],
     [
@@ -223,6 +236,10 @@ test("rejects malformed aggregate rows and report context", () => {
     [
       "excluded visitor without retained visits",
       { ...excluded, visitors: [{ ...excludedVisitor, totalVisits: 0 }] },
+    ],
+    [
+      "excluded non-enquiry event",
+      { ...excludedEnquiries, enquiries: [{ ...excludedEnquiry, eventType: "enquiry_failed" }] },
     ],
     [
       "empty keyword match type",

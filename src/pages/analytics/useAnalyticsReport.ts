@@ -5,37 +5,21 @@ import {
   type AnalyticsReportType,
 } from "../../contracts/analyticsContract";
 
-type AnalyticsLoadStatus = "error" | "loading" | "ready";
+export type AnalyticsReportStatus = "error" | "loading" | "ready";
 
-type AnalyticsLoadState<Type extends AnalyticsReportType> =
-  | {
-      expectedType: Type;
-      report: null;
-      requestUrl: string;
-      status: Exclude<AnalyticsLoadStatus, "ready">;
-    }
-  | {
-      expectedType: Type;
-      report: AnalyticsReportOfType<Type>;
-      requestUrl: string;
-      status: "ready";
-    };
+type LoadedReport<Type extends AnalyticsReportType> = {
+  expectedType: Type;
+  report: AnalyticsReportOfType<Type> | null;
+  requestUrl: string;
+  version: number;
+};
 
-export function useAnalyticsReport<Type extends AnalyticsReportType>(
-  requestUrl: string,
-  expectedType: Type,
-) {
-  const [requestVersion, setRequestVersion] = useState(0);
-  const [state, setState] = useState<AnalyticsLoadState<Type>>({
-    expectedType,
-    report: null,
-    requestUrl,
-    status: "loading",
-  });
+export default function useAnalyticsReport<Type extends AnalyticsReportType>(requestUrl: string, expectedType: Type) {
+  const [version, setVersion] = useState(0);
+  const [loaded, setLoaded] = useState<LoadedReport<Type>>();
 
   useEffect(() => {
     const controller = new AbortController();
-    setState({ expectedType, report: null, requestUrl, status: "loading" });
 
     async function loadReport() {
       try {
@@ -46,35 +30,30 @@ export function useAnalyticsReport<Type extends AnalyticsReportType>(
         });
         const body: unknown = await response.json();
 
+        if (controller.signal.aborted) return;
         if (!response.ok || !isAnalyticsApiResponseOfType(body, expectedType)) {
           throw new Error("Analytics request failed.");
         }
 
-        setState({ expectedType, report: body.data, requestUrl, status: "ready" });
+        setLoaded({ expectedType, report: body.data, requestUrl, version });
       } catch (error) {
         if (controller.signal.aborted) return;
         console.error(
           "Analytics request failed:",
           error instanceof Error ? error.name : "UnknownError",
         );
-        setState({ expectedType, report: null, requestUrl, status: "error" });
+        setLoaded({ expectedType, report: null, requestUrl, version });
       }
     }
 
     void loadReport();
     return () => controller.abort();
-  }, [expectedType, requestUrl, requestVersion]);
+  }, [expectedType, requestUrl, version]);
 
-  const currentState: AnalyticsLoadState<Type> = state.requestUrl === requestUrl
-    && state.expectedType === expectedType
-    ? state
-    : { expectedType, report: null, requestUrl, status: "loading" };
-
-  return {
-    report: currentState.report,
-    retry: () => setRequestVersion((version) => version + 1),
-    status: currentState.status,
-  };
+  // A retry keeps the loaded report on screen; a report for another request is never shown.
+  const current = loaded?.requestUrl === requestUrl && loaded.expectedType === expectedType ? loaded : undefined;
+  const report = current?.report ?? null;
+  const status: AnalyticsReportStatus = current?.version !== version ? "loading" : report ? "ready" : "error";
+  const retry = () => setVersion((previous) => previous + 1);
+  return { report, retry, status };
 }
-
-export default useAnalyticsReport;

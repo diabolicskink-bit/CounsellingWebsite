@@ -40,6 +40,7 @@ export const privateRoutePaths = {
   analytics: "/analytics",
   analyticsEnquiries: "/analytics/enquiries",
   analyticsExcluded: "/analytics/excluded",
+  analyticsJourney: "/analytics/journey",
   analyticsKeywords: "/analytics/keywords",
   analyticsPageViews: "/analytics/pages",
   analyticsReferrers: "/analytics/referrers",

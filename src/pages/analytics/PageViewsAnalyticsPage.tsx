@@ -232,7 +232,6 @@ export default function PageViewsAnalyticsPage() {
       includeBots={includeBots}
       onIncludeBotsChange={updateIncludeBots}
       onRefresh={refreshReport}
-      showBotControl
       status={status}
     >
       {status !== "ready" ? <ReportState onRetry={refreshReport} status={status} /> : null}

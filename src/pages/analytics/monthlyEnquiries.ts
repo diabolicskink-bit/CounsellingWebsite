@@ -1,23 +1,9 @@
-import {
-  getPerthMonthKey,
-  isEnquiryEventType,
-  type AnalyticsVisit,
-  type AnalyticsVisitEvent,
-  type EnquiryEventType,
-} from "../../contracts/analyticsContract.ts";
-
-type MonthlyEnquiryRow = {
-  visit: AnalyticsVisit;
-  visitEvent: AnalyticsVisitEvent;
-};
+import { getPerthMonthKey, type AnalyticsVisit } from "../../contracts/analyticsContract.ts";
+import { getEnquiryOutcome, type EnquiryOutcome } from "./enquiryOutcomes.ts";
 
 export function getMonthlyEnquiries(visits: AnalyticsVisit[], month: string, includeBots: boolean) {
-  const rows: MonthlyEnquiryRow[] = [];
-  const counts: Record<EnquiryEventType, number> = {
-    enquiry_sent: 0,
-    phone_link_clicked: 0,
-    email_link_clicked: 0,
-  };
+  const rows: EnquiryOutcome[] = [];
+  const summary = { enquiries: 0, form: 0, phone: 0, email: 0 };
   let excludedCount = 0;
 
   for (const visit of visits) {
@@ -25,28 +11,21 @@ export function getMonthlyEnquiries(visits: AnalyticsVisit[], month: string, inc
 
     // A journey can span months. Each outcome belongs to its Perth occurrence month.
     for (const visitEvent of visit.events) {
-      const { eventType, isEnquiryExcluded, occurredAt } = visitEvent;
-      const isEnquiry = isEnquiryEventType(eventType);
-      if (!isEnquiry && eventType !== "enquiry_failed") continue;
-      if (getPerthMonthKey(new Date(occurredAt)) !== month) continue;
+      const outcome = getEnquiryOutcome(visit, visitEvent);
+      if (!outcome || getPerthMonthKey(new Date(visitEvent.occurredAt)) !== month) continue;
 
-      rows.push({ visit, visitEvent });
-      if (!isEnquiry) continue;
-      if (isEnquiryExcluded) excludedCount += 1;
-      else counts[eventType] += 1;
+      rows.push(outcome);
+      if (outcome.kind === "failed") continue;
+      if (visitEvent.isEnquiryExcluded) {
+        excludedCount += 1;
+      } else {
+        summary.enquiries += 1;
+        summary[outcome.kind] += 1;
+      }
     }
   }
 
   rows.sort((left, right) => Date.parse(right.visitEvent.occurredAt) - Date.parse(left.visitEvent.occurredAt));
 
-  return {
-    excludedCount,
-    rows,
-    summary: {
-      enquiries: counts.enquiry_sent + counts.phone_link_clicked + counts.email_link_clicked,
-      form: counts.enquiry_sent,
-      phone: counts.phone_link_clicked,
-      email: counts.email_link_clicked,
-    },
-  };
+  return { excludedCount, rows, summary };
 }

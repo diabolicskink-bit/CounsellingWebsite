@@ -1,22 +1,9 @@
-import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
+import { useMemo, useState, type KeyboardEvent } from "react";
+import { ArrowDown, ArrowUp, ChevronRight, Radio } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
 import {
-  ArrowDown,
-  ArrowUp,
-  ChevronRight,
-  CircleCheck,
-  CircleX,
-  Mail,
-  PhoneCall,
-  Radio,
-} from "lucide-react";
-import { useSearchParams } from "react-router-dom";
-import {
-  getPerthDateKey,
   getPerthMonthKey,
-  isAnalyticsEnquiryExclusionUpdateApiResponse,
   isAnalyticsMonthKey,
-  type AnalyticsVisit,
-  type AnalyticsVisitEvent,
   type MonthlyAnalyticsReport,
 } from "../../contracts/analyticsContract";
 import useDocumentMetadata from "../../hooks/useDocumentMetadata";
@@ -25,13 +12,16 @@ import {
   enquiryOptionForEvent,
   eventDetail,
   eventLabel,
-  formatDate,
   formatMonth,
+  formatPerthDate,
   formatTime,
+  outcomeDisplay,
   visitLocationCompactLabel,
   visitorLabel,
 } from "./analyticsFormatters";
 import { AnalyticsShell, ReportState } from "./AnalyticsShell";
+import type { EnquiryOutcome } from "./enquiryOutcomes";
+import { journeyLink } from "./journeyNavigation";
 import { getMonthlyEnquiries } from "./monthlyEnquiries";
 import {
   adjustPaidVisitCostCents,
@@ -39,69 +29,50 @@ import {
   maxPaidVisitCostCents,
   parsePaidVisitCostCents,
 } from "./paidVisitCost";
-import VisitorHistory from "./VisitorHistory";
 import useAnalyticsReport from "./useAnalyticsReport";
 
 const defaultPaidVisitCostCents = 310;
+const paidVisitCostParam = "cpc";
 const costFormatter = new Intl.NumberFormat("en-AU", {
   style: "currency",
   currency: "AUD",
 });
 
-const contactEnquiryOutcomes = {
-  email_link_clicked: {
-    detail: "Email address clicked",
-    Icon: Mail,
-    label: "Email enquiry",
-    status: "email",
-  },
-  phone_link_clicked: {
-    detail: "Phone number clicked",
-    Icon: PhoneCall,
-    label: "Phone enquiry",
-    status: "phone",
-  },
+// Contact links have a fixed description; form outcomes describe the submission instead.
+const contactLinkDetails: Partial<Record<EnquiryOutcome["kind"], string>> = {
+  email: "Email address clicked",
+  phone: "Phone number clicked",
 };
 
 function EnquiryListItem({
-  onOpen,
-  visit,
-  visitEvent,
+  outcome: { kind, visit, visitEvent },
+  returnLabel,
 }: {
-  onOpen: () => void;
-  visit: AnalyticsVisit;
-  visitEvent: AnalyticsVisitEvent;
+  outcome: EnquiryOutcome;
+  returnLabel: string;
 }) {
-  const contactOutcome = visitEvent.eventType === "email_link_clicked"
-    || visitEvent.eventType === "phone_link_clicked"
-    ? contactEnquiryOutcomes[visitEvent.eventType]
-    : null;
-  const wasSent = visitEvent.eventType === "enquiry_sent";
-  const Icon = contactOutcome?.Icon ?? (wasSent ? CircleCheck : CircleX);
-  const status = contactOutcome?.status ?? (wasSent ? "sent" : "failed");
-  const label = contactOutcome?.label ?? eventLabel(visitEvent);
-  const detail = contactOutcome?.detail ?? (
-    [enquiryOptionForEvent(visit, visitEvent), eventDetail(visitEvent)]
-      .filter(Boolean).join(" \u00b7 ") || "Contact form"
+  const { Icon, label } = outcomeDisplay[kind];
+  const linkDetail = contactLinkDetails[kind];
+  const status = kind === "form" ? "sent" : kind;
+  const detail = linkDetail ?? (
+    [enquiryOptionForEvent(visit, visitEvent), eventDetail(visitEvent)].filter(Boolean).join(" · ") || "Contact form"
   );
-  const dateKey = getPerthDateKey(new Date(visitEvent.occurredAt));
 
   return (
     <li className={visitEvent.isEnquiryExcluded ? "monthly-enquiries__row--excluded" : undefined}>
-      <button
-        className="signal-report__list-button"
-        onClick={onOpen}
-        type="button"
+      <Link
+        className="signal-report__list-link"
+        {...journeyLink({ eventId: visitEvent.id, visitId: visit.id, visitorId: visit.visitorId }, returnLabel)}
       >
         <span className={`signal-report__status signal-report__status--${status}`}>
-          <Icon size={contactOutcome ? 18 : 19} />
+          <Icon size={linkDetail ? 18 : 19} />
         </span>
         <span className="monthly-enquiries__date">
-          <strong>{formatDate(dateKey, true)}</strong>
+          <strong>{formatPerthDate(visitEvent.occurredAt)}</strong>
           <time dateTime={visitEvent.occurredAt}>{formatTime(visitEvent.occurredAt)}</time>
         </span>
         <span className="monthly-enquiries__outcome">
-          <strong>{label}</strong>
+          <strong>{linkDetail ? label : eventLabel(visitEvent)}</strong>
           <small>{detail}</small>
           {visitEvent.isEnquiryExcluded ? <small>Excluded from enquiry reporting</small> : null}
         </span>
@@ -112,7 +83,7 @@ function EnquiryListItem({
           </small>
         </span>
         <ChevronRight size={18} />
-      </button>
+      </Link>
     </li>
   );
 }
@@ -205,7 +176,6 @@ function MonthlyEnquiries({
   currentMonth,
   includeBots,
   onMonthChange,
-  onOpenEnquiry,
   onPaidVisitCostChange,
   onShowExcludedChange,
   paidVisitCostCents,
@@ -215,7 +185,6 @@ function MonthlyEnquiries({
   currentMonth: string;
   includeBots: boolean;
   onMonthChange: (month: string) => void;
-  onOpenEnquiry: (visit: AnalyticsVisit, visitEvent: AnalyticsVisitEvent) => void;
   onPaidVisitCostChange: (costInCents: number) => void;
   onShowExcludedChange: (show: boolean) => void;
   paidVisitCostCents: number;
@@ -235,6 +204,7 @@ function MonthlyEnquiries({
     [includeBots, monthKey, visits],
   );
   const visibleRows = showExcluded ? rows : rows.filter(({ visitEvent }) => !visitEvent.isEnquiryExcluded);
+  const monthLabel = formatMonth(monthKey);
   const paidVisitEnquiryRate = paidVisits > 0
     ? Math.round((paidVisitsWithEnquiry / paidVisits) * 1000) / 10
     : null;
@@ -250,7 +220,7 @@ function MonthlyEnquiries({
       <section className="signal-report__overview">
         <div className="signal-report__intro">
           <p className="signal-kicker">Calendar month</p>
-          <h1>{formatMonth(monthKey)}</h1>
+          <h1>{monthLabel}</h1>
           <p>Recorded phone and email enquiries and sent or failed contact-form outcomes in Australia/Perth time.</p>
         </div>
         <MonthControls currentMonth={currentMonth} monthKey={monthKey} onMonthChange={onMonthChange} />
@@ -311,12 +281,11 @@ function MonthlyEnquiries({
 
         {visibleRows.length ? (
           <ol className="signal-report__list monthly-enquiries__list">
-            {visibleRows.map(({ visit, visitEvent }) => (
+            {visibleRows.map((outcome) => (
               <EnquiryListItem
-                key={visitEvent.id}
-                onOpen={() => onOpenEnquiry(visit, visitEvent)}
-                visit={visit}
-                visitEvent={visitEvent}
+                key={outcome.visitEvent.id}
+                outcome={outcome}
+                returnLabel={`${monthLabel} enquiries`}
               />
             ))}
           </ol>
@@ -327,7 +296,7 @@ function MonthlyEnquiries({
             <p>
               {excludedCount
                 ? "Select Show excluded, then open an enquiry to review or restore it."
-                : `No phone or email enquiries or contact-form outcomes were recorded in ${formatMonth(monthKey)}.`}
+                : `No phone or email enquiries or contact-form outcomes were recorded in ${monthLabel}.`}
             </p>
           </div>
         )}
@@ -347,148 +316,68 @@ function MonthlyEnquiries({
   );
 }
 
-async function saveEnquiryExclusion(eventId: string, excluded: boolean) {
-  const response = await fetch("/api/analytics/enquiry-exclusions", {
-    body: JSON.stringify({ eventId, excluded }),
-    credentials: "same-origin",
-    headers: { Accept: "application/json", "Content-Type": "application/json" },
-    method: "PUT",
-  });
-  const body: unknown = await response.json();
-  if (
-    !response.ok
-    || !isAnalyticsEnquiryExclusionUpdateApiResponse(body)
-    || body.data.eventId !== eventId
-    || body.data.isExcluded !== excluded
-  ) {
-    throw new Error("Enquiry exclusion update failed.");
-  }
-}
-
 export default function EnquiriesAnalyticsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [currentMonth, setCurrentMonth] = useState(getPerthMonthKey);
-  // Page state survives month/filter/journey changes and resets when the page is reopened.
-  const [paidVisitCostCents, setPaidVisitCostCents] = useState(defaultPaidVisitCostCents);
-  // A report refresh or journey navigation must not discard an in-flight save or its error.
-  const [savingEventId, setSavingEventId] = useState<string | null>(null);
-  const [exclusionError, setExclusionError] = useState<string | null>(null);
   const requestedMonth = searchParams.get("month");
   const monthKey = isAnalyticsMonthKey(requestedMonth) && requestedMonth <= currentMonth
     ? requestedMonth
     : currentMonth;
   const includeBots = searchParams.get("bots") === "include";
   const showExcluded = searchParams.get("excluded") === "show";
-  const requestedVisitorId = searchParams.get("visitor");
-  const focusedVisitId = searchParams.get("visit");
-  const focusedEventId = searchParams.get("event");
-  const expectedType = requestedVisitorId ? "visitor" : "monthly";
-  const requestUrl = requestedVisitorId
-    ? `/api/analytics?visitor=${encodeURIComponent(requestedVisitorId)}`
-    : `/api/analytics?month=${encodeURIComponent(monthKey)}${includeBots ? "&bots=include" : ""}`;
-  const { report, retry, status } = useAnalyticsReport(requestUrl, expectedType);
+  // The URL keeps the cost across month, filter and journey changes; reopening the page resets it.
+  const paidVisitCostCents = parsePaidVisitCostCents(searchParams.get(paidVisitCostParam) ?? "")
+    ?? defaultPaidVisitCostCents;
+  const { report, retry, status } = useAnalyticsReport(
+    `/api/analytics?month=${encodeURIComponent(monthKey)}${includeBots ? "&bots=include" : ""}`,
+    "monthly",
+  );
 
   useDocumentMetadata(
     "Enquiries | Vive Analytics",
     "Private monthly enquiry analytics for Vive Counselling.",
   );
 
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "auto" });
-  }, [requestedVisitorId]);
-
   function refreshReport() {
     setCurrentMonth(getPerthMonthKey());
     retry();
   }
 
-  async function updateEnquiryExclusion(visitEvent: AnalyticsVisitEvent) {
-    if (savingEventId) return;
-    setSavingEventId(visitEvent.id);
-    setExclusionError(null);
-
-    try {
-      await saveEnquiryExclusion(visitEvent.id, !visitEvent.isEnquiryExcluded);
-      // Refresh whichever report is now open, including its server-calculated attribution totals.
-      retry();
-    } catch {
-      setExclusionError("Could not save the enquiry exclusion. Please try again.");
-    } finally {
-      setSavingEventId(null);
-    }
-  }
-
-  function updateIncludeBots(nextIncludeBots: boolean) {
+  function updateParam(name: string, value: string | null) {
     const nextParams = new URLSearchParams(searchParams);
-    if (nextIncludeBots) nextParams.set("bots", "include");
-    else nextParams.delete("bots");
-    setSearchParams(nextParams);
-  }
-
-  function enquiryContextParams(selectedMonth = monthKey) {
-    const nextParams = new URLSearchParams();
-    if (includeBots) nextParams.set("bots", "include");
-    if (showExcluded) nextParams.set("excluded", "show");
-    if (selectedMonth !== currentMonth) nextParams.set("month", selectedMonth);
-    return nextParams;
+    if (value === null) nextParams.delete(name);
+    else nextParams.set(name, value);
+    // Repeated one-cent adjustments should use a single history entry.
+    setSearchParams(nextParams, { replace: name === paidVisitCostParam });
   }
 
   function updateMonth(nextMonth: string) {
     if (!isAnalyticsMonthKey(nextMonth) || nextMonth > currentMonth) return;
-    setSearchParams(enquiryContextParams(nextMonth));
+    updateParam("month", nextMonth === currentMonth ? null : nextMonth);
   }
 
-  function updateShowExcluded(show: boolean) {
-    const nextParams = new URLSearchParams(searchParams);
-    if (show) nextParams.set("excluded", "show");
-    else nextParams.delete("excluded");
-    setSearchParams(nextParams);
-  }
-
-  function openEnquiry(visit: AnalyticsVisit, visitEvent: AnalyticsVisitEvent) {
-    const nextParams = enquiryContextParams();
-    nextParams.set("event", visitEvent.id);
-    nextParams.set("visitor", visit.visitorId);
-    nextParams.set("visit", visit.id);
-    setSearchParams(nextParams);
-  }
-
-  function closeVisitor() {
-    setSearchParams(enquiryContextParams());
+  function updatePaidVisitCost(costInCents: number) {
+    const value = costInCents === defaultPaidVisitCostCents ? null : formatPaidVisitCostInput(costInCents);
+    updateParam(paidVisitCostParam, value);
   }
 
   return (
     <AnalyticsShell
-      detailTitle={requestedVisitorId
-        ? (focusedEventId ? "Enquiry journey" : "Visitor history")
-        : "Monthly enquiries"}
+      detailTitle="Monthly enquiries"
       includeBots={includeBots}
-      onIncludeBotsChange={updateIncludeBots}
+      onIncludeBotsChange={(include) => updateParam("bots", include ? "include" : null)}
       onRefresh={refreshReport}
-      showBotControl
       status={status}
     >
-      {exclusionError ? <p className="monthly-enquiries__exclusion-error" role="alert">{exclusionError}</p> : null}
       {status !== "ready" ? (
         <ReportState onRetry={refreshReport} status={status} />
-      ) : report?.type === "visitor" ? (
-        <VisitorHistory
-          backLabel={`${formatMonth(monthKey)} enquiries`}
-          enquiryExclusion={{ onToggle: updateEnquiryExclusion, savingEventId }}
-          focusedEventId={focusedEventId}
-          focusedVisitId={focusedVisitId}
-          includeBots={includeBots}
-          onBack={closeVisitor}
-          report={report}
-        />
-      ) : report?.type === "monthly" ? (
+      ) : report ? (
         <MonthlyEnquiries
           currentMonth={currentMonth}
           includeBots={includeBots}
           onMonthChange={updateMonth}
-          onOpenEnquiry={openEnquiry}
-          onPaidVisitCostChange={setPaidVisitCostCents}
-          onShowExcludedChange={updateShowExcluded}
+          onPaidVisitCostChange={updatePaidVisitCost}
+          onShowExcludedChange={(show) => updateParam("excluded", show ? "show" : null)}
           paidVisitCostCents={paidVisitCostCents}
           report={report}
           showExcluded={showExcluded}

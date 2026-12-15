@@ -44,7 +44,11 @@ const analyticsRoutes: readonly LazyRoute[] = [
   },
   {
     path: privateRoutePaths.analyticsExcluded,
-    Page: lazy(() => import("../pages/analytics/ExcludedVisitorsPage")),
+    Page: lazy(() => import("../pages/analytics/ExcludedAnalyticsPage")),
+  },
+  {
+    path: privateRoutePaths.analyticsJourney,
+    Page: lazy(() => import("../pages/analytics/VisitorJourneyPage")),
   },
   {
     path: privateRoutePaths.analyticsKeywords,

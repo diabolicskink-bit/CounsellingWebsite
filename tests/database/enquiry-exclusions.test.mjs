@@ -3,10 +3,36 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { getTransactionalStatements } from "../../database/migrate.mjs";
-import { setEnquiryExclusionSql } from "../../src/server/reporting/enquiry-exclusions.ts";
-import { getPreviewSql } from "./preview.mjs";
+import { readExcludedEnquiries, setEnquiryExclusionSql } from "../../src/server/reporting/enquiry-exclusions.ts";
+import { createFixtureDatabase, getPreviewSql } from "./preview.mjs";
 
 const uuid = (number) => `00000000-0000-4000-8000-${String(number).padStart(12, "0")}`;
+
+test("lists only individually excluded enquiries, newest exclusion first, even for excluded visitors", async () => {
+  const fixture = `WITH
+    site_visits(id, visitor_id) AS (VALUES
+      ('${uuid(10)}'::UUID, '${uuid(20)}'::UUID), ('${uuid(11)}', '${uuid(21)}')
+    ),
+    site_visit_events(id, visit_id, event_type, occurred_at) AS (VALUES
+      ('${uuid(1)}'::UUID, '${uuid(10)}'::UUID, 'enquiry_sent', '2026-08-01T01:00:00Z'::TIMESTAMPTZ),
+      ('${uuid(2)}', '${uuid(10)}', 'phone_link_clicked', '2026-08-01T01:01:00Z'),
+      ('${uuid(3)}', '${uuid(10)}', 'email_link_clicked', '2026-08-01T01:02:00Z'),
+      ('${uuid(4)}', '${uuid(11)}', 'email_link_clicked', '2026-09-01T01:00:00Z')
+    ),
+    analytics_excluded_visitors(visitor_id) AS (VALUES ('${uuid(20)}'::UUID)),
+    analytics_excluded_enquiries(event_id, excluded_at) AS (VALUES
+      ('${uuid(1)}'::UUID, '2026-09-04T01:00:00Z'::TIMESTAMPTZ),
+      ('${uuid(2)}', '2026-09-02T01:00:00Z'),
+      ('${uuid(4)}', '2026-09-03T01:00:00Z')
+    )`;
+  const report = await readExcludedEnquiries(createFixtureDatabase(await getPreviewSql(), fixture));
+  assert.deepEqual(report.enquiries.map(({ eventId, visitId, visitorId, isVisitorExcluded }) =>
+    [eventId, visitId, visitorId, isVisitorExcluded]), [
+    [uuid(1), uuid(10), uuid(20), true],
+    [uuid(4), uuid(11), uuid(21), false],
+    [uuid(2), uuid(10), uuid(20), true],
+  ]);
+});
 
 test("exclusion writes are idempotent, accept only enquiries, restore events and cascade on retention", async () => {
   const sql = await getPreviewSql();

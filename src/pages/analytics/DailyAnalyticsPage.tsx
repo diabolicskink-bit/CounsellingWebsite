@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   ChevronDown,
   CircleCheck,
@@ -52,7 +52,6 @@ import {
   VisitDetailPanel,
   WebDriverMark,
 } from "./VisitDetails";
-import VisitorHistory from "./VisitorHistory";
 import useAnalyticsReport from "./useAnalyticsReport";
 
 type VisitContactProgress = {
@@ -210,7 +209,6 @@ function DailyObservatory({
   expandedVisitId,
   includeBots,
   onDateChange,
-  onOpenVisitor,
   onToggleVisit,
   todayKey,
   visits,
@@ -219,7 +217,6 @@ function DailyObservatory({
   expandedVisitId: string | null;
   includeBots: boolean;
   onDateChange: (date: string) => void;
-  onOpenVisitor: (visit: AnalyticsVisit) => void;
   onToggleVisit: (visitId: string) => void;
   todayKey: string;
   visits: AnalyticsVisit[];
@@ -433,8 +430,7 @@ function DailyObservatory({
                   {isExpanded ? (
                     <VisitDetailPanel
                       detailId={detailId}
-                      headingLevel="h3"
-                      onOpenVisitor={onOpenVisitor}
+                      journeyReturnLabel={isToday ? "today" : formatDate(dateKey, true)}
                       visit={visit}
                     />
                   ) : null}
@@ -468,23 +464,15 @@ export default function DailyAnalyticsPage() {
     : todayKey;
   const expandedVisitId = searchParams.get("expanded");
   const includeBots = searchParams.get("bots") === "include";
-  const requestedVisitorId = searchParams.get("visitor");
-  const focusedVisitId = searchParams.get("visit");
-  const focusedEventId = searchParams.get("event");
-  const expectedType = requestedVisitorId ? "visitor" : "daily";
-  const requestUrl = requestedVisitorId
-    ? `/api/analytics?visitor=${encodeURIComponent(requestedVisitorId)}`
-    : `/api/analytics?date=${encodeURIComponent(dateKey)}`;
-  const { report, retry, status } = useAnalyticsReport(requestUrl, expectedType);
+  const { report, retry, status } = useAnalyticsReport(
+    `/api/analytics?date=${encodeURIComponent(dateKey)}`,
+    "daily",
+  );
 
   useDocumentMetadata(
     "Analytics | Vive Counselling",
     "Private first-party visit analytics for Vive Counselling.",
   );
-
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "auto" });
-  }, [requestedVisitorId]);
 
   function refreshReport() {
     setTodayKey(getPerthDateKey());
@@ -506,13 +494,6 @@ export default function DailyAnalyticsPage() {
     setSearchParams(nextParams);
   }
 
-  function dailyContextParams() {
-    const nextParams = new URLSearchParams();
-    if (includeBots) nextParams.set("bots", "include");
-    if (dateKey !== todayKey) nextParams.set("date", dateKey);
-    return nextParams;
-  }
-
   function toggleVisit(visitId: string) {
     const nextParams = new URLSearchParams(searchParams);
     if (dateKey !== todayKey) nextParams.set("date", dateKey);
@@ -521,52 +502,25 @@ export default function DailyAnalyticsPage() {
     setSearchParams(nextParams);
   }
 
-  function openVisitor(visit: AnalyticsVisit) {
-    const nextParams = dailyContextParams();
-    nextParams.set("visitor", visit.visitorId);
-    nextParams.set("visit", visit.id);
-    setSearchParams(nextParams);
-  }
-
-  function closeVisitor() {
-    setSearchParams(dailyContextParams());
-  }
-
-  const dailyReport = report?.type === "daily" ? report : null;
-  const visitorReport = report?.type === "visitor" ? report : null;
-
   return (
     <AnalyticsShell
-      detailTitle={requestedVisitorId
-        ? (focusedEventId ? "Enquiry journey" : "Visitor history")
-        : "Daily activity"}
+      detailTitle="Daily activity"
       includeBots={includeBots}
       onIncludeBotsChange={updateIncludeBots}
       onRefresh={refreshReport}
-      showBotControl
       status={status}
     >
-      {status !== "ready" ? <ReportState onRetry={refreshReport} status={status} /> : null}
-      {status === "ready" && requestedVisitorId && visitorReport ? (
-        <VisitorHistory
-          backLabel={dateKey === todayKey ? "today" : formatDate(dateKey, true)}
-          focusedEventId={focusedEventId}
-          focusedVisitId={focusedVisitId}
-          includeBots={includeBots}
-          onBack={closeVisitor}
-          report={visitorReport}
-        />
-      ) : null}
-      {status === "ready" && !requestedVisitorId && dailyReport ? (
+      {status !== "ready" ? (
+        <ReportState onRetry={refreshReport} status={status} />
+      ) : report ? (
         <DailyObservatory
-          dateKey={dailyReport.date}
+          dateKey={report.date}
           expandedVisitId={expandedVisitId}
           includeBots={includeBots}
           onDateChange={updateDate}
-          onOpenVisitor={openVisitor}
           onToggleVisit={toggleVisit}
           todayKey={todayKey}
-          visits={dailyReport.visits}
+          visits={report.visits}
         />
       ) : null}
     </AnalyticsShell>

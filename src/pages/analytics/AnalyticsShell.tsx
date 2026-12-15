@@ -8,42 +8,34 @@ import {
 } from "lucide-react";
 import { Link, NavLink } from "react-router-dom";
 import { privateRoutePaths } from "../../data/routes";
+import type { AnalyticsReportStatus } from "./useAnalyticsReport";
 import "./analytics.css";
 
-export type AnalyticsReportStatus = "error" | "loading" | "ready";
-
-export type AnalyticsDetailTitle =
+type AnalyticsDetailTitle =
   | "Daily activity"
-  | "Enquiry journey"
+  | "Excluded enquiries"
   | "Excluded visitors"
   | "Keywords"
   | "Monthly enquiries"
   | "Page views"
   | "Referrers"
-  | "Visitor history";
+  | "Visitor journey";
 
 type SignalHeaderProps = {
   detailTitle: AnalyticsDetailTitle;
-  includeBots: boolean;
-  onRefresh: () => void;
+  includeBots?: boolean;
+  /** Shows the bot toggle; omit it where the current view ignores the bot filter. */
+  onIncludeBotsChange?: (includeBots: boolean) => void;
+  /** Shows the refresh button; omit it where there is no report to reload. */
+  onRefresh?: () => void;
   status: AnalyticsReportStatus;
-} & (
-  | {
-      onIncludeBotsChange: (includeBots: boolean) => void;
-      showBotControl: true;
-    }
-  | {
-      onIncludeBotsChange?: never;
-      showBotControl: false;
-    }
-);
+};
 
 function SignalHeader({
   detailTitle,
   includeBots,
   onIncludeBotsChange,
   onRefresh,
-  showBotControl,
   status,
 }: SignalHeaderProps) {
   return (
@@ -57,7 +49,7 @@ function SignalHeader({
           <small>Private analytics</small>
           <strong>{detailTitle}</strong>
         </div>
-        <nav aria-label="Analytics views" className="signal-header__views">
+        <nav aria-label="Analytics views" className="signal-views signal-header__views">
           <NavLink end to={privateRoutePaths.analytics}>Daily</NavLink>
           <NavLink to={privateRoutePaths.analyticsPageViews}>Pages</NavLink>
           <NavLink to={privateRoutePaths.analyticsReferrers}>Referrers</NavLink>
@@ -71,7 +63,7 @@ function SignalHeader({
             <LockKeyhole aria-hidden="true" size={14} />
             {import.meta.env.DEV ? "Auth bypassed locally" : "Protected"}
           </span>
-          {showBotControl ? (
+          {onIncludeBotsChange ? (
             <button
               aria-pressed={includeBots}
               className="signal-header__bots"
@@ -82,14 +74,16 @@ function SignalHeader({
               {includeBots ? "Bots included" : "Include bots"}
             </button>
           ) : null}
-          <button
-            disabled={status === "loading"}
-            onClick={onRefresh}
-            type="button"
-          >
-            <RefreshCw aria-hidden="true" size={14} />
-            {status === "loading" ? "Loading" : "Refresh data"}
-          </button>
+          {onRefresh ? (
+            <button
+              disabled={status === "loading"}
+              onClick={onRefresh}
+              type="button"
+            >
+              <RefreshCw aria-hidden="true" size={14} />
+              {status === "loading" ? "Loading" : "Refresh data"}
+            </button>
+          ) : null}
         </div>
       </div>
     </header>
