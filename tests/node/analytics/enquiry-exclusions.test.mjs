@@ -12,30 +12,37 @@ import { createResponse } from "../support/http-response.mjs";
 
 const eventId = "21ed6eca-8270-461e-bf7a-ea3a63e4d3ac";
 const validRequest = {
-  method: "PUT", headers: { "content-type": "application/json" },
   body: { eventId, excluded: true },
+  headers: { "content-type": "application/json" },
+  method: "PUT",
 };
+
 async function invoke(handler, request = validRequest) {
   const { response, result } = createResponse();
-  return await handler(request, response) ?? result;
+  await handler(request, response);
+  assert.equal(result.headers["cache-control"], "private, no-store");
+  return result;
 }
 
-test("enquiry exclusions validate and persist both explicit states without caching", async () => {
+test("enquiry exclusions validate and persist both explicit states", async () => {
   const updates = [];
-  const handler = createAnalyticsEnquiryExclusionsHandler((id, excluded) => setEnquiryExclusion(id, excluded, {
+  const database = {
     async query(query, parameters) {
       assert.equal(query, setEnquiryExclusionSql);
       updates.push(parameters);
       return [{ enquiryExists: true, isExcluded: parameters[1] }];
     },
-  }));
+  };
+  const handler = createAnalyticsEnquiryExclusionsHandler(
+    (id, excluded) => setEnquiryExclusion(id, excluded, database),
+  );
+
   for (const excluded of [true, false]) {
     const result = await invoke(handler, {
       ...validRequest,
       body: JSON.stringify({ eventId: eventId.toUpperCase(), excluded }),
     });
     assert.equal(result.statusCode, 200);
-    assert.equal(result.headers["cache-control"], "private, no-store");
     assert.equal(isAnalyticsEnquiryExclusionUpdateApiResponse(result.body), true);
     assert.deepEqual(result.body, { data: { eventId, isExcluded: excluded } });
   }
@@ -45,12 +52,13 @@ test("enquiry exclusions validate and persist both explicit states without cachi
   }
 });
 
-test("invalid enquiry exclusion requests never reach storage", async () => {
-  let updates = 0;
-  const handler = createAnalyticsEnquiryExclusionsHandler(async () => { updates++; });
+test("invalid enquiry exclusion requests never reach storage", async (context) => {
+  const update = context.mock.fn();
+  const handler = createAnalyticsEnquiryExclusionsHandler(update);
   const cases = [
     [{ method: "GET" }, 405],
     [{ query: { eventId } }, 400],
+    [{ body: { visitorId: eventId, excluded: true } }, 400],
     [{ body: { eventId, excluded: "true" } }, 400],
     [{ body: { eventId: "bad-id", excluded: true } }, 400],
     [{ body: { eventId, excluded: true, extra: true } }, 400],
@@ -61,28 +69,28 @@ test("invalid enquiry exclusion requests never reach storage", async () => {
   ];
   for (const [patch, status] of cases) {
     const result = await invoke(handler, { ...validRequest, ...patch });
-    assert.equal(result.statusCode, status);
+    assert.equal(result.statusCode, status, JSON.stringify(patch));
     if (status === 405) assert.equal(result.headers.allow, "PUT");
   }
-  assert.equal(updates, 0);
+  assert.equal(update.mock.callCount(), 0);
 });
 
 test("missing enquiries and malformed database results fail without exposing storage errors", async (context) => {
   const messages = [];
   context.mock.method(console, "error", (...args) => messages.push(args.join(" ")));
-  const unknown = createAnalyticsEnquiryExclusionsHandler((id, excluded) => setEnquiryExclusion(id, excluded, {
-    query: async () => [{ enquiryExists: false, isExcluded: excluded }],
-  }));
-  assert.equal((await invoke(unknown)).statusCode, 404);
   await assert.rejects(setEnquiryExclusion(eventId, true, { query: async () => [] }), TypeError);
   await assert.rejects(setEnquiryExclusion(eventId, true, {
     query: async () => [{ enquiryExists: false, isExcluded: true }],
   }), UnknownAnalyticsEnquiryError);
-  for (const [error, status] of [[new AnalyticsDataUnavailableError(), 503], [new Error("private database secret"), 500]]) {
+  for (const [error, status] of [
+    [new UnknownAnalyticsEnquiryError(), 404],
+    [new AnalyticsDataUnavailableError(), 503],
+    [new Error("private database secret"), 500],
+  ]) {
     const handler = createAnalyticsEnquiryExclusionsHandler(async () => { throw error; });
     const result = await invoke(handler);
     assert.equal(result.statusCode, status);
-    assert.doesNotMatch(JSON.stringify(result.body), /secret/);
+    assert.deepEqual(result.body, { error: "Analytics enquiry exclusions are unavailable." });
   }
   assert.doesNotMatch(messages.join(" "), /secret/);
 });

@@ -23,21 +23,22 @@ export function getMonthlyEnquiries(visits: AnalyticsVisit[], month: string, inc
   for (const visit of visits) {
     if (!includeBots && visit.isBot === true) continue;
 
-    // Reports carry full journeys; select outcomes by event month, not visit start.
+    // A journey can span months. Each outcome belongs to its Perth occurrence month.
     for (const visitEvent of visit.events) {
       const { eventType, isEnquiryExcluded, occurredAt } = visitEvent;
-      if (!isEnquiryEventType(eventType) && eventType !== "enquiry_failed") continue;
+      const isEnquiry = isEnquiryEventType(eventType);
+      if (!isEnquiry && eventType !== "enquiry_failed") continue;
       if (getPerthMonthKey(new Date(occurredAt)) !== month) continue;
 
       rows.push({ visit, visitEvent });
+      if (!isEnquiry) continue;
       if (isEnquiryExcluded) excludedCount += 1;
-      else if (isEnquiryEventType(eventType)) counts[eventType] += 1;
+      else counts[eventType] += 1;
     }
   }
 
   rows.sort((left, right) => Date.parse(right.visitEvent.occurredAt) - Date.parse(left.visitEvent.occurredAt));
 
-  // Keep excluded and failed rows available for review without counting them as enquiries.
   return {
     excludedCount,
     rows,

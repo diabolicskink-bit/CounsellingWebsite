@@ -170,6 +170,9 @@ test("requires the report discriminator expected by the requesting page", () => 
 test("rejects malformed nested visits, page views, and events", () => {
   const { daily, visitor } = createReports();
   const invalidCases = [
+    ["repeat paid without a click ID", {
+      ...daily, visits: [createVisit({ trafficSource: "repeat_paid", gclid: null })],
+    }],
     ["missing event exclusion state", { ...daily, visits: [createVisit({ events: [createEvent({ isEnquiryExcluded: undefined })] })] }],
     ["excluded non-enquiry event", { ...daily, visits: [createVisit({ events: [createEvent({ isEnquiryExcluded: true })] })] }],
     [
@@ -236,7 +239,11 @@ test("rejects malformed aggregate rows and report context", () => {
     ["missing repeat-paid total", { ...monthly, repeatPaidVisits: undefined }],
     ["repeat keyword count beyond its visits", { ...keywords, keywords: [{ ...keyword, repeatPaidVisits: 2 }] }],
     ["repeat keyword count beyond report total", { ...keywords, keywords: [{ ...keyword, repeatPaidVisits: 1 }] }],
+    ["enquiry credited to a nonexistent untagged visit", {
+      ...keywords, keywords: [{ ...keyword, enquiryVisits: 0 }], taggedEnquiryVisits: 0,
+    }],
     ["paid enquiry rate above 100%", { ...monthly, paidVisitsWithEnquiry: 4 }],
+    ["more credited paid visits than enquiries", { ...monthly, paidAttributedEnquiries: 0 }],
   ];
 
   for (const [name, report] of invalidCases) {

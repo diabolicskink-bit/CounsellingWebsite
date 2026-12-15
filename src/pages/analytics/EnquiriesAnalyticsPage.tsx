@@ -13,8 +13,8 @@ import { useSearchParams } from "react-router-dom";
 import {
   getPerthDateKey,
   getPerthMonthKey,
-  isAnalyticsMonthKey,
   isAnalyticsEnquiryExclusionUpdateApiResponse,
+  isAnalyticsMonthKey,
   isEnquiryEventType,
   type AnalyticsVisit,
   type AnalyticsVisitEvent,
@@ -65,17 +65,15 @@ const contactEnquiryOutcomes = {
 };
 
 function EnquiryListItem({
-  disabled,
   onOpenEnquiry,
   onUpdateExclusion,
-  saving,
+  savingEventId,
   visit,
   visitEvent,
 }: {
-  disabled: boolean;
   onOpenEnquiry: (visit: AnalyticsVisit, visitEvent: AnalyticsVisitEvent) => void;
   onUpdateExclusion: (visitEvent: AnalyticsVisitEvent) => void;
-  saving: boolean;
+  savingEventId: string | null;
   visit: AnalyticsVisit;
   visitEvent: AnalyticsVisitEvent;
 }) {
@@ -92,9 +90,7 @@ function EnquiryListItem({
       .filter(Boolean).join(" \u00b7 ") || "Contact form"
   );
   const dateKey = getPerthDateKey(new Date(visitEvent.occurredAt));
-  const exclusionLabel = saving
-    ? "Saving…"
-    : visitEvent.isEnquiryExcluded ? "Restore enquiry" : "Exclude enquiry";
+  const exclusionLabel = visitEvent.isEnquiryExcluded ? "Restore enquiry" : "Exclude enquiry";
 
   return (
     <li className={visitEvent.isEnquiryExcluded ? "monthly-enquiries__row--excluded" : undefined}>
@@ -125,8 +121,12 @@ function EnquiryListItem({
       </button>
       {isEnquiryEventType(visitEvent.eventType) ? (
         <div className="monthly-enquiries__actions">
-          <button disabled={disabled} onClick={() => onUpdateExclusion(visitEvent)} type="button">
-            {exclusionLabel}
+          <button
+            disabled={savingEventId !== null}
+            onClick={() => onUpdateExclusion(visitEvent)}
+            type="button"
+          >
+            {savingEventId === visitEvent.id ? "Saving…" : exclusionLabel}
           </button>
         </div>
       ) : null}
@@ -323,7 +323,11 @@ function MonthlyEnquiries({
 
         <div className="monthly-enquiries__exclusion-controls">
           <label>
-            <input checked={showExcluded} onChange={(event) => onShowExcludedChange(event.target.checked)} type="checkbox" />
+            <input
+              checked={showExcluded}
+              onChange={(event) => onShowExcludedChange(event.target.checked)}
+              type="checkbox"
+            />
             Show excluded ({excludedCount})
           </label>
         </div>
@@ -332,11 +336,10 @@ function MonthlyEnquiries({
           <ol className="signal-report__list monthly-enquiries__list">
             {visibleRows.map(({ visit, visitEvent }) => (
               <EnquiryListItem
-                disabled={savingEventId !== null}
                 key={visitEvent.id}
                 onOpenEnquiry={onOpenEnquiry}
                 onUpdateExclusion={onUpdateExclusion}
-                saving={savingEventId === visitEvent.id}
+                savingEventId={savingEventId}
                 visit={visit}
                 visitEvent={visitEvent}
               />
@@ -346,7 +349,11 @@ function MonthlyEnquiries({
           <div className="signal-stream__empty">
             <Radio size={30} />
             <h3>No enquiries to show</h3>
-            <p>{excludedCount ? "Use Show excluded to review or restore excluded enquiries." : `No phone or email enquiries or contact-form outcomes were recorded in ${formatMonth(monthKey)}.`}</p>
+            <p>
+              {excludedCount
+                ? "Use Show excluded to review or restore excluded enquiries."
+                : `No phone or email enquiries or contact-form outcomes were recorded in ${formatMonth(monthKey)}.`}
+            </p>
           </div>
         )}
       </section>
@@ -363,6 +370,24 @@ function MonthlyEnquiries({
       </p>
     </>
   );
+}
+
+async function saveEnquiryExclusion(eventId: string, excluded: boolean) {
+  const response = await fetch("/api/analytics/enquiry-exclusions", {
+    body: JSON.stringify({ eventId, excluded }),
+    credentials: "same-origin",
+    headers: { Accept: "application/json", "Content-Type": "application/json" },
+    method: "PUT",
+  });
+  const body: unknown = await response.json();
+  if (
+    !response.ok
+    || !isAnalyticsEnquiryExclusionUpdateApiResponse(body)
+    || body.data.eventId !== eventId
+    || body.data.isExcluded !== excluded
+  ) {
+    throw new Error("Enquiry exclusion update failed.");
+  }
 }
 
 export default function EnquiriesAnalyticsPage() {
@@ -404,26 +429,11 @@ export default function EnquiriesAnalyticsPage() {
 
   async function updateExclusion(visitEvent: AnalyticsVisitEvent) {
     if (savingEventId) return;
-    const excluded = !visitEvent.isEnquiryExcluded;
     setSavingEventId(visitEvent.id);
     setExclusionError(null);
 
     try {
-      const response = await fetch("/api/analytics/enquiry-exclusions", {
-        body: JSON.stringify({ eventId: visitEvent.id, excluded }),
-        credentials: "same-origin",
-        headers: { Accept: "application/json", "Content-Type": "application/json" },
-        method: "PUT",
-      });
-      const body: unknown = await response.json();
-      if (
-        !response.ok
-        || !isAnalyticsEnquiryExclusionUpdateApiResponse(body)
-        || body.data.eventId !== visitEvent.id
-        || body.data.isExcluded !== excluded
-      ) {
-        throw new Error("Enquiry exclusion update failed.");
-      }
+      await saveEnquiryExclusion(visitEvent.id, !visitEvent.isEnquiryExcluded);
       // Refresh whichever report is now open, including its server-calculated attribution totals.
       retry();
     } catch {

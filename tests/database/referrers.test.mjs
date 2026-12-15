@@ -1,12 +1,10 @@
 // Opt-in PostgreSQL check: npm run test:database uses Preview from .env.preview.local.
 // Every report source is shadowed by VALUES-backed CTEs; no retained data is read or changed.
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
-import { parseEnv } from "node:util";
 import { test } from "node:test";
-import { neon } from "@neondatabase/serverless";
 import { isAnalyticsReport } from "../../src/contracts/analyticsContract.ts";
 import { readAnalytics } from "../../src/server/reporting/reader.ts";
+import { createFixtureDatabase, getPreviewSql } from "./preview.mjs";
 
 const fixtureSql = `WITH
 fixture_visits(visit_id, visitor_id, referrer_host, started_at, is_bot, traffic_source) AS (
@@ -59,12 +57,7 @@ site_visit_events AS (
 analytics_excluded_enquiries AS (SELECT NULL::BIGINT AS event_id WHERE FALSE),`;
 
 test("referrer SQL splits paid and organic Google arrivals without multiplying journey totals", async () => {
-  const preview = parseEnv(await readFile(new URL("../../.env.preview.local", import.meta.url), "utf8"));
-  assert.ok(preview.DATABASE_URL, "Configure Preview DATABASE_URL in .env.preview.local before running test:database.");
-  const sql = neon(preview.DATABASE_URL);
-  const database = {
-    query: (query, parameters) => sql.query(fixtureSql + query.replace(/^\s*WITH/, ""), parameters),
-  };
+  const database = createFixtureDatabase(await getPreviewSql(), fixtureSql);
   const selection = {
     type: "referrers", startDate: "2026-08-15", endDate: "2026-08-15", includeBots: false,
   };

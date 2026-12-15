@@ -4,13 +4,15 @@ import { paidAttributionCtes } from "./paid-attribution.ts";
 // These literals come only from the shared reporting contract, never request input.
 const enquiryEventTypesSql = enquiryEventTypes.map((type) => `'${type}'`).join(", ");
 
-// Use only for enquiry counts; raw journey events remain available for review and restoration.
+const enquiryExcludedSql = `EXISTS (
+  SELECT 1 FROM analytics_excluded_enquiries AS exclusions
+  WHERE exclusions.event_id = visit_events.id
+)`;
+
+// Counts omit excluded events. Journeys still return the events and their markers.
 const includedEnquirySql = `
   visit_events.event_type IN (${enquiryEventTypesSql})
-  AND NOT EXISTS (
-    SELECT 1 FROM analytics_excluded_enquiries AS enquiry_exclusions
-    WHERE enquiry_exclusions.event_id = visit_events.id
-  )
+  AND NOT ${enquiryExcludedSql}
 `;
 
 const analyticsVisitColumns = `
@@ -73,10 +75,7 @@ const analyticsVisitColumns = `
         JSON_BUILD_OBJECT(
           'id', visit_events.id::TEXT,
           'eventType', visit_events.event_type,
-          'isEnquiryExcluded', EXISTS (
-            SELECT 1 FROM analytics_excluded_enquiries AS enquiry_exclusions
-            WHERE enquiry_exclusions.event_id = visit_events.id
-          ),
+          'isEnquiryExcluded', ${enquiryExcludedSql},
           'occurredAt', visit_events.occurred_at,
           'pageViewId', visit_events.page_view_id::TEXT,
           'properties', visit_events.properties,
@@ -258,6 +257,32 @@ LEFT JOIN route_counts ON TRUE
 ORDER BY route_counts.page_view_count DESC NULLS LAST, route_counts.path ASC;
 `;
 
+// Both breakdowns count a visit once, regardless of how many pages or enquiries it has.
+const visitActivityCtes = `
+page_totals AS (
+  SELECT
+    page_views.visit_id,
+    COUNT(*)::INTEGER AS page_views,
+    SUM(page_views.active_seconds)::INTEGER AS active_seconds
+  FROM site_page_views AS page_views
+  INNER JOIN included_visits ON included_visits.visit_id = page_views.visit_id
+  GROUP BY page_views.visit_id
+),
+visit_activity AS (
+  SELECT
+    included_visits.*,
+    COALESCE(page_totals.page_views, 0) AS page_views,
+    COALESCE(page_totals.active_seconds, 0) AS active_seconds,
+    EXISTS (
+      SELECT 1 FROM site_visit_events AS visit_events
+      WHERE visit_events.visit_id = included_visits.visit_id
+        AND ${includedEnquirySql}
+    ) AS has_enquiry
+  FROM included_visits
+  LEFT JOIN page_totals ON page_totals.visit_id = included_visits.visit_id
+)
+`;
+
 export const referrersAnalyticsSql = `
 WITH ${paidAttributionCtes},
 selected_visits AS (
@@ -295,33 +320,16 @@ included_visits AS (
     END AS referrer
   FROM selected_visits
 ),
-visit_activity AS (
-  SELECT
-    page_views.visit_id,
-    COUNT(*)::INTEGER AS page_views,
-    SUM(page_views.active_seconds)::INTEGER AS active_seconds
-  FROM site_page_views AS page_views
-  INNER JOIN included_visits ON included_visits.visit_id = page_views.visit_id
-  GROUP BY page_views.visit_id
-),
-visit_outcomes AS (
-  SELECT visit_events.visit_id, TRUE AS has_enquiry
-  FROM site_visit_events AS visit_events
-  INNER JOIN included_visits ON included_visits.visit_id = visit_events.visit_id
-  WHERE ${includedEnquirySql}
-  GROUP BY visit_events.visit_id
-),
+${visitActivityCtes},
 referrer_rows AS (
   SELECT
-    included_visits.referrer,
+    referrer,
     COUNT(*)::INTEGER AS visits,
-    COALESCE(SUM(visit_activity.page_views), 0)::INTEGER AS "pageViews",
-    COALESCE(SUM(visit_activity.active_seconds), 0)::INTEGER AS "activeSeconds",
-    COUNT(*) FILTER (WHERE visit_outcomes.has_enquiry)::INTEGER AS "enquiryVisits"
-  FROM included_visits
-  LEFT JOIN visit_activity ON visit_activity.visit_id = included_visits.visit_id
-  LEFT JOIN visit_outcomes ON visit_outcomes.visit_id = included_visits.visit_id
-  GROUP BY included_visits.referrer
+    SUM(page_views)::INTEGER AS "pageViews",
+    SUM(active_seconds)::INTEGER AS "activeSeconds",
+    COUNT(*) FILTER (WHERE has_enquiry)::INTEGER AS "enquiryVisits"
+  FROM visit_activity
+  GROUP BY referrer
 )
 SELECT
   referrer_rows.*,
@@ -336,13 +344,13 @@ ORDER BY referrer_rows.visits DESC NULLS LAST, LOWER(referrer_rows.referrer) COL
 
 export const keywordAnalyticsSql = `
 WITH ${paidAttributionCtes},
-included_paid_visits AS (
+included_visits AS (
   SELECT
     ledger.visit_id,
     ledger.visit_number,
     ledger.started_at,
     ledger.reporting_traffic_source,
-    LOWER(BTRIM(ledger.matched_keyword)) AS keyword,
+    NULLIF(LOWER(BTRIM(ledger.matched_keyword)), '') AS keyword,
     ledger.match_type
   FROM attributed_visits AS ledger
   WHERE ledger.started_at >= (
@@ -359,87 +367,39 @@ included_paid_visits AS (
     WHERE exclusions.visitor_id = ledger.visitor_id
   )
 ),
-visit_activity AS (
-  SELECT
-    page_views.visit_id,
-    COUNT(*)::INTEGER AS page_views,
-    SUM(page_views.active_seconds)::INTEGER AS active_seconds
-  FROM site_page_views AS page_views
-  INNER JOIN included_paid_visits
-    ON included_paid_visits.visit_id = page_views.visit_id
-  GROUP BY page_views.visit_id
-),
-visit_outcomes AS (
-  SELECT
-    visit_events.visit_id,
-    TRUE AS has_enquiry
-  FROM site_visit_events AS visit_events
-  INNER JOIN included_paid_visits
-    ON included_paid_visits.visit_id = visit_events.visit_id
-  WHERE ${includedEnquirySql}
-  GROUP BY visit_events.visit_id
-),
-tagged_visits AS (
-  SELECT
-    included_paid_visits.*,
-    COALESCE(visit_activity.page_views, 0) AS page_views,
-    COALESCE(visit_activity.active_seconds, 0) AS active_seconds,
-    COALESCE(visit_outcomes.has_enquiry, FALSE) AS has_enquiry
-  FROM included_paid_visits
-  LEFT JOIN visit_activity
-    ON visit_activity.visit_id = included_paid_visits.visit_id
-  LEFT JOIN visit_outcomes
-    ON visit_outcomes.visit_id = included_paid_visits.visit_id
-  WHERE included_paid_visits.keyword IS NOT NULL
-    AND included_paid_visits.keyword <> ''
-),
+${visitActivityCtes},
 keyword_rows AS (
   SELECT
-    tagged_visits.keyword,
+    keyword,
     COUNT(*)::INTEGER AS visits,
-    COUNT(*) FILTER (WHERE tagged_visits.reporting_traffic_source = 'repeat_paid')::INTEGER AS "repeatPaidVisits",
-    COUNT(*) FILTER (WHERE tagged_visits.visit_number > 1)::INTEGER AS "returningVisits",
-    COUNT(*) FILTER (WHERE tagged_visits.has_enquiry)::INTEGER AS "enquiryVisits",
-    COALESCE(SUM(tagged_visits.page_views), 0)::INTEGER AS "pageViews",
-    COALESCE(SUM(tagged_visits.active_seconds), 0)::INTEGER AS "activeSeconds",
-    MAX(tagged_visits.started_at) AS "latestVisitAt",
+    COUNT(*) FILTER (WHERE reporting_traffic_source = 'repeat_paid')::INTEGER AS "repeatPaidVisits",
+    COUNT(*) FILTER (WHERE visit_number > 1)::INTEGER AS "returningVisits",
+    COUNT(*) FILTER (WHERE has_enquiry)::INTEGER AS "enquiryVisits",
+    SUM(page_views)::INTEGER AS "pageViews",
+    SUM(active_seconds)::INTEGER AS "activeSeconds",
+    MAX(started_at) AS "latestVisitAt",
     COALESCE(
-      TO_JSONB(ARRAY_AGG(DISTINCT tagged_visits.match_type ORDER BY tagged_visits.match_type)
-        FILTER (WHERE tagged_visits.match_type IS NOT NULL)),
+      TO_JSONB(ARRAY_AGG(DISTINCT match_type ORDER BY match_type)
+        FILTER (WHERE match_type IS NOT NULL)),
       '[]'::JSONB
     ) AS "matchTypes"
-  FROM tagged_visits
-  GROUP BY tagged_visits.keyword
+  FROM visit_activity
+  WHERE keyword IS NOT NULL
+  GROUP BY keyword
+),
+keyword_totals AS (
+  SELECT
+    COUNT(*) FILTER (WHERE reporting_traffic_source = 'paid')::INTEGER AS "totalPaidVisits",
+    COUNT(*) FILTER (WHERE reporting_traffic_source = 'repeat_paid')::INTEGER AS "totalRepeatPaidVisits",
+    COUNT(keyword)::INTEGER AS "taggedVisits",
+    COUNT(*) FILTER (WHERE has_enquiry)::INTEGER AS "totalEnquiryVisits",
+    COUNT(keyword) FILTER (WHERE has_enquiry)::INTEGER AS "taggedEnquiryVisits",
+    COALESCE(SUM(page_views), 0)::INTEGER AS "totalPageViews",
+    COALESCE(SUM(active_seconds), 0)::INTEGER AS "totalActiveSeconds"
+  FROM visit_activity
 )
-SELECT
-  keyword_rows.keyword,
-  keyword_rows.visits,
-  keyword_rows."repeatPaidVisits",
-  keyword_rows."returningVisits",
-  keyword_rows."enquiryVisits",
-  keyword_rows."pageViews",
-  keyword_rows."activeSeconds",
-  keyword_rows."latestVisitAt",
-  keyword_rows."matchTypes",
-  (
-    SELECT COUNT(*)::INTEGER FROM included_paid_visits
-    WHERE reporting_traffic_source = 'paid'
-  ) AS "totalPaidVisits",
-  (
-    SELECT COUNT(*)::INTEGER FROM included_paid_visits
-    WHERE reporting_traffic_source = 'repeat_paid'
-  ) AS "totalRepeatPaidVisits",
-  (SELECT COUNT(*)::INTEGER FROM tagged_visits) AS "taggedVisits",
-  (
-    SELECT COUNT(*)::INTEGER
-    FROM included_paid_visits
-    INNER JOIN visit_outcomes
-      ON visit_outcomes.visit_id = included_paid_visits.visit_id
-  ) AS "totalEnquiryVisits",
-  (SELECT COUNT(*) FILTER (WHERE has_enquiry)::INTEGER FROM tagged_visits) AS "taggedEnquiryVisits",
-  COALESCE((SELECT SUM(page_views)::INTEGER FROM visit_activity), 0) AS "totalPageViews",
-  COALESCE((SELECT SUM(active_seconds)::INTEGER FROM visit_activity), 0) AS "totalActiveSeconds"
-FROM (SELECT 1) AS report_row
+SELECT keyword_rows.*, keyword_totals.*
+FROM keyword_totals
 LEFT JOIN keyword_rows ON TRUE
 ORDER BY keyword_rows."enquiryVisits" DESC NULLS LAST,
   keyword_rows.visits DESC NULLS LAST,

@@ -1,10 +1,8 @@
 // Real reporting SQL over synthetic Preview CTEs; retained data is never read or changed.
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { parseEnv } from "node:util";
-import { neon } from "@neondatabase/serverless";
 import { readAnalytics } from "../../src/server/reporting/reader.ts";
+import { createFixtureDatabase, getPreviewSql } from "./preview.mjs";
 
 const uuid = (number) => `00000000-0000-4000-8000-${String(number).padStart(12, "0")}`;
 const fixtureSql = `WITH
@@ -62,21 +60,11 @@ function fixtureDatabase(sql, excludedIds = []) {
     SELECT id AS event_id FROM site_visit_events
     WHERE id = ANY(ARRAY[${excludedIds.map((id) => `'${uuid(id)}'::UUID`).join(",")}]::UUID[])
   ),`;
-  return {
-    async query(query, parameters) {
-      const [rows] = await sql.transaction([
-        sql.query(fixtureSql + exclusionsSql + query.replace(/^\s*WITH/, ""), parameters),
-      ], { readOnly: true });
-      return rows;
-    },
-  };
+  return createFixtureDatabase(sql, fixtureSql + exclusionsSql);
 }
 
 test("repeat attribution survives report filters and retains enquiry and journey activity", async () => {
-  const preview = parseEnv(await readFile(new URL("../../.env.preview.local", import.meta.url), "utf8"));
-  assert.ok(preview.DATABASE_URL, "Configure Preview DATABASE_URL in .env.preview.local before running test:database.");
-  const sql = neon(preview.DATABASE_URL);
-  const database = fixtureDatabase(sql);
+  const database = fixtureDatabase(await getPreviewSql());
 
   const daily = await readAnalytics({ type: "daily", date: "2026-09-01" }, database);
   const source = (id) => daily.visits.find((visit) => visit.id === uuid(id))?.trafficSource;
@@ -127,9 +115,7 @@ test("repeat attribution survives report filters and retains enquiry and journey
 });
 
 test("individual exclusions remove enquiry credit across reports but preserve visits and journey events", async () => {
-  const preview = parseEnv(await readFile(new URL("../../.env.preview.local", import.meta.url), "utf8"));
-  assert.ok(preview.DATABASE_URL);
-  const sql = neon(preview.DATABASE_URL);
+  const sql = await getPreviewSql();
   const database = fixtureDatabase(sql, [4, 11]);
   const selection = { type: "monthly", month: "2026-09", includeBots: false };
   const monthly = await readAnalytics(selection, database);

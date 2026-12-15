@@ -2,17 +2,14 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { parseEnv } from "node:util";
-import { neon } from "@neondatabase/serverless";
 import { getTransactionalStatements } from "../../database/migrate.mjs";
 import { setEnquiryExclusionSql } from "../../src/server/reporting/enquiry-exclusions.ts";
+import { getPreviewSql } from "./preview.mjs";
 
 const uuid = (number) => `00000000-0000-4000-8000-${String(number).padStart(12, "0")}`;
 
 test("exclusion writes are idempotent, accept only enquiries, restore events and cascade on retention", async () => {
-  const preview = parseEnv(await readFile(new URL("../../.env.preview.local", import.meta.url), "utf8"));
-  assert.ok(preview.DATABASE_URL, "Configure Preview DATABASE_URL in .env.preview.local before running test:database.");
-  const sql = neon(preview.DATABASE_URL);
+  const sql = await getPreviewSql();
   const migration = await readFile(new URL("../../database/migrations/0013_create_analytics_enquiry_exclusions.sql", import.meta.url), "utf8");
   const temporaryMigration = migration
     .replace("CREATE TABLE analytics_excluded_enquiries", "CREATE TEMP TABLE analytics_excluded_enquiries")
@@ -22,6 +19,7 @@ test("exclusion writes are idempotent, accept only enquiries, restore events and
     commands.push(sql.query(query, parameters));
     return commands.length - 1;
   };
+  add("SET LOCAL search_path = pg_temp, pg_catalog");
   add("CREATE TEMP TABLE site_visit_events (id UUID PRIMARY KEY, event_type TEXT NOT NULL) ON COMMIT DROP");
   for (const statement of getTransactionalStatements(temporaryMigration)) add(statement);
   add(`INSERT INTO site_visit_events VALUES

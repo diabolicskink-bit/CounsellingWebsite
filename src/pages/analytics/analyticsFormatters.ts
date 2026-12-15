@@ -175,12 +175,16 @@ export function visitorLabel(visitorId: string) {
   return `Visitor ${suffix}`;
 }
 
+const sourceLabels: Record<AnalyticsTrafficSource, string> = {
+  direct: "Direct",
+  internal: "Internal",
+  paid: "Paid",
+  repeat_paid: "Repeat paid",
+  referral: "Referral",
+};
+
 export function sourceLabel(source: AnalyticsTrafficSource) {
-  if (source === "paid") return "Paid";
-  if (source === "repeat_paid") return "Repeat paid";
-  if (source === "referral") return "Referral";
-  if (source === "internal") return "Internal";
-  return "Direct";
+  return sourceLabels[source];
 }
 
 export function networkLabel(networkCode: string | null) {

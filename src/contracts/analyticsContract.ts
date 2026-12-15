@@ -389,6 +389,7 @@ function isAnalyticsVisit(value: unknown): value is AnalyticsVisit {
     && isAnalyticsTimestamp(value.startedAt)
     && isPositiveInteger(value.totalVisits)
     && isOneOf(analyticsTrafficSources, value.trafficSource)
+    && (value.trafficSource !== "repeat_paid" || value.gclid !== null)
     && isNullableString(value.userAgent)
     && isPositiveInteger(value.visitNumber)
     && value.visitNumber <= value.totalVisits
@@ -450,6 +451,7 @@ function isMonthlyReport(report: UnknownRecord) {
     && isNonNegativeInteger(report.paidVisitsWithEnquiry)
     && isNonNegativeInteger(report.repeatPaidVisits)
     && report.paidVisitsWithEnquiry <= report.paidVisits
+    && report.paidVisitsWithEnquiry <= report.paidAttributedEnquiries
     && isArrayOf(report.visits, isAnalyticsVisit);
 }
 
@@ -515,13 +517,15 @@ function isKeywordsReport(report: UnknownRecord) {
   const taggedVisits = sumOf(keywords, (keyword) => keyword.visits);
   const taggedEnquiryVisits = sumOf(keywords, (keyword) => keyword.enquiryVisits);
   const taggedRepeatPaidVisits = sumOf(keywords, (keyword) => keyword.repeatPaidVisits);
+  const untaggedVisits = report.totalPaidVisits + report.totalRepeatPaidVisits - taggedVisits;
+  const untaggedEnquiryVisits = report.totalEnquiryVisits - taggedEnquiryVisits;
 
   return taggedVisits === report.taggedVisits
     && taggedEnquiryVisits === report.taggedEnquiryVisits
     && taggedVisits - taggedRepeatPaidVisits <= report.totalPaidVisits
     && taggedRepeatPaidVisits <= report.totalRepeatPaidVisits
-    && taggedEnquiryVisits <= report.totalEnquiryVisits
-    && report.totalEnquiryVisits <= report.totalPaidVisits + report.totalRepeatPaidVisits
+    && untaggedEnquiryVisits >= 0
+    && untaggedEnquiryVisits <= untaggedVisits
     && sumOf(keywords, (keyword) => keyword.activeSeconds) <= report.totalActiveSeconds
     && sumOf(keywords, (keyword) => keyword.pageViews) <= report.totalPageViews;
 }

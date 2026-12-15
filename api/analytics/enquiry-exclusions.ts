@@ -1,54 +1,43 @@
-import { isAnalyticsId } from "../../src/contracts/analyticsContract.ts";
-import { getJsonPayloadBody, getJsonRequestBodyBlock } from "../../src/server/request-body.ts";
+import type { AnalyticsEnquiryExclusionUpdateApiResponse } from "../../src/contracts/analyticsContract.ts";
 import { AnalyticsDataUnavailableError } from "../../src/server/reporting/database.ts";
 import {
   setEnquiryExclusion,
   UnknownAnalyticsEnquiryError,
 } from "../../src/server/reporting/enquiry-exclusions.ts";
+import {
+  parseExclusionUpdate,
+  type AnalyticsExclusionRequest,
+  type AnalyticsResponse,
+} from "../../src/server/reporting/request.ts";
 
-type EnquiryExclusionRequest = {
-  body?: unknown;
-  headers?: Record<string, string | string[] | undefined>;
-  method?: string;
-  query?: Record<string, string | string[] | undefined>;
-};
+function sendFailure(response: AnalyticsResponse, status: number) {
+  return response.status(status).json({ error: "Analytics enquiry exclusions are unavailable." });
+}
 
-type EnquiryExclusionResponse = {
-  json(body: unknown): unknown;
-  setHeader(name: string, value: string): void;
-  status(statusCode: number): EnquiryExclusionResponse;
-};
-
-// Authentication is enforced by the existing /api/analytics middleware boundary.
 export function createAnalyticsEnquiryExclusionsHandler(updateExclusion = setEnquiryExclusion) {
-  return async function handler(request: EnquiryExclusionRequest, response: EnquiryExclusionResponse) {
+  return async function handler(request: AnalyticsExclusionRequest, response: AnalyticsResponse) {
     response.setHeader("Cache-Control", "private, no-store");
-    const fail = (status: number) => response.status(status).json({
-      error: "Analytics enquiry exclusions are unavailable.",
-    });
 
     if (request.method !== "PUT") {
       response.setHeader("Allow", "PUT");
-      return fail(405);
+      return sendFailure(response, 405);
     }
-    if (Object.keys(request.query ?? {}).length) return fail(400);
-
-    const block = getJsonRequestBodyBlock(request, 1024);
-    if (block) return fail(block.status);
-    const update = getJsonPayloadBody(request);
-    if (
-      Object.keys(update).length !== 2
-      || !isAnalyticsId(update.eventId)
-      || typeof update.excluded !== "boolean"
-    ) return fail(400);
+    if (Object.keys(request.query ?? {}).length > 0) return sendFailure(response, 400);
 
     try {
-      const data = await updateExclusion(update.eventId.toLowerCase(), update.excluded);
-      return response.status(200).json({ data });
+      const update = parseExclusionUpdate(request, "eventId");
+      if ("status" in update) return sendFailure(response, update.status);
+
+      const body: AnalyticsEnquiryExclusionUpdateApiResponse = {
+        data: await updateExclusion(update.id.toLowerCase(), update.excluded),
+      };
+      return response.status(200).json(body);
     } catch (error) {
-      if (error instanceof UnknownAnalyticsEnquiryError) return fail(404);
-      console.error("Analytics enquiry exclusion failed:", error instanceof Error ? error.name : "UnknownError");
-      return fail(error instanceof AnalyticsDataUnavailableError ? 503 : 500);
+      if (error instanceof UnknownAnalyticsEnquiryError) return sendFailure(response, 404);
+
+      const errorName = error instanceof Error ? error.name : "UnknownError";
+      console.error("Analytics enquiry exclusion failed:", errorName);
+      return sendFailure(response, error instanceof AnalyticsDataUnavailableError ? 503 : 500);
     }
   };
 }

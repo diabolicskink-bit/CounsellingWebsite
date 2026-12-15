@@ -1,10 +1,8 @@
 // Runs the real query against synthetic Preview CTEs; no retained data is read or changed.
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { parseEnv } from "node:util";
-import { neon } from "@neondatabase/serverless";
 import { monthlyEnquiryMetricsSql } from "../../src/server/reporting/queries.ts";
+import { createFixtureDatabase, getPreviewSql } from "./preview.mjs";
 
 const fixtureSql = `WITH
 fixture_visits(visit_id, visitor_id, started_at, is_bot, traffic_source) AS (
@@ -64,12 +62,13 @@ analytics_excluded_enquiries AS (
 ),`;
 
 test("monthly paid enquiry metrics use event month and prior paid history", async () => {
-  const preview = parseEnv(await readFile(new URL("../../.env.preview.local", import.meta.url), "utf8"));
-  assert.ok(preview.DATABASE_URL, "Configure Preview DATABASE_URL in .env.preview.local before running test:database.");
-  const sql = neon(preview.DATABASE_URL);
-  const query = fixtureSql + monthlyEnquiryMetricsSql.replace(/^\s*WITH/, "");
+  const database = createFixtureDatabase(await getPreviewSql(), fixtureSql);
+  const readMetrics = async (includeBots, excludedTypes = []) => {
+    const [metrics] = await database.query(monthlyEnquiryMetricsSql, ["2026-09", includeBots, excludedTypes]);
+    return metrics;
+  };
 
-  const [withoutBots] = await sql.query(query, ["2026-09", false, []]);
+  const withoutBots = await readMetrics(false);
   assert.deepEqual({
     paidVisits: withoutBots.paidVisits,
     paidAttributedEnquiries: withoutBots.paidAttributedEnquiries,
@@ -81,16 +80,16 @@ test("monthly paid enquiry metrics use event month and prior paid history", asyn
   });
 
   // Excluding the email click leaves this visit's genuine form enquiry counted.
-  const [oneExcluded] = await sql.query(query, ["2026-09", false, ["email_link_clicked"]]);
+  const oneExcluded = await readMetrics(false, ["email_link_clicked"]);
   assert.equal(oneExcluded.paidVisits, 7);
   assert.equal(oneExcluded.paidAttributedEnquiries, 6);
   assert.equal(oneExcluded.paidVisitsWithEnquiry, 3);
-  const [bothExcluded] = await sql.query(query, ["2026-09", false, ["email_link_clicked", "enquiry_sent"]]);
+  const bothExcluded = await readMetrics(false, ["email_link_clicked", "enquiry_sent"]);
   assert.equal(bothExcluded.paidVisits, 7);
   assert.equal(bothExcluded.paidAttributedEnquiries, 5);
   assert.equal(bothExcluded.paidVisitsWithEnquiry, 2);
 
-  const [withBots] = await sql.query(query, ["2026-09", true, []]);
+  const withBots = await readMetrics(true);
   assert.deepEqual({
     paidVisits: withBots.paidVisits,
     paidAttributedEnquiries: withBots.paidAttributedEnquiries,

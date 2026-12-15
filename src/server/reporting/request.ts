@@ -1,9 +1,11 @@
 import {
   getPerthDateKey,
   isAnalyticsDateKey,
+  isAnalyticsId,
   isAnalyticsMonthKey,
   isAnalyticsVisitorId,
 } from "../../contracts/analyticsContract.ts";
+import { getJsonPayloadBody, getJsonRequestBodyBlock, type BodyRequest } from "../request-body.ts";
 
 export type AnalyticsSelection =
   | { date: string; type: "daily" }
@@ -18,6 +20,8 @@ export type AnalyticsRequest = {
   query?: Record<string, string | string[] | undefined>;
 };
 
+export type AnalyticsExclusionRequest = AnalyticsRequest & BodyRequest;
+
 export type AnalyticsResponse = {
   json(body: unknown): unknown;
   setHeader(name: string, value: string): void;
@@ -30,6 +34,7 @@ export type AnalyticsSelectionResult =
 
 const allowedQueryKeys = new Set(["bots", "date", "end", "month", "report", "start", "visitor"]);
 const maximumReportRangeDays = 366;
+const maxExclusionBodyBytes = 1024;
 
 function getSingleQueryValue(value: string | string[] | undefined) {
   return typeof value === "string" ? value.trim() : "";
@@ -117,14 +122,22 @@ export function getAnalyticsSelection(
     : { type: "invalid" };
 }
 
-export function parseExclusionUpdate(body: Record<string, unknown>) {
+export function parseExclusionUpdate(
+  request: AnalyticsExclusionRequest,
+  idField: "eventId" | "visitorId",
+): { id: string; excluded: boolean } | { status: number } {
+  const block = getJsonRequestBodyBlock(request, maxExclusionBodyBytes);
+  if (block) return block;
+
+  const body = getJsonPayloadBody(request);
   const keys = Object.keys(body);
-  if (keys.length !== 2 || !keys.includes("visitorId") || !keys.includes("excluded")) {
-    return null;
+  if (keys.length !== 2 || !keys.includes(idField) || !keys.includes("excluded")) {
+    return { status: 400 };
   }
 
-  const { visitorId, excluded } = body;
-  if (!isAnalyticsVisitorId(visitorId) || typeof excluded !== "boolean") return null;
+  const id = body[idField];
+  const { excluded } = body;
+  if (!isAnalyticsId(id) || typeof excluded !== "boolean") return { status: 400 };
 
-  return { visitorId, excluded };
+  return { id, excluded };
 }
