@@ -15,6 +15,7 @@ export type AnalyticsReportStatus = "error" | "loading" | "ready";
 export type AnalyticsDetailTitle =
   | "Daily activity"
   | "Enquiry journey"
+  | "Excluded enquiries"
   | "Excluded visitors"
   | "Keywords"
   | "Monthly enquiries"
@@ -25,25 +26,17 @@ export type AnalyticsDetailTitle =
 type SignalHeaderProps = {
   detailTitle: AnalyticsDetailTitle;
   includeBots: boolean;
+  /** Shows the bot toggle; omit it where the current view ignores the bot filter. */
+  onIncludeBotsChange?: (includeBots: boolean) => void;
   onRefresh: () => void;
   status: AnalyticsReportStatus;
-} & (
-  | {
-      onIncludeBotsChange: (includeBots: boolean) => void;
-      showBotControl: true;
-    }
-  | {
-      onIncludeBotsChange?: never;
-      showBotControl: false;
-    }
-);
+};
 
 function SignalHeader({
   detailTitle,
   includeBots,
   onIncludeBotsChange,
   onRefresh,
-  showBotControl,
   status,
 }: SignalHeaderProps) {
   return (
@@ -57,7 +50,7 @@ function SignalHeader({
           <small>Private analytics</small>
           <strong>{detailTitle}</strong>
         </div>
-        <nav aria-label="Analytics views" className="signal-header__views">
+        <nav aria-label="Analytics views" className="signal-views signal-header__views">
           <NavLink end to={privateRoutePaths.analytics}>Daily</NavLink>
           <NavLink to={privateRoutePaths.analyticsPageViews}>Pages</NavLink>
           <NavLink to={privateRoutePaths.analyticsReferrers}>Referrers</NavLink>
@@ -71,7 +64,7 @@ function SignalHeader({
             <LockKeyhole aria-hidden="true" size={14} />
             {import.meta.env.DEV ? "Auth bypassed locally" : "Protected"}
           </span>
-          {showBotControl ? (
+          {onIncludeBotsChange ? (
             <button
               aria-pressed={includeBots}
               className="signal-header__bots"

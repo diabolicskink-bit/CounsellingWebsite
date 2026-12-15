@@ -541,9 +541,8 @@ export default function DailyAnalyticsPage() {
         ? (focusedEventId ? "Enquiry journey" : "Visitor history")
         : "Daily activity"}
       includeBots={includeBots}
-      onIncludeBotsChange={updateIncludeBots}
+      onIncludeBotsChange={requestedVisitorId ? undefined : updateIncludeBots}
       onRefresh={refreshReport}
-      showBotControl
       status={status}
     >
       {status !== "ready" ? <ReportState onRetry={refreshReport} status={status} /> : null}
@@ -552,7 +551,6 @@ export default function DailyAnalyticsPage() {
           backLabel={dateKey === todayKey ? "today" : formatDate(dateKey, true)}
           focusedEventId={focusedEventId}
           focusedVisitId={focusedVisitId}
-          includeBots={includeBots}
           onBack={closeVisitor}
           report={visitorReport}
         />

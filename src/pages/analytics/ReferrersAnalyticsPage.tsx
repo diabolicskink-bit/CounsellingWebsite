@@ -236,7 +236,6 @@ export default function ReferrersAnalyticsPage() {
       includeBots={includeBots}
       onIncludeBotsChange={updateIncludeBots}
       onRefresh={refreshReport}
-      showBotControl
       status={status}
     >
       {status !== "ready" ? <ReportState onRetry={refreshReport} status={status} /> : null}

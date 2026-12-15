@@ -165,12 +165,12 @@ Each active item should include enough direction that a future session can choos
 
 - `Priority`: `P2`
 - `Size`: `M`
-- `Priority Rationale`: This is `P2` because current traffic is small and the route is authenticated, but daily, monthly, visitor-history, and excluded-visitor reads have no row or page-view bound. A noisy period, long retained visitor history, or write-endpoint abuse can eventually exceed function time, memory, or response limits.
+- `Priority Rationale`: This is `P2` because current traffic is small and the route is authenticated, but daily, monthly, visitor-history, and both exclusion lists have no row or page-view bound. A noisy period, long retained visitor history, or write-endpoint abuse can eventually exceed function time, memory, or response limits.
 - `Status`: `Open`
 - `Detected`: 2026-08-15
 - `Source`: Local analytics code review
 - `Area`: Analytics, API, Database, Performance, Resilience
-- `Problem`: The reporting APIs return every visit for a selected day, every outcome-bearing visit for a selected calendar month, every visit for a selected visitor, or every excluded visitor summary. Visit reports JSON-aggregate every associated page view and event in one response. The dashboard and contracts have no cursor, limit, truncation state, or continuation action.
+- `Problem`: The reporting APIs return every visit for a selected day, every outcome-bearing visit for a selected calendar month, every visit for a selected visitor, or every summary for the selected visitor or enquiry exclusion list. Visit reports JSON-aggregate every associated page view and event in one response. The dashboard and contracts have no cursor, limit, truncation state, or continuation action.
 - `Why It Matters`: A single oversized report can make the protected dashboard unavailable and amplify the existing absence of platform rate limiting on the public visit recorder.
 - `Preferred Direction`: Add deterministic cursor pagination and explicit server-side limits for visits and page journeys, with dashboard continuation states that never imply a partial response is complete.
 - `Resolution Path`: Choose operational limits from realistic traffic, extend the validated request/response contract with opaque cursors, keep ordering stable, add continuation UI, and test boundary/truncation behavior.
@@ -182,7 +182,7 @@ Each active item should include enough direction that a future session can choos
 - `Dependencies`: `None`
 - `Notes`:
   - The protected Basic-auth boundary limits who can request reports but does not bound the amount of data a valid request can serialize.
-- `Links`: `api/analytics.ts`, `src/server/reporting/request.ts`, `src/server/reporting/reader.ts`, `src/contracts/analyticsContract.ts`, `src/pages/analytics/useAnalyticsReport.ts`, `src/pages/analytics/DailyAnalyticsPage.tsx`, `src/pages/analytics/EnquiriesAnalyticsPage.tsx`, `src/pages/analytics/ExcludedVisitorsPage.tsx`
+- `Links`: `api/analytics.ts`, `src/server/reporting/request.ts`, `src/server/reporting/reader.ts`, `src/server/reporting/exclusions.ts`, `src/server/reporting/enquiry-exclusions.ts`, `src/contracts/analyticsContract.ts`, `src/pages/analytics/useAnalyticsReport.ts`, `src/pages/analytics/DailyAnalyticsPage.tsx`, `src/pages/analytics/EnquiriesAnalyticsPage.tsx`, `src/pages/analytics/ExcludedAnalyticsPage.tsx`
 
 ### DEBT-9 - Type checking does not cover tests, scripts, or most config code
 
