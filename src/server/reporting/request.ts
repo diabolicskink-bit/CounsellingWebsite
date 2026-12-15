@@ -116,3 +116,15 @@ export function getAnalyticsSelection(
     ? { type: "valid", selection: { type: "daily", date: selectedDate } }
     : { type: "invalid" };
 }
+
+export function parseExclusionUpdate(body: Record<string, unknown>) {
+  const keys = Object.keys(body);
+  if (keys.length !== 2 || !keys.includes("visitorId") || !keys.includes("excluded")) {
+    return null;
+  }
+
+  const { visitorId, excluded } = body;
+  if (!isAnalyticsVisitorId(visitorId) || typeof excluded !== "boolean") return null;
+
+  return { visitorId, excluded };
+}
