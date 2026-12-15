@@ -18,6 +18,7 @@ import {
   enquiryEventTypes,
   getPerthDateKey,
   isAnalyticsDateKey,
+  type AnalyticsTrafficSource,
   type AnalyticsVisit,
   type EnquiryEventType,
 } from "../../contracts/analyticsContract";
@@ -131,7 +132,9 @@ function TrafficDiagnostics({ visits }: { visits: AnalyticsVisit[] }) {
 }
 
 function visitContactProgress(events: AnalyticsVisit["events"]): VisitContactProgress | null {
-  const enquiryType = enquiryEventTypes.find((type) => events.some((event) => event.eventType === type));
+  const enquiryType = enquiryEventTypes.find((type) =>
+    events.some((event) => event.eventType === type && !event.isEnquiryExcluded)
+  );
   if (enquiryType) return enquiryProgress[enquiryType];
 
   if (events.some((visitEvent) => visitEvent.eventType === "enquiry_failed")) {
@@ -189,6 +192,31 @@ function ContactProgressSignal({ progress }: { progress: VisitContactProgress | 
   return <span className={className}>{icon} {progress.label}</span>;
 }
 
+function summariseVisits(visits: AnalyticsVisit[]) {
+  const sources: Record<AnalyticsTrafficSource, number> = {
+    direct: 0, internal: 0, paid: 0, repeat_paid: 0, referral: 0,
+  };
+  const pageCounts = new Map<string, number>();
+  let pages = 0;
+  let returning = 0;
+
+  for (const visit of visits) {
+    sources[visit.trafficSource] += 1;
+    if (visit.visitNumber > 1) returning += 1;
+    pages += visit.pageViews.length;
+    for (const { path } of visit.pageViews) {
+      pageCounts.set(path, (pageCounts.get(path) ?? 0) + 1);
+    }
+  }
+
+  const topPages = [...pageCounts]
+    .map(([path, count]) => ({ count, path }))
+    .sort((left, right) => right.count - left.count || left.path.localeCompare(right.path))
+    .slice(0, 4);
+
+  return { ...sources, pages, returning, topPages, visits: visits.length };
+}
+
 function DailyObservatory({
   dateKey,
   expandedVisitId,
@@ -212,38 +240,19 @@ function DailyObservatory({
     () => includeBots ? visits : visits.filter((visit) => visit.isBot !== true),
     [includeBots, visits],
   );
-  const summary = useMemo(() => ({
-    direct: includedVisits.filter((visit) => visit.trafficSource === "direct").length,
-    internal: includedVisits.filter((visit) => visit.trafficSource === "internal").length,
-    pages: includedVisits.reduce((total, visit) => total + visit.pageViews.length, 0),
-    paid: includedVisits.filter((visit) => visit.trafficSource === "paid").length,
-    referral: includedVisits.filter((visit) => visit.trafficSource === "referral").length,
-    returning: includedVisits.filter((visit) => visit.visitNumber > 1).length,
-    visits: includedVisits.length,
-  }), [includedVisits]);
-  const topPages = useMemo(() => {
-    const pageCounts = new Map<string, number>();
-
-    includedVisits.forEach((visit) => {
-      visit.pageViews.forEach((pageView) => {
-        pageCounts.set(pageView.path, (pageCounts.get(pageView.path) ?? 0) + 1);
-      });
-    });
-
-    return [...pageCounts.entries()]
-      .map(([path, count]) => ({ count, path }))
-      .sort((left, right) => right.count - left.count || left.path.localeCompare(right.path))
-      .slice(0, 4);
-  }, [includedVisits]);
-  const pagePeak = Math.max(...topPages.map((page) => page.count), 1);
+  const summary = useMemo(() => summariseVisits(includedVisits), [includedVisits]);
+  const { topPages } = summary;
+  const pagePeak = topPages[0]?.count ?? 1;
   const isToday = dateKey === todayKey;
   const denominator = Math.max(summary.visits, 1);
   const paidEnd = (summary.paid / denominator) * 360;
-  const referralEnd = paidEnd + (summary.referral / denominator) * 360;
+  const repeatPaidEnd = paidEnd + (summary.repeat_paid / denominator) * 360;
+  const referralEnd = repeatPaidEnd + (summary.referral / denominator) * 360;
   const internalEnd = referralEnd + (summary.internal / denominator) * 360;
   const spectrumStyle = {
     "--signal-internal-end": `${internalEnd}deg`,
     "--signal-paid-end": `${paidEnd}deg`,
+    "--signal-repeat-paid-end": `${repeatPaidEnd}deg`,
     "--signal-referral-end": `${referralEnd}deg`,
   } as CSSProperties;
   const returningPercentage = summary.visits
@@ -269,7 +278,7 @@ function DailyObservatory({
 
         <div className="signal-visits">
           <div
-            aria-label={`${summary.visits} visits: ${summary.paid} paid, ${summary.referral} referral, ${summary.internal} internal and ${summary.direct} direct`}
+            aria-label={`${summary.visits} visits: ${summary.paid} paid, ${summary.repeat_paid} repeat paid, ${summary.referral} referral, ${summary.internal} internal and ${summary.direct} direct`}
             className={summary.visits ? "signal-spectrum__orbit" : "signal-spectrum__orbit signal-spectrum__orbit--empty"}
             role="img"
             style={spectrumStyle}
@@ -281,6 +290,7 @@ function DailyObservatory({
           </div>
           <div className="signal-spectrum__legend">
             <span className="signal-spectrum__paid"><i />{summary.paid} paid</span>
+            <span className="signal-spectrum__repeat-paid"><i />{summary.repeat_paid} repeat paid</span>
             <span className="signal-spectrum__referral"><i />{summary.referral} referral</span>
             <span className="signal-spectrum__internal"><i />{summary.internal} internal</span>
             <span className="signal-spectrum__direct"><i />{summary.direct} direct</span>
@@ -458,6 +468,7 @@ function DailyObservatory({
       </section>
 
       <p className="signal-footnote">
+        Repeat paid means an earlier retained visit has the same GCLID, ad code, network, matched keyword and match type. It remains a separate visit but adds no new paid count.{" "}
         Records page loads, visible active time, outbound link clicks and enquiry lifecycle events shown here. {includeBots ? "Bot visits are included in this view." : "Identified bot visits are excluded; unclassified records are treated as visits."} Bot names are best-effort identifications. Form contents are not included in this report.
       </p>
     </>

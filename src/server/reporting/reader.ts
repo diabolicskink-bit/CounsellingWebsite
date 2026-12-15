@@ -40,6 +40,7 @@ function normalizeEvents(value: unknown) {
     return {
       eventType: row.eventType,
       id: row.id,
+      isEnquiryExcluded: row.isEnquiryExcluded,
       occurredAt: timestampString(row.occurredAt, "event time"),
       pageViewId: row.pageViewId ?? null,
       properties: jsonValue(row.properties),
@@ -153,6 +154,7 @@ export async function readAnalytics(
       totalEnquiryVisits: 0,
       totalPageViews: 0,
       totalPaidVisits: 0,
+      totalRepeatPaidVisits: 0,
     };
     const keywords = rows
       .filter((row) => row.keyword !== null && row.keyword !== undefined)
@@ -163,6 +165,7 @@ export async function readAnalytics(
         latestVisitAt: timestampString(row.latestVisitAt, "keyword latest visit time"),
         matchTypes: jsonValue(row.matchTypes),
         pageViews: nonNegativeInteger(row.pageViews, "keyword page views"),
+        repeatPaidVisits: nonNegativeInteger(row.repeatPaidVisits, "keyword repeat paid visits"),
         returningVisits: nonNegativeInteger(row.returningVisits, "keyword returning visits"),
         visits: nonNegativeInteger(row.visits, "keyword visits"),
       }));
@@ -177,6 +180,7 @@ export async function readAnalytics(
       totalEnquiryVisits: nonNegativeInteger(totals.totalEnquiryVisits, "paid enquiry visits"),
       totalPageViews: nonNegativeInteger(totals.totalPageViews, "paid page views"),
       totalPaidVisits: nonNegativeInteger(totals.totalPaidVisits, "paid visits"),
+      totalRepeatPaidVisits: nonNegativeInteger(totals.totalRepeatPaidVisits, "repeat paid visits"),
       type: "keywords",
     });
   }
@@ -231,6 +235,7 @@ export async function readAnalytics(
         paidAttributedEnquiries: nonNegativeInteger(metrics.paidAttributedEnquiries, "paid-attributed enquiries"),
         paidVisits: nonNegativeInteger(metrics.paidVisits, "paid visits"),
         paidVisitsWithEnquiry: nonNegativeInteger(metrics.paidVisitsWithEnquiry, "paid visits with enquiry"),
+        repeatPaidVisits: nonNegativeInteger(metrics.repeatPaidVisits, "repeat paid visits"),
         visits: rows.map(normalizeVisit),
       });
     }

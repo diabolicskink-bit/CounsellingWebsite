@@ -1,13 +1,11 @@
 // Runs the real query against synthetic Preview CTEs; no retained data is read or changed.
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { parseEnv } from "node:util";
-import { neon } from "@neondatabase/serverless";
 import { monthlyEnquiryMetricsSql } from "../../src/server/reporting/queries.ts";
+import { createFixtureDatabase, getPreviewSql } from "./preview.mjs";
 
 const fixtureSql = `WITH
-visit_ledger(visit_id, visitor_id, started_at, is_bot, traffic_source) AS (
+fixture_visits(visit_id, visitor_id, started_at, is_bot, traffic_source) AS (
   VALUES
     (1, 1, '2026-08-15T02:00:00Z'::TIMESTAMPTZ, FALSE, 'paid'),
     (2, 1, '2026-09-10T02:00:00Z', FALSE, 'direct'),
@@ -29,10 +27,16 @@ visit_ledger(visit_id, visitor_id, started_at, is_bot, traffic_source) AS (
     (18, 12, '2026-09-16T02:00:00Z', FALSE, 'paid'),
     (19, 12, '2026-09-15T02:00:00Z', FALSE, 'paid')
 ),
+visit_ledger AS (
+  SELECT fixture_visits.*, visit_id::TEXT AS gclid,
+    NULL::TEXT AS ad_code, NULL::TEXT AS network_code,
+    NULL::TEXT AS matched_keyword, NULL::TEXT AS match_type
+  FROM fixture_visits
+),
 analytics_excluded_visitors(visitor_id) AS (
   VALUES (6)
 ),
-site_visit_events(visit_id, event_type, occurred_at) AS (
+fixture_events(visit_id, event_type, occurred_at) AS (
   VALUES
     (2, 'enquiry_sent', '2026-09-10T03:00:00Z'::TIMESTAMPTZ),
     (2, 'email_link_clicked', '2026-09-10T03:01:00Z'),
@@ -48,15 +52,23 @@ site_visit_events(visit_id, event_type, occurred_at) AS (
     (18, 'email_link_clicked', '2026-09-16T03:01:00Z'),
     (3, 'enquiry_failed', '2026-09-05T03:00:00Z'),
     (3, 'instagram_link_clicked', '2026-09-05T03:01:00Z')
+),
+site_visit_events AS (
+  SELECT ROW_NUMBER() OVER () AS id, fixture_events.* FROM fixture_events
+),
+analytics_excluded_enquiries AS (
+  SELECT id AS event_id FROM site_visit_events
+  WHERE visit_id = 18 AND event_type = ANY($3::TEXT[])
 ),`;
 
 test("monthly paid enquiry metrics use event month and prior paid history", async () => {
-  const preview = parseEnv(await readFile(new URL("../../.env.preview.local", import.meta.url), "utf8"));
-  assert.ok(preview.DATABASE_URL, "Configure Preview DATABASE_URL in .env.preview.local before running test:database.");
-  const sql = neon(preview.DATABASE_URL);
-  const query = fixtureSql + monthlyEnquiryMetricsSql.replace(/^\s*WITH/, "");
+  const database = createFixtureDatabase(await getPreviewSql(), fixtureSql);
+  const readMetrics = async (includeBots, excludedTypes = []) => {
+    const [metrics] = await database.query(monthlyEnquiryMetricsSql, ["2026-09", includeBots, excludedTypes]);
+    return metrics;
+  };
 
-  const [withoutBots] = await sql.query(query, ["2026-09", false]);
+  const withoutBots = await readMetrics(false);
   assert.deepEqual({
     paidVisits: withoutBots.paidVisits,
     paidAttributedEnquiries: withoutBots.paidAttributedEnquiries,
@@ -67,7 +79,17 @@ test("monthly paid enquiry metrics use event month and prior paid history", asyn
     paidVisitsWithEnquiry: 3,
   });
 
-  const [withBots] = await sql.query(query, ["2026-09", true]);
+  // Excluding the email click leaves this visit's genuine form enquiry counted.
+  const oneExcluded = await readMetrics(false, ["email_link_clicked"]);
+  assert.equal(oneExcluded.paidVisits, 7);
+  assert.equal(oneExcluded.paidAttributedEnquiries, 6);
+  assert.equal(oneExcluded.paidVisitsWithEnquiry, 3);
+  const bothExcluded = await readMetrics(false, ["email_link_clicked", "enquiry_sent"]);
+  assert.equal(bothExcluded.paidVisits, 7);
+  assert.equal(bothExcluded.paidAttributedEnquiries, 5);
+  assert.equal(bothExcluded.paidVisitsWithEnquiry, 2);
+
+  const withBots = await readMetrics(true);
   assert.deepEqual({
     paidVisits: withBots.paidVisits,
     paidAttributedEnquiries: withBots.paidAttributedEnquiries,

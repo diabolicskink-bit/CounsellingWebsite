@@ -1,6 +1,6 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-import { articleEditorPlugin } from "./scripts/dev/articleEditorPlugin";
+import { articleEditorPlugin } from "./scripts/dev/articleEditorPlugin.ts";
 
 export default defineConfig(({ isSsrBuild }) => ({
   plugins: [react(), articleEditorPlugin()],

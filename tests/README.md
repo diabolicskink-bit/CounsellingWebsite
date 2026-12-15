@@ -16,7 +16,7 @@ Follow [Verification](../docs/guidance/VERIFICATION.md#test-scope-and-maintenanc
 | `node/tooling/` | Migration handling, read-only queries, article editing and essential deployment/tool boundaries. |
 | `browser/public-site/` | Focused enquiry, navigation and hydration/accessibility checks. |
 | `browser/analytics/` | Collection/attribution and private no-tracking checks. |
-| `database/` | Reporting SQL executed against synthetic Preview fixtures. |
+| `database/` | Reporting SQL and enquiry-exclusion writes executed against synthetic or temporary Preview fixtures. |
 
 Use `*.test.mjs` for Node/database tests and `*.spec.ts` for Playwright. Keep helpers local unless several files use them; shared helpers have no test suffix and register no tests or hooks on import.
 
@@ -50,4 +50,4 @@ QA manages local built-output servers on port 4287 for the public suite and 4288
 
 Local Node tests substitute external dependencies, and browser tests intercept the relevant API/provider responses. They verify local behaviour and contracts, not deployed email delivery, Vercel middleware, real SQL execution, or all-browser coverage.
 
-Database tests read `.env.preview.local` directly, so ambient `DATABASE_URL` cannot select a different database. Follow [database setup](../database/README.md). Missing configuration fails the explicit database command; ordinary checks never need it. These fixtures execute real reporting SQL against synthetic sources without reading or changing retained visitor data. They do not verify the deployed API or UI.
+Database tests read `.env.preview.local` directly, so ambient `DATABASE_URL` cannot select a different database. Follow [database setup](../database/README.md). Missing configuration fails the explicit database command; ordinary checks never need it. These fixtures execute real reporting SQL against synthetic sources without reading or changing retained visitor data. Enquiry-exclusion mutation checks use the migration schema in temporary tables dropped at transaction completion. They do not verify the deployed API or UI.

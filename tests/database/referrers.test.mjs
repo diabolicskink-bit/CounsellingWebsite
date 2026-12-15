@@ -1,15 +1,13 @@
 // Opt-in PostgreSQL check: npm run test:database uses Preview from .env.preview.local.
 // Every report source is shadowed by VALUES-backed CTEs; no retained data is read or changed.
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
-import { parseEnv } from "node:util";
 import { test } from "node:test";
-import { neon } from "@neondatabase/serverless";
 import { isAnalyticsReport } from "../../src/contracts/analyticsContract.ts";
 import { readAnalytics } from "../../src/server/reporting/reader.ts";
+import { createFixtureDatabase, getPreviewSql } from "./preview.mjs";
 
 const fixtureSql = `WITH
-visit_ledger(visit_id, visitor_id, referrer_host, started_at, is_bot, traffic_source) AS (
+fixture_visits(visit_id, visitor_id, referrer_host, started_at, is_bot, traffic_source) AS (
   VALUES
     (1, 1, 'www.Google.COM', '2026-08-14T16:00:00Z'::TIMESTAMPTZ, FALSE, 'paid'),
     (2, 2, 'google.com', '2026-08-15T15:59:59Z'::TIMESTAMPTZ, FALSE, 'referral'),
@@ -32,13 +30,19 @@ visit_ledger(visit_id, visitor_id, referrer_host, started_at, is_bot, traffic_so
     (19, 19, 'google.com.example', '2026-08-15T01:00:00Z'::TIMESTAMPTZ, FALSE, 'referral'),
     (20, 20, 'notgoogle.com', '2026-08-15T01:00:00Z'::TIMESTAMPTZ, FALSE, 'paid')
 ),
+visit_ledger AS (
+  SELECT fixture_visits.*, visit_id::TEXT AS gclid,
+    NULL::TEXT AS ad_code, NULL::TEXT AS network_code,
+    NULL::TEXT AS matched_keyword, NULL::TEXT AS match_type
+  FROM fixture_visits
+),
 analytics_excluded_visitors(visitor_id) AS (VALUES (10)),
 site_page_views(visit_id, active_seconds, viewed_at) AS (
   SELECT visit_id, 10, started_at FROM visit_ledger
   UNION ALL VALUES (1, 20, '2026-08-17T00:00:00Z'::TIMESTAMPTZ),
                    (1, 30, '2026-08-17T00:01:00Z'::TIMESTAMPTZ)
 ),
-site_visit_events(visit_id, event_type, occurred_at) AS (
+fixture_events(visit_id, event_type, occurred_at) AS (
   SELECT visit_id, event_type, '2026-08-17T00:00:00Z'::TIMESTAMPTZ
   FROM (VALUES
     (1, 'enquiry_sent'), (1, 'enquiry_sent'), (1, 'phone_link_clicked'), (1, 'email_link_clicked'),
@@ -46,15 +50,14 @@ site_visit_events(visit_id, event_type, occurred_at) AS (
     (8, 'email_link_clicked'), (10, 'enquiry_sent'), (13, 'phone_link_clicked'),
     (15, 'enquiry_sent'), (4, 'instagram_link_clicked'), (4, 'linkedin_link_clicked')
   ) AS events(visit_id, event_type)
-),`;
+),
+site_visit_events AS (
+  SELECT ROW_NUMBER() OVER () AS id, fixture_events.* FROM fixture_events
+),
+analytics_excluded_enquiries AS (SELECT NULL::BIGINT AS event_id WHERE FALSE),`;
 
 test("referrer SQL splits paid and organic Google arrivals without multiplying journey totals", async () => {
-  const preview = parseEnv(await readFile(new URL("../../.env.preview.local", import.meta.url), "utf8"));
-  assert.ok(preview.DATABASE_URL, "Configure Preview DATABASE_URL in .env.preview.local before running test:database.");
-  const sql = neon(preview.DATABASE_URL);
-  const database = {
-    query: (query, parameters) => sql.query(fixtureSql + query.replace(/^\s*WITH/, ""), parameters),
-  };
+  const database = createFixtureDatabase(await getPreviewSql(), fixtureSql);
   const selection = {
     type: "referrers", startDate: "2026-08-15", endDate: "2026-08-15", includeBots: false,
   };

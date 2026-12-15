@@ -1,160 +1,138 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createAnalyticsExclusionsHandler } from "../../../api/analytics/exclusions.ts";
-import {
-  AnalyticsDataUnavailableError,
-} from "../../../src/server/reporting/database.ts";
-import {
-  UnknownAnalyticsVisitorError,
-} from "../../../src/server/reporting/exclusions.ts";
+import { AnalyticsDataUnavailableError } from "../../../src/server/reporting/database.ts";
+import { UnknownAnalyticsVisitorError } from "../../../src/server/reporting/exclusions.ts";
 import { createResponse } from "../support/http-response.mjs";
 
 const visitorId = "114ba8f9-96f8-41e1-a301-15112400759e";
+const validUpdate = { excluded: true, visitorId };
+const readEmptyList = async () => ({ type: "excluded", visitors: [] });
+
+function putRequest(body, headers = {}) {
+  return {
+    body,
+    headers: { "content-type": "application/json", ...headers },
+    method: "PUT",
+  };
+}
 
 async function invoke(handler, request) {
   const { response, result } = createResponse();
-  return await handler(request, response) ?? result;
+  await handler(request, response);
+  assert.equal(result.headers["cache-control"], "private, no-store");
+  return result;
 }
 
-test("lists excluded visitors without caching", async () => {
-  const handler = createAnalyticsExclusionsHandler(
-    async () => ({ type: "excluded", visitors: [] }),
-    async () => { throw new Error("unexpected update"); },
-  );
+test("lists excluded visitors without changing exclusions", async (context) => {
+  const update = context.mock.fn();
+  const handler = createAnalyticsExclusionsHandler(readEmptyList, update);
 
   const result = await invoke(handler, { method: "GET", query: {} });
 
   assert.equal(result.statusCode, 200);
-  assert.equal(result.headers["cache-control"], "private, no-store");
   assert.deepEqual(result.body, { data: { type: "excluded", visitors: [] } });
+  assert.equal(update.mock.callCount(), 0);
 });
 
 test("sets and removes exclusions with the exact JSON contract", async () => {
   const updates = [];
   const handler = createAnalyticsExclusionsHandler(
-    async () => ({ type: "excluded", visitors: [] }),
+    readEmptyList,
     async (selectedVisitorId, excluded) => {
       updates.push({ excluded, visitorId: selectedVisitorId });
       return { isExcluded: excluded, visitorId: selectedVisitorId };
     },
   );
 
-  const excluded = await invoke(handler, {
-    body: { excluded: true, visitorId },
-    headers: { "content-type": "application/json" },
-    method: "PUT",
-    query: {},
-  });
-  const restored = await invoke(handler, {
-    body: JSON.stringify({ excluded: false, visitorId }),
-    headers: { "content-type": "application/json; charset=utf-8" },
-    method: "PUT",
-    query: {},
-  });
+  const excluded = await invoke(handler, putRequest(validUpdate));
+  const restored = await invoke(handler, putRequest(
+    JSON.stringify({ visitorId, excluded: false }),
+    { "content-type": "application/json; charset=utf-8" },
+  ));
 
   assert.deepEqual(updates, [
     { excluded: true, visitorId },
     { excluded: false, visitorId },
   ]);
+  assert.equal(excluded.statusCode, 200);
+  assert.equal(restored.statusCode, 200);
   assert.deepEqual(excluded.body, { data: { isExcluded: true, visitorId } });
   assert.deepEqual(restored.body, { data: { isExcluded: false, visitorId } });
 });
 
-test("rejects invalid updates before changing exclusion state", async () => {
-  let updateCalls = 0;
-  const handler = createAnalyticsExclusionsHandler(
-    async () => ({ type: "excluded", visitors: [] }),
-    async () => {
-      updateCalls += 1;
-      return { isExcluded: true, visitorId };
-    },
-  );
+test("requires exactly a visitor ID and a boolean exclusion flag", async (context) => {
+  const update = context.mock.fn();
+  const handler = createAnalyticsExclusionsHandler(readEmptyList, update);
+  const invalidBodies = [
+    undefined, null, [], false, 42, "{", "null", "[]", "false", "42", '"text"',
+    { visitorId },
+    { ...validUpdate, visitorId: "invalid" },
+    { ...validUpdate, excluded: "false" },
+    { ...validUpdate, extra: true },
+  ];
+
+  for (const body of invalidBodies) {
+    const result = await invoke(handler, putRequest(body));
+    assert.equal(result.statusCode, 400, JSON.stringify(body));
+  }
+
+  assert.equal(update.mock.callCount(), 0);
+});
+
+test("rejects invalid requests before reading or updating exclusions", async (context) => {
+  const read = context.mock.fn();
+  const update = context.mock.fn();
+  const handler = createAnalyticsExclusionsHandler(read, update);
   const cases = [
-    ...[undefined, null, [], false, 42, "{", "null", "[]", "false", "42", '"text"'].map((body) => ({
-      expectedStatus: 400,
-      request: { body, headers: { "content-type": "application/json" }, method: "PUT" },
-    })),
-    {
-      expectedStatus: 413,
-      request: {
-        body: "\u00e9".repeat(513),
-        headers: { "content-type": "application/json", "content-length": "0" },
-        method: "PUT",
-      },
-    },
-    {
-      expectedStatus: 415,
-      request: { body: {}, headers: { "content-type": "text/plain" }, method: "PUT" },
-    },
-    {
-      expectedStatus: 413,
-      request: {
-        body: { excluded: true, visitorId },
-        headers: { "content-length": "2048", "content-type": "application/json" },
-        method: "PUT",
-      },
-    },
-    {
-      expectedStatus: 400,
-      request: {
-        body: { excluded: true, extra: true, visitorId },
-        headers: { "content-type": "application/json" },
-        method: "PUT",
-      },
-    },
+    { expectedStatus: 415, request: putRequest(validUpdate, { "content-type": "text/plain" }) },
+    { expectedStatus: 400, request: putRequest(validUpdate, { "content-length": "1e2" }) },
+    { expectedStatus: 400, request: putRequest(validUpdate, { "Content-Length": ["64", "2048"] }) },
+    { expectedStatus: 413, request: putRequest(validUpdate, { "content-length": "1025" }) },
+    { expectedStatus: 413, request: putRequest("\u00e9".repeat(513), { "content-length": "0" }) },
+    { expectedStatus: 413, request: putRequest({ ...validUpdate, visitorId: "x".repeat(1024) }) },
     { expectedStatus: 400, request: { method: "GET", query: { limit: "1" } } },
+    { expectedStatus: 400, request: { ...putRequest(validUpdate), query: { limit: "1" } } },
     { expectedStatus: 405, request: { method: "DELETE" } },
   ];
 
   for (const { expectedStatus, request } of cases) {
     const result = await invoke(handler, request);
-    assert.equal(result.statusCode, expectedStatus);
+    assert.equal(result.statusCode, expectedStatus, JSON.stringify(request));
 
     if (expectedStatus === 405) {
       assert.equal(result.headers.allow, "GET, PUT");
     }
   }
 
-  assert.equal(updateCalls, 0);
+  assert.equal(read.mock.callCount(), 0);
+  assert.equal(update.mock.callCount(), 0);
 });
 
 test("returns not found when an exclusion targets an unknown visitor", async () => {
-  let updateCalls = 0;
-  const handler = createAnalyticsExclusionsHandler(
-    async () => ({ type: "excluded", visitors: [] }),
-    async () => {
-      updateCalls += 1;
-      throw new UnknownAnalyticsVisitorError();
-    },
-  );
-  const unknown = await invoke(handler, {
-    body: { excluded: true, visitorId },
-    headers: { "content-type": "application/json" },
-    method: "PUT",
+  const handler = createAnalyticsExclusionsHandler(readEmptyList, async () => {
+    throw new UnknownAnalyticsVisitorError();
   });
+  const unknown = await invoke(handler, putRequest(validUpdate));
 
   assert.equal(unknown.statusCode, 404);
-  assert.equal(updateCalls, 1);
+  assert.deepEqual(unknown.body, { error: "Analytics exclusions are unavailable." });
 });
 
-test("keeps database failures generic", async (context) => {
+test("keeps read and update failures generic", async (context) => {
   const errors = [];
   context.mock.method(
     console,
     "error",
     (...args) => errors.push(args.map(String).join(" ")),
   );
-  const unavailable = createAnalyticsExclusionsHandler(
+  const handler = createAnalyticsExclusionsHandler(
     async () => { throw new AnalyticsDataUnavailableError(); },
-    async () => ({ isExcluded: true, visitorId }),
-  );
-  const failed = createAnalyticsExclusionsHandler(
     async () => { throw new Error("postgres://user:password@private-host/database"); },
-    async () => ({ isExcluded: true, visitorId }),
   );
 
-  const unavailableResult = await invoke(unavailable, { method: "GET" });
-  const failedResult = await invoke(failed, { method: "GET" });
+  const unavailableResult = await invoke(handler, { method: "GET" });
+  const failedResult = await invoke(handler, putRequest(validUpdate));
 
   assert.equal(unavailableResult.statusCode, 503);
   assert.deepEqual(unavailableResult.body, { error: "Analytics exclusions are unavailable." });

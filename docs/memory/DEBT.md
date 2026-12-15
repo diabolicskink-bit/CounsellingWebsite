@@ -6,7 +6,7 @@ Use stable IDs when discussing or working on these items, such as `DEBT-1`. Do n
 
 ## Tracker Metadata
 
-- `Next ID`: `DEBT-48`
+- `Next ID`: `DEBT-49`
 
 ## How To Maintain This Tracker
 
@@ -134,6 +134,7 @@ Each active item should include enough direction that a future session can choos
   - 2026-08-05: Promoted `.site-reading` and `.site-reading--lead` after verifying the same prose and lead-paragraph jobs across Home and Working with Joel. Both routes and `<ContactInvitation />` now consume the shared classes; broader inherited type-token and raw-size reconciliation remains open.
   - 2026-08-05: Moved every currently promoted CSS implementation into the current-only `src/design-system/` source entry, split by Foundations, Components, and Patterns. Vite imports that entry once for production bundling; inherited CSS remains in `src/styles.css`, and the development catalogue stylesheet is explicitly named as workspace-only.
   - 2026-09-01: Replaced the ambiguous `.hero-section`, `.hero-badge`, and `.hero-display` names with the supported `.site-hero`, `.site-hero__eyebrow`, and `.site-hero__statement` contract after verifying the approved Home, Working with Joel, specialist, Articles, Contact, Crisis Support, and development consumers. The pattern now owns the common frame, opening type roles, spacing, and dark-hero foreground roles; page-owned statement scales, grids, actions, content structures, media, and responsive composition remain intact, while `.hero-top`, `.hero-copy-panel`, `.hero-support-tagline`, and `.hero-media-note*` remain inherited.
+  - 2026-10-17: Promoted the complete public colour palette, consolidated perceptually identical colours, withdrew four redundant colour tokens and removed every colour literal from public page and component CSS. Only the development-only `--faint` and `--cedar-soft` remain inherited.
   - Keep public pages and their current visual treatment unchanged during reconciliation unless a separate task explicitly authorizes visitor-facing work.
   - Do not remove dormant CSS or promote a pattern merely to make the catalogue tidy. Record those as separately authorized implementation decisions.
 - `Links`: `docs/design-system/`, `src/design-system/`, `src/styles.css`, `src/components/`
@@ -517,6 +518,26 @@ Each active item should include enough direction that a future session can choos
 - `Dependencies`: `None`
 - `Notes`: Source-backed finding; no process failure or dashboard browser scenario was executed for this record.
 - `Links`: `scripts/qa/run-analytics-qa.mjs` (`runPreviewTests`, `waitForPreview`, `waitForExit`, `stopPreview`)
+
+
+### DEBT-48 - Vite tooling needs a patched Picomatch release
+
+- `Priority`: `P3`
+- `Size`: `XS`
+- `Priority Rationale`: The high-severity npm finding is confined to the development dependency tree. The runtime-only audit reports zero high findings after the lockfile update.
+- `Status`: `Open`
+- `Detected`: 2026-11-18
+- `Source`: `npm audit` and the [Picomatch advisory](https://github.com/advisories/GHSA-fc5q-39xc-vjpf)
+- `Area`: Security, Development tooling
+- `Problem`: Vite and Tinyglobby resolve to Picomatch 4.0.7. The advisory lists no patched release as of 2026-11-18.
+- `Why It Matters`: The vulnerable glob matcher can consume excessive CPU when it processes a crafted pattern.
+- `Preferred Direction`: Keep the current Vite major version and update the dependency chain when a patched release is available.
+- `Resolution Path`: Refresh the lockfile to pick up patched Picomatch, then verify the Vite build, local preview and full npm audit.
+- `Next Action`: Check the advisory and npm for a patched release before updating the affected dependencies.
+- `Resolved When`: `npm audit` clears the Picomatch advisory and its dependent entries, and the build and preview pass.
+- `Related Items`: None
+- `Dependencies`: `None`
+- `Links`: `package-lock.json`, `vite.config.ts`
 
 
 ## Resolved Item Archive

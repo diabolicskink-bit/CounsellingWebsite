@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -13,6 +13,7 @@ import { useSearchParams } from "react-router-dom";
 import {
   getPerthDateKey,
   getPerthMonthKey,
+  isAnalyticsEnquiryExclusionUpdateApiResponse,
   isAnalyticsMonthKey,
   isEnquiryEventType,
   type AnalyticsVisit,
@@ -32,6 +33,13 @@ import {
   visitorLabel,
 } from "./analyticsFormatters";
 import { AnalyticsShell, ReportState } from "./AnalyticsShell";
+import { getMonthlyEnquiries } from "./monthlyEnquiries";
+import {
+  adjustPaidVisitCostCents,
+  formatPaidVisitCostInput,
+  maxPaidVisitCostCents,
+  parsePaidVisitCostCents,
+} from "./paidVisitCost";
 import VisitorHistory from "./VisitorHistory";
 import useAnalyticsReport from "./useAnalyticsReport";
 
@@ -58,10 +66,14 @@ const contactEnquiryOutcomes = {
 
 function EnquiryListItem({
   onOpenEnquiry,
+  onUpdateExclusion,
+  savingEventId,
   visit,
   visitEvent,
 }: {
   onOpenEnquiry: (visit: AnalyticsVisit, visitEvent: AnalyticsVisitEvent) => void;
+  onUpdateExclusion: (visitEvent: AnalyticsVisitEvent) => void;
+  savingEventId: string | null;
   visit: AnalyticsVisit;
   visitEvent: AnalyticsVisitEvent;
 }) {
@@ -78,9 +90,10 @@ function EnquiryListItem({
       .filter(Boolean).join(" \u00b7 ") || "Contact form"
   );
   const dateKey = getPerthDateKey(new Date(visitEvent.occurredAt));
+  const exclusionLabel = visitEvent.isEnquiryExcluded ? "Restore enquiry" : "Exclude enquiry";
 
   return (
-    <li>
+    <li className={visitEvent.isEnquiryExcluded ? "monthly-enquiries__row--excluded" : undefined}>
       <button
         className="signal-report__list-button"
         onClick={() => onOpenEnquiry(visit, visitEvent)}
@@ -96,6 +109,7 @@ function EnquiryListItem({
         <span className="monthly-enquiries__outcome">
           <strong>{label}</strong>
           <small>{detail}</small>
+          {visitEvent.isEnquiryExcluded ? <small>Excluded from enquiry reporting</small> : null}
         </span>
         <span className="monthly-enquiries__visitor">
           <strong>{visitorLabel(visit.visitorId)}</strong>
@@ -105,54 +119,143 @@ function EnquiryListItem({
         </span>
         <ChevronRight size={18} />
       </button>
+      {isEnquiryEventType(visitEvent.eventType) ? (
+        <div className="monthly-enquiries__actions">
+          <button
+            disabled={savingEventId !== null}
+            onClick={() => onUpdateExclusion(visitEvent)}
+            type="button"
+          >
+            {savingEventId === visitEvent.id ? "Saving…" : exclusionLabel}
+          </button>
+        </div>
+      ) : null}
     </li>
+  );
+}
+
+// Typed amounts stay local until applied, so partial entries never reach the estimate.
+function PaidVisitCostControl({
+  costInCents,
+  onCostChange,
+}: {
+  costInCents: number;
+  onCostChange: (costInCents: number) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const draftCents = draft === null ? null : parsePaidVisitCostCents(draft);
+  // Steps continue from a valid draft; an invalid draft gives way to the applied amount.
+  const adjustableCents = draftCents ?? costInCents;
+  const inputValue = draft ?? formatPaidVisitCostInput(costInCents);
+
+  function commitDraft() {
+    if (draftCents !== null) onCostChange(draftCents);
+    setDraft(null);
+  }
+
+  function adjust(changeInCents: -1 | 1) {
+    onCostChange(adjustPaidVisitCostCents(adjustableCents, changeInCents));
+    setDraft(null);
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === "Enter") {
+      event.preventDefault();
+      // Blurring applies the draft through the same path as leaving the field.
+      event.currentTarget.blur();
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      setDraft(null);
+    } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+      event.preventDefault();
+      adjust(event.key === "ArrowUp" ? 1 : -1);
+    }
+  }
+
+  return (
+    <>
+      <dt className="monthly-enquiries__cpc-label">
+        <label htmlFor="paid-visit-cost">Avg CPC</label>
+      </dt>
+      <dd className="monthly-enquiries__cost-control">
+        <span className="monthly-enquiries__cost-value">
+          <span aria-hidden="true">$</span>
+          <input
+            autoComplete="off"
+            id="paid-visit-cost"
+            inputMode="decimal"
+            onBlur={commitDraft}
+            onChange={(event) => setDraft(event.currentTarget.value)}
+            onFocus={(event) => event.currentTarget.select()}
+            onKeyDown={handleKeyDown}
+            style={{ width: `${Math.max(inputValue.length, 1)}ch` }}
+            title="Cost per paid visit in AUD. Enter or leave the field to apply; Escape to cancel."
+            type="text"
+            value={inputValue}
+          />
+        </span>
+        <span className="monthly-enquiries__cost-arrows">
+          <button
+            disabled={adjustableCents === maxPaidVisitCostCents}
+            onClick={() => adjust(1)}
+            title="Increase cost per paid visit by one cent"
+            type="button"
+          >
+            <ArrowUp size={16} />
+          </button>
+          <button
+            disabled={adjustableCents === 0}
+            onClick={() => adjust(-1)}
+            title="Decrease cost per paid visit by one cent"
+            type="button"
+          >
+            <ArrowDown size={16} />
+          </button>
+        </span>
+      </dd>
+    </>
   );
 }
 
 function MonthlyEnquiries({
   currentMonth,
   includeBots,
-  onAdjustPaidVisitCost,
   onMonthChange,
   onOpenEnquiry,
+  onPaidVisitCostChange,
+  onShowExcludedChange,
+  onUpdateExclusion,
   paidVisitCostCents,
   report,
+  savingEventId,
+  showExcluded,
 }: {
   currentMonth: string;
   includeBots: boolean;
-  onAdjustPaidVisitCost: (changeInCents: -1 | 1) => void;
   onMonthChange: (month: string) => void;
   onOpenEnquiry: (visit: AnalyticsVisit, visitEvent: AnalyticsVisitEvent) => void;
+  onPaidVisitCostChange: (costInCents: number) => void;
+  onShowExcludedChange: (show: boolean) => void;
+  onUpdateExclusion: (visitEvent: AnalyticsVisitEvent) => void;
   paidVisitCostCents: number;
   report: MonthlyAnalyticsReport;
+  savingEventId: string | null;
+  showExcluded: boolean;
 }) {
   const {
     month: monthKey,
     paidAttributedEnquiries,
     paidVisits,
     paidVisitsWithEnquiry,
+    repeatPaidVisits,
     visits,
   } = report;
-  // Visits contain their full event history; the enquiry's occurrence month selects the row.
-  const enquiryEvents = useMemo(
-    () => visits
-      .filter((visit) => includeBots || visit.isBot !== true)
-      .flatMap((visit) => visit.events
-        .filter((visitEvent) => (
-          isEnquiryEventType(visitEvent.eventType)
-          || visitEvent.eventType === "enquiry_failed"
-        ) && getPerthMonthKey(new Date(visitEvent.occurredAt)) === monthKey)
-        .map((visitEvent) => ({ visit, visitEvent })))
-      .sort((left, right) => new Date(right.visitEvent.occurredAt).getTime()
-        - new Date(left.visitEvent.occurredAt).getTime()),
+  const { rows, summary, excludedCount } = useMemo(
+    () => getMonthlyEnquiries(visits, monthKey, includeBots),
     [includeBots, monthKey, visits],
   );
-  const summary = useMemo(() => ({
-    enquiries: enquiryEvents.filter(({ visitEvent }) => isEnquiryEventType(visitEvent.eventType)).length,
-    form: enquiryEvents.filter(({ visitEvent }) => visitEvent.eventType === "enquiry_sent").length,
-    phone: enquiryEvents.filter(({ visitEvent }) => visitEvent.eventType === "phone_link_clicked").length,
-    email: enquiryEvents.filter(({ visitEvent }) => visitEvent.eventType === "email_link_clicked").length,
-  }), [enquiryEvents]);
+  const visibleRows = showExcluded ? rows : rows.filter(({ visitEvent }) => !visitEvent.isEnquiryExcluded);
   const paidVisitEnquiryRate = paidVisits > 0
     ? Math.round((paidVisitsWithEnquiry / paidVisits) * 1000) / 10
     : null;
@@ -187,7 +290,13 @@ function MonthlyEnquiries({
           ))}
         </dl>
         <dl className="signal-report__summary monthly-enquiries__paid-summary">
-          <div><dt>Paid visits</dt><dd>{paidVisits}</dd></div>
+          <div>
+            <dt>Paid visits</dt>
+            <dd>
+              {paidVisits}
+              <small>{repeatPaidVisits} repeat paid {repeatPaidVisits === 1 ? "visit" : "visits"}</small>
+            </dd>
+          </div>
           <div><dt>Enquiries with paid history</dt><dd>{paidAttributedEnquiries}</dd></div>
           <div>
             <dt>Paid visit enquiry rate</dt>
@@ -198,27 +307,7 @@ function MonthlyEnquiries({
             <dd className="monthly-enquiries__cost-result">
               {averageCostPerEnquiry === null ? "N/A" : costFormatter.format(averageCostPerEnquiry)}
             </dd>
-            <dt className="monthly-enquiries__cpc-label">Avg CPC</dt>
-            <dd className="monthly-enquiries__cost-control">
-              <strong className="monthly-enquiries__cost-value">{formattedPaidVisitCost}</strong>
-              <span className="monthly-enquiries__cost-arrows">
-                <button
-                  onClick={() => onAdjustPaidVisitCost(1)}
-                  title="Increase cost per paid visit by one cent"
-                  type="button"
-                >
-                  <ArrowUp size={16} />
-                </button>
-                <button
-                  disabled={paidVisitCostCents === 0}
-                  onClick={() => onAdjustPaidVisitCost(-1)}
-                  title="Decrease cost per paid visit by one cent"
-                  type="button"
-                >
-                  <ArrowDown size={16} />
-                </button>
-              </span>
-            </dd>
+            <PaidVisitCostControl costInCents={paidVisitCostCents} onCostChange={onPaidVisitCostChange} />
           </div>
         </dl>
       </section>
@@ -227,17 +316,30 @@ function MonthlyEnquiries({
         <header className="signal-report__section-header">
           <div>
             <p className="signal-kicker">Newest first</p>
-            <h2>All enquiries</h2>
+            <h2>Enquiries</h2>
           </div>
-          <span>{enquiryEvents.length} {enquiryEvents.length === 1 ? "record" : "records"}</span>
+          <span>{visibleRows.length} {visibleRows.length === 1 ? "record" : "records"}</span>
         </header>
 
-        {enquiryEvents.length ? (
+        <div className="monthly-enquiries__exclusion-controls">
+          <label>
+            <input
+              checked={showExcluded}
+              onChange={(event) => onShowExcludedChange(event.target.checked)}
+              type="checkbox"
+            />
+            Show excluded ({excludedCount})
+          </label>
+        </div>
+
+        {visibleRows.length ? (
           <ol className="signal-report__list monthly-enquiries__list">
-            {enquiryEvents.map(({ visit, visitEvent }) => (
+            {visibleRows.map(({ visit, visitEvent }) => (
               <EnquiryListItem
                 key={visitEvent.id}
                 onOpenEnquiry={onOpenEnquiry}
+                onUpdateExclusion={onUpdateExclusion}
+                savingEventId={savingEventId}
                 visit={visit}
                 visitEvent={visitEvent}
               />
@@ -246,8 +348,12 @@ function MonthlyEnquiries({
         ) : (
           <div className="signal-stream__empty">
             <Radio size={30} />
-            <h3>No enquiries recorded</h3>
-            <p>No phone or email enquiries or contact-form outcomes were recorded in {formatMonth(monthKey)}.</p>
+            <h3>No enquiries to show</h3>
+            <p>
+              {excludedCount
+                ? "Use Show excluded to review or restore excluded enquiries."
+                : `No phone or email enquiries or contact-form outcomes were recorded in ${formatMonth(monthKey)}.`}
+            </p>
           </div>
         )}
       </section>
@@ -255,13 +361,33 @@ function MonthlyEnquiries({
       <p className="signal-footnote">
         Phone and email enquiries are recorded when their contact links are clicked; this does not confirm that a call was placed or an email was sent.
         Each form outcome appears as one row, so a failed submission followed by a retry appears twice.
-        Paid visits started in the selected month. Enquiries with paid history occurred this month after a paid visit by the same browser, including visits from earlier months.
-        The rate is the share of this month's paid visits credited with an enquiry this month; each enquiry credits the latest preceding paid visit by that browser.
-        Average cost per enquiry is this month's paid visits at {formattedPaidVisitCost} each, divided by enquiries with paid history.{" "}
+        Excluded enquiries are omitted from counts, rates and cost estimates, even when shown here. Their visits and journey events remain recorded.
+        Paid visits started in the selected month and exclude repeat visits with the same GCLID and ad details.
+        Enquiries with paid history occurred this month after a paid or repeat paid visit by the same browser, including visits from earlier months.
+        The rate is the share of this month's paid visits credited with an enquiry this month; each enquiry uses the latest preceding paid history, with repeat visits credited to their original paid visit.
+        Average cost per enquiry is this month's paid visits at {formattedPaidVisitCost} each, divided by enquiries with paid history. Repeat paid visits add no estimated cost; this is not a verified Google Ads click count.{" "}
         {includeBots ? "Bot visits are included in this view." : "Visits identified as bots are excluded; unclassified records are treated as visits."}
       </p>
     </>
   );
+}
+
+async function saveEnquiryExclusion(eventId: string, excluded: boolean) {
+  const response = await fetch("/api/analytics/enquiry-exclusions", {
+    body: JSON.stringify({ eventId, excluded }),
+    credentials: "same-origin",
+    headers: { Accept: "application/json", "Content-Type": "application/json" },
+    method: "PUT",
+  });
+  const body: unknown = await response.json();
+  if (
+    !response.ok
+    || !isAnalyticsEnquiryExclusionUpdateApiResponse(body)
+    || body.data.eventId !== eventId
+    || body.data.isExcluded !== excluded
+  ) {
+    throw new Error("Enquiry exclusion update failed.");
+  }
 }
 
 export default function EnquiriesAnalyticsPage() {
@@ -269,11 +395,15 @@ export default function EnquiriesAnalyticsPage() {
   const [currentMonth, setCurrentMonth] = useState(getPerthMonthKey);
   // Page state survives month/filter/journey changes and resets when the page is reopened.
   const [paidVisitCostCents, setPaidVisitCostCents] = useState(defaultPaidVisitCostCents);
+  // A report refresh or journey navigation must not discard an in-flight save or its error.
+  const [savingEventId, setSavingEventId] = useState<string | null>(null);
+  const [exclusionError, setExclusionError] = useState<string | null>(null);
   const requestedMonth = searchParams.get("month");
   const monthKey = isAnalyticsMonthKey(requestedMonth) && requestedMonth <= currentMonth
     ? requestedMonth
     : currentMonth;
   const includeBots = searchParams.get("bots") === "include";
+  const showExcluded = searchParams.get("excluded") === "show";
   const requestedVisitorId = searchParams.get("visitor");
   const focusedVisitId = searchParams.get("visit");
   const focusedEventId = searchParams.get("event");
@@ -292,13 +422,25 @@ export default function EnquiriesAnalyticsPage() {
     window.scrollTo({ top: 0, behavior: "auto" });
   }, [requestedVisitorId]);
 
-  function adjustPaidVisitCost(changeInCents: -1 | 1) {
-    setPaidVisitCostCents((costInCents) => Math.max(0, costInCents + changeInCents));
-  }
-
   function refreshReport() {
     setCurrentMonth(getPerthMonthKey());
     retry();
+  }
+
+  async function updateExclusion(visitEvent: AnalyticsVisitEvent) {
+    if (savingEventId) return;
+    setSavingEventId(visitEvent.id);
+    setExclusionError(null);
+
+    try {
+      await saveEnquiryExclusion(visitEvent.id, !visitEvent.isEnquiryExcluded);
+      // Refresh whichever report is now open, including its server-calculated attribution totals.
+      retry();
+    } catch {
+      setExclusionError("Could not save the enquiry exclusion. Please try again.");
+    } finally {
+      setSavingEventId(null);
+    }
   }
 
   function updateIncludeBots(nextIncludeBots: boolean) {
@@ -311,6 +453,7 @@ export default function EnquiriesAnalyticsPage() {
   function enquiryContextParams(selectedMonth = monthKey) {
     const nextParams = new URLSearchParams();
     if (includeBots) nextParams.set("bots", "include");
+    if (showExcluded) nextParams.set("excluded", "show");
     if (selectedMonth !== currentMonth) nextParams.set("month", selectedMonth);
     return nextParams;
   }
@@ -318,6 +461,13 @@ export default function EnquiriesAnalyticsPage() {
   function updateMonth(nextMonth: string) {
     if (!isAnalyticsMonthKey(nextMonth) || nextMonth > currentMonth) return;
     setSearchParams(enquiryContextParams(nextMonth));
+  }
+
+  function updateShowExcluded(show: boolean) {
+    const nextParams = new URLSearchParams(searchParams);
+    if (show) nextParams.set("excluded", "show");
+    else nextParams.delete("excluded");
+    setSearchParams(nextParams);
   }
 
   function openEnquiry(visit: AnalyticsVisit, visitEvent: AnalyticsVisitEvent) {
@@ -343,6 +493,7 @@ export default function EnquiriesAnalyticsPage() {
       showBotControl
       status={status}
     >
+      {exclusionError ? <p className="monthly-enquiries__exclusion-error" role="alert">{exclusionError}</p> : null}
       {status !== "ready" ? (
         <ReportState onRetry={refreshReport} status={status} />
       ) : report?.type === "visitor" ? (
@@ -358,11 +509,15 @@ export default function EnquiriesAnalyticsPage() {
         <MonthlyEnquiries
           currentMonth={currentMonth}
           includeBots={includeBots}
-          onAdjustPaidVisitCost={adjustPaidVisitCost}
           onMonthChange={updateMonth}
           onOpenEnquiry={openEnquiry}
+          onPaidVisitCostChange={setPaidVisitCostCents}
+          onShowExcludedChange={updateShowExcluded}
+          onUpdateExclusion={updateExclusion}
           paidVisitCostCents={paidVisitCostCents}
           report={report}
+          savingEventId={savingEventId}
+          showExcluded={showExcluded}
         />
       ) : null}
     </AnalyticsShell>

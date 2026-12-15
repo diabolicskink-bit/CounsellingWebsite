@@ -33,6 +33,7 @@ function createEventRow(overrides = {}) {
   return {
     eventType: "contact_option_selected",
     id: "21ed6eca-8270-461e-bf7a-ea3a63e4d3ac",
+    isEnquiryExcluded: false,
     occurredAt: new Date("2026-08-15T03:04:00.000Z"),
     pageViewId: "e6bb1f87-203f-4ea8-812b-97d80b2d5e98",
     properties: { option: "appointment" },
@@ -202,7 +203,7 @@ test("reads monthly enquiries and paid attribution with the bot filter", async (
       calls.push({ query, parameters });
       if (query === monthlyEnquiryAnalyticsSql) return [createVisitRow()];
       if (query === monthlyEnquiryMetricsSql) {
-        return [{ paidAttributedEnquiries: "2", paidVisits: "3", paidVisitsWithEnquiry: "1" }];
+        return [{ paidAttributedEnquiries: "2", paidVisits: "3", paidVisitsWithEnquiry: "1", repeatPaidVisits: "2" }];
       }
       throw new Error("Unexpected query");
     },
@@ -223,6 +224,7 @@ test("reads monthly enquiries and paid attribution with the bot filter", async (
   assert.equal(result.paidAttributedEnquiries, 2);
   assert.equal(result.paidVisits, 3);
   assert.equal(result.paidVisitsWithEnquiry, 1);
+  assert.equal(result.repeatPaidVisits, 2);
 });
 
 test("reads an aggregated page-view breakdown in one query", async () => {
@@ -314,12 +316,14 @@ test("reads keyword journeys with visit depth, active time and enquiry outcomes"
       matchTypes: ["e", "p"],
       pageViews: "7",
       returningVisits: "1",
+      repeatPaidVisits: "1",
       taggedEnquiryVisits: "1",
       taggedVisits: "3",
       totalActiveSeconds: "510",
       totalEnquiryVisits: "1",
       totalPageViews: "9",
-      totalPaidVisits: "4",
+      totalPaidVisits: "3",
+      totalRepeatPaidVisits: "1",
       visits: "3",
     },
   ]);
@@ -347,6 +351,7 @@ test("reads keyword journeys with visit depth, active time and enquiry outcomes"
       matchTypes: ["e", "p"],
       pageViews: 7,
       returningVisits: 1,
+      repeatPaidVisits: 1,
       visits: 3,
     }],
     startDate: "2026-07-17",
@@ -355,7 +360,8 @@ test("reads keyword journeys with visit depth, active time and enquiry outcomes"
     totalActiveSeconds: 510,
     totalEnquiryVisits: 1,
     totalPageViews: 9,
-    totalPaidVisits: 4,
+    totalPaidVisits: 3,
+    totalRepeatPaidVisits: 1,
     type: "keywords",
   });
 });
@@ -369,12 +375,14 @@ test("keeps paid visits without keyword tags visible in keyword coverage totals"
     matchTypes: null,
     pageViews: null,
     returningVisits: null,
+    repeatPaidVisits: null,
     taggedEnquiryVisits: "0",
     taggedVisits: "0",
     totalActiveSeconds: "180",
     totalEnquiryVisits: "0",
     totalPageViews: "3",
     totalPaidVisits: "2",
+    totalRepeatPaidVisits: "0",
     visits: null,
   }]);
 
@@ -398,6 +406,7 @@ test("keeps paid visits without keyword tags visible in keyword coverage totals"
     totalEnquiryVisits: 0,
     totalPageViews: 3,
     totalPaidVisits: 2,
+    totalRepeatPaidVisits: 0,
     type: "keywords",
   });
 });

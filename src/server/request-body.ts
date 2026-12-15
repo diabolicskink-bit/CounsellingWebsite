@@ -1,7 +1,7 @@
 import { Buffer } from "node:buffer";
 import { getHeader } from "./request-origin.ts";
 
-type BodyRequest = {
+export type BodyRequest = {
   body?: unknown;
   headers?: Record<string, string | string[] | undefined>;
 };

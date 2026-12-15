@@ -167,6 +167,7 @@ function JourneyTimeline({
             <time dateTime={item.occurredAt}>{formatTime(item.occurredAt)}</time>
             <div>
               <strong>{eventLabel(item.visitEvent)}</strong>
+              {item.visitEvent.isEnquiryExcluded ? <small>Excluded from enquiry reporting</small> : null}
               {detail || pagePath ? (
                 <small>{[detail, pagePath].filter(Boolean).join(" · ")}</small>
               ) : null}
