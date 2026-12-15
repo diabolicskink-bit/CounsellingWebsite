@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, EyeOff, Radio } from "lucide-react";
 import type {
   AnalyticsExclusionUpdateApiResponse,
@@ -28,7 +28,6 @@ type VisitorHistoryProps = {
   enquiryExclusion?: EnquiryExclusionControls;
   focusedEventId: string | null;
   focusedVisitId: string | null;
-  includeBots: boolean;
   onBack: () => void;
   report: VisitorAnalyticsReport;
 };
@@ -47,20 +46,17 @@ export default function VisitorHistory({
   enquiryExclusion,
   focusedEventId,
   focusedVisitId,
-  includeBots,
   onBack,
   report,
 }: VisitorHistoryProps) {
   const [isExcluded, setIsExcluded] = useState(report.isExcluded);
   const [exclusionStatus, setExclusionStatus] = useState<"error" | "idle" | "saving">("idle");
-  const includedVisits = useMemo(
-    () => includeBots ? report.visits : report.visits.filter((visit) => visit.isBot !== true),
-    [includeBots, report.visits],
-  );
-  const focus = findFocusedEvent(includedVisits, focusedEventId);
+  // Journeys show every retained visit, bots included, whichever report opened them.
+  const { visits } = report;
+  const focus = findFocusedEvent(visits, focusedEventId);
   const focusedVisit = focus?.visit
-    ?? includedVisits.find((visit) => visit.id === focusedVisitId)
-    ?? includedVisits[0]
+    ?? visits.find((visit) => visit.id === focusedVisitId)
+    ?? visits[0]
     ?? null;
 
   useEffect(() => {
@@ -114,8 +110,8 @@ export default function VisitorHistory({
     );
   }
 
-  const firstVisit = includedVisits[includedVisits.length - 1] ?? focusedVisit;
-  const latestVisit = includedVisits[0] ?? focusedVisit;
+  const firstVisit = visits[visits.length - 1] ?? focusedVisit;
+  const latestVisit = visits[0] ?? focusedVisit;
   const label = visitorLabel(report.visitorId);
   const selectedEvent = focus?.event;
   const savingExclusion = exclusionStatus === "saving" || Boolean(enquiryExclusion?.savingEventId);
@@ -140,8 +136,8 @@ export default function VisitorHistory({
             <h1 id="visitor-history-title">{selectedEvent ? "Enquiry journey" : label}</h1>
             <p>
               {selectedEvent
-                ? `The selected ${eventLabel(selectedEvent).toLowerCase()} is highlighted within ${includedVisits.length} retained ${includedVisits.length === 1 ? "visit" : "visits"}.`
-                : `This visitor has ${includedVisits.length} recorded ${includedVisits.length === 1 ? "visit" : "visits"}.`}
+                ? `The selected ${eventLabel(selectedEvent).toLowerCase()} is highlighted within ${visits.length} retained ${visits.length === 1 ? "visit" : "visits"}.`
+                : `This visitor has ${visits.length} recorded ${visits.length === 1 ? "visit" : "visits"}.`}
             </p>
             <div className="visitor-summary__exclusion">
               <button
@@ -165,7 +161,7 @@ export default function VisitorHistory({
         <dl>
           <div><dt>First seen</dt><dd>{formatDate(firstVisit.dateKey, true)}</dd></div>
           <div><dt>Most recent</dt><dd>{formatDate(latestVisit.dateKey, true)}</dd></div>
-          <div><dt>Total visits</dt><dd>{String(includedVisits.length).padStart(2, "0")}</dd></div>
+          <div><dt>Total visits</dt><dd>{String(visits.length).padStart(2, "0")}</dd></div>
         </dl>
       </section>
 
@@ -179,7 +175,7 @@ export default function VisitorHistory({
         </header>
 
         <div className="visitor-history__list">
-          {includedVisits.map((visit) => {
+          {visits.map((visit) => {
             const isFocused = visit.id === focusedVisit.id;
             const activeSeconds = visitActiveSeconds(visit);
 

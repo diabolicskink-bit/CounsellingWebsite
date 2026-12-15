@@ -366,7 +366,6 @@ export default function KeywordsAnalyticsPage() {
       includeBots={includeBots}
       onIncludeBotsChange={updateIncludeBots}
       onRefresh={refreshReport}
-      showBotControl
       status={status}
     >
       {status !== "ready" ? <ReportState onRetry={refreshReport} status={status} /> : null}

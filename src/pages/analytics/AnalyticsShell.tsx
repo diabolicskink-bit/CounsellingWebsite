@@ -26,25 +26,17 @@ export type AnalyticsDetailTitle =
 type SignalHeaderProps = {
   detailTitle: AnalyticsDetailTitle;
   includeBots: boolean;
+  /** Shows the bot toggle; omit it where the current view ignores the bot filter. */
+  onIncludeBotsChange?: (includeBots: boolean) => void;
   onRefresh: () => void;
   status: AnalyticsReportStatus;
-} & (
-  | {
-      onIncludeBotsChange: (includeBots: boolean) => void;
-      showBotControl: true;
-    }
-  | {
-      onIncludeBotsChange?: never;
-      showBotControl: false;
-    }
-);
+};
 
 function SignalHeader({
   detailTitle,
   includeBots,
   onIncludeBotsChange,
   onRefresh,
-  showBotControl,
   status,
 }: SignalHeaderProps) {
   return (
@@ -72,7 +64,7 @@ function SignalHeader({
             <LockKeyhole aria-hidden="true" size={14} />
             {import.meta.env.DEV ? "Auth bypassed locally" : "Protected"}
           </span>
-          {showBotControl ? (
+          {onIncludeBotsChange ? (
             <button
               aria-pressed={includeBots}
               className="signal-header__bots"

@@ -427,9 +427,8 @@ export default function EnquiriesAnalyticsPage() {
         ? (focusedEventId ? "Enquiry journey" : "Visitor history")
         : "Monthly enquiries"}
       includeBots={includeBots}
-      onIncludeBotsChange={updateIncludeBots}
+      onIncludeBotsChange={requestedVisitorId ? undefined : updateIncludeBots}
       onRefresh={refreshReport}
-      showBotControl
       status={status}
     >
       {exclusionError ? <p className="signal-exclusion-error" role="alert">{exclusionError}</p> : null}
@@ -441,7 +440,6 @@ export default function EnquiriesAnalyticsPage() {
           enquiryExclusion={enquiryExclusion}
           focusedEventId={focusedEventId}
           focusedVisitId={focusedVisitId}
-          includeBots={includeBots}
           onBack={closeVisitor}
           report={report}
         />

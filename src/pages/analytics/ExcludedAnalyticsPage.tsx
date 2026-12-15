@@ -229,7 +229,6 @@ export default function ExcludedAnalyticsPage() {
         : view.title}
       includeBots={false}
       onRefresh={retry}
-      showBotControl={false}
       status={status}
     >
       {!requestedVisitorId ? (
@@ -251,7 +250,6 @@ export default function ExcludedAnalyticsPage() {
           enquiryExclusion={showEnquiries ? enquiryExclusion : undefined}
           focusedEventId={focusedEventId}
           focusedVisitId={focusedVisitId}
-          includeBots
           onBack={closeVisitor}
           report={report}
         />
