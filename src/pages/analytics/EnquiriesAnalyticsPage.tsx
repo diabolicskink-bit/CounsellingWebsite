@@ -15,7 +15,6 @@ import {
   getPerthMonthKey,
   isAnalyticsEnquiryExclusionUpdateApiResponse,
   isAnalyticsMonthKey,
-  isEnquiryEventType,
   type AnalyticsVisit,
   type AnalyticsVisitEvent,
   type MonthlyAnalyticsReport,
@@ -65,15 +64,11 @@ const contactEnquiryOutcomes = {
 };
 
 function EnquiryListItem({
-  onOpenEnquiry,
-  onUpdateExclusion,
-  savingEventId,
+  onOpen,
   visit,
   visitEvent,
 }: {
-  onOpenEnquiry: (visit: AnalyticsVisit, visitEvent: AnalyticsVisitEvent) => void;
-  onUpdateExclusion: (visitEvent: AnalyticsVisitEvent) => void;
-  savingEventId: string | null;
+  onOpen: () => void;
   visit: AnalyticsVisit;
   visitEvent: AnalyticsVisitEvent;
 }) {
@@ -90,13 +85,12 @@ function EnquiryListItem({
       .filter(Boolean).join(" \u00b7 ") || "Contact form"
   );
   const dateKey = getPerthDateKey(new Date(visitEvent.occurredAt));
-  const exclusionLabel = visitEvent.isEnquiryExcluded ? "Restore enquiry" : "Exclude enquiry";
 
   return (
     <li className={visitEvent.isEnquiryExcluded ? "monthly-enquiries__row--excluded" : undefined}>
       <button
         className="signal-report__list-button"
-        onClick={() => onOpenEnquiry(visit, visitEvent)}
+        onClick={onOpen}
         type="button"
       >
         <span className={`signal-report__status signal-report__status--${status}`}>
@@ -119,17 +113,6 @@ function EnquiryListItem({
         </span>
         <ChevronRight size={18} />
       </button>
-      {isEnquiryEventType(visitEvent.eventType) ? (
-        <div className="monthly-enquiries__actions">
-          <button
-            disabled={savingEventId !== null}
-            onClick={() => onUpdateExclusion(visitEvent)}
-            type="button"
-          >
-            {savingEventId === visitEvent.id ? "Saving…" : exclusionLabel}
-          </button>
-        </div>
-      ) : null}
     </li>
   );
 }
@@ -225,10 +208,8 @@ function MonthlyEnquiries({
   onOpenEnquiry,
   onPaidVisitCostChange,
   onShowExcludedChange,
-  onUpdateExclusion,
   paidVisitCostCents,
   report,
-  savingEventId,
   showExcluded,
 }: {
   currentMonth: string;
@@ -237,10 +218,8 @@ function MonthlyEnquiries({
   onOpenEnquiry: (visit: AnalyticsVisit, visitEvent: AnalyticsVisitEvent) => void;
   onPaidVisitCostChange: (costInCents: number) => void;
   onShowExcludedChange: (show: boolean) => void;
-  onUpdateExclusion: (visitEvent: AnalyticsVisitEvent) => void;
   paidVisitCostCents: number;
   report: MonthlyAnalyticsReport;
-  savingEventId: string | null;
   showExcluded: boolean;
 }) {
   const {
@@ -321,25 +300,21 @@ function MonthlyEnquiries({
           <span>{visibleRows.length} {visibleRows.length === 1 ? "record" : "records"}</span>
         </header>
 
-        <div className="monthly-enquiries__exclusion-controls">
-          <label>
-            <input
-              checked={showExcluded}
-              onChange={(event) => onShowExcludedChange(event.target.checked)}
-              type="checkbox"
-            />
-            Show excluded ({excludedCount})
-          </label>
-        </div>
+        <label className="monthly-enquiries__show-excluded">
+          <input
+            checked={showExcluded}
+            onChange={(event) => onShowExcludedChange(event.target.checked)}
+            type="checkbox"
+          />
+          Show excluded ({excludedCount})
+        </label>
 
         {visibleRows.length ? (
           <ol className="signal-report__list monthly-enquiries__list">
             {visibleRows.map(({ visit, visitEvent }) => (
               <EnquiryListItem
                 key={visitEvent.id}
-                onOpenEnquiry={onOpenEnquiry}
-                onUpdateExclusion={onUpdateExclusion}
-                savingEventId={savingEventId}
+                onOpen={() => onOpenEnquiry(visit, visitEvent)}
                 visit={visit}
                 visitEvent={visitEvent}
               />
@@ -351,7 +326,7 @@ function MonthlyEnquiries({
             <h3>No enquiries to show</h3>
             <p>
               {excludedCount
-                ? "Use Show excluded to review or restore excluded enquiries."
+                ? "Select Show excluded, then open an enquiry to review or restore it."
                 : `No phone or email enquiries or contact-form outcomes were recorded in ${formatMonth(monthKey)}.`}
             </p>
           </div>
@@ -427,7 +402,7 @@ export default function EnquiriesAnalyticsPage() {
     retry();
   }
 
-  async function updateExclusion(visitEvent: AnalyticsVisitEvent) {
+  async function updateEnquiryExclusion(visitEvent: AnalyticsVisitEvent) {
     if (savingEventId) return;
     setSavingEventId(visitEvent.id);
     setExclusionError(null);
@@ -499,6 +474,7 @@ export default function EnquiriesAnalyticsPage() {
       ) : report?.type === "visitor" ? (
         <VisitorHistory
           backLabel={`${formatMonth(monthKey)} enquiries`}
+          enquiryExclusion={{ onToggle: updateEnquiryExclusion, savingEventId }}
           focusedEventId={focusedEventId}
           focusedVisitId={focusedVisitId}
           includeBots={includeBots}
@@ -513,10 +489,8 @@ export default function EnquiriesAnalyticsPage() {
           onOpenEnquiry={openEnquiry}
           onPaidVisitCostChange={setPaidVisitCostCents}
           onShowExcludedChange={updateShowExcluded}
-          onUpdateExclusion={updateExclusion}
           paidVisitCostCents={paidVisitCostCents}
           report={report}
-          savingEventId={savingEventId}
           showExcluded={showExcluded}
         />
       ) : null}

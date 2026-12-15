@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, EyeOff, Radio } from "lucide-react";
 import type {
   AnalyticsExclusionUpdateApiResponse,
+  AnalyticsVisit,
   VisitorAnalyticsReport,
 } from "../../contracts/analyticsContract";
 import {
@@ -15,14 +16,16 @@ import {
 import {
   BotMark,
   DeviceMark,
+  type EnquiryExclusionControls,
   LocationMark,
   SourceMark,
   VisitDetailPanel,
   WebDriverMark,
 } from "./VisitDetails";
 
-export type VisitorHistoryProps = {
+type VisitorHistoryProps = {
   backLabel: string;
+  enquiryExclusion?: EnquiryExclusionControls;
   focusedEventId: string | null;
   focusedVisitId: string | null;
   includeBots: boolean;
@@ -30,8 +33,18 @@ export type VisitorHistoryProps = {
   report: VisitorAnalyticsReport;
 };
 
+function findFocusedEvent(visits: AnalyticsVisit[], eventId: string | null) {
+  if (!eventId) return null;
+  for (const visit of visits) {
+    const event = visit.events.find((item) => item.id === eventId);
+    if (event) return { visit, event };
+  }
+  return null;
+}
+
 export default function VisitorHistory({
   backLabel,
+  enquiryExclusion,
   focusedEventId,
   focusedVisitId,
   includeBots,
@@ -44,11 +57,8 @@ export default function VisitorHistory({
     () => includeBots ? report.visits : report.visits.filter((visit) => visit.isBot !== true),
     [includeBots, report.visits],
   );
-  const focusedEventContext = includedVisits
-    .flatMap((visit) => visit.events.map((visitEvent) => ({ visit, visitEvent })))
-    .find(({ visitEvent }) => visitEvent.id === focusedEventId)
-    ?? null;
-  const focusedVisit = focusedEventContext?.visit
+  const focus = findFocusedEvent(includedVisits, focusedEventId);
+  const focusedVisit = focus?.visit
     ?? includedVisits.find((visit) => visit.id === focusedVisitId)
     ?? includedVisits[0]
     ?? null;
@@ -58,7 +68,7 @@ export default function VisitorHistory({
     setExclusionStatus("idle");
   }, [report.isExcluded, report.visitorId]);
 
-  async function updateExclusion() {
+  async function updateVisitorExclusion() {
     const nextIsExcluded = !isExcluded;
     setExclusionStatus("saving");
 
@@ -107,8 +117,9 @@ export default function VisitorHistory({
   const firstVisit = includedVisits[includedVisits.length - 1] ?? focusedVisit;
   const latestVisit = includedVisits[0] ?? focusedVisit;
   const label = visitorLabel(report.visitorId);
-  const isEnquiryJourney = Boolean(focusedEventContext);
-  const selectedEvent = focusedEventContext?.visitEvent ?? null;
+  const selectedEvent = focus?.event;
+  const savingExclusion = exclusionStatus === "saving" || Boolean(enquiryExclusion?.savingEventId);
+  const enquiryControls = enquiryExclusion && { ...enquiryExclusion, disabled: savingExclusion };
 
   return (
     <>
@@ -122,13 +133,13 @@ export default function VisitorHistory({
           <span aria-hidden="true">{label.replace("Visitor ", "")}</span>
           <div>
             <p className="signal-kicker">
-              {isEnquiryJourney && selectedEvent
+              {selectedEvent
                 ? `${eventLabel(selectedEvent)} · ${label}`
                 : "Visitor history"}
             </p>
-            <h1 id="visitor-history-title">{isEnquiryJourney ? "Enquiry journey" : label}</h1>
+            <h1 id="visitor-history-title">{selectedEvent ? "Enquiry journey" : label}</h1>
             <p>
-              {isEnquiryJourney && selectedEvent
+              {selectedEvent
                 ? `The selected ${eventLabel(selectedEvent).toLowerCase()} is highlighted within ${includedVisits.length} retained ${includedVisits.length === 1 ? "visit" : "visits"}.`
                 : `This visitor has ${includedVisits.length} recorded ${includedVisits.length === 1 ? "visit" : "visits"}.`}
             </p>
@@ -136,13 +147,13 @@ export default function VisitorHistory({
               <button
                 aria-label={isExcluded ? `Include ${label} in reports` : `Exclude ${label} from reports`}
                 aria-pressed={isExcluded}
-                disabled={exclusionStatus === "saving"}
-                onClick={() => void updateExclusion()}
+                disabled={savingExclusion}
+                onClick={() => void updateVisitorExclusion()}
                 type="button"
               >
                 <span aria-hidden="true"><i /></span>
                 <EyeOff aria-hidden="true" size={15} />
-                <strong>{isExcluded ? "Excluded from reports" : "Exclude from reports"}</strong>
+                <strong>{isExcluded ? "Visitor excluded from all reports" : "Exclude visitor from all reports"}</strong>
                 {exclusionStatus === "saving" ? <small>Saving</small> : null}
               </button>
               {exclusionStatus === "error" ? (
@@ -161,8 +172,8 @@ export default function VisitorHistory({
       <section className="visitor-history" aria-labelledby="all-visits-title">
         <header className="signal-report__section-header">
           <div>
-            <p className="signal-kicker">{isEnquiryJourney ? "Journey to this outcome" : "Complete history"}</p>
-            <h2 id="all-visits-title">{isEnquiryJourney ? "Visits and enquiry activity" : "All visits"}</h2>
+            <p className="signal-kicker">{selectedEvent ? "Journey to this outcome" : "Complete history"}</p>
+            <h2 id="all-visits-title">{selectedEvent ? "Visits and enquiry activity" : "All visits"}</h2>
           </div>
           <p>Every retained page load and recorded action, with the attribution and coarse location stored when each visit began.</p>
         </header>
@@ -179,7 +190,7 @@ export default function VisitorHistory({
                   <div>
                     <p>
                       {isFocused
-                        ? (isEnquiryJourney
+                        ? (selectedEvent
                             ? "Selected enquiry visit"
                             : focusedVisitId === visit.id
                               ? "Selected visit"
@@ -205,6 +216,7 @@ export default function VisitorHistory({
 
                 <VisitDetailPanel
                   detailId={`visitor-visit-detail-${visit.id}`}
+                  enquiryExclusion={enquiryControls}
                   headingLevel="h4"
                   selectedEventId={isFocused ? selectedEvent?.id : null}
                   visit={visit}
