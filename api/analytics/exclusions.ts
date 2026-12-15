@@ -2,11 +2,6 @@ import type {
   AnalyticsExclusionsApiResponse,
   AnalyticsExclusionUpdateApiResponse,
 } from "../../src/contracts/analyticsContract.ts";
-import {
-  getJsonPayloadBody,
-  getJsonRequestBodyBlock,
-  type BodyRequest,
-} from "../../src/server/request-body.ts";
 import { AnalyticsDataUnavailableError } from "../../src/server/reporting/database.ts";
 import {
   readExcludedVisitors,
@@ -15,11 +10,10 @@ import {
 } from "../../src/server/reporting/exclusions.ts";
 import {
   parseExclusionUpdate,
-  type AnalyticsRequest,
+  type AnalyticsExclusionRequest,
   type AnalyticsResponse,
 } from "../../src/server/reporting/request.ts";
 
-const maximumBodyBytes = 1024;
 const publicFailureMessage = "Analytics exclusions are unavailable.";
 
 function sendFailure(response: AnalyticsResponse, status: number) {
@@ -31,7 +25,7 @@ export function createAnalyticsExclusionsHandler(
   updateExclusion = setVisitorExclusion,
 ) {
   return async function handler(
-    request: AnalyticsRequest & BodyRequest,
+    request: AnalyticsExclusionRequest,
     response: AnalyticsResponse,
   ) {
     response.setHeader("Cache-Control", "private, no-store");
@@ -51,14 +45,11 @@ export function createAnalyticsExclusionsHandler(
         return sendFailure(response, 405);
       }
 
-      const block = getJsonRequestBodyBlock(request, maximumBodyBytes);
-      if (block) return sendFailure(response, block.status);
-
-      const update = parseExclusionUpdate(getJsonPayloadBody(request));
-      if (!update) return sendFailure(response, 400);
+      const update = parseExclusionUpdate(request, "visitorId");
+      if ("status" in update) return sendFailure(response, update.status);
 
       const body: AnalyticsExclusionUpdateApiResponse = {
-        data: await updateExclusion(update.visitorId, update.excluded),
+        data: await updateExclusion(update.id, update.excluded),
       };
       return response.status(200).json(body);
     } catch (error) {

@@ -72,16 +72,17 @@ function KeywordReport({
     direction: "descending",
     key: "enquiries",
   });
-  const attributionCoverage = report.totalPaidVisits
-    ? Math.round((report.taggedVisits / report.totalPaidVisits) * 100)
+  const allPaidVisits = report.totalPaidVisits + report.totalRepeatPaidVisits;
+  const attributionCoverage = allPaidVisits
+    ? Math.round((report.taggedVisits / allPaidVisits) * 100)
     : 0;
-  const pagesPerVisit = report.totalPaidVisits
-    ? (report.totalPageViews / report.totalPaidVisits).toFixed(1)
+  const pagesPerVisit = allPaidVisits
+    ? (report.totalPageViews / allPaidVisits).toFixed(1)
     : "0.0";
-  const activeTimePerVisit = report.totalPaidVisits
-    ? Math.round(report.totalActiveSeconds / report.totalPaidVisits)
+  const activeTimePerVisit = allPaidVisits
+    ? Math.round(report.totalActiveSeconds / allPaidVisits)
     : 0;
-  const untaggedVisits = report.totalPaidVisits - report.taggedVisits;
+  const untaggedVisits = allPaidVisits - report.taggedVisits;
   const sortedKeywords = useMemo(() => {
     const sortValue = (keyword: KeywordAnalyticsSummary) => {
       switch (sort.key) {
@@ -171,14 +172,19 @@ function KeywordReport({
               {attributionCoverage}%
             </progress>
             <small>
-              {report.taggedVisits} of {report.totalPaidVisits} paid visits had matched keyword data
+              {report.taggedVisits} of {allPaidVisits} paid and repeat paid visits had matched keyword data
               {untaggedVisits ? `; ${untaggedVisits} had none.` : "."}
             </small>
           </dd>
         </div>
         <div>
           <dt>Paid visits</dt>
-          <dd><strong>{report.totalPaidVisits}</strong></dd>
+          <dd>
+            <strong>{report.totalPaidVisits}</strong>
+            <small>
+              {report.totalRepeatPaidVisits} repeat paid {report.totalRepeatPaidVisits === 1 ? "visit" : "visits"}
+            </small>
+          </dd>
         </div>
         <div>
           <dt>Page views</dt>
@@ -257,6 +263,7 @@ function KeywordReport({
                       <td className="keyword-report__number">
                         <strong>{keyword.visits}</strong>
                         <small>{keyword.returningVisits} returning</small>
+                        <small>{keyword.repeatPaidVisits} repeat paid</small>
                       </td>
                       <td className="keyword-report__number">
                         <strong>{pagesPerKeywordVisit}</strong>
@@ -286,19 +293,20 @@ function KeywordReport({
             <Search aria-hidden="true" size={30} />
             <h3>No matched keywords</h3>
             <p>
-              {report.totalPaidVisits
-                ? `There ${report.totalPaidVisits === 1 ? "was" : "were"} ${report.totalPaidVisits} paid ${report.totalPaidVisits === 1 ? "visit" : "visits"}, but none carried a keyword tag.`
-                : "No paid visits began in this date range."}
+              {allPaidVisits
+                ? `There ${allPaidVisits === 1 ? "was" : "were"} ${allPaidVisits} paid or repeat paid ${allPaidVisits === 1 ? "visit" : "visits"}, but none carried a keyword tag.`
+                : "No paid or repeat paid visits began in this date range."}
             </p>
           </div>
         )}
       </section>
 
       <p className="signal-footnote keyword-report__footnote">
-        Google Ads matched keywords are not visitors' search queries. A visit is counted once per
+        Google Ads matched keywords are not visitors' search queries. Activity includes both paid
+        and repeat paid visits. A visit is counted once per
         matched keyword. Page depth and active time include the complete visit, not only its landing
         page. Enquiries count visits containing at least one successful form send, email-link click
-        or phone-link click. Social clicks do not count as enquiries. {includeBots
+        or phone-link click. Excluded events and social clicks do not count as enquiries. {includeBots
           ? "Bot visits are included."
           : "Identified bot visits are excluded."}
       </p>

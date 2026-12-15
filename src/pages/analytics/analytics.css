@@ -18,6 +18,7 @@ body:has(.visit-dashboard) {
   --report-mint: #dcf7e5;
   --report-lilac: #eee0ff;
   --report-red: #ed607c;
+  --report-repeat-paid: #bf7b28;
   --report-blue: #4386ec;
   --report-blue-dark: #255f9f;
   --report-blue-soft: #deecff;
@@ -705,7 +706,8 @@ body:has(.visit-dashboard) {
   border-radius: 50%;
   background: conic-gradient(
     var(--report-red) 0 var(--signal-paid-end),
-    var(--report-blue) var(--signal-paid-end) var(--signal-referral-end),
+    var(--report-repeat-paid) var(--signal-paid-end) var(--signal-repeat-paid-end),
+    var(--report-blue) var(--signal-repeat-paid-end) var(--signal-referral-end),
     var(--report-purple) var(--signal-referral-end) var(--signal-internal-end),
     #2dcf74 var(--signal-internal-end) 360deg
   );
@@ -764,6 +766,7 @@ body:has(.visit-dashboard) {
 }
 
 .signal-spectrum__legend .signal-spectrum__paid { color: var(--report-red); }
+.signal-spectrum__legend .signal-spectrum__repeat-paid { color: var(--report-repeat-paid); }
 .signal-spectrum__legend .signal-spectrum__referral { color: var(--report-blue); }
 .signal-spectrum__legend .signal-spectrum__internal { color: var(--report-purple); }
 .signal-spectrum__legend .signal-spectrum__direct { color: var(--report-green); }
@@ -1253,6 +1256,14 @@ body:has(.visit-dashboard) {
   margin-top: 12px;
 }
 
+.monthly-enquiries__paid-summary dd small {
+  display: block;
+  margin-top: 5px;
+  color: var(--report-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
 .monthly-enquiries__paid-summary > div:first-child { background: var(--report-cream); }
 .monthly-enquiries__paid-summary > div:nth-child(2) { background: var(--report-lilac); }
 .monthly-enquiries__paid-summary > div:nth-child(3) { background: var(--report-mint); }
@@ -1351,6 +1362,54 @@ body:has(.visit-dashboard) {
 .monthly-enquiries__list .signal-report__list-button {
   min-height: 78px;
   grid-template-columns: 38px 130px minmax(190px, 1fr) minmax(180px, 0.9fr) 22px;
+}
+
+.monthly-enquiries__exclusion-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  font-size: 0.8rem;
+}
+
+.monthly-enquiries__exclusion-controls label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+
+.monthly-enquiries__exclusion-error {
+  margin: 0 0 14px;
+  color: #a52c49;
+  font-size: 0.8rem;
+}
+
+.monthly-enquiries__row--excluded .signal-report__list-button {
+  background: #f0f0f5;
+  border-style: dashed;
+}
+
+.monthly-enquiries__actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 4px 12px;
+}
+
+.monthly-enquiries__actions button {
+  padding: 5px 8px;
+  border: 1px solid var(--report-line);
+  border-radius: 6px;
+  background: white;
+  color: var(--report-purple-dark);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.monthly-enquiries__actions button:disabled {
+  cursor: wait;
+  opacity: 0.6;
 }
 
 .monthly-enquiries__date {
@@ -1670,6 +1729,7 @@ body:has(.visit-dashboard) {
 }
 
 .signal-source--paid { color: var(--report-red); }
+.signal-source--repeat_paid { color: var(--report-repeat-paid); }
 .signal-source--referral { color: var(--report-blue); }
 .signal-source--internal { color: var(--report-purple); }
 .signal-source--direct { color: var(--report-green); }

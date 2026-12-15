@@ -42,6 +42,13 @@ Migration `0012` updates bot-column descriptions for the combined BotID,
 User-Agent and IP/DNS identification; it adds no columns and changes no visit
 records. This comment-only migration is not a runtime prerequisite.
 
+Migration `0013` creates `analytics_excluded_enquiries`, keyed to an individual
+`site_visit_events.id` with cascading deletion. It stores the owner's reporting
+exclusion without changing collected events or visits. Apply it before deploying
+the enquiry-exclusion reporting code. It was applied to Preview on 21 October
+2026, together with the pending comment-only `0012`; Production still requires
+`0013` before promotion.
+
 `visit_ledger` is the read-only reporting view created by migration `0002` and
 extended by migration `0003`. It marks the earliest retained visit for an
 anonymous browser ID as `new`, marks later retained visits as `returning`,
@@ -51,6 +58,16 @@ through the Basic Authentication-protected `GET /api/analytics` function and
 join the visit-level request diagnostics from `site_visits`. The separately
 protected `GET|PUT /api/analytics/exclusions` function lists and updates visitor
 exclusions; it does not delete visit history.
+The protected `PUT /api/analytics/enquiry-exclusions` function excludes or restores
+individual successful-form, phone-link or email-link events. Their markers affect
+enquiry metrics while remaining visible in report journeys and the monthly
+Show excluded view.
+
+The reporting queries additionally derive `repeat_paid` for repeated GCLIDs with
+matching ad details across all retained history. This does not change the view
+or stored visits and requires no migration. See
+[reporting semantics](../docs/reference/SYSTEM.md#reporting-semantics) for the
+matching rule, filters and enquiry attribution.
 
 Repository-owned Neon saved-query templates live in `database/queries/`. The
 queries apply explicit ordering and Australia/Perth reporting dates; a view does

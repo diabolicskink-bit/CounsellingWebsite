@@ -1,7 +1,8 @@
-import type {
-  AnalyticsTrafficSource,
-  AnalyticsVisit,
-  AnalyticsVisitEvent,
+import {
+  isPaidTrafficSource,
+  type AnalyticsTrafficSource,
+  type AnalyticsVisit,
+  type AnalyticsVisitEvent,
 } from "../../contracts/analyticsContract";
 import type { AustralianVisitRegionCode } from "../../contracts/visitClientEnvironment";
 import { visitEventTypes, type EnquiryFailureReason } from "../../contracts/visitEventContract";
@@ -174,11 +175,16 @@ export function visitorLabel(visitorId: string) {
   return `Visitor ${suffix}`;
 }
 
+const sourceLabels: Record<AnalyticsTrafficSource, string> = {
+  direct: "Direct",
+  internal: "Internal",
+  paid: "Paid",
+  repeat_paid: "Repeat paid",
+  referral: "Referral",
+};
+
 export function sourceLabel(source: AnalyticsTrafficSource) {
-  if (source === "paid") return "Paid";
-  if (source === "referral") return "Referral";
-  if (source === "internal") return "Internal";
-  return "Direct";
+  return sourceLabels[source];
 }
 
 export function networkLabel(networkCode: string | null) {
@@ -202,7 +208,7 @@ export function adNetworkDetail(visit: AnalyticsVisit) {
   ].filter((value): value is string => Boolean(value));
 
   if (values.length) return values.join(" / ");
-  return visit.trafficSource === "paid" ? "None recorded" : "Not a paid visit";
+  return isPaidTrafficSource(visit.trafficSource) ? "None recorded" : "Not a paid visit";
 }
 
 export function keywordMatchDetail(visit: AnalyticsVisit) {
@@ -215,7 +221,7 @@ export function keywordMatchDetail(visit: AnalyticsVisit) {
 }
 
 export function sourceDetail(visit: AnalyticsVisit) {
-  if (visit.trafficSource === "paid") {
+  if (isPaidTrafficSource(visit.trafficSource)) {
     const adLabel = visit.adCode ? `Ad ${visit.adCode}` : "Ad unavailable";
     return `${adLabel} · ${networkLabel(visit.networkCode)} · ${visit.matchedKeyword ?? "Keyword unavailable"} · ${matchTypeLabel(visit.matchType)}`;
   }

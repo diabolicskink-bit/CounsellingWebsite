@@ -15,10 +15,15 @@ export const analyticsTrafficSources = [
   "direct",
   "internal",
   "paid",
+  "repeat_paid",
   "referral",
 ] as const;
 
 export type AnalyticsTrafficSource = (typeof analyticsTrafficSources)[number];
+
+export function isPaidTrafficSource(source: AnalyticsTrafficSource) {
+  return source === "paid" || source === "repeat_paid";
+}
 
 export const enquiryEventTypes = [
   visitEventTypes.enquirySent,
@@ -38,6 +43,7 @@ export type AnalyticsPageView = {
 export type AnalyticsVisitEvent = {
   eventType: string;
   id: string;
+  isEnquiryExcluded: boolean;
   occurredAt: string;
   pageViewId: string | null;
   properties: VisitEventProperties;
@@ -85,6 +91,7 @@ export type MonthlyAnalyticsReport = {
   paidAttributedEnquiries: number;
   paidVisits: number;
   paidVisitsWithEnquiry: number;
+  repeatPaidVisits: number;
   type: "monthly";
   visits: AnalyticsVisit[];
 };
@@ -132,6 +139,7 @@ export type KeywordAnalyticsSummary = {
   latestVisitAt: string;
   matchTypes: string[];
   pageViews: number;
+  repeatPaidVisits: number;
   returningVisits: number;
   visits: number;
 };
@@ -146,6 +154,7 @@ export type KeywordAnalyticsReport = {
   totalEnquiryVisits: number;
   totalPageViews: number;
   totalPaidVisits: number;
+  totalRepeatPaidVisits: number;
   type: "keywords";
 };
 
@@ -197,6 +206,13 @@ export type AnalyticsExclusionUpdateApiResponse = {
   data: {
     isExcluded: boolean;
     visitorId: string;
+  };
+};
+
+export type AnalyticsEnquiryExclusionUpdateApiResponse = {
+  data: {
+    eventId: string;
+    isExcluded: boolean;
   };
 };
 
@@ -300,7 +316,7 @@ export function isAnalyticsTimestamp(value: unknown): value is string {
     && !Number.isNaN(Date.parse(value));
 }
 
-function isAnalyticsId(value: unknown): value is string {
+export function isAnalyticsId(value: unknown): value is string {
   return typeof value === "string" && analyticsIdPattern.test(value);
 }
 
@@ -340,6 +356,8 @@ function isAnalyticsVisitEvent(value: unknown): value is AnalyticsVisitEvent {
   return isRecord(value)
     && isNonEmptyString(value.eventType)
     && isAnalyticsId(value.id)
+    && typeof value.isEnquiryExcluded === "boolean"
+    && (!value.isEnquiryExcluded || isEnquiryEventType(value.eventType))
     && isAnalyticsTimestamp(value.occurredAt)
     && (value.pageViewId === null || isAnalyticsId(value.pageViewId))
     && isStringRecord(value.properties)
@@ -371,6 +389,7 @@ function isAnalyticsVisit(value: unknown): value is AnalyticsVisit {
     && isAnalyticsTimestamp(value.startedAt)
     && isPositiveInteger(value.totalVisits)
     && isOneOf(analyticsTrafficSources, value.trafficSource)
+    && (value.trafficSource !== "repeat_paid" || value.gclid !== null)
     && isNullableString(value.userAgent)
     && isPositiveInteger(value.visitNumber)
     && value.visitNumber <= value.totalVisits
@@ -403,9 +422,11 @@ function isKeywordAnalyticsSummary(value: unknown): value is KeywordAnalyticsSum
     && isAnalyticsTimestamp(value.latestVisitAt)
     && isArrayOf(value.matchTypes, isNonEmptyString)
     && isNonNegativeInteger(value.pageViews)
+    && isNonNegativeInteger(value.repeatPaidVisits)
     && isNonNegativeInteger(value.returningVisits)
     && isPositiveInteger(value.visits)
     && value.enquiryVisits <= value.visits
+    && value.repeatPaidVisits <= value.visits
     && value.returningVisits <= value.visits;
 }
 
@@ -428,7 +449,9 @@ function isMonthlyReport(report: UnknownRecord) {
     && isNonNegativeInteger(report.paidAttributedEnquiries)
     && isNonNegativeInteger(report.paidVisits)
     && isNonNegativeInteger(report.paidVisitsWithEnquiry)
+    && isNonNegativeInteger(report.repeatPaidVisits)
     && report.paidVisitsWithEnquiry <= report.paidVisits
+    && report.paidVisitsWithEnquiry <= report.paidAttributedEnquiries
     && isArrayOf(report.visits, isAnalyticsVisit);
 }
 
@@ -486,18 +509,23 @@ function isKeywordsReport(report: UnknownRecord) {
     || !isNonNegativeInteger(report.totalEnquiryVisits)
     || !isNonNegativeInteger(report.totalPageViews)
     || !isNonNegativeInteger(report.totalPaidVisits)
+    || !isNonNegativeInteger(report.totalRepeatPaidVisits)
   ) {
     return false;
   }
 
   const taggedVisits = sumOf(keywords, (keyword) => keyword.visits);
   const taggedEnquiryVisits = sumOf(keywords, (keyword) => keyword.enquiryVisits);
+  const taggedRepeatPaidVisits = sumOf(keywords, (keyword) => keyword.repeatPaidVisits);
+  const untaggedVisits = report.totalPaidVisits + report.totalRepeatPaidVisits - taggedVisits;
+  const untaggedEnquiryVisits = report.totalEnquiryVisits - taggedEnquiryVisits;
 
   return taggedVisits === report.taggedVisits
     && taggedEnquiryVisits === report.taggedEnquiryVisits
-    && taggedVisits <= report.totalPaidVisits
-    && taggedEnquiryVisits <= report.totalEnquiryVisits
-    && report.totalEnquiryVisits <= report.totalPaidVisits
+    && taggedVisits - taggedRepeatPaidVisits <= report.totalPaidVisits
+    && taggedRepeatPaidVisits <= report.totalRepeatPaidVisits
+    && untaggedEnquiryVisits >= 0
+    && untaggedEnquiryVisits <= untaggedVisits
     && sumOf(keywords, (keyword) => keyword.activeSeconds) <= report.totalActiveSeconds
     && sumOf(keywords, (keyword) => keyword.pageViews) <= report.totalPageViews;
 }
@@ -533,4 +561,13 @@ export function isAnalyticsApiResponseOfType<Type extends AnalyticsReportType>(
   expectedType: Type,
 ): value is { data: AnalyticsReportOfType<Type> } {
   return isRecord(value) && isAnalyticsReportOfType(value.data, expectedType);
+}
+
+export function isAnalyticsEnquiryExclusionUpdateApiResponse(
+  value: unknown,
+): value is AnalyticsEnquiryExclusionUpdateApiResponse {
+  return isRecord(value)
+    && isRecord(value.data)
+    && isAnalyticsId(value.data.eventId)
+    && typeof value.data.isExcluded === "boolean";
 }

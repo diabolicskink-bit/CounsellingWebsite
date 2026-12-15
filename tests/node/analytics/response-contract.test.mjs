@@ -23,6 +23,7 @@ function createEvent(overrides = {}) {
   return {
     eventType: "contact_option_selected",
     id: "21ed6eca-8270-461e-bf7a-ea3a63e4d3ac",
+    isEnquiryExcluded: false,
     occurredAt: "2026-08-15T03:04:00.000Z",
     pageViewId: "a948d3b9-f4d3-4f53-bf5f-0f04150d3aaf",
     properties: { option: "appointment" },
@@ -104,6 +105,7 @@ function createReports() {
         matchTypes: ["p"],
         pageViews: 2,
         returningVisits: 1,
+        repeatPaidVisits: 0,
         visits: 1,
       }],
       startDate: "2026-08-01",
@@ -113,6 +115,7 @@ function createReports() {
       totalEnquiryVisits: 1,
       totalPageViews: 2,
       totalPaidVisits: 1,
+      totalRepeatPaidVisits: 0,
       type: "keywords",
     },
     monthly: {
@@ -120,6 +123,7 @@ function createReports() {
       paidAttributedEnquiries: 2,
       paidVisits: 3,
       paidVisitsWithEnquiry: 1,
+      repeatPaidVisits: 2,
       type: "monthly",
       visits: [createVisit()],
     },
@@ -166,6 +170,11 @@ test("requires the report discriminator expected by the requesting page", () => 
 test("rejects malformed nested visits, page views, and events", () => {
   const { daily, visitor } = createReports();
   const invalidCases = [
+    ["repeat paid without a click ID", {
+      ...daily, visits: [createVisit({ trafficSource: "repeat_paid", gclid: null })],
+    }],
+    ["missing event exclusion state", { ...daily, visits: [createVisit({ events: [createEvent({ isEnquiryExcluded: undefined })] })] }],
+    ["excluded non-enquiry event", { ...daily, visits: [createVisit({ events: [createEvent({ isEnquiryExcluded: true })] })] }],
     [
       "fractional page-view active time",
       {
@@ -227,7 +236,14 @@ test("rejects malformed aggregate rows and report context", () => {
     ["invalid daily date", { ...daily, date: "2026-02-30" }],
     ["invalid monthly date", { ...monthly, month: "2026-13" }],
     ["missing paid-visit total", { ...monthly, paidVisits: undefined }],
+    ["missing repeat-paid total", { ...monthly, repeatPaidVisits: undefined }],
+    ["repeat keyword count beyond its visits", { ...keywords, keywords: [{ ...keyword, repeatPaidVisits: 2 }] }],
+    ["repeat keyword count beyond report total", { ...keywords, keywords: [{ ...keyword, repeatPaidVisits: 1 }] }],
+    ["enquiry credited to a nonexistent untagged visit", {
+      ...keywords, keywords: [{ ...keyword, enquiryVisits: 0 }], taggedEnquiryVisits: 0,
+    }],
     ["paid enquiry rate above 100%", { ...monthly, paidVisitsWithEnquiry: 4 }],
+    ["more credited paid visits than enquiries", { ...monthly, paidAttributedEnquiries: 0 }],
   ];
 
   for (const [name, report] of invalidCases) {
