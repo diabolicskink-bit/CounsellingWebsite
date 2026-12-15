@@ -5,6 +5,8 @@ import {
   CircleCheck,
   CircleX,
   Clock3,
+  EyeOff,
+  type LucideIcon,
   Mail,
   MapPin,
   MousePointerClick,
@@ -36,7 +38,6 @@ import {
   formatTime,
   sourceDetail,
   visitActiveSeconds,
-  visitLocationCompactLabel,
   visitorLabel,
 } from "./analyticsFormatters";
 import { AnalyticsShell, ReportState } from "./AnalyticsShell";
@@ -55,15 +56,16 @@ import VisitorHistory from "./VisitorHistory";
 import useAnalyticsReport from "./useAnalyticsReport";
 
 type VisitContactProgress = {
-  kind: "attempted" | "email" | "failed" | "phone" | "selected" | "sent" | "started";
+  Icon: LucideIcon;
   label: string;
+  outcome?: "email" | "failed" | "phone" | "sent";
 };
 
 const enquiryProgress = {
-  enquiry_sent: { kind: "sent", label: "Enquiry sent" },
-  phone_link_clicked: { kind: "phone", label: "Phone enquiry" },
-  email_link_clicked: { kind: "email", label: "Email enquiry" },
-} as const satisfies Record<EnquiryEventType, VisitContactProgress>;
+  enquiry_sent: { Icon: CircleCheck, label: "Enquiry sent", outcome: "sent" },
+  phone_link_clicked: { Icon: PhoneCall, label: "Phone enquiry", outcome: "phone" },
+  email_link_clicked: { Icon: Mail, label: "Email enquiry", outcome: "email" },
+} satisfies Record<EnquiryEventType, VisitContactProgress>;
 
 const australianRegionOrder = [
   "NSW",
@@ -137,29 +139,31 @@ function visitContactProgress(events: AnalyticsVisit["events"]): VisitContactPro
   );
   if (enquiryType) return enquiryProgress[enquiryType];
 
-  if (events.some((visitEvent) => visitEvent.eventType === "enquiry_failed")) {
-    return { kind: "failed", label: "Send failed" };
+  if (events.some((event) => event.isEnquiryExcluded)) {
+    return { Icon: EyeOff, label: "Enquiry excluded" };
   }
 
-  if (events.some((visitEvent) => visitEvent.eventType === "enquiry_submit_attempted")) {
-    return { kind: "attempted", label: "Submission attempted" };
+  if (events.some((event) => event.eventType === "enquiry_failed")) {
+    return { Icon: CircleX, label: "Send failed", outcome: "failed" };
   }
 
-  const selectedContactEvent = [...events]
-    .filter((visitEvent) => visitEvent.eventType === "contact_option_selected")
-    .sort((left, right) =>
-      new Date(right.occurredAt).getTime() - new Date(left.occurredAt).getTime()
-    )[0];
+  if (events.some((event) => event.eventType === "enquiry_submit_attempted")) {
+    return { Icon: Clock3, label: "Submission attempted" };
+  }
+
+  const selectedContactEvent = events
+    .filter((event) => event.eventType === "contact_option_selected")
+    .sort((left, right) => Date.parse(right.occurredAt) - Date.parse(left.occurredAt))[0];
   const selectedContact = selectedContactEvent
     ? contactSelectionLabel(selectedContactEvent)
     : null;
 
   if (selectedContact) {
-    return { kind: "selected", label: selectedContact };
+    return { Icon: MousePointerClick, label: selectedContact };
   }
 
-  if (events.some((visitEvent) => visitEvent.eventType === "enquiry_started")) {
-    return { kind: "started", label: "Enquiry started" };
+  if (events.some((event) => event.eventType === "enquiry_started")) {
+    return { Icon: TextCursorInput, label: "Enquiry started" };
   }
 
   return null;
@@ -168,28 +172,12 @@ function visitContactProgress(events: AnalyticsVisit["events"]): VisitContactPro
 function ContactProgressSignal({ progress }: { progress: VisitContactProgress | null }) {
   if (!progress) return null;
 
-  let className = "signal-contact-signal";
-  let icon = <Clock3 aria-hidden="true" size={14} />;
+  const { Icon, label, outcome } = progress;
+  const className = outcome
+    ? `signal-enquiry-signal signal-enquiry-signal--${outcome}`
+    : "signal-contact-signal";
 
-  if (progress.kind === "sent") {
-    className = "signal-enquiry-signal signal-enquiry-signal--sent";
-    icon = <CircleCheck aria-hidden="true" size={15} />;
-  } else if (progress.kind === "failed") {
-    className = "signal-enquiry-signal signal-enquiry-signal--failed";
-    icon = <CircleX aria-hidden="true" size={15} />;
-  } else if (progress.kind === "phone") {
-    className = "signal-enquiry-signal signal-enquiry-signal--phone";
-    icon = <PhoneCall aria-hidden="true" size={15} />;
-  } else if (progress.kind === "email") {
-    className = "signal-enquiry-signal signal-enquiry-signal--email";
-    icon = <Mail aria-hidden="true" size={15} />;
-  } else if (progress.kind === "selected") {
-    icon = <MousePointerClick aria-hidden="true" size={14} />;
-  } else if (progress.kind === "started") {
-    icon = <TextCursorInput aria-hidden="true" size={14} />;
-  }
-
-  return <span className={className}>{icon} {progress.label}</span>;
+  return <span className={className}><Icon aria-hidden="true" size={outcome ? 15 : 14} /> {label}</span>;
 }
 
 function summariseVisits(visits: AnalyticsVisit[]) {
@@ -362,16 +350,12 @@ function DailyObservatory({
               const isExpanded = visit.id === expandedVisitId;
               const detailId = `visit-detail-${visit.id}`;
               const previewPages = visit.pageViews.slice(0, 2);
-              const events = visit.events;
-              const contactProgress = visitContactProgress(events);
+              const contactProgress = visitContactProgress(visit.events);
               const activeSeconds = visitActiveSeconds(visit);
               const cardClassName = [
                 "signal-visit-card",
                 isExpanded ? "signal-visit-card--expanded" : null,
-                contactProgress?.kind === "sent" ? "signal-visit-card--enquiry-sent" : null,
-                contactProgress?.kind === "failed" ? "signal-visit-card--enquiry-failed" : null,
-                contactProgress?.kind === "phone" ? "signal-visit-card--enquiry-phone" : null,
-                contactProgress?.kind === "email" ? "signal-visit-card--enquiry-email" : null,
+                contactProgress?.outcome ? `signal-visit-card--enquiry-${contactProgress.outcome}` : null,
               ].filter(Boolean).join(" ");
 
               return (

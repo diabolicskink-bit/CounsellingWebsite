@@ -1364,19 +1364,13 @@ body:has(.visit-dashboard) {
   grid-template-columns: 38px 130px minmax(190px, 1fr) minmax(180px, 0.9fr) 22px;
 }
 
-.monthly-enquiries__exclusion-controls {
+.monthly-enquiries__show-excluded {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 14px;
-  font-size: 0.8rem;
-}
-
-.monthly-enquiries__exclusion-controls label {
-  display: inline-flex;
+  width: fit-content;
   align-items: center;
   gap: 7px;
+  margin-bottom: 14px;
+  font-size: 0.8rem;
   cursor: pointer;
 }
 
@@ -1389,27 +1383,6 @@ body:has(.visit-dashboard) {
 .monthly-enquiries__row--excluded .signal-report__list-button {
   background: #f0f0f5;
   border-style: dashed;
-}
-
-.monthly-enquiries__actions {
-  display: flex;
-  justify-content: flex-end;
-  padding: 4px 12px;
-}
-
-.monthly-enquiries__actions button {
-  padding: 5px 8px;
-  border: 1px solid var(--report-line);
-  border-radius: 6px;
-  background: white;
-  color: var(--report-purple-dark);
-  font-size: 0.75rem;
-  cursor: pointer;
-}
-
-.monthly-enquiries__actions button:disabled {
-  cursor: wait;
-  opacity: 0.6;
 }
 
 .monthly-enquiries__date {
@@ -1995,7 +1968,8 @@ body:has(.visit-dashboard) {
   background: rgba(238, 235, 255, 0.36);
 }
 
-.signal-event-detail__journey .signal-journey__event > span {
+.signal-event-detail__journey .signal-journey__event > span,
+.signal-enquiry-action > span {
   background: var(--report-pink);
   color: #b33e59;
   letter-spacing: 0;
@@ -2013,7 +1987,8 @@ body:has(.visit-dashboard) {
   box-shadow: inset 3px 0 0 #d79835;
 }
 
-.signal-event-detail__journey .signal-journey__event--selected > span {
+.signal-event-detail__journey .signal-journey__event--selected > span,
+.signal-enquiry-action[aria-current="true"] > span {
   background: #d79835;
   color: #fff;
 }
@@ -2201,8 +2176,8 @@ body:has(.visit-dashboard) {
 }
 
 .signal-event-detail__utilities {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: start;
   gap: 12px;
   padding: 12px 28px 16px;
@@ -2210,17 +2185,22 @@ body:has(.visit-dashboard) {
   background: #f5f2ff;
 }
 
+.signal-event-detail__utilities .signal-request-details,
 .signal-event-detail__utilities .signal-request-details > summary {
   width: min(100%, 240px);
 }
 
-.signal-event-detail__visitor-action {
+.signal-event-detail__utilities .signal-request-details[open] {
+  flex: 1 1 460px;
+}
+
+.signal-event-detail__utilities > button {
   display: flex;
   min-height: 46px;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 0 12px 0 14px;
+  gap: 8px;
+  padding: 6px 12px;
   border: 1px solid rgba(98, 92, 243, 0.28);
   border-radius: 9px;
   background: rgba(255, 255, 255, 0.7);
@@ -2231,7 +2211,27 @@ body:has(.visit-dashboard) {
   cursor: pointer;
 }
 
-.signal-event-detail__visitor-action:hover {
+.signal-event-detail__visitor-action {
+  margin-left: auto;
+}
+
+.signal-enquiry-action > span {
+  padding: 4px;
+  border-radius: 5px;
+}
+
+.signal-enquiry-action[aria-current="true"] {
+  border-color: #d79835;
+  background: #fff2dd;
+  color: var(--report-ink);
+}
+
+.signal-enquiry-action:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.signal-event-detail__utilities > button:hover:not(:disabled) {
   border-color: var(--report-purple);
   color: var(--report-purple);
 }
@@ -3062,7 +3062,6 @@ body:has(.visit-dashboard) {
     gap: 9px;
   }
 
-  .signal-event-detail__utilities,
   .signal-request-details__body > dl {
     grid-template-columns: 1fr;
   }
@@ -3072,11 +3071,9 @@ body:has(.visit-dashboard) {
     gap: 3px;
   }
 
-  .signal-event-detail__utilities .signal-request-details > summary {
-    width: 100%;
-  }
-
-  .signal-event-detail__visitor-action {
+  .signal-event-detail__utilities .signal-request-details,
+  .signal-event-detail__utilities .signal-request-details > summary,
+  .signal-event-detail__utilities > button {
     width: 100%;
   }
 

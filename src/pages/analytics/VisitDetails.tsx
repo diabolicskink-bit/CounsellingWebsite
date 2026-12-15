@@ -7,6 +7,8 @@ import {
   CircleHelp,
   Copy,
   ExternalLink,
+  Eye,
+  EyeOff,
   MapPin,
   Monitor,
   Route,
@@ -14,7 +16,13 @@ import {
   Smartphone,
   Tablet,
 } from "lucide-react";
-import type { AnalyticsTrafficSource, AnalyticsVisit } from "../../contracts/analyticsContract";
+import {
+  isEnquiryEventType,
+  type AnalyticsTrafficSource,
+  type AnalyticsVisit,
+  type AnalyticsVisitEvent,
+  type EnquiryEventType,
+} from "../../contracts/analyticsContract";
 import type { VisitDeviceType } from "../../contracts/visitClientEnvironment";
 import {
   adNetworkDetail,
@@ -124,21 +132,26 @@ export function SocialActionMark({ visit }: { visit: AnalyticsVisit }) {
 }
 
 function JourneyTimeline({
+  journey,
   selectedEventId,
+  showEnquiryNumbers,
   visit,
 }: {
+  journey: ReturnType<typeof visitJourney>;
   selectedEventId?: string | null;
+  showEnquiryNumbers: boolean;
   visit: AnalyticsVisit;
 }) {
   const pagePathById = new Map(visit.pageViews.map((pageView) => [pageView.id, pageView.path]));
 
   return (
     <ol>
-      {visitJourney(visit).map((item, index) => {
+      {journey.map((item, index) => {
+        const number = String(index + 1).padStart(2, "0");
         if (item.kind === "page") {
           return (
             <li className="signal-journey__page" key={`page-${item.id}`}>
-              <span>{String(index + 1).padStart(2, "0")}</span>
+              <span>{number}</span>
               <time dateTime={item.occurredAt}>{formatTime(item.occurredAt)}</time>
               <div>
                 <strong>{item.path}</strong>
@@ -163,7 +176,7 @@ function JourneyTimeline({
             id={isSelected ? `selected-event-${item.id}` : undefined}
             key={`event-${item.id}`}
           >
-            <span>EV</span>
+            <span>{showEnquiryNumbers && isEnquiryEventType(item.visitEvent.eventType) ? number : "EV"}</span>
             <time dateTime={item.occurredAt}>{formatTime(item.occurredAt)}</time>
             <div>
               <strong>{eventLabel(item.visitEvent)}</strong>
@@ -248,13 +261,20 @@ function VisitRequestDetails({ visit }: { visit: AnalyticsVisit }) {
   );
 }
 
-function visitJourneyCount(visit: AnalyticsVisit) {
-  const count = visit.pageViews.length + visit.events.length;
-  return `${count} ${count === 1 ? "moment" : "moments"} in order`;
-}
+const enquiryChannels = {
+  enquiry_sent: "form",
+  email_link_clicked: "email",
+  phone_link_clicked: "phone",
+} satisfies Record<EnquiryEventType, string>;
 
-export type VisitDetailPanelProps = {
+export type EnquiryExclusionControls = {
+  onToggle: (visitEvent: AnalyticsVisitEvent) => void;
+  savingEventId: string | null;
+};
+
+type VisitDetailPanelProps = {
   detailId: string;
+  enquiryExclusion?: EnquiryExclusionControls & { disabled: boolean };
   headingLevel: "h3" | "h4";
   onOpenVisitor?: (visit: AnalyticsVisit) => void;
   selectedEventId?: string | null;
@@ -263,12 +283,23 @@ export type VisitDetailPanelProps = {
 
 export function VisitDetailPanel({
   detailId,
+  enquiryExclusion,
   headingLevel,
   onOpenVisitor,
   selectedEventId,
   visit,
 }: VisitDetailPanelProps) {
   const Heading = headingLevel;
+  const journey = visitJourney(visit);
+  const enquiries = enquiryExclusion ? journey.flatMap((item, index) => {
+    if (item.kind !== "event" || !isEnquiryEventType(item.visitEvent.eventType)) return [];
+    return [{
+      channel: enquiryChannels[item.visitEvent.eventType],
+      number: String(index + 1).padStart(2, "0"),
+      visitEvent: item.visitEvent,
+    }];
+  }) : [];
+  const showEnquiryNumbers = enquiries.length > 1;
 
   return (
     <div className="signal-event-detail" id={detailId}>
@@ -276,9 +307,17 @@ export function VisitDetailPanel({
         <section className="signal-event-detail__journey" aria-labelledby={`${detailId}-journey`}>
           <header>
             <Heading id={`${detailId}-journey`}>Timeline</Heading>
-            <span><Route aria-hidden="true" size={15} /> {visitJourneyCount(visit)}</span>
+            <span>
+              <Route aria-hidden="true" size={15} />
+              {journey.length} {journey.length === 1 ? "moment" : "moments"} in order
+            </span>
           </header>
-          <JourneyTimeline selectedEventId={selectedEventId} visit={visit} />
+          <JourneyTimeline
+            journey={journey}
+            selectedEventId={selectedEventId}
+            showEnquiryNumbers={showEnquiryNumbers}
+            visit={visit}
+          />
         </section>
 
         <aside
@@ -299,6 +338,27 @@ export function VisitDetailPanel({
 
       <footer className="signal-event-detail__utilities">
         <VisitRequestDetails visit={visit} />
+        {enquiryExclusion && enquiries.map(({ channel, number, visitEvent }) => {
+          const { id, isEnquiryExcluded, occurredAt } = visitEvent;
+          const Icon = isEnquiryExcluded ? Eye : EyeOff;
+          return (
+            <button
+              aria-current={id === selectedEventId ? "true" : undefined}
+              className="signal-enquiry-action"
+              disabled={enquiryExclusion.disabled}
+              key={id}
+              onClick={() => enquiryExclusion.onToggle(visitEvent)}
+              type="button"
+            >
+              {showEnquiryNumbers ? <span>{number}</span> : null}
+              <Icon aria-hidden="true" size={16} />
+              {enquiryExclusion.savingEventId === id
+                ? "Saving…"
+                : `${isEnquiryExcluded ? "Restore" : "Exclude"} ${channel} enquiry`}
+              <time dateTime={occurredAt}>{formatTime(occurredAt)}</time>
+            </button>
+          );
+        })}
         {onOpenVisitor ? (
           <button
             aria-label={`View all visits from ${visitorLabel(visit.visitorId)}`}
