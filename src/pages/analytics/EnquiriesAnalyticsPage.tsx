@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
+import { useMemo, useState, type KeyboardEvent } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -31,6 +31,7 @@ import {
   visitorLabel,
 } from "./analyticsFormatters";
 import { AnalyticsShell, ReportState } from "./AnalyticsShell";
+import { useOpenJourney } from "./journeyNavigation";
 import { getMonthlyEnquiries } from "./monthlyEnquiries";
 import {
   adjustPaidVisitCostCents,
@@ -38,11 +39,10 @@ import {
   maxPaidVisitCostCents,
   parsePaidVisitCostCents,
 } from "./paidVisitCost";
-import VisitorHistory from "./VisitorHistory";
 import useAnalyticsReport from "./useAnalyticsReport";
-import useEnquiryExclusion from "./useEnquiryExclusion";
 
 const defaultPaidVisitCostCents = 310;
+const paidVisitCostParam = "cpc";
 const costFormatter = new Intl.NumberFormat("en-AU", {
   style: "currency",
   currency: "AUD",
@@ -350,32 +350,25 @@ function MonthlyEnquiries({
 export default function EnquiriesAnalyticsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [currentMonth, setCurrentMonth] = useState(getPerthMonthKey);
-  // Page state survives month/filter/journey changes and resets when the page is reopened.
-  const [paidVisitCostCents, setPaidVisitCostCents] = useState(defaultPaidVisitCostCents);
   const requestedMonth = searchParams.get("month");
   const monthKey = isAnalyticsMonthKey(requestedMonth) && requestedMonth <= currentMonth
     ? requestedMonth
     : currentMonth;
   const includeBots = searchParams.get("bots") === "include";
   const showExcluded = searchParams.get("excluded") === "show";
-  const requestedVisitorId = searchParams.get("visitor");
-  const focusedVisitId = searchParams.get("visit");
-  const focusedEventId = searchParams.get("event");
-  const expectedType = requestedVisitorId ? "visitor" : "monthly";
-  const requestUrl = requestedVisitorId
-    ? `/api/analytics?visitor=${encodeURIComponent(requestedVisitorId)}`
-    : `/api/analytics?month=${encodeURIComponent(monthKey)}${includeBots ? "&bots=include" : ""}`;
-  const { report, retry, status } = useAnalyticsReport(requestUrl, expectedType);
-  const { enquiryExclusion, exclusionError } = useEnquiryExclusion(retry);
+  // The URL keeps the cost across month, filter and journey changes; reopening the page resets it.
+  const paidVisitCostCents = parsePaidVisitCostCents(searchParams.get(paidVisitCostParam) ?? "")
+    ?? defaultPaidVisitCostCents;
+  const { report, retry, status } = useAnalyticsReport(
+    `/api/analytics?month=${encodeURIComponent(monthKey)}${includeBots ? "&bots=include" : ""}`,
+    "monthly",
+  );
+  const openJourney = useOpenJourney(`${formatMonth(monthKey)} enquiries`);
 
   useDocumentMetadata(
     "Enquiries | Vive Analytics",
     "Private monthly enquiry analytics for Vive Counselling.",
   );
-
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "auto" });
-  }, [requestedVisitorId]);
 
   function refreshReport() {
     setCurrentMonth(getPerthMonthKey());
@@ -389,17 +382,12 @@ export default function EnquiriesAnalyticsPage() {
     setSearchParams(nextParams);
   }
 
-  function enquiryContextParams(selectedMonth = monthKey) {
-    const nextParams = new URLSearchParams();
-    if (includeBots) nextParams.set("bots", "include");
-    if (showExcluded) nextParams.set("excluded", "show");
-    if (selectedMonth !== currentMonth) nextParams.set("month", selectedMonth);
-    return nextParams;
-  }
-
   function updateMonth(nextMonth: string) {
     if (!isAnalyticsMonthKey(nextMonth) || nextMonth > currentMonth) return;
-    setSearchParams(enquiryContextParams(nextMonth));
+    const nextParams = new URLSearchParams(searchParams);
+    if (nextMonth === currentMonth) nextParams.delete("month");
+    else nextParams.set("month", nextMonth);
+    setSearchParams(nextParams);
   }
 
   function updateShowExcluded(show: boolean) {
@@ -409,47 +397,35 @@ export default function EnquiriesAnalyticsPage() {
     setSearchParams(nextParams);
   }
 
-  function openEnquiry(visit: AnalyticsVisit, visitEvent: AnalyticsVisitEvent) {
-    const nextParams = enquiryContextParams();
-    nextParams.set("event", visitEvent.id);
-    nextParams.set("visitor", visit.visitorId);
-    nextParams.set("visit", visit.id);
-    setSearchParams(nextParams);
+  // Cost edits replace the entry so arrow-key steps do not fill the history.
+  function updatePaidVisitCost(costInCents: number) {
+    const nextParams = new URLSearchParams(searchParams);
+    if (costInCents === defaultPaidVisitCostCents) nextParams.delete(paidVisitCostParam);
+    else nextParams.set(paidVisitCostParam, formatPaidVisitCostInput(costInCents));
+    setSearchParams(nextParams, { replace: true });
   }
 
-  function closeVisitor() {
-    setSearchParams(enquiryContextParams());
+  function openEnquiry(visit: AnalyticsVisit, visitEvent: AnalyticsVisitEvent) {
+    openJourney({ eventId: visitEvent.id, visitId: visit.id, visitorId: visit.visitorId });
   }
 
   return (
     <AnalyticsShell
-      detailTitle={requestedVisitorId
-        ? (focusedEventId ? "Enquiry journey" : "Visitor history")
-        : "Monthly enquiries"}
+      detailTitle="Monthly enquiries"
       includeBots={includeBots}
-      onIncludeBotsChange={requestedVisitorId ? undefined : updateIncludeBots}
+      onIncludeBotsChange={updateIncludeBots}
       onRefresh={refreshReport}
       status={status}
     >
-      {exclusionError ? <p className="signal-exclusion-error" role="alert">{exclusionError}</p> : null}
       {status !== "ready" ? (
         <ReportState onRetry={refreshReport} status={status} />
-      ) : report?.type === "visitor" ? (
-        <VisitorHistory
-          backLabel={`${formatMonth(monthKey)} enquiries`}
-          enquiryExclusion={enquiryExclusion}
-          focusedEventId={focusedEventId}
-          focusedVisitId={focusedVisitId}
-          onBack={closeVisitor}
-          report={report}
-        />
-      ) : report?.type === "monthly" ? (
+      ) : report ? (
         <MonthlyEnquiries
           currentMonth={currentMonth}
           includeBots={includeBots}
           onMonthChange={updateMonth}
           onOpenEnquiry={openEnquiry}
-          onPaidVisitCostChange={setPaidVisitCostCents}
+          onPaidVisitCostChange={updatePaidVisitCost}
           onShowExcludedChange={updateShowExcluded}
           paidVisitCostCents={paidVisitCostCents}
           report={report}

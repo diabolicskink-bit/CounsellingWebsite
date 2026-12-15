@@ -23,7 +23,7 @@ async function saveEnquiryExclusion(eventId: string, excluded: boolean) {
   }
 }
 
-// Keep saves and errors at page level so they survive refreshes and journey navigation.
+// Saves refresh the journey so every count and marker comes from the server.
 export default function useEnquiryExclusion(refreshReport: () => void) {
   const [savingEventId, setSavingEventId] = useState<string | null>(null);
   const [exclusionError, setExclusionError] = useState<string | null>(null);

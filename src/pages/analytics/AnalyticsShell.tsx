@@ -14,21 +14,21 @@ export type AnalyticsReportStatus = "error" | "loading" | "ready";
 
 export type AnalyticsDetailTitle =
   | "Daily activity"
-  | "Enquiry journey"
   | "Excluded enquiries"
   | "Excluded visitors"
   | "Keywords"
   | "Monthly enquiries"
   | "Page views"
   | "Referrers"
-  | "Visitor history";
+  | "Visitor journey";
 
 type SignalHeaderProps = {
   detailTitle: AnalyticsDetailTitle;
   includeBots: boolean;
   /** Shows the bot toggle; omit it where the current view ignores the bot filter. */
   onIncludeBotsChange?: (includeBots: boolean) => void;
-  onRefresh: () => void;
+  /** Shows the refresh button; omit it where there is no report to reload. */
+  onRefresh?: () => void;
   status: AnalyticsReportStatus;
 };
 
@@ -75,14 +75,16 @@ function SignalHeader({
               {includeBots ? "Bots included" : "Include bots"}
             </button>
           ) : null}
-          <button
-            disabled={status === "loading"}
-            onClick={onRefresh}
-            type="button"
-          >
-            <RefreshCw aria-hidden="true" size={14} />
-            {status === "loading" ? "Loading" : "Refresh data"}
-          </button>
+          {onRefresh ? (
+            <button
+              disabled={status === "loading"}
+              onClick={onRefresh}
+              type="button"
+            >
+              <RefreshCw aria-hidden="true" size={14} />
+              {status === "loading" ? "Loading" : "Refresh data"}
+            </button>
+          ) : null}
         </div>
       </div>
     </header>

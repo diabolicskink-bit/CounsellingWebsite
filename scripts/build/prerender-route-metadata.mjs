@@ -20,6 +20,7 @@ const privateShellRoutePaths = [
   "/analytics",
   "/analytics/enquiries",
   "/analytics/excluded",
+  "/analytics/journey",
   "/analytics/keywords",
   "/analytics/pages",
   "/analytics/referrers",

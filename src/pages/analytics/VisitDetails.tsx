@@ -361,12 +361,12 @@ export function VisitDetailPanel({
         })}
         {onOpenVisitor ? (
           <button
-            aria-label={`View all visits from ${visitorLabel(visit.visitorId)}`}
+            aria-label={`Open the journey for ${visitorLabel(visit.visitorId)}`}
             className="signal-event-detail__visitor-action"
             onClick={() => onOpenVisitor(visit)}
             type="button"
           >
-            Visitor history
+            Visitor journey
             <ChevronRight aria-hidden="true" size={17} />
           </button>
         ) : null}

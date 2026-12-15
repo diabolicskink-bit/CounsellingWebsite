@@ -16,14 +16,21 @@ type AnalyticsLoadState<Type extends AnalyticsReportType> =
     }
   | {
       expectedType: Type;
+      isRefreshing: boolean;
       report: AnalyticsReportOfType<Type>;
       requestUrl: string;
       status: "ready";
     };
 
+type AnalyticsReportOptions = {
+  /** Keeps a loaded report on screen while a retry of the same request reloads it. */
+  keepReportWhileRefreshing?: boolean;
+};
+
 export function useAnalyticsReport<Type extends AnalyticsReportType>(
   requestUrl: string,
   expectedType: Type,
+  { keepReportWhileRefreshing = false }: AnalyticsReportOptions = {},
 ) {
   const [requestVersion, setRequestVersion] = useState(0);
   const [state, setState] = useState<AnalyticsLoadState<Type>>({
@@ -35,7 +42,12 @@ export function useAnalyticsReport<Type extends AnalyticsReportType>(
 
   useEffect(() => {
     const controller = new AbortController();
-    setState({ expectedType, report: null, requestUrl, status: "loading" });
+    setState((current) => keepReportWhileRefreshing
+      && current.status === "ready"
+      && current.requestUrl === requestUrl
+      && current.expectedType === expectedType
+      ? { ...current, isRefreshing: true }
+      : { expectedType, report: null, requestUrl, status: "loading" });
 
     async function loadReport() {
       try {
@@ -50,7 +62,7 @@ export function useAnalyticsReport<Type extends AnalyticsReportType>(
           throw new Error("Analytics request failed.");
         }
 
-        setState({ expectedType, report: body.data, requestUrl, status: "ready" });
+        setState({ expectedType, isRefreshing: false, report: body.data, requestUrl, status: "ready" });
       } catch (error) {
         if (controller.signal.aborted) return;
         console.error(
@@ -63,7 +75,7 @@ export function useAnalyticsReport<Type extends AnalyticsReportType>(
 
     void loadReport();
     return () => controller.abort();
-  }, [expectedType, requestUrl, requestVersion]);
+  }, [expectedType, keepReportWhileRefreshing, requestUrl, requestVersion]);
 
   const currentState: AnalyticsLoadState<Type> = state.requestUrl === requestUrl
     && state.expectedType === expectedType
@@ -71,6 +83,7 @@ export function useAnalyticsReport<Type extends AnalyticsReportType>(
     : { expectedType, report: null, requestUrl, status: "loading" };
 
   return {
+    isRefreshing: currentState.status === "ready" && currentState.isRefreshing,
     report: currentState.report,
     retry: () => setRequestVersion((version) => version + 1),
     status: currentState.status,
