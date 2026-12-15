@@ -124,7 +124,7 @@ function VisitorJourneyView({ exclusions, report }: {
           selectedOutcome={outcome}
         />
       ) : null}
-      <JourneyEngagement journey={journey} />
+      <JourneyEngagement journey={journey} onShowInTimeline={showInTimeline} />
       <JourneyVisits
         exclusions={exclusions}
         expandedVisitIds={expandedVisitIds}

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { buildContactBehaviour } from "../../../src/pages/analytics/contactBehaviour.ts";
 import {
   buildVisitorJourney,
   enquiryPath,
@@ -96,33 +97,86 @@ test("journeys read oldest first and combine outcomes, pages and active time acr
     journey.outcomes.map(({ kind, visit: { id } }) => [kind, id]),
     [["failed", "second"], ["phone", "third"], ["form", "third"]],
   );
-  assert.deepEqual(
-    Object.fromEntries(Object.entries(journey.milestones).map(([key, moment]) => [key, moment?.visit.id ?? null])),
-    {
-      consultCta: "first",
-      contactPage: "second",
-      optionChosen: "second",
-      formStarted: "second",
-      formSubmitted: "second",
-      formSent: "third",
-      directContact: "third",
-    },
-  );
 });
 
-test("overlapping visits preserve the earliest milestones and the order pages were first read", () => {
+test("the path keeps earlier browsing, stops at the first counted enquiry and labels excluded clicks", () => {
+  const [third, first, second] = createVisits();
+  for (const entry of third.events) entry.pageViewId = "p5";
+  third.events.push(event("later", "section_visible", "2026-09-10T01:09:00Z", {
+    pageViewId: "p5", properties: { section: "session_fees" },
+  }));
+  const contact = buildContactBehaviour(buildVisitorJourney([third, first, second]));
+  assert.equal(contact.visitCount, 3);
+  assert.equal(contact.pageCount, 5);
+  assert.deepEqual(contact.returnedTo, ["/about", "/contact"]);
+  assert.equal(contact.enquiry.visitEvent.id, "form");
+  assert.equal(contact.enquiry.secondsSinceArrival, 9 * 86_400 + 7 * 60);
+  assert.equal(contact.last.page.id, "p5");
+  assert.equal(contact.last.actions[0].isEnquiryExcluded, true);
+  assert.deepEqual(contact.last.sections, []);
+});
+
+test("a home-only journey distinguishes recorded visibility from missing observations", () => {
+  const home = visit("home", 1, "2026-09-01T01:00:00Z", "2026-09-01T01:01:00Z", {
+    pageViews: [page("p1", "/", "2026-09-01T01:00:00Z", 42)],
+  });
+  const previous = buildContactBehaviour(buildVisitorJourney([home]));
+  assert.equal(previous.pageCount, 1);
+  assert.deepEqual(previous.last.sections, []);
+  home.events = ["home_intro", "home_about", "home_intro", "unknown"].map((section, index) =>
+    event(String(index), "section_visible", "2026-09-01T01:00:10Z", { pageViewId: "p1", properties: { section } }));
+  const current = buildContactBehaviour(buildVisitorJourney([home]));
+  assert.deepEqual(current.last.sections, ["home_intro", "home_about"]);
+  assert.equal(current.enquiry, undefined);
+  assert.equal(current.startedWithoutSend, false);
+});
+
+test("repeat views keep their own sections and do not count as return visits", () => {
+  const only = visit("one", 1, "2026-09-01T01:00:00Z", "2026-09-01T01:05:00Z", {
+    pageViews: [
+      page("a", "/working-with-joel", "2026-09-01T01:00:00Z", 30),
+      page("b", "/fees", "2026-09-01T01:01:00Z", 35),
+      page("c", "/working-with-joel", "2026-09-01T01:03:00Z", 20),
+    ],
+    events: [
+      event("fees", "section_visible", "2026-09-01T01:01:10Z", { pageViewId: "b", properties: { section: "session_fees" } }),
+      event("typed", "enquiry_started", "2026-09-01T01:02:00Z", { pageViewId: "b" }),
+      event("late", "section_visible", "2026-09-01T01:03:10Z", { pageViewId: "a", properties: { section: "joel_intro" } }),
+    ],
+  });
+  const contact = buildContactBehaviour(buildVisitorJourney([only]));
+  assert.deepEqual(contact.steps.map(({ sections }) => sections), [["joel_intro"], ["session_fees"], []]);
+  assert.deepEqual(contact.returnedTo, []);
+  assert.equal(contact.last.page.id, "c");
+  assert.equal(contact.startedWithoutSend, true);
+});
+
+test("a direct link click after an earlier form start preserves both observations", () => {
+  const early = visit("early", 1, "2026-09-01T01:00:00Z", "2026-09-01T01:05:00Z", {
+    pageViews: [page("p", "/contact", "2026-09-01T01:00:00Z", 45)],
+    events: [event("start", "enquiry_started", "2026-09-01T01:00:10Z", { pageViewId: "p" })],
+  });
+  const later = visit("later", 2, "2026-09-02T01:00:00Z", "2026-09-02T01:04:00Z", {
+    pageViews: [page("q", "/", "2026-09-02T01:00:00Z", 15)],
+    events: [event("email", "email_link_clicked", "2026-09-02T01:00:10Z", { pageViewId: "q" })],
+  });
+  const contact = buildContactBehaviour(buildVisitorJourney([later, early]));
+  assert.equal(contact.enquiry.kind, "email");
+  assert.equal(contact.startedWithoutSend, true);
+  assert.deepEqual(contact.steps.map(({ actions }) => actions.map(({ id }) => id)), [["start"], ["email"]]);
+});
+
+test("overlapping visits preserve the order pages were first read", () => {
   const overlapping = visit("overlap", 2, "2026-09-01T00:59:00Z", "2026-09-01T01:30:00Z", {
     pageViews: [
       page("first-page", "/articles", "2026-09-01T00:59:00Z", 10),
       page("late-page", "/fees", "2026-09-01T01:03:00Z", 5),
       page("repeat", "/about", "2026-09-01T01:05:00Z", 20),
     ],
-    events: [event("late-cta", "consult_cta_clicked", "2026-09-01T01:20:00Z")],
   });
   const journey = buildVisitorJourney([...createVisits(), overlapping]);
 
   assert.equal(journey.visits[0].id, "overlap");
-  assert.equal(journey.milestones.consultCta.occurredAt, "2026-09-01T01:04:00Z");
   const path = enquiryPath(journey, journey.outcomes[0]);
   assert.deepEqual(path.pagesBefore, ["/articles", "/", "/about", "/fees", "/contact"]);
   assert.equal(path.pageViewsBefore, 6);

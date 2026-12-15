@@ -24,7 +24,8 @@ Consequential decisions and milestones that help later work. Git retains detaile
 
 ## 2026-12-15 - Single Visitor Journey Page
 
-- Replaced the visitor histories embedded in Daily, Enquiries and both Excluded lists with one [journey route](../reference/SYSTEM.md#private-reporting), `/analytics/journey`. Each page had shown the same component with different controls and bot filtering. The single page always shows bots and both kinds of exclusion control, and it adds a lifeline, enquiry paths, contact progress and pages read.
+- Replaced the visitor histories embedded in Daily, Enquiries and both Excluded lists with one [journey route](../reference/SYSTEM.md#private-reporting), `/analytics/journey`. Each page had shown the same component with different controls and bot filtering. The single page always shows bots and both kinds of exclusion control, and it adds a lifeline, enquiry paths, contact behaviour and pages read.
+- [Path to contact](../reference/SYSTEM.md#reporting-semantics) follows the whole site through the first counted enquiry or the last recorded page. This keeps one-page visits and earlier exploration visible when investigating where activity stopped. Section visibility adds evidence on Home, Working with Joel, Contact and the shared invitation without collecting form contents. [Migration 0014](../../database/migrations/0014_add_section_visibility.sql) is required before deployment.
 - Return context travels in router history state rather than the URL, so journey links stay clean; links opened in a new tab return to Daily. The Enquiries cost assumption moved into the URL so it survives the round trip; it now also survives reloads.
 - Verified locally with unit tests for the journey derivations and a mocked browser render; no Preview or real-data check yet.
 

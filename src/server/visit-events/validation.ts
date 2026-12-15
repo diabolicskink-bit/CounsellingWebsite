@@ -1,6 +1,7 @@
 import {
   clientVisitEventTypes,
   contactOptionValues,
+  isVisitSection,
   visitEventTypes,
   type ClientVisitEventType,
   type VisitEventProperties,
@@ -102,6 +103,17 @@ function getProperties(
   const properties = value as Record<string, unknown>;
   const propertyKeys = Object.keys(properties);
 
+  if (eventType === visitEventTypes.sectionVisible) {
+    if (propertyKeys.length !== 1 || propertyKeys[0] !== "section") {
+      addIssue(issues, "properties", "unexpected");
+    } else if (!isVisitSection(properties.section)) {
+      addIssue(issues, "properties.section", "invalid_format");
+    } else {
+      return { section: properties.section };
+    }
+    return {};
+  }
+
   if (eventType !== visitEventTypes.contactOptionSelected) {
     if (propertyKeys.length) {
       addIssue(issues, "properties", "unexpected");
@@ -141,8 +153,8 @@ export function validateClientVisitEventPayload(
 
   const eventId = getUuid(payload, "eventId", issues) ?? "";
   const visitId = getUuid(payload, "visitId", issues) ?? "";
-  const pageViewId = getUuid(payload, "pageViewId", issues, true);
   const eventType = getEventType(payload, issues);
+  const pageViewId = getUuid(payload, "pageViewId", issues, eventType !== visitEventTypes.sectionVisible);
   const properties = getProperties(payload, eventType, issues);
 
   if (issues.length) {

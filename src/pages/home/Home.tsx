@@ -166,7 +166,7 @@ function HeroSection({ hero }: { hero: HomeHeroContent }) {
             <EmphasisText copy={hero.statement} />
           </p>
 
-          <nav className="home-page__hero-actions" aria-label="Page actions">
+          <nav className="home-page__hero-actions" aria-label="Page actions" data-visit-section="home_intro">
             <ArrowLink
               className="home-page__hero-action home-page__hero-action--primary"
               link={hero.contactLink}
@@ -184,7 +184,7 @@ function AboutSection({ about, portrait }: { about: HomeAboutContent; portrait: 
     <section className="home-about site-section-warm" aria-labelledby="home-about-title">
       <Container>
         <header className="home-about__masthead">
-          <h2 className="home-about__heading" id="home-about-title">
+          <h2 className="home-about__heading" id="home-about-title" data-visit-section="home_about">
             <EmphasisText copy={about.heading} className="home-page__emphasis" />
           </h2>
         </header>
@@ -223,7 +223,7 @@ function InclusiveSection({ inclusive }: { inclusive: HomeInclusiveContent }) {
     <section className="home-inclusive" aria-labelledby="home-inclusive-title">
       <Container>
         <header className="home-inclusive__header">
-          <h2 className="home-inclusive__heading" id="home-inclusive-title">
+          <h2 className="home-inclusive__heading" id="home-inclusive-title" data-visit-section="home_inclusive">
             <EmphasisText copy={inclusive.heading} className="home-page__emphasis" />
           </h2>
           <p className="home-inclusive__copy site-reading">{inclusive.copy}</p>

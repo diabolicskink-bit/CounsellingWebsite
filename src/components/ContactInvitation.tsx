@@ -39,7 +39,7 @@ export default function ContactInvitation() {
             Online session fees
           </h3>
 
-          <dl className="contact-invitation__fees" aria-labelledby="contact-invitation-fees-heading">
+          <dl className="contact-invitation__fees" aria-labelledby="contact-invitation-fees-heading" data-visit-section="session_fees">
             <div>
               <dt>Individual counselling</dt>
               <dd>$120</dd>
@@ -57,7 +57,12 @@ export default function ContactInvitation() {
         </div>
 
         <div className="contact-invitation__actions">
-          <Link className="contact-invitation__action" to={contactStartHref} onClick={recordConsultCtaClick}>
+          <Link
+            className="contact-invitation__action"
+            data-visit-section="consult_button"
+            to={contactStartHref}
+            onClick={recordConsultCtaClick}
+          >
             <span>Request a free consult</span>
             <ArrowRight aria-hidden="true" className="contact-invitation__action-icon" size={18} />
           </Link>
