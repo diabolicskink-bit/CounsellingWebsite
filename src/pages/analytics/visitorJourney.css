@@ -643,7 +643,7 @@
   font-size: 0.78rem;
 }
 
-.journey-progress,
+.journey-contact__path,
 .journey-reading {
   display: grid;
   margin: 16px 0 0;
@@ -651,62 +651,116 @@
   list-style: none;
 }
 
-.journey-progress__step {
+.journey-contact {
+  overflow-wrap: anywhere;
+}
+
+.journey-tone--neutral {
+  --outcome-background: var(--report-purple-soft);
+  --outcome-color: var(--report-purple-dark);
+}
+
+.journey-contact .journey-contact__result {
   display: grid;
-  min-height: 42px;
-  grid-template-columns: 22px minmax(0, 1fr) auto;
+  width: 100%;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-  border-top: 1px solid #edecf4;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--outcome-background);
+  color: var(--outcome-color);
+  text-align: left;
+  font-size: 0.81rem;
+  line-height: 1.45;
+  cursor: pointer;
 }
 
-.journey-progress__step > span {
-  display: grid;
-  width: 22px;
-  height: 22px;
-  place-items: center;
-  border: 2px solid #d9dbe7;
-  border-radius: 50%;
-  background: #fff;
-  color: #fff;
+.journey-contact__result:hover {
+  box-shadow: inset 0 0 0 1px var(--outcome-color);
 }
 
-.journey-progress__step--reached > span {
-  border-color: #267a4a;
-  background: #267a4a;
+.journey-contact small {
+  display: block;
+  font-size: 0.72rem;
 }
 
-.journey-progress__step strong {
+.journey-contact__return,
+.journey-contact__note {
+  margin: 12px 0 0;
   color: var(--report-muted);
-  font-size: 0.79rem;
-  font-weight: 650;
+  font-size: 0.74rem;
+  line-height: 1.5;
 }
 
-.journey-progress__step--reached strong {
+.journey-contact__return strong {
+  margin-right: 5px;
   color: var(--report-ink);
+}
+
+.journey-contact .journey-contact__visit,
+.journey-contact .journey-contact__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 0;
+  border: 0;
+  background: transparent;
+  color: var(--report-purple-dark);
+  font-size: 0.74rem;
   font-weight: 750;
+  cursor: pointer;
 }
 
-.journey-progress__step small {
-  color: var(--report-faint);
-  font-size: 0.7rem;
-  text-align: right;
+.journey-contact__visit:hover,
+.journey-contact__toggle:hover {
+  text-decoration: underline;
 }
 
-.journey-progress__step--reached small {
+.journey-contact__page {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 8px;
+  margin-left: 4px;
+  padding: 6px 0 9px 17px;
+  border-left: 2px solid var(--report-purple-soft);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.journey-contact__page::before {
+  content: "";
+  position: absolute;
+  top: 11px;
+  left: -5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--report-purple);
+}
+
+.journey-contact__page small {
   color: var(--report-muted);
 }
 
-/* Phone and email links bypass the form steps, so they sit apart from the sequence. */
-.journey-progress__step:last-child {
-  margin-top: 8px;
-  border-top-style: dashed;
-  border-top-color: #d5d2ef;
+.journey-contact__page .journey-contact__sections,
+.journey-contact__page span {
+  grid-column: 1 / -1;
 }
 
-.journey-progress__step--reached:last-child > span {
-  border-color: var(--report-blue-dark);
-  background: var(--report-blue-dark);
+.journey-contact__page span {
+  color: var(--report-blue-dark);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.journey-contact__note {
+  border-top: 1px solid var(--report-line);
+  padding-top: 10px;
+  font-size: 0.69rem;
 }
 
 .journey-reading li {
@@ -1002,17 +1056,6 @@
 
   .journey-card {
     padding: 17px;
-  }
-
-  .journey-progress__step {
-    grid-template-columns: 22px minmax(0, 1fr);
-    gap: 2px 12px;
-    padding: 9px 0;
-  }
-
-  .journey-progress__step small {
-    grid-column: 2;
-    text-align: left;
   }
 
   .journey-visit__summary {

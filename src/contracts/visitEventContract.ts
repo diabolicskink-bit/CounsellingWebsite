@@ -16,6 +16,7 @@ export const visitEventTypes = {
   instagramLinkClicked: "instagram_link_clicked",
   linkedinLinkClicked: "linkedin_link_clicked",
   phoneLinkClicked: "phone_link_clicked",
+  sectionVisible: "section_visible",
 } as const;
 
 export const visitEventSources = [
@@ -31,7 +32,30 @@ export const clientVisitEventTypes = [
   visitEventTypes.instagramLinkClicked,
   visitEventTypes.linkedinLinkClicked,
   visitEventTypes.phoneLinkClicked,
+  visitEventTypes.sectionVisible,
 ] as const;
+
+export const visitSections = [
+  "home_intro",
+  "home_about",
+  "home_inclusive",
+  "joel_opening",
+  "joel_intro",
+  "joel_approach",
+  "joel_topics",
+  "contact_opening",
+  "contact_details",
+  "contact_form",
+  "contact_options",
+  "session_fees",
+  "consult_button",
+] as const;
+
+export type VisitSection = (typeof visitSections)[number];
+
+export function isVisitSection(value: unknown): value is VisitSection {
+  return typeof value === "string" && (visitSections as readonly string[]).includes(value);
+}
 
 export const contactOptionValues: readonly ContactPath[] = contactPathOptions.map(
   (option) => option.value,

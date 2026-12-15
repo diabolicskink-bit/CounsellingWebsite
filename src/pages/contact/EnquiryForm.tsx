@@ -289,7 +289,7 @@ export default function EnquiryForm({ initialRenderAt }: EnquiryFormProps) {
         ) : null}
 
         <div className="contact-page__form-start">
-          <h2 className="contact-page__form-eyebrow" id="contact-form-title">
+          <h2 className="contact-page__form-eyebrow" id="contact-form-title" data-visit-section="contact_form">
             Contact Vive Counselling
           </h2>
 
@@ -333,6 +333,7 @@ export default function EnquiryForm({ initialRenderAt }: EnquiryFormProps) {
         <div className="contact-page__form-field contact-page__enquiry-path">
           <select
             aria-label="How would you like to start?"
+            data-visit-section="contact_options"
             id="contact-path"
             name="contactPath"
             onChange={(event) => {

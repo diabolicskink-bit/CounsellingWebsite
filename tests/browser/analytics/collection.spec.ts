@@ -26,6 +26,50 @@ test.describe("analytics availability", () => {
 test.describe("first-party analytics", () => {
   requireAnalyticsScenario("enabled");
 
+  test("section visibility is bounded to the current public page view", async ({ page }) => {
+    await stubAnalyticsRequests(page);
+    const views: { pageViewId: string; path: string }[] = [];
+    const events: { eventType: string; pageViewId: string; properties: { section: string } }[] = [];
+    await page.route("**/api/visit", async (route) => {
+      views.push(route.request().postDataJSON());
+      await route.fulfill({ status: 204 });
+    });
+    await page.route("**/api/visit-event", async (route) => {
+      events.push(route.request().postDataJSON());
+      await route.fulfill({ status: 204 });
+    });
+    await page.route("**/api/page-engagement", async (route) => route.fulfill({ status: 204 }));
+
+    async function reveal(section: string) {
+      const marker = page.locator(`[data-visit-section="${section}"]`);
+      await marker.evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }));
+      await expect.poll(() => events.some((event) =>
+        event.eventType === "section_visible" && event.properties.section === section
+      )).toBe(true);
+    }
+
+    await page.goto("/");
+    await reveal("home_intro");
+    await reveal("home_inclusive");
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await reveal("home_about");
+    await page.getByRole("banner").getByRole("link", { name: "Working with Joel" }).click();
+    await reveal("joel_opening");
+    await reveal("joel_approach");
+    await reveal("consult_button");
+    await page.getByRole("banner").getByRole("link", { name: "Fees", exact: true }).click();
+    await reveal("contact_opening");
+    await reveal("contact_options");
+
+    const visible = events.filter((event) => event.eventType === "section_visible");
+    expect(visible.filter((event) => event.properties.section === "home_intro")).toHaveLength(1);
+    for (const [section, path] of [["home_intro", "/"], ["joel_approach", "/working-with-joel"], ["contact_options", "/fees"]]) {
+      const event = visible.find((item) => item.properties.section === section);
+      expect(event?.properties).toEqual({ section });
+      expect(views.find((view) => view.pageViewId === event?.pageViewId)?.path).toBe(path);
+    }
+  });
+
   test("records landing attribution and the Fees virtual page", async ({ page }) => {
     const observations: Array<Record<string, unknown>> = [];
     await page.route("**/api/visit", async (route) => {

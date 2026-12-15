@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createVisitEventHandler } from "../../../api/visit-event.ts";
+import { visitSections } from "../../../src/contracts/visitEventContract.ts";
 import {
   VisitEventIdentityConflictError,
   VisitEventPageViewConflictError,
@@ -117,6 +118,28 @@ test("records controlled client events with or without page context", async (con
     { ...withoutPageView, pageViewId: null, source: "client" },
     ...linkPayloads.map((payload) => ({ ...payload, source: "client" })),
   ]);
+});
+
+test("section visibility accepts only a known section attached to a page view", async (context) => {
+  silenceExpectedLogs(context);
+  const recorded = [];
+  const handler = createVisitEventHandler(async (event) => {
+    recorded.push(event.properties.section);
+    return { eventInserted: true };
+  });
+  const body = validPayload({ eventType: "section_visible", properties: { section: "home_intro" } });
+  for (const section of visitSections) {
+    assert.equal((await invoke(handler, { body: { ...body, properties: { section } } })).statusCode, 204);
+  }
+  for (const invalid of [
+    { pageViewId: null },
+    { properties: {} },
+    { properties: { section: "private input" } },
+    { properties: { section: "home_intro", text: "private input" } },
+  ]) {
+    assert.equal((await invoke(handler, { body: { ...body, ...invalid } })).statusCode, 400);
+  }
+  assert.deepEqual(recorded, visitSections);
 });
 
 test("rejects events outside the public client contract before storage", async (context) => {
