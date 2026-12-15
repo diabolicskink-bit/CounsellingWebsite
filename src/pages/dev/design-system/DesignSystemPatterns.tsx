@@ -64,7 +64,7 @@ export default function DesignSystemPatterns() {
 
         <DesignSystemSpecimen
           consumers={[
-            "Home About Vive",
+            "Home counselling topics",
             "Working with Joel introduction and Inclusion chapters",
             "Contact enquiry task, Kink misread, ENM reasons, and LGBTQIA+ recognition sections",
           ]}

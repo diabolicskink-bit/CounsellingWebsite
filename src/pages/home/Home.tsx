@@ -1,250 +1,179 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Plus } from "lucide-react";
 import { Link } from "react-router-dom";
 import ContactInvitation from "../../components/ContactInvitation";
 import Container from "../../components/Container";
+import { visitEventTypes } from "../../contracts/visitEventContract";
 import { getRouteMetadata } from "../../data/routeMetadata";
 import { publicRoutePaths } from "../../data/routes";
 import useDocumentMetadata from "../../hooks/useDocumentMetadata";
+import { recordVisitEvent } from "../../tracking/visitEvents";
 import "./home.css";
-
-/* React 18 does not recognise `fetchPriority`, so it is spread in lowercase to
-   reach the DOM as a passthrough attribute without a development warning. */
-const highPriorityImageAttributes = { fetchpriority: "high" } as const;
-
-type EmphasisCopy = {
-  before: string;
-  emphasis: string;
-  after: string;
-};
-
-type HomeLink = {
-  href: string;
-  label: string;
-};
-
-type HomeInclusiveTopic = {
-  title: string;
-  description: string;
-  href: string;
-};
-
-type HomePortrait = {
-  imageSrc: string;
-  alt: string;
-};
-
-type HomeHeroContent = {
-  eyebrow: string;
-  statement: EmphasisCopy;
-  contactLink: HomeLink;
-  inclusionLink: HomeLink;
-};
-
-type HomeAboutContent = {
-  heading: EmphasisCopy;
-  narrative: string[];
-  link: HomeLink;
-};
-
-type HomeInclusiveContent = {
-  heading: EmphasisCopy;
-  copy: string;
-  topicsAriaLabel: string;
-  hub: HomeLink;
-  topics: HomeInclusiveTopic[];
-};
-
-type HomePageContent = {
-  hero: HomeHeroContent;
-  portrait: HomePortrait;
-  about: HomeAboutContent;
-  inclusive: HomeInclusiveContent;
-};
 
 const homeMetadata = getRouteMetadata(publicRoutePaths.home);
 
-const homePageContent: HomePageContent = {
-  hero: {
-    eyebrow: "Online Counselling and Therapy Across Australia",
-    statement: {
-      before: "Counselling for the ",
-      emphasis: "life you live",
-      after: ".",
-    },
-    contactLink: {
-      href: publicRoutePaths.contact,
-      label: "Get in touch",
-    },
-    inclusionLink: {
-      href: publicRoutePaths.inclusion,
-      label: "Inclusive counselling",
-    },
-  },
-  portrait: {
-    imageSrc: "/joel-griffiths-homepage-portrait.jpg",
-    alt: "Joel Griffiths",
-  },
-  about: {
-    heading: {
-      before: "About ",
-      emphasis: "Vive",
-      after: "",
-    },
-    narrative: [
-      "I’m Joel Griffiths, and Vive Counselling is my online practice for individuals and couples across Australia.",
-      "Anxiety, depression, perfectionism and people-pleasing can make day-to-day life difficult. You may find it hard to switch off or hard to care, while much of your energy goes into getting things right and keeping other people happy. Counselling can help you understand these difficulties more clearly and look at what might need to change.",
-      "Trauma can continue to shape daily life and relationships long after the danger itself has passed. I work with CPTSD, sexual trauma, and the effects of single or repeated traumatic experiences. Knowing that something is over does not always stop your mind or body responding as though it is still close.",
-      "Relationships can become painful without love or care disappearing. You may be caught in the same argument, living with distance, dealing with damaged trust, or struggling with sex and intimacy. Counselling can help you understand what has become stuck and decide what needs to happen next.",
-      "Alongside this broader work, I bring specialist knowledge of kink and BDSM, ENM and polyamory, and I offer LGBTQIA+ affirming counselling. I’m especially committed to working with people who may have struggled to find suitable therapy because their sexuality, gender, identity, relationships, sex work or diagnosis were misunderstood or treated as the problem.",
-    ],
-    link: {
-      href: publicRoutePaths.workingWithJoel,
-      label: "Working with Joel",
-    },
-  },
-  inclusive: {
-    heading: {
-      before: "",
-      emphasis: "Inclusive",
-      after: " practice",
-    },
-    copy: "I bring specialist knowledge of kink and BDSM, ethical non-monogamy and polyamory, alongside LGBTQIA+ affirming counselling. I also bring extensive lived experience within these communities. I know personally what it is like to encounter the subtle reactions and signs of discomfort that can appear when talking about these parts of life, even in therapy.",
-    topicsAriaLabel: "Inclusive practice topics",
-    hub: {
-      href: publicRoutePaths.inclusion,
-      label: "Read about inclusive practice",
-    },
-    topics: [
-      {
-        title: "Kink & BDSM-aware counselling",
-        description:
-          "I bring significant expertise in kink and BDSM, including an understanding of why it may matter in a person’s life and the different meanings it can carry. You can talk about power, consent, desire and relationships without awkwardness or automatic judgement, including when things have gone seriously wrong.",
-        href: publicRoutePaths.kinkBdsm,
-      },
-      {
-        title: "Ethical non-monogamy & polyamory counselling",
-        description:
-          "I bring specialist knowledge of ENM and polyamory, including the different ways people build relationships, commitments and families. You can talk about agreements, jealousy, changing relationships, different needs and difficult decisions without monogamy being treated as the inevitable answer.",
-        href: publicRoutePaths.enmPolyamory,
-      },
-      {
-        title: "LGBTQIA+ affirming counselling",
-        description:
-          "I offer LGBTQIA+ affirming counselling that takes sexuality, gender, identity and relationships seriously. You can talk about what is difficult, what is changing and what matters to you without your identity being treated as the problem or used to explain everything.",
-        href: publicRoutePaths.lgbtqia,
-      },
-    ],
-  },
-};
+// React 18 passes the lowercase attribute through to the browser.
+const highPriorityImageAttributes = { fetchpriority: "high" } as const;
 
-function EmphasisText({ copy, className }: { copy: EmphasisCopy; className?: string }) {
-  return (
-    <>
-      {copy.before}
-      <em className={className}>{copy.emphasis}</em>
-      {copy.after}
-    </>
-  );
-}
+const counsellingTopics = [
+  {
+    title: "Anxiety and depression",
+    description:
+      "You might be exhausted from thinking through everything that could go wrong, or find it hard to care about things you used to enjoy. We can talk about when that started, what makes it worse and what helps you get through the day.",
+  },
+  {
+    title: "Trauma and CPTSD",
+    description:
+      "Knowing that something is over doesn’t always stop you feeling as though it could happen again. I work with people who’ve experienced sexual trauma, a single traumatic event or repeated trauma. We can start with how it affects you now.",
+  },
+  {
+    title: "Relationships, sex and intimacy",
+    description:
+      "You can come on your own or with a partner. We might look at how a small disagreement keeps turning into the same painful argument, what’s changed in your sex life or whether you want to stay together.",
+  },
+  {
+    title: "Perfectionism and self-criticism",
+    description:
+      "When a small mistake is enough to keep you awake at night, getting things right can take up much of your day. We can look at the pressure you’re under to meet your own standards or keep other people happy, and how you treat yourself when you fall short.",
+  },
+];
 
-function ArrowLink({ link, className }: { link: HomeLink; className: string }) {
-  return (
-    <Link className={className} to={link.href}>
-      <span>{link.label}</span>
-      <ArrowRight aria-hidden="true" size={18} />
-    </Link>
-  );
-}
+const inclusiveTopics = [
+  {
+    title: "Kink and BDSM",
+    description:
+      "Talk about desire, power exchange, consent or a difficult experience with someone who understands kink.",
+    href: publicRoutePaths.kinkBdsm,
+  },
+  {
+    title: "ENM and polyamory",
+    description:
+      "We can talk through changing agreements, jealousy or what to do when partners want different things.",
+    href: publicRoutePaths.enmPolyamory,
+  },
+  {
+    title: "LGBTQIA+ affirming",
+    description:
+      "You decide how much we talk about your gender or sexuality and how it relates to what brought you here.",
+    href: publicRoutePaths.lgbtqia,
+  },
+];
 
-function HeroSection({ hero }: { hero: HomeHeroContent }) {
+function HomeHero() {
   return (
-    <section className="site-hero site-hero-surface home-page__hero">
-      <Container>
-        <div className="home-page__hero-copy">
-          <h1 className="site-hero__eyebrow">{hero.eyebrow}</h1>
-          <p className="site-hero__statement">
-            <EmphasisText copy={hero.statement} />
+    <section className="site-hero site-hero-surface home-hero" aria-labelledby="home-title">
+      <Container className="home-hero__layout">
+        <div className="home-hero__copy">
+          <p className="site-hero__eyebrow">Online counselling across Australia</p>
+          <h1 className="site-hero__statement" id="home-title">
+            Counselling for the <span className="home-page__emphasis">life you live.</span>
+          </h1>
+          <p className="home-hero__intro site-reading">
+            I’m Joel Griffiths, an ACA-registered counsellor based in Perth.
+            I see adults individually and as couples for help with anxiety,
+            depression, trauma and relationship difficulties.
           </p>
-
-          <nav className="home-page__hero-actions" aria-label="Page actions" data-visit-section="home_intro">
-            <ArrowLink
-              className="home-page__hero-action home-page__hero-action--primary"
-              link={hero.contactLink}
-            />
-            <ArrowLink className="home-page__hero-action" link={hero.inclusionLink} />
+          <nav className="home-hero__actions" aria-label="Page actions" data-visit-section="home_intro">
+            <Link
+              className="home-hero__consult"
+              to={`${publicRoutePaths.contact}#contact-start`}
+              onClick={() => recordVisitEvent(visitEventTypes.consultCtaClicked, {})}
+            >
+              Request a free 15-minute consult
+              <ArrowRight aria-hidden="true" size={19} />
+            </Link>
+            <Link className="home-link" to={publicRoutePaths.inclusion}>
+              Inclusive counselling
+              <ArrowRight aria-hidden="true" size={18} />
+            </Link>
           </nav>
         </div>
+
+        <div className="home-hero__portrait">
+          <img
+            src="/joel-griffiths-homepage-portrait.jpg"
+            alt="Joel Griffiths"
+            width="744"
+            height="1122"
+            decoding="async"
+            {...highPriorityImageAttributes}
+          />
+        </div>
       </Container>
     </section>
   );
 }
 
-function AboutSection({ about, portrait }: { about: HomeAboutContent; portrait: HomePortrait }) {
+function AboutVive() {
   return (
     <section className="home-about site-section-warm" aria-labelledby="home-about-title">
-      <Container>
-        <header className="home-about__masthead">
-          <h2 className="home-about__heading" id="home-about-title" data-visit-section="home_about">
-            <EmphasisText copy={about.heading} className="home-page__emphasis" />
+      <Container className="home-about__layout">
+        <div>
+          <h2 className="home-heading" id="home-about-title" data-visit-section="home_about">
+            How I can help
           </h2>
-        </header>
-
-        <div className="home-about__narrative">
-          {about.narrative.map((paragraph, index) => (
-            <p
-              className={index === 0 ? "site-reading site-reading--lead" : "site-reading"}
-              key={paragraph}
-            >
-              {paragraph}
-            </p>
+          <p className="site-reading site-reading--lead">
+            You can start with something as specific as a conversation you
+            keep replaying.
+          </p>
+          <p className="site-reading">
+            Perhaps you meant to tell someone they’d hurt you and ended up
+            reassuring them instead. We could explore why it felt so important
+            to put them at ease, whether that’s a familiar role for you and
+            what you’d have liked them to understand.
+          </p>
+          <Link className="home-link" to={publicRoutePaths.workingWithJoel}>
+            Working with Joel
+            <ArrowRight aria-hidden="true" size={18} />
+          </Link>
+        </div>
+        <div className="home-about__topics">
+          {counsellingTopics.map(({ title, description }) => (
+            <details key={title}>
+              <summary>
+                {title}
+                <Plus aria-hidden="true" size={24} strokeWidth={1.5} />
+              </summary>
+              <p className="site-reading">{description}</p>
+            </details>
           ))}
         </div>
-
-        <figure className="home-about__portrait">
-          <div className="home-about__portrait-frame">
-            <img
-              src={portrait.imageSrc}
-              alt={portrait.alt}
-              width="744"
-              height="1122"
-              decoding="async"
-              {...highPriorityImageAttributes}
-            />
-          </div>
-          <ArrowLink className="home-about__portrait-link" link={about.link} />
-        </figure>
       </Container>
     </section>
   );
 }
 
-function InclusiveSection({ inclusive }: { inclusive: HomeInclusiveContent }) {
+function InclusivePractice() {
   return (
     <section className="home-inclusive" aria-labelledby="home-inclusive-title">
       <Container>
-        <header className="home-inclusive__header">
-          <h2 className="home-inclusive__heading" id="home-inclusive-title" data-visit-section="home_inclusive">
-            <EmphasisText copy={inclusive.heading} className="home-page__emphasis" />
+        <div className="home-inclusive__intro">
+          <h2 className="home-heading" id="home-inclusive-title" data-visit-section="home_inclusive">
+            Inclusive practice
           </h2>
-          <p className="home-inclusive__copy site-reading">{inclusive.copy}</p>
-        </header>
-
-        <nav className="home-inclusive__index" aria-label={inclusive.topicsAriaLabel}>
-          <ul className="home-inclusive__topics">
-            {inclusive.topics.map((topic) => (
-              <li key={topic.href}>
-                <Link className="home-inclusive__topic" to={topic.href}>
-                  <div className="home-inclusive__topic-copy">
-                    <h3>{topic.title}</h3>
-                    <p>{topic.description}</p>
-                  </div>
-                  <ArrowRight aria-hidden="true" size={26} strokeWidth={1.5} />
-                </Link>
-              </li>
-            ))}
-          </ul>
-
-          <ArrowLink className="home-inclusive__hub-link" link={inclusive.hub} />
+          <p className="site-reading">
+            I know from experience how much a therapist’s reaction can change
+            what you’re willing to say next. You should be able to mention
+            your relationships, sex work or a diagnosis without having to
+            defend yourself.
+          </p>
+          <p className="site-reading">
+            I offer LGBTQIA+ affirming counselling and bring specialist knowledge
+            of kink, BDSM, ethical non-monogamy and polyamory. My work draws on
+            my own experience in these communities.
+          </p>
+          <Link className="home-link" to={publicRoutePaths.inclusion}>
+            More about inclusive counselling
+            <ArrowRight aria-hidden="true" size={18} />
+          </Link>
+        </div>
+        <nav className="home-inclusive__topics" aria-label="Inclusive counselling topics">
+          {inclusiveTopics.map(({ href, title, description }) => (
+            <Link key={href} to={href} className="home-inclusive__topic">
+              <h3>{title}</h3>
+              <ArrowRight aria-hidden="true" size={24} strokeWidth={1.5} />
+              <p className="site-reading">{description}</p>
+            </Link>
+          ))}
         </nav>
       </Container>
     </section>
@@ -253,13 +182,12 @@ function InclusiveSection({ inclusive }: { inclusive: HomeInclusiveContent }) {
 
 export default function Home() {
   useDocumentMetadata(homeMetadata.title, homeMetadata.description);
-  const { hero, portrait, about, inclusive } = homePageContent;
 
   return (
     <main className="site-page home-page">
-      <HeroSection hero={hero} />
-      <AboutSection about={about} portrait={portrait} />
-      <InclusiveSection inclusive={inclusive} />
+      <HomeHero />
+      <AboutVive />
+      <InclusivePractice />
       <ContactInvitation />
     </main>
   );

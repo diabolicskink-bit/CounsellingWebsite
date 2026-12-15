@@ -172,6 +172,8 @@ Page loads, tracked pathname changes and restored documents receive page views; 
 
 [Section visibility](../../src/tracking/sectionVisibility.ts) records a first-party `section_visible` event once per marked item per page view when at least half of the item stays in the viewport for a second with the document visible. Home, Working with Joel, Contact (including Fees navigation) and the shared contact invitation mark selected headings, links, fees and contact controls. Only a fixed section identifier accompanies the page reference. The signal cannot establish attention, reading or motivation. Missing events, including those on older visits, do not establish that a section was skipped.
 
+The [Home opening](../../src/pages/home/Home.tsx) and the [closing invitation](../../src/components/ContactInvitation.tsx) both record `consult_cta_clicked` without a position property. On Home, `home_intro` marks visibility of the opening links, `home_about` marks “How I can help” and `consult_button` marks the closing action. A click alone cannot identify which consult link the visitor used.
+
 Visits retain arrival/referrer and ad attribution. A matched keyword comes from an ad URL parameter, not the visitor's search query. Diagnostics include bounded User-Agent/device information and coarse location: Australian state/territory or overseas country. Raw IPs and precise location are not stored. Bot detection and optional network lookups provide best-effort classification without blocking visitors; [bot.ts](../../src/server/visits/bot.ts) and [bot-network.ts](../../src/server/visits/bot-network.ts) own those details.
 
 ### Reporting semantics

@@ -84,7 +84,7 @@ const colourFamilies: readonly ColourFamily[] = [
           "Contact form fields and cards",
           "Articles index cards and article ground",
           "Crisis Support actions",
-          "Home and Working with Joel portrait, topic and hero treatments",
+          "Home hero and inclusive topics, Working with Joel portrait, topic and hero treatments",
           "<ContactInvitation /> actions",
         ],
       },
@@ -122,7 +122,7 @@ const colourFamilies: readonly ColourFamily[] = [
         swatches: [{ token: "--section-warm-deep" }],
         role: "A second warm material that must separate from adjacent paper or warm paper. Not a hover state.",
         pairs: [{ text: "--ink", surface: "--section-warm-deep" }],
-        consumers: ["Home ENM and polyamory topic card", "Article page deep paper"],
+        consumers: ["Article page deep paper"],
       },
     ],
   },
@@ -143,7 +143,7 @@ const colourFamilies: readonly ColourFamily[] = [
           "Documents boundaries and Markdown content",
           "Crisis Support and Privacy Policy separators",
           "Contact and <ContactInvitation /> separators",
-          "Working with Joel and Inclusion editorial rules",
+          "Home, Working with Joel and Inclusion editorial rules",
         ],
       },
       {
@@ -215,7 +215,7 @@ const colourFamilies: readonly ColourFamily[] = [
           "Documents workspace and table headings",
           "Working with Joel topic close and tab panel",
           "Inclusion and specialist editorial fields",
-          "Home Kink and BDSM topic card",
+          "Home consult interaction states",
           "Contact essentials and submission mark",
           ".site-hero emphasis and mobile navigation active links",
         ],
@@ -232,7 +232,7 @@ const colourFamilies: readonly ColourFamily[] = [
           ".site-hero eyebrows",
           "<ArticleHero /> link underlines",
           "Desktop submenu active state",
-          "Home inclusive emphasis, LGBTQIA+ topic card and hub link icon",
+          "Home portrait illustration and inclusive topic arrows",
           "Glows of dark heroes, navigation and sections",
         ],
       },
@@ -276,38 +276,35 @@ const colourFamilies: readonly ColourFamily[] = [
           { text: "--ink", surface: "--earth-tan" },
           { text: "--cedar-dark", surface: "--earth-tan" },
         ],
-        consumers: ["<ContactInvitation />", "Home ENM and polyamory topic orb"],
+        consumers: ["<ContactInvitation />"],
       },
       {
         title: "Portrait panel",
         swatches: [{ token: "--portrait-panel" }],
         role: "Dark chocolate outer frame around identified-person media. Not a general surface or action colour.",
         pairs: [{ text: "--chalk", surface: "--portrait-panel" }],
-        consumers: [".home-about__portrait", ".working-with-joel-page__intro-note"],
+        consumers: [".home-hero__portrait", ".working-with-joel-page__intro-note"],
       },
       {
         title: "Portrait frame",
         swatches: [{ token: "--portrait-frame" }],
         role: "Pale warm backing immediately around identified-person imagery inside the panel. A non-text media material.",
         pairs: [{ text: "--portrait-panel", surface: "--portrait-frame", nonText: true }],
-        consumers: [".home-about__portrait-frame", ".working-with-joel-page__portrait-frame"],
+        consumers: [".working-with-joel-page__portrait-frame"],
       },
       {
         title: "Portrait shadow",
         swatches: [{ token: "--portrait-shadow", translucentOnly: true }],
         role: "Deep chocolate used only translucently for the borders, rings, shadows and tints of portrait media.",
         pairs: [],
-        consumers: [
-          ".home-about__portrait, its frame and link",
-          ".working-with-joel-page__intro-note and its portrait frame",
-        ],
+        consumers: [".working-with-joel-page__intro-note and its portrait frame"],
       },
       {
         title: "Portrait footer tint",
         swatches: [{ token: "--portrait-footer-tint", over: "--portrait-panel" }],
         role: "Portrait shadow at 12% for a footer or action band directly over the portrait panel.",
         pairs: [{ text: "--chalk", surface: "--portrait-footer-tint", surfaceOver: "--portrait-panel" }],
-        consumers: [".home-about__portrait-link", ".working-with-joel-page__intro-note-details"],
+        consumers: [".working-with-joel-page__intro-note-details"],
       },
     ],
   },
@@ -679,7 +676,7 @@ export default function DesignSystemFoundations() {
             <ReadingRecord
               className="site-reading"
               consumers={[
-                "Home About narrative, inclusive copy and closing invitation",
+                "Home introduction, counselling topics, inclusive copy and closing invitation",
                 "Working with Joel introduction, approach overview and active tab copy",
                 "Inclusion hub and specialist page prose",
                 "<ArticleHero /> abstracts",
@@ -697,7 +694,7 @@ export default function DesignSystemFoundations() {
             />
             <ReadingRecord
               className="site-reading site-reading--lead"
-              consumers={["Home About opening paragraph", "Working with Joel introduction opening paragraph"]}
+              consumers={["Home “How I can help” opening paragraph", "Working with Joel introduction opening paragraph"]}
               facts={[
                 ["Weight", "500"],
                 ["Colour", "--ink"],
@@ -757,6 +754,7 @@ export default function DesignSystemFoundations() {
               </p>
               <Consumers
                 consumers={[
+                  "Home links and topic summaries",
                   "Contact enquiry, confirmation and fees anchors",
                   "Article citation targets",
                   "Crisis Support service and region anchors",
