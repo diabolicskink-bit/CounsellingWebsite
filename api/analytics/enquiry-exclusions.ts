@@ -1,6 +1,7 @@
 import type { AnalyticsEnquiryExclusionUpdateApiResponse } from "../../src/contracts/analyticsContract.ts";
 import { AnalyticsDataUnavailableError } from "../../src/server/reporting/database.ts";
 import {
+  readExcludedEnquiries,
   setEnquiryExclusion,
   UnknownAnalyticsEnquiryError,
 } from "../../src/server/reporting/enquiry-exclusions.ts";
@@ -14,17 +15,26 @@ function sendFailure(response: AnalyticsResponse, status: number) {
   return response.status(status).json({ error: "Analytics enquiry exclusions are unavailable." });
 }
 
-export function createAnalyticsEnquiryExclusionsHandler(updateExclusion = setEnquiryExclusion) {
+export function createAnalyticsEnquiryExclusionsHandler(
+  readExclusions = readExcludedEnquiries,
+  updateExclusion = setEnquiryExclusion,
+) {
   return async function handler(request: AnalyticsExclusionRequest, response: AnalyticsResponse) {
     response.setHeader("Cache-Control", "private, no-store");
 
-    if (request.method !== "PUT") {
-      response.setHeader("Allow", "PUT");
-      return sendFailure(response, 405);
-    }
     if (Object.keys(request.query ?? {}).length > 0) return sendFailure(response, 400);
 
     try {
+      if (request.method === "GET") {
+        const data = await readExclusions();
+        return response.status(200).json({ data });
+      }
+
+      if (request.method !== "PUT") {
+        response.setHeader("Allow", "GET, PUT");
+        return sendFailure(response, 405);
+      }
+
       const update = parseExclusionUpdate(request, "eventId");
       if ("status" in update) return sendFailure(response, update.status);
 

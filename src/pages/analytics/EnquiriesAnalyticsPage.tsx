@@ -13,7 +13,6 @@ import { useSearchParams } from "react-router-dom";
 import {
   getPerthDateKey,
   getPerthMonthKey,
-  isAnalyticsEnquiryExclusionUpdateApiResponse,
   isAnalyticsMonthKey,
   type AnalyticsVisit,
   type AnalyticsVisitEvent,
@@ -41,6 +40,7 @@ import {
 } from "./paidVisitCost";
 import VisitorHistory from "./VisitorHistory";
 import useAnalyticsReport from "./useAnalyticsReport";
+import useEnquiryExclusion from "./useEnquiryExclusion";
 
 const defaultPaidVisitCostCents = 310;
 const costFormatter = new Intl.NumberFormat("en-AU", {
@@ -347,32 +347,11 @@ function MonthlyEnquiries({
   );
 }
 
-async function saveEnquiryExclusion(eventId: string, excluded: boolean) {
-  const response = await fetch("/api/analytics/enquiry-exclusions", {
-    body: JSON.stringify({ eventId, excluded }),
-    credentials: "same-origin",
-    headers: { Accept: "application/json", "Content-Type": "application/json" },
-    method: "PUT",
-  });
-  const body: unknown = await response.json();
-  if (
-    !response.ok
-    || !isAnalyticsEnquiryExclusionUpdateApiResponse(body)
-    || body.data.eventId !== eventId
-    || body.data.isExcluded !== excluded
-  ) {
-    throw new Error("Enquiry exclusion update failed.");
-  }
-}
-
 export default function EnquiriesAnalyticsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [currentMonth, setCurrentMonth] = useState(getPerthMonthKey);
   // Page state survives month/filter/journey changes and resets when the page is reopened.
   const [paidVisitCostCents, setPaidVisitCostCents] = useState(defaultPaidVisitCostCents);
-  // A report refresh or journey navigation must not discard an in-flight save or its error.
-  const [savingEventId, setSavingEventId] = useState<string | null>(null);
-  const [exclusionError, setExclusionError] = useState<string | null>(null);
   const requestedMonth = searchParams.get("month");
   const monthKey = isAnalyticsMonthKey(requestedMonth) && requestedMonth <= currentMonth
     ? requestedMonth
@@ -387,6 +366,7 @@ export default function EnquiriesAnalyticsPage() {
     ? `/api/analytics?visitor=${encodeURIComponent(requestedVisitorId)}`
     : `/api/analytics?month=${encodeURIComponent(monthKey)}${includeBots ? "&bots=include" : ""}`;
   const { report, retry, status } = useAnalyticsReport(requestUrl, expectedType);
+  const { enquiryExclusion, exclusionError } = useEnquiryExclusion(retry);
 
   useDocumentMetadata(
     "Enquiries | Vive Analytics",
@@ -400,22 +380,6 @@ export default function EnquiriesAnalyticsPage() {
   function refreshReport() {
     setCurrentMonth(getPerthMonthKey());
     retry();
-  }
-
-  async function updateEnquiryExclusion(visitEvent: AnalyticsVisitEvent) {
-    if (savingEventId) return;
-    setSavingEventId(visitEvent.id);
-    setExclusionError(null);
-
-    try {
-      await saveEnquiryExclusion(visitEvent.id, !visitEvent.isEnquiryExcluded);
-      // Refresh whichever report is now open, including its server-calculated attribution totals.
-      retry();
-    } catch {
-      setExclusionError("Could not save the enquiry exclusion. Please try again.");
-    } finally {
-      setSavingEventId(null);
-    }
   }
 
   function updateIncludeBots(nextIncludeBots: boolean) {
@@ -468,13 +432,13 @@ export default function EnquiriesAnalyticsPage() {
       showBotControl
       status={status}
     >
-      {exclusionError ? <p className="monthly-enquiries__exclusion-error" role="alert">{exclusionError}</p> : null}
+      {exclusionError ? <p className="signal-exclusion-error" role="alert">{exclusionError}</p> : null}
       {status !== "ready" ? (
         <ReportState onRetry={refreshReport} status={status} />
       ) : report?.type === "visitor" ? (
         <VisitorHistory
           backLabel={`${formatMonth(monthKey)} enquiries`}
-          enquiryExclusion={{ onToggle: updateEnquiryExclusion, savingEventId }}
+          enquiryExclusion={enquiryExclusion}
           focusedEventId={focusedEventId}
           focusedVisitId={focusedVisitId}
           includeBots={includeBots}

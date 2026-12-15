@@ -178,8 +178,24 @@ export type ExcludedVisitorsReport = {
   visitors: ExcludedVisitorSummary[];
 };
 
+export type ExcludedEnquirySummary = {
+  eventId: string;
+  eventType: EnquiryEventType;
+  excludedAt: string;
+  isVisitorExcluded: boolean;
+  occurredAt: string;
+  visitId: string;
+  visitorId: string;
+};
+
+export type ExcludedEnquiriesReport = {
+  enquiries: ExcludedEnquirySummary[];
+  type: "excludedEnquiries";
+};
+
 export type AnalyticsReport =
   | DailyAnalyticsReport
+  | ExcludedEnquiriesReport
   | ExcludedVisitorsReport
   | KeywordAnalyticsReport
   | MonthlyAnalyticsReport
@@ -439,6 +455,17 @@ export function isExcludedVisitorSummary(value: unknown): value is ExcludedVisit
     && isAnalyticsVisitorId(value.visitorId);
 }
 
+export function isExcludedEnquirySummary(value: unknown): value is ExcludedEnquirySummary {
+  return isRecord(value)
+    && isAnalyticsId(value.eventId)
+    && isOneOf(enquiryEventTypes, value.eventType)
+    && isAnalyticsTimestamp(value.excludedAt)
+    && typeof value.isVisitorExcluded === "boolean"
+    && isAnalyticsTimestamp(value.occurredAt)
+    && isAnalyticsId(value.visitId)
+    && isAnalyticsVisitorId(value.visitorId);
+}
+
 function isDailyReport(report: UnknownRecord) {
   return isAnalyticsDateKey(report.date)
     && isArrayOf(report.visits, isAnalyticsVisit);
@@ -466,6 +493,10 @@ function isVisitorReport(report: UnknownRecord) {
 
 function isExcludedVisitorsReport(report: UnknownRecord) {
   return isArrayOf(report.visitors, isExcludedVisitorSummary);
+}
+
+function isExcludedEnquiriesReport(report: UnknownRecord) {
+  return isArrayOf(report.enquiries, isExcludedEnquirySummary);
 }
 
 function isPageViewsReport(report: UnknownRecord) {
@@ -534,6 +565,7 @@ function isKeywordsReport(report: UnknownRecord) {
 const reportValidators: Readonly<Record<AnalyticsReportType, (report: UnknownRecord) => boolean>> = {
   daily: isDailyReport,
   excluded: isExcludedVisitorsReport,
+  excludedEnquiries: isExcludedEnquiriesReport,
   keywords: isKeywordsReport,
   monthly: isMonthlyReport,
   pageViews: isPageViewsReport,

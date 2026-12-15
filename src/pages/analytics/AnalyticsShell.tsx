@@ -15,6 +15,7 @@ export type AnalyticsReportStatus = "error" | "loading" | "ready";
 export type AnalyticsDetailTitle =
   | "Daily activity"
   | "Enquiry journey"
+  | "Excluded enquiries"
   | "Excluded visitors"
   | "Keywords"
   | "Monthly enquiries"
@@ -57,7 +58,7 @@ function SignalHeader({
           <small>Private analytics</small>
           <strong>{detailTitle}</strong>
         </div>
-        <nav aria-label="Analytics views" className="signal-header__views">
+        <nav aria-label="Analytics views" className="signal-views signal-header__views">
           <NavLink end to={privateRoutePaths.analytics}>Daily</NavLink>
           <NavLink to={privateRoutePaths.analyticsPageViews}>Pages</NavLink>
           <NavLink to={privateRoutePaths.analyticsReferrers}>Referrers</NavLink>
