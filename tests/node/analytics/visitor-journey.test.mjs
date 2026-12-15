@@ -8,6 +8,7 @@ import {
   returnGapSeconds,
   selectJourneyFocus,
 } from "../../../src/pages/analytics/visitorJourney.ts";
+import { journeyLink, journeyPath } from "../../../src/pages/analytics/journeyNavigation.ts";
 
 function page(id, path, viewedAt, activeSeconds) {
   return { activeSeconds, id, path, viewedAt };
@@ -85,7 +86,7 @@ test("journeys read oldest first and combine outcomes, pages and active time acr
   const journey = buildVisitorJourney(createVisits());
 
   assert.deepEqual(journey.visits.map(({ id }) => id), ["first", "second", "third"]);
-  assert.equal(journey.pageViews, 6);
+  assert.equal(journey.pageViews.length, 6);
   assert.equal(journey.activeSeconds, 160);
   assert.deepEqual(
     journey.pages.map(({ activeSeconds, path, views, visits }) => [path, activeSeconds, views, visits]),
@@ -109,14 +110,37 @@ test("journeys read oldest first and combine outcomes, pages and active time acr
   );
 });
 
-test("milestones keep the earliest moment even when visits overlap", () => {
+test("overlapping visits preserve the earliest milestones and the order pages were first read", () => {
   const overlapping = visit("overlap", 2, "2026-09-01T00:59:00Z", "2026-09-01T01:30:00Z", {
+    pageViews: [
+      page("first-page", "/articles", "2026-09-01T00:59:00Z", 10),
+      page("late-page", "/fees", "2026-09-01T01:03:00Z", 5),
+      page("repeat", "/about", "2026-09-01T01:05:00Z", 20),
+    ],
     events: [event("late-cta", "consult_cta_clicked", "2026-09-01T01:20:00Z")],
   });
   const journey = buildVisitorJourney([...createVisits(), overlapping]);
 
   assert.equal(journey.visits[0].id, "overlap");
   assert.equal(journey.milestones.consultCta.occurredAt, "2026-09-01T01:04:00Z");
+  const path = enquiryPath(journey, journey.outcomes[0]);
+  assert.deepEqual(path.pagesBefore, ["/articles", "/", "/about", "/fees", "/contact"]);
+  assert.equal(path.pageViewsBefore, 6);
+});
+
+test("journey links carry only focus IDs and changing visits clears the previous event", () => {
+  const journey = buildVisitorJourney(createVisits());
+  const enquiry = { visitorId: "visitor", visitId: "third", eventId: "phone", isVisitorExcluded: true };
+  const link = journeyLink(enquiry, "excluded enquiries");
+  const initial = new URL(link.to, "https://example.test");
+  assert.deepEqual(Object.fromEntries(initial.searchParams), { visitor: "visitor", visit: "third", event: "phone" });
+
+  const url = new URL(journeyPath({ visitorId: enquiry.visitorId, visitId: "second" }), initial);
+  const focus = selectJourneyFocus(journey, {
+    eventId: url.searchParams.get("event"),
+    visitId: url.searchParams.get("visit"),
+  });
+  assert.equal(focus.outcome.visitEvent.id, "failed");
 });
 
 test("the path to an enquiry counts only earlier activity and lists paid history newest first", () => {

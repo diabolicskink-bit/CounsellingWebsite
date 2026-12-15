@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { createAnalyticsEnquiryExclusionsHandler } from "../../../api/analytics/enquiry-exclusions.ts";
 import {
   isAnalyticsApiResponseOfType,
-  isAnalyticsEnquiryExclusionUpdateApiResponse,
+  matchesExclusionUpdate,
 } from "../../../src/contracts/analyticsContract.ts";
 import { AnalyticsDataUnavailableError } from "../../../src/server/reporting/database.ts";
 import {
@@ -72,12 +72,14 @@ test("enquiry exclusions validate and persist both explicit states", async () =>
       body: JSON.stringify({ eventId: eventId.toUpperCase(), excluded }),
     });
     assert.equal(result.statusCode, 200);
-    assert.equal(isAnalyticsEnquiryExclusionUpdateApiResponse(result.body), true);
+    assert.equal(matchesExclusionUpdate(result.body, "eventId", eventId, excluded), true);
+    assert.equal(matchesExclusionUpdate(result.body, "visitorId", eventId, excluded), false);
+    assert.equal(matchesExclusionUpdate(result.body, "eventId", eventId, !excluded), false);
     assert.deepEqual(result.body, { data: { eventId, isExcluded: excluded } });
   }
   assert.deepEqual(updates, [[eventId, true], [eventId, false]]);
   for (const body of [null, {}, { data: { eventId, isExcluded: "true" } }]) {
-    assert.equal(isAnalyticsEnquiryExclusionUpdateApiResponse(body), false);
+    assert.equal(matchesExclusionUpdate(body, "eventId", eventId, true), false);
   }
 });
 

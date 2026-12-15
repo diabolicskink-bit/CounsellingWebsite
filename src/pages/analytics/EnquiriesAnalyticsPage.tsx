@@ -1,21 +1,9 @@
 import { useMemo, useState, type KeyboardEvent } from "react";
+import { ArrowDown, ArrowUp, ChevronRight, Radio } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
 import {
-  ArrowDown,
-  ArrowUp,
-  ChevronRight,
-  CircleCheck,
-  CircleX,
-  Mail,
-  PhoneCall,
-  Radio,
-} from "lucide-react";
-import { useSearchParams } from "react-router-dom";
-import {
-  getPerthDateKey,
   getPerthMonthKey,
   isAnalyticsMonthKey,
-  type AnalyticsVisit,
-  type AnalyticsVisitEvent,
   type MonthlyAnalyticsReport,
 } from "../../contracts/analyticsContract";
 import useDocumentMetadata from "../../hooks/useDocumentMetadata";
@@ -24,14 +12,16 @@ import {
   enquiryOptionForEvent,
   eventDetail,
   eventLabel,
-  formatDate,
   formatMonth,
+  formatPerthDate,
   formatTime,
+  outcomeDisplay,
   visitLocationCompactLabel,
   visitorLabel,
 } from "./analyticsFormatters";
 import { AnalyticsShell, ReportState } from "./AnalyticsShell";
-import { useOpenJourney } from "./journeyNavigation";
+import type { EnquiryOutcome } from "./enquiryOutcomes";
+import { journeyLink } from "./journeyNavigation";
 import { getMonthlyEnquiries } from "./monthlyEnquiries";
 import {
   adjustPaidVisitCostCents,
@@ -48,60 +38,34 @@ const costFormatter = new Intl.NumberFormat("en-AU", {
   currency: "AUD",
 });
 
-const contactEnquiryOutcomes = {
-  email_link_clicked: {
-    detail: "Email address clicked",
-    Icon: Mail,
-    label: "Email enquiry",
-    status: "email",
-  },
-  phone_link_clicked: {
-    detail: "Phone number clicked",
-    Icon: PhoneCall,
-    label: "Phone enquiry",
-    status: "phone",
-  },
-};
-
 function EnquiryListItem({
-  onOpen,
-  visit,
-  visitEvent,
+  outcome: { kind, visit, visitEvent },
+  returnLabel,
 }: {
-  onOpen: () => void;
-  visit: AnalyticsVisit;
-  visitEvent: AnalyticsVisitEvent;
+  outcome: EnquiryOutcome;
+  returnLabel: string;
 }) {
-  const contactOutcome = visitEvent.eventType === "email_link_clicked"
-    || visitEvent.eventType === "phone_link_clicked"
-    ? contactEnquiryOutcomes[visitEvent.eventType]
-    : null;
-  const wasSent = visitEvent.eventType === "enquiry_sent";
-  const Icon = contactOutcome?.Icon ?? (wasSent ? CircleCheck : CircleX);
-  const status = contactOutcome?.status ?? (wasSent ? "sent" : "failed");
-  const label = contactOutcome?.label ?? eventLabel(visitEvent);
-  const detail = contactOutcome?.detail ?? (
-    [enquiryOptionForEvent(visit, visitEvent), eventDetail(visitEvent)]
-      .filter(Boolean).join(" \u00b7 ") || "Contact form"
+  const { Icon, label, linkDetail } = outcomeDisplay[kind];
+  const status = kind === "form" ? "sent" : kind;
+  const detail = linkDetail ?? (
+    [enquiryOptionForEvent(visit, visitEvent), eventDetail(visitEvent)].filter(Boolean).join(" · ") || "Contact form"
   );
-  const dateKey = getPerthDateKey(new Date(visitEvent.occurredAt));
 
   return (
     <li className={visitEvent.isEnquiryExcluded ? "monthly-enquiries__row--excluded" : undefined}>
-      <button
-        className="signal-report__list-button"
-        onClick={onOpen}
-        type="button"
+      <Link
+        className="signal-report__list-link"
+        {...journeyLink({ eventId: visitEvent.id, visitId: visit.id, visitorId: visit.visitorId }, returnLabel)}
       >
         <span className={`signal-report__status signal-report__status--${status}`}>
-          <Icon size={contactOutcome ? 18 : 19} />
+          <Icon size={linkDetail ? 18 : 19} />
         </span>
         <span className="monthly-enquiries__date">
-          <strong>{formatDate(dateKey, true)}</strong>
+          <strong>{formatPerthDate(visitEvent.occurredAt)}</strong>
           <time dateTime={visitEvent.occurredAt}>{formatTime(visitEvent.occurredAt)}</time>
         </span>
         <span className="monthly-enquiries__outcome">
-          <strong>{label}</strong>
+          <strong>{linkDetail ? label : eventLabel(visitEvent)}</strong>
           <small>{detail}</small>
           {visitEvent.isEnquiryExcluded ? <small>Excluded from enquiry reporting</small> : null}
         </span>
@@ -112,7 +76,7 @@ function EnquiryListItem({
           </small>
         </span>
         <ChevronRight size={18} />
-      </button>
+      </Link>
     </li>
   );
 }
@@ -205,7 +169,6 @@ function MonthlyEnquiries({
   currentMonth,
   includeBots,
   onMonthChange,
-  onOpenEnquiry,
   onPaidVisitCostChange,
   onShowExcludedChange,
   paidVisitCostCents,
@@ -215,7 +178,6 @@ function MonthlyEnquiries({
   currentMonth: string;
   includeBots: boolean;
   onMonthChange: (month: string) => void;
-  onOpenEnquiry: (visit: AnalyticsVisit, visitEvent: AnalyticsVisitEvent) => void;
   onPaidVisitCostChange: (costInCents: number) => void;
   onShowExcludedChange: (show: boolean) => void;
   paidVisitCostCents: number;
@@ -235,6 +197,7 @@ function MonthlyEnquiries({
     [includeBots, monthKey, visits],
   );
   const visibleRows = showExcluded ? rows : rows.filter(({ visitEvent }) => !visitEvent.isEnquiryExcluded);
+  const monthLabel = formatMonth(monthKey);
   const paidVisitEnquiryRate = paidVisits > 0
     ? Math.round((paidVisitsWithEnquiry / paidVisits) * 1000) / 10
     : null;
@@ -250,7 +213,7 @@ function MonthlyEnquiries({
       <section className="signal-report__overview">
         <div className="signal-report__intro">
           <p className="signal-kicker">Calendar month</p>
-          <h1>{formatMonth(monthKey)}</h1>
+          <h1>{monthLabel}</h1>
           <p>Recorded phone and email enquiries and sent or failed contact-form outcomes in Australia/Perth time.</p>
         </div>
         <MonthControls currentMonth={currentMonth} monthKey={monthKey} onMonthChange={onMonthChange} />
@@ -311,12 +274,11 @@ function MonthlyEnquiries({
 
         {visibleRows.length ? (
           <ol className="signal-report__list monthly-enquiries__list">
-            {visibleRows.map(({ visit, visitEvent }) => (
+            {visibleRows.map((outcome) => (
               <EnquiryListItem
-                key={visitEvent.id}
-                onOpen={() => onOpenEnquiry(visit, visitEvent)}
-                visit={visit}
-                visitEvent={visitEvent}
+                key={outcome.visitEvent.id}
+                outcome={outcome}
+                returnLabel={`${monthLabel} enquiries`}
               />
             ))}
           </ol>
@@ -327,7 +289,7 @@ function MonthlyEnquiries({
             <p>
               {excludedCount
                 ? "Select Show excluded, then open an enquiry to review or restore it."
-                : `No phone or email enquiries or contact-form outcomes were recorded in ${formatMonth(monthKey)}.`}
+                : `No phone or email enquiries or contact-form outcomes were recorded in ${monthLabel}.`}
             </p>
           </div>
         )}
@@ -363,7 +325,6 @@ export default function EnquiriesAnalyticsPage() {
     `/api/analytics?month=${encodeURIComponent(monthKey)}${includeBots ? "&bots=include" : ""}`,
     "monthly",
   );
-  const openJourney = useOpenJourney(`${formatMonth(monthKey)} enquiries`);
 
   useDocumentMetadata(
     "Enquiries | Vive Analytics",
@@ -375,45 +336,29 @@ export default function EnquiriesAnalyticsPage() {
     retry();
   }
 
-  function updateIncludeBots(nextIncludeBots: boolean) {
+  function updateParam(name: string, value: string | null) {
     const nextParams = new URLSearchParams(searchParams);
-    if (nextIncludeBots) nextParams.set("bots", "include");
-    else nextParams.delete("bots");
-    setSearchParams(nextParams);
+    if (value === null) nextParams.delete(name);
+    else nextParams.set(name, value);
+    // Repeated one-cent adjustments should use a single history entry.
+    setSearchParams(nextParams, { replace: name === paidVisitCostParam });
   }
 
   function updateMonth(nextMonth: string) {
     if (!isAnalyticsMonthKey(nextMonth) || nextMonth > currentMonth) return;
-    const nextParams = new URLSearchParams(searchParams);
-    if (nextMonth === currentMonth) nextParams.delete("month");
-    else nextParams.set("month", nextMonth);
-    setSearchParams(nextParams);
+    updateParam("month", nextMonth === currentMonth ? null : nextMonth);
   }
 
-  function updateShowExcluded(show: boolean) {
-    const nextParams = new URLSearchParams(searchParams);
-    if (show) nextParams.set("excluded", "show");
-    else nextParams.delete("excluded");
-    setSearchParams(nextParams);
-  }
-
-  // Cost edits replace the entry so arrow-key steps do not fill the history.
   function updatePaidVisitCost(costInCents: number) {
-    const nextParams = new URLSearchParams(searchParams);
-    if (costInCents === defaultPaidVisitCostCents) nextParams.delete(paidVisitCostParam);
-    else nextParams.set(paidVisitCostParam, formatPaidVisitCostInput(costInCents));
-    setSearchParams(nextParams, { replace: true });
-  }
-
-  function openEnquiry(visit: AnalyticsVisit, visitEvent: AnalyticsVisitEvent) {
-    openJourney({ eventId: visitEvent.id, visitId: visit.id, visitorId: visit.visitorId });
+    const value = costInCents === defaultPaidVisitCostCents ? null : formatPaidVisitCostInput(costInCents);
+    updateParam(paidVisitCostParam, value);
   }
 
   return (
     <AnalyticsShell
       detailTitle="Monthly enquiries"
       includeBots={includeBots}
-      onIncludeBotsChange={updateIncludeBots}
+      onIncludeBotsChange={(include) => updateParam("bots", include ? "include" : null)}
       onRefresh={refreshReport}
       status={status}
     >
@@ -424,9 +369,8 @@ export default function EnquiriesAnalyticsPage() {
           currentMonth={currentMonth}
           includeBots={includeBots}
           onMonthChange={updateMonth}
-          onOpenEnquiry={openEnquiry}
           onPaidVisitCostChange={updatePaidVisitCost}
-          onShowExcludedChange={updateShowExcluded}
+          onShowExcludedChange={(show) => updateParam("excluded", show ? "show" : null)}
           paidVisitCostCents={paidVisitCostCents}
           report={report}
           showExcluded={showExcluded}

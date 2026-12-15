@@ -1,95 +1,90 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Radio } from "lucide-react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { isAnalyticsVisitorId, type VisitorAnalyticsReport } from "../../contracts/analyticsContract";
+import { privateRoutePaths } from "../../data/routes";
 import useDocumentMetadata from "../../hooks/useDocumentMetadata";
 import { AnalyticsShell, ReportState } from "./AnalyticsShell";
-import { readJourneyReturn, type JourneyReturn } from "./journeyNavigation";
+import type { EnquiryOutcome } from "./enquiryOutcomes";
+import { journeyPath } from "./journeyNavigation";
 import useAnalyticsReport from "./useAnalyticsReport";
-import useEnquiryExclusion from "./useEnquiryExclusion";
-import useVisitorExclusion from "./useVisitorExclusion";
-import { buildVisitorJourney, selectJourneyFocus, type JourneyOutcome } from "./visitorJourney";
+import useJourneyExclusions, { type JourneyExclusions } from "./useJourneyExclusions";
+import { buildVisitorJourney, selectJourneyFocus } from "./visitorJourney";
 import {
   JourneyEngagement,
   JourneyEnquiries,
   JourneyHero,
   JourneyLifeline,
   JourneyVisits,
-  type JourneyEnquiryControls,
 } from "./VisitorJourneySections";
+import "./visitorJourney.css";
 
-type JourneyFocusChange = {
-  eventId?: string;
-  visitId: string;
-};
+function JourneyBack({ disabled = false }: { disabled?: boolean }) {
+  const { state } = useLocation();
+  const navigate = useNavigate();
+  const label = typeof state?.journeyReturnLabel === "string" ? state.journeyReturnLabel : null;
 
-function JourneyMissing({ journeyReturn, onBack }: { journeyReturn: JourneyReturn; onBack: () => void }) {
+  function goBack() {
+    // Pasted links and new tabs have no originating report in this tab.
+    if (label) navigate(-1);
+    else navigate(privateRoutePaths.analytics, { replace: true });
+  }
+
+  return (
+    <button className="signal-back" disabled={disabled} onClick={goBack} type="button">
+      <ArrowLeft aria-hidden="true" size={16} />
+      Back to {label || "daily activity"}
+    </button>
+  );
+}
+
+function JourneyMissing() {
   return (
     <section className="signal-missing">
       <Radio aria-hidden="true" size={34} />
       <p className="signal-kicker">Visitor not found</p>
-      <h1>This visitor has no retained visits</h1>
-      <button onClick={onBack} type="button">
-        <ArrowLeft aria-hidden="true" size={17} /> Back to {journeyReturn.label}
-      </button>
+      <h1 className="signal-report-title">This visitor has no retained visits</h1>
+      <JourneyBack />
     </section>
   );
 }
 
-function VisitorJourneyView({
-  enquiryExclusion,
-  eventId,
-  isRefreshing,
-  journeyReturn,
-  onBack,
-  onFocusChange,
-  report,
-  visitId,
-}: {
-  enquiryExclusion: ReturnType<typeof useEnquiryExclusion>;
-  eventId: string | null;
-  isRefreshing: boolean;
-  journeyReturn: JourneyReturn;
-  onBack: () => void;
-  onFocusChange: (focus: JourneyFocusChange) => void;
+function VisitorJourneyView({ exclusions, report }: {
+  exclusions: JourneyExclusions;
   report: VisitorAnalyticsReport;
-  visitId: string | null;
 }) {
+  const { state } = useLocation();
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
   const journey = useMemo(() => buildVisitorJourney(report.visits), [report.visits]);
-  const focus = selectJourneyFocus(journey, { eventId, visitId });
-  const highlightedEventId = focus.outcome?.visitEvent.id ?? null;
-  const visitorExclusion = useVisitorExclusion(report);
-  const [expandedVisitIds, setExpandedVisitIds] = useState<ReadonlySet<string>>(() => new Set(
-    [focus.visit?.id, focus.outcome?.visit.id].filter((id): id is string => Boolean(id)),
-  ));
-  const [scrollTarget, setScrollTarget] = useState<{ block: ScrollLogicalPosition; id: string } | null>(null);
-  const isSaving = visitorExclusion.status === "saving"
-    || Boolean(enquiryExclusion.enquiryExclusion.savingEventId);
-  // A refreshing report may still carry the exclusion state that was just changed.
-  const enquiryControls: JourneyEnquiryControls = {
-    ...enquiryExclusion.enquiryExclusion,
-    disabled: isSaving || isRefreshing,
-  };
+  const { visit, outcome } = selectJourneyFocus(journey, {
+    eventId: params.get("event"),
+    visitId: params.get("visit"),
+  });
+  const [expandedVisitIds, setExpandedVisitIds] = useState(() => {
+    const ids = new Set<string>();
+    if (visit) ids.add(visit.id);
+    if (outcome) ids.add(outcome.visit.id);
+    return ids;
+  });
+  const scrollTarget = useRef<{ block: ScrollLogicalPosition; id: string } | null>(null);
 
-  // The target renders after the focus change, so wait for it before scrolling.
+  // The timeline is mounted only after its visit expands.
   useEffect(() => {
-    if (!scrollTarget) return;
-    const target = document.getElementById(scrollTarget.id);
+    const target = scrollTarget.current;
     if (!target) return;
-
+    scrollTarget.current = null;
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: scrollTarget.block });
-    setScrollTarget(null);
-  }, [expandedVisitIds, highlightedEventId, scrollTarget]);
+    document.getElementById(target.id)?.scrollIntoView({
+      behavior: reduceMotion ? "auto" : "smooth",
+      block: target.block,
+    });
+  }, [expandedVisitIds]);
 
-  function expandVisit(visitIdToExpand: string) {
-    setExpandedVisitIds((current) => new Set(current).add(visitIdToExpand));
-  }
-
-  function toggleVisit(visitIdToToggle: string) {
+  function toggleVisit(visitId: string) {
     setExpandedVisitIds((current) => {
       const next = new Set(current);
-      if (!next.delete(visitIdToToggle)) next.add(visitIdToToggle);
+      if (!next.delete(visitId)) next.add(visitId);
       return next;
     });
   }
@@ -98,57 +93,43 @@ function VisitorJourneyView({
     setExpandedVisitIds(new Set(expand ? journey.visits.map(({ id }) => id) : []));
   }
 
-  function selectVisit(selectedVisitId: string) {
-    onFocusChange({ visitId: selectedVisitId });
-    expandVisit(selectedVisitId);
-    setScrollTarget({ block: "start", id: `journey-visit-${selectedVisitId}` });
+  function focus(visitId: string, eventId?: string) {
+    const path = journeyPath({ visitorId: report.visitorId, visitId, eventId });
+    navigate(path, { replace: true, state });
   }
 
-  function selectOutcome({ visit, visitEvent }: JourneyOutcome) {
-    onFocusChange({ eventId: visitEvent.id, visitId: visit.id });
+  function selectOutcome(selected: EnquiryOutcome) {
+    focus(selected.visit.id, selected.visitEvent.id);
   }
 
-  function showInTimeline(outcome: JourneyOutcome) {
-    selectOutcome(outcome);
-    expandVisit(outcome.visit.id);
-    setScrollTarget({ block: "center", id: `selected-event-${outcome.visitEvent.id}` });
+  function showInTimeline(visitId: string, eventId?: string) {
+    focus(visitId, eventId);
+    scrollTarget.current = eventId
+      ? { block: "center", id: `selected-event-${eventId}` }
+      : { block: "start", id: `journey-visit-${visitId}` };
+    setExpandedVisitIds((current) => new Set(current).add(visitId));
   }
 
   return (
     <>
-      <button className="signal-back" disabled={isSaving} onClick={onBack} type="button">
-        <ArrowLeft aria-hidden="true" size={16} />
-        Back to {journeyReturn.label}
-      </button>
-      {enquiryExclusion.exclusionError ? (
-        <p className="signal-exclusion-error" role="alert">{enquiryExclusion.exclusionError}</p>
-      ) : null}
-
-      <JourneyHero
-        exclusion={{ ...visitorExclusion, disabled: isSaving }}
-        journey={journey}
-        visitorId={report.visitorId}
-      />
-      <JourneyLifeline
-        focusedVisitId={focus.visit?.id ?? null}
-        journey={journey}
-        onSelectVisit={selectVisit}
-      />
-      {focus.outcome ? (
+      <JourneyBack disabled={exclusions.isSaving} />
+      <JourneyHero exclusions={exclusions} journey={journey} report={report} />
+      <JourneyLifeline focusedVisitId={visit?.id} journey={journey} onSelectVisit={showInTimeline} />
+      {outcome ? (
         <JourneyEnquiries
-          enquiryExclusion={enquiryControls}
+          exclusions={exclusions}
           journey={journey}
           onSelectOutcome={selectOutcome}
-          onShowInTimeline={showInTimeline}
-          selectedOutcome={focus.outcome}
+          onShowInTimeline={() => showInTimeline(outcome.visit.id, outcome.visitEvent.id)}
+          selectedOutcome={outcome}
         />
       ) : null}
       <JourneyEngagement journey={journey} />
       <JourneyVisits
-        enquiryExclusion={enquiryControls}
+        exclusions={exclusions}
         expandedVisitIds={expandedVisitIds}
-        focusedVisitId={focus.visit?.id ?? null}
-        highlightedEventId={highlightedEventId}
+        focusedVisitId={visit?.id}
+        highlightedEventId={outcome?.visitEvent.id}
         journey={journey}
         onToggleAll={toggleAllVisits}
         onToggleVisit={toggleVisit}
@@ -165,95 +146,34 @@ function VisitorJourneyView({
   );
 }
 
-function JourneyReport({
-  eventId,
-  journeyReturn,
-  onBack,
-  onFocusChange,
-  visitId,
-  visitorId,
-}: {
-  eventId: string | null;
-  journeyReturn: JourneyReturn;
-  onBack: () => void;
-  onFocusChange: (focus: JourneyFocusChange) => void;
-  visitId: string | null;
-  visitorId: string;
-}) {
-  // Saves refresh the report in place, so open visits and scroll position survive them.
-  const { isRefreshing, report, retry, status } = useAnalyticsReport(
-    `/api/analytics?visitor=${encodeURIComponent(visitorId)}`,
-    "visitor",
-    { keepReportWhileRefreshing: true },
-  );
-  const enquiryExclusion = useEnquiryExclusion(retry);
+function JourneyReport({ visitorId }: { visitorId: string }) {
+  const { report, retry, status } = useAnalyticsReport(`/api/analytics?visitor=${visitorId}`, "visitor");
+  const exclusions = useJourneyExclusions(retry, status === "loading");
 
   return (
-    <AnalyticsShell
-      detailTitle="Visitor journey"
-      includeBots={false}
-      onRefresh={retry}
-      status={isRefreshing ? "loading" : status}
-    >
-      {status !== "ready" ? (
+    <AnalyticsShell detailTitle="Visitor journey" onRefresh={retry} status={exclusions.isSaving ? "loading" : status}>
+      {report?.visits.length ? (
+        <VisitorJourneyView exclusions={exclusions} report={report} />
+      ) : status !== "ready" ? (
         <ReportState onRetry={retry} status={status} />
-      ) : report?.visits.length ? (
-        <VisitorJourneyView
-          enquiryExclusion={enquiryExclusion}
-          eventId={eventId}
-          isRefreshing={isRefreshing}
-          journeyReturn={journeyReturn}
-          onBack={onBack}
-          onFocusChange={onFocusChange}
-          report={report}
-          visitId={visitId}
-        />
-      ) : <JourneyMissing journeyReturn={journeyReturn} onBack={onBack} />}
+      ) : <JourneyMissing />}
     </AnalyticsShell>
   );
 }
 
 export default function VisitorJourneyPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const location = useLocation();
-  const navigate = useNavigate();
-  const journeyReturn = readJourneyReturn(location.state);
-  const requestedVisitorId = searchParams.get("visitor");
-
+  const [params] = useSearchParams();
+  const visitorId = params.get("visitor");
   useDocumentMetadata(
     "Visitor journey | Vive Analytics",
     "Private visitor journey for Vive Counselling analytics.",
   );
 
-  function goBack() {
-    navigate(journeyReturn.path);
-  }
-
-  // Focus changes replace this entry and carry its state, so Back still reaches the report.
-  function updateFocus({ eventId, visitId }: JourneyFocusChange) {
-    const nextParams = new URLSearchParams(searchParams);
-    nextParams.set("visit", visitId);
-    if (eventId) nextParams.set("event", eventId);
-    setSearchParams(nextParams, { replace: true, state: location.state });
-  }
-
-  if (!isAnalyticsVisitorId(requestedVisitorId)) {
-    return (
-      <AnalyticsShell detailTitle="Visitor journey" includeBots={false} status="ready">
-        <JourneyMissing journeyReturn={journeyReturn} onBack={goBack} />
-      </AnalyticsShell>
-    );
-  }
-
-  return (
-    <JourneyReport
-      eventId={searchParams.get("event")}
-      journeyReturn={journeyReturn}
-      key={requestedVisitorId}
-      onBack={goBack}
-      onFocusChange={updateFocus}
-      visitId={searchParams.get("visit")}
-      visitorId={requestedVisitorId}
-    />
+  return isAnalyticsVisitorId(visitorId) ? (
+    <JourneyReport key={visitorId} visitorId={visitorId} />
+  ) : (
+    <AnalyticsShell detailTitle="Visitor journey" status="ready">
+      <JourneyMissing />
+    </AnalyticsShell>
   );
 }

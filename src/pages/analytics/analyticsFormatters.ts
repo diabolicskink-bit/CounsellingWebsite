@@ -1,4 +1,6 @@
+import { CircleCheck, CircleX, Mail, PhoneCall } from "lucide-react";
 import {
+  getPerthDateKey,
   isPaidTrafficSource,
   type AnalyticsTrafficSource,
   type AnalyticsVisit,
@@ -63,6 +65,13 @@ const eventLabels: Record<string, string> = {
   phone_link_clicked: "Phone number clicked",
 };
 
+export const outcomeDisplay = {
+  email: { Icon: Mail, label: "Email enquiry", linkDetail: "Email address clicked" },
+  failed: { Icon: CircleX, label: "Form send failed", linkDetail: null },
+  form: { Icon: CircleCheck, label: "Form enquiry", linkDetail: null },
+  phone: { Icon: PhoneCall, label: "Phone enquiry", linkDetail: "Phone number clicked" },
+};
+
 const australianRegionLabels: Record<AustralianVisitRegionCode, string> = {
   ACT: "Australian Capital Territory",
   NSW: "New South Wales",
@@ -114,6 +123,14 @@ export function formatTime(timestamp: string) {
   return perthTimeFormatter.format(new Date(timestamp));
 }
 
+export function formatPerthDate(timestamp: string) {
+  return formatDate(getPerthDateKey(new Date(timestamp)), true);
+}
+
+export function formatDateTime(timestamp: string) {
+  return `${formatPerthDate(timestamp)} at ${formatTime(timestamp)}`;
+}
+
 export function formatActiveTime(seconds: number) {
   const minutes = Math.floor(seconds / 60);
   const remainder = seconds % 60;
@@ -132,15 +149,7 @@ export function visitActiveSeconds(visit: AnalyticsVisit) {
   return visit.pageViews.reduce((total, pageView) => total + pageView.activeSeconds, 0);
 }
 
-export type SocialActionCounts = {
-  instagram: number;
-  linkedin: number;
-  total: number;
-};
-
-export function socialActionCounts(
-  events: AnalyticsVisitEvent[],
-): SocialActionCounts {
+export function socialActionCounts(events: AnalyticsVisitEvent[]) {
   const counts = events.reduce(
     (result, visitEvent) => {
       if (visitEvent.eventType === visitEventTypes.instagramLinkClicked) result.instagram += 1;
@@ -187,7 +196,7 @@ export function sourceLabel(source: AnalyticsTrafficSource) {
   return sourceLabels[source];
 }
 
-export function networkLabel(networkCode: string | null) {
+function networkLabel(networkCode: string | null) {
   if (networkCode === "g") return "Google Search";
   if (networkCode === "s") return "Search partners";
   if (networkCode === "d") return "Google Display";
@@ -251,11 +260,11 @@ export function eventLabel(visitEvent: AnalyticsVisitEvent) {
   return eventLabels[visitEvent.eventType] ?? visitEvent.eventType.split("_").join(" ");
 }
 
-export function eventProperty(visitEvent: AnalyticsVisitEvent, ...keys: string[]) {
+function eventProperty(visitEvent: AnalyticsVisitEvent, ...keys: string[]) {
   return keys.map((key) => visitEvent.properties[key]).find(Boolean) ?? null;
 }
 
-export function contactOptionLabel(value: string | null) {
+function contactOptionLabel(value: string | null) {
   if (!value) return null;
   return contactOptionLabels[value] ?? value.split("_").join(" ");
 }

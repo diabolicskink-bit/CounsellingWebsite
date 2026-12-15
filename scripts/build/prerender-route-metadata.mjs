@@ -16,15 +16,6 @@ const metadataPath = path.join(rootDir, "src", "data", "routeMetadata.json");
 const serverEntryPath = path.join(rootDir, ".prerender", "server", "entry-server.js");
 const metadataBlockStart = "<!-- Document metadata -->";
 const metadataBlockEnd = "<!-- /Document metadata -->";
-const privateShellRoutePaths = [
-  "/analytics",
-  "/analytics/enquiries",
-  "/analytics/excluded",
-  "/analytics/journey",
-  "/analytics/keywords",
-  "/analytics/pages",
-  "/analytics/referrers",
-];
 const publicRouteContracts = {
   "/": {
     expectedMainClass: "site-page home-page",
@@ -407,6 +398,7 @@ const prerenderedAt = new Date().toISOString();
 
 process.env.NODE_ENV = "production";
 const serverEntry = await import(pathToFileURL(serverEntryPath).href);
+const privateShellRoutePaths = Object.values(serverEntry.privateRoutePaths);
 
 if (typeof serverEntry.renderRoute !== "function") {
   throw new Error(`Server render bundle does not export renderRoute: ${serverEntryPath}`);

@@ -126,7 +126,7 @@ A route change can touch several contracts:
 
 - `src/app/App.tsx` determines which component renders, and `src/data/routes.ts` supplies application route names and public aliases.
 - `src/data/routeMetadata.json` supplies core public-page and business metadata. `routeMetadata.ts` adds article-derived metadata for runtime consumers. Article publishing uses its own manifest rather than requiring each article in the core route file.
-- `scripts/build/prerender-route-metadata.mjs` owns public rendering checks and the private-shell route list. The build rejects an unsupported core metadata route.
+- `scripts/build/prerender-route-metadata.mjs` checks public rendering and generates a private shell for each path in `privateRoutePaths`, exported through `src/entry-server.tsx`. The build rejects an unsupported core metadata route.
 - `vercel.json` owns HTTP redirects and clean-URL/trailing-slash behaviour. React redirects do not replace hosting redirects.
 - Browser tests cover representative public journeys under `tests/browser/public-site/`; direct route tests check public constants against metadata.
 
@@ -174,7 +174,10 @@ Visits retain arrival/referrer and ad attribution. A matched keyword comes from 
 
 ### Reporting semantics
 
-This is a single-owner reporting tool maintained by one developer. Keep its implementation and documentation proportionate to the functions listed under [private reporting](#private-reporting). Shared enquiry classification lives in [analyticsContract.ts](../../src/contracts/analyticsContract.ts), used by the reporting queries and dashboard. [monthlyEnquiries.ts](../../src/pages/analytics/monthlyEnquiries.ts) derives monthly rows and channel counts from the retained journeys. Row visibility remains independent of those counts. [VisitorJourneyPage.tsx](../../src/pages/analytics/VisitorJourneyPage.tsx) owns visitor and enquiry exclusion saves; enquiry saves refresh the visitor report in place, so open visits and scroll position survive them. [visitorJourney.ts](../../src/pages/analytics/visitorJourney.ts) derives the journey's order, outcomes, contact milestones, pages read and enquiry paths from that report.
+This is a single-owner reporting tool maintained by one developer. Keep its implementation and documentation proportionate to the functions listed under [private reporting](#private-reporting). The reporting queries and dashboard share the enquiry definition in [analyticsContract.ts](../../src/contracts/analyticsContract.ts). [enquiryOutcomes.ts](../../src/pages/analytics/enquiryOutcomes.ts) identifies enquiry channels and failed sends for both reports.
+
+- [monthlyEnquiries.ts](../../src/pages/analytics/monthlyEnquiries.ts) derives monthly rows and channel counts independently of row visibility.
+- [visitorJourney.ts](../../src/pages/analytics/visitorJourney.ts) orders visits, outcomes and page views and derives contact milestones and enquiry paths. [VisitorJourneyPage.tsx](../../src/pages/analytics/VisitorJourneyPage.tsx) uses [useJourneyExclusions.ts](../../src/pages/analytics/useJourneyExclusions.ts) for both exclusion controls. Each successful save refreshes the report in place so open visits and scroll position survive.
 
 - **Enquiries:** successful form sends, email-link clicks and Contact-page phone-link clicks. Social clicks, consult CTA clicks, unfinished forms and failed sends do not count. Failed sends remain visible for diagnosis. A contact-link click is an enquiry signal, not proof of a completed call or email; a form send means provider acceptance.
 - **Individual enquiry exclusions:** Open an enquiry's journey to exclude or restore it, either from the selected enquiry's path card or beside Request details in each visit. When a visit contains several enquiries, the visit buttons match their numbered timeline entries. Show excluded reveals excluded rows in the monthly list. The toggle at the top of the journey applies to the whole visitor.

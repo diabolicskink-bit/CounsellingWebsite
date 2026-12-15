@@ -1,20 +1,13 @@
 import {
   isPaidTrafficSource,
+  type AnalyticsPageView,
   type AnalyticsVisit,
-  type AnalyticsVisitEvent,
 } from "../../contracts/analyticsContract.ts";
 import { visitEventTypes } from "../../contracts/visitEventContract.ts";
 import { publicRoutePaths } from "../../data/routes.ts";
+import { getEnquiryOutcome, type EnquiryOutcome } from "./enquiryOutcomes.ts";
 
-export type JourneyOutcomeKind = "email" | "failed" | "form" | "phone";
-
-export type JourneyOutcome = {
-  kind: JourneyOutcomeKind;
-  visit: AnalyticsVisit;
-  visitEvent: AnalyticsVisitEvent;
-};
-
-export type JourneyPage = {
+type JourneyPage = {
   activeSeconds: number;
   path: string;
   views: number;
@@ -34,49 +27,36 @@ export const journeyMilestoneKeys = [
 
 export type JourneyMilestoneKey = (typeof journeyMilestoneKeys)[number];
 
-export type JourneyMoment = {
+type JourneyMoment = {
   occurredAt: string;
   visit: AnalyticsVisit;
 };
 
+type JourneyVisit = AnalyticsVisit & {
+  activeSeconds: number;
+  outcomes: EnquiryOutcome[];
+};
+
 export type VisitorJourney = {
   activeSeconds: number;
-  milestones: Record<JourneyMilestoneKey, JourneyMoment | null>;
-  outcomes: JourneyOutcome[];
-  pageViews: number;
+  milestones: Partial<Record<JourneyMilestoneKey, JourneyMoment>>;
+  outcomes: EnquiryOutcome[];
+  pageViews: AnalyticsPageView[];
   pages: JourneyPage[];
-  /** Oldest first. */
-  visits: AnalyticsVisit[];
+  visits: JourneyVisit[];
 };
 
-export type EnquiryPath = {
-  firstVisit: AnalyticsVisit;
-  /** Distinct paths in the order they were first read, up to the enquiry. */
-  pagesBefore: string[];
-  pageViewsBefore: number;
-  /** Paid and repeat paid visits started by the enquiry, newest first. */
-  paidVisits: AnalyticsVisit[];
-  secondsSinceFirstVisit: number;
-};
+const milestoneEventTypes = new Map<string, JourneyMilestoneKey>([
+  [visitEventTypes.consultCtaClicked, "consultCta"],
+  [visitEventTypes.contactOptionSelected, "optionChosen"],
+  [visitEventTypes.enquiryStarted, "formStarted"],
+  [visitEventTypes.enquirySubmitAttempted, "formSubmitted"],
+  [visitEventTypes.enquirySent, "formSent"],
+  [visitEventTypes.phoneLinkClicked, "directContact"],
+  [visitEventTypes.emailLinkClicked, "directContact"],
+]);
 
-const outcomeKinds: Readonly<Record<string, JourneyOutcomeKind>> = {
-  [visitEventTypes.enquirySent]: "form",
-  [visitEventTypes.phoneLinkClicked]: "phone",
-  [visitEventTypes.emailLinkClicked]: "email",
-  [visitEventTypes.enquiryFailed]: "failed",
-};
-
-const milestoneEventTypes: Readonly<Record<string, JourneyMilestoneKey>> = {
-  [visitEventTypes.consultCtaClicked]: "consultCta",
-  [visitEventTypes.contactOptionSelected]: "optionChosen",
-  [visitEventTypes.enquiryStarted]: "formStarted",
-  [visitEventTypes.enquirySubmitAttempted]: "formSubmitted",
-  [visitEventTypes.enquirySent]: "formSent",
-  [visitEventTypes.phoneLinkClicked]: "directContact",
-  [visitEventTypes.emailLinkClicked]: "directContact",
-};
-
-const time = (timestamp: string) => Date.parse(timestamp);
+const time = Date.parse;
 
 const secondsBetween = (start: string, end: string) =>
   Math.max(0, Math.round((time(end) - time(start)) / 1000));
@@ -85,20 +65,15 @@ function compareVisits(left: AnalyticsVisit, right: AnalyticsVisit) {
   return time(left.startedAt) - time(right.startedAt) || left.id.localeCompare(right.id);
 }
 
-function compareOutcomes(left: JourneyOutcome, right: JourneyOutcome) {
+function compareOutcomes(left: EnquiryOutcome, right: EnquiryOutcome) {
   return time(left.visitEvent.occurredAt) - time(right.visitEvent.occurredAt)
     || left.visitEvent.id.localeCompare(right.visitEvent.id);
 }
 
 export function buildVisitorJourney(reportVisits: readonly AnalyticsVisit[]): VisitorJourney {
-  const visits = [...reportVisits].sort(compareVisits);
-  const milestones = Object.fromEntries(
-    journeyMilestoneKeys.map((key) => [key, null]),
-  ) as VisitorJourney["milestones"];
-  const outcomes: JourneyOutcome[] = [];
+  const visits: JourneyVisit[] = [];
+  const milestones: VisitorJourney["milestones"] = {};
   const pages = new Map<string, JourneyPage>();
-  let activeSeconds = 0;
-  let pageViews = 0;
 
   // Overlapping visits are possible, so keep the earliest moment rather than the first seen.
   function reach(key: JourneyMilestoneKey, moment: JourneyMoment) {
@@ -106,8 +81,10 @@ export function buildVisitorJourney(reportVisits: readonly AnalyticsVisit[]): Vi
     if (!current || time(moment.occurredAt) < time(current.occurredAt)) milestones[key] = moment;
   }
 
-  for (const visit of visits) {
+  for (const visit of [...reportVisits].sort(compareVisits)) {
     const visitPaths = new Set<string>();
+    const outcomes: EnquiryOutcome[] = [];
+    let activeSeconds = 0;
 
     for (const { activeSeconds: pageSeconds, path, viewedAt } of visit.pageViews) {
       const page = pages.get(path) ?? { activeSeconds: 0, path, views: 0, visits: 0 };
@@ -118,24 +95,27 @@ export function buildVisitorJourney(reportVisits: readonly AnalyticsVisit[]): Vi
       pages.set(path, page);
 
       activeSeconds += pageSeconds;
-      pageViews += 1;
       if (path === publicRoutePaths.contact) reach("contactPage", { occurredAt: viewedAt, visit });
     }
 
     for (const visitEvent of visit.events) {
-      const kind = outcomeKinds[visitEvent.eventType];
-      if (kind) outcomes.push({ kind, visit, visitEvent });
+      const outcome = getEnquiryOutcome(visit, visitEvent);
+      if (outcome) outcomes.push(outcome);
 
-      const milestone = milestoneEventTypes[visitEvent.eventType];
+      const milestone = milestoneEventTypes.get(visitEvent.eventType);
       if (milestone) reach(milestone, { occurredAt: visitEvent.occurredAt, visit });
     }
+
+    visits.push({ ...visit, activeSeconds, outcomes: outcomes.sort(compareOutcomes) });
   }
 
+  // Overlapping visits can interleave both page views and outcomes.
   return {
-    activeSeconds,
+    activeSeconds: visits.reduce((total, visit) => total + visit.activeSeconds, 0),
     milestones,
-    outcomes: outcomes.sort(compareOutcomes),
-    pageViews,
+    outcomes: visits.flatMap((visit) => visit.outcomes).sort(compareOutcomes),
+    pageViews: visits.flatMap((visit) => visit.pageViews).sort((left, right) =>
+      time(left.viewedAt) - time(right.viewedAt) || left.id.localeCompare(right.id)),
     pages: [...pages.values()].sort((left, right) =>
       right.activeSeconds - left.activeSeconds
       || right.views - left.views
@@ -144,7 +124,7 @@ export function buildVisitorJourney(reportVisits: readonly AnalyticsVisit[]): Vi
   };
 }
 
-export function isCountedEnquiry({ kind, visitEvent }: JourneyOutcome) {
+export function isCountedEnquiry({ kind, visitEvent }: EnquiryOutcome) {
   return kind !== "failed" && !visitEvent.isEnquiryExcluded;
 }
 
@@ -160,39 +140,23 @@ export function journeySpanSeconds(visits: readonly AnalyticsVisit[]) {
   return Math.max(0, Math.round((end - start) / 1000));
 }
 
-export function enquiryPath(journey: VisitorJourney, outcome: JourneyOutcome): EnquiryPath {
+export function enquiryPath(journey: VisitorJourney, outcome: EnquiryOutcome) {
   const enquiryTime = time(outcome.visitEvent.occurredAt);
-  const firstVisit = journey.visits[0] ?? outcome.visit;
-  const pagesBefore = new Set<string>();
-  const paidVisits: AnalyticsVisit[] = [];
-  let pageViewsBefore = 0;
-
-  for (const visit of journey.visits) {
-    if (time(visit.startedAt) > enquiryTime) break;
-    if (isPaidTrafficSource(visit.trafficSource)) paidVisits.unshift(visit);
-
-    for (const { path, viewedAt } of visit.pageViews) {
-      if (time(viewedAt) > enquiryTime) continue;
-      pageViewsBefore += 1;
-      pagesBefore.add(path);
-    }
-  }
+  const [firstVisit] = journey.visits;
+  const views = journey.pageViews.filter(({ viewedAt }) => time(viewedAt) <= enquiryTime);
+  const paidVisits = journey.visits.filter((visit) =>
+    isPaidTrafficSource(visit.trafficSource) && time(visit.startedAt) <= enquiryTime);
 
   return {
     firstVisit,
-    pagesBefore: [...pagesBefore],
-    pageViewsBefore,
-    paidVisits,
+    pagesBefore: [...new Set(views.map(({ path }) => path))],
+    pageViewsBefore: views.length,
+    paidVisits: paidVisits.reverse(),
     secondsSinceFirstVisit: secondsBetween(firstVisit.startedAt, outcome.visitEvent.occurredAt),
   };
 }
 
-export type JourneyFocus = {
-  outcome: JourneyOutcome | null;
-  visit: AnalyticsVisit | null;
-};
-
-function preferredOutcome(outcomes: JourneyOutcome[]) {
+function preferredOutcome(outcomes: EnquiryOutcome[]): EnquiryOutcome | undefined {
   return outcomes.find(isCountedEnquiry)
     ?? outcomes.find(({ kind }) => kind !== "failed")
     ?? outcomes[0];
@@ -204,19 +168,16 @@ function preferredOutcome(outcomes: JourneyOutcome[]) {
 export function selectJourneyFocus(
   journey: VisitorJourney,
   { eventId, visitId }: { eventId: string | null; visitId: string | null },
-): JourneyFocus {
+) {
   const requestedOutcome = journey.outcomes.find(({ visitEvent }) => visitEvent.id === eventId);
-  const eventVisit = eventId
-    ? journey.visits.find((visit) => visit.events.some(({ id }) => id === eventId))
-    : undefined;
   const visit = journey.visits.find(({ id }) => id === visitId)
-    ?? eventVisit
+    ?? (eventId ? journey.visits.find((visit) => visit.events.some(({ id }) => id === eventId)) : null)
     ?? journey.visits[journey.visits.length - 1]
     ?? null;
 
   return {
     outcome: requestedOutcome
-      ?? preferredOutcome(journey.outcomes.filter((outcome) => outcome.visit.id === visit?.id))
+      ?? preferredOutcome(visit?.outcomes ?? [])
       ?? preferredOutcome(journey.outcomes)
       ?? null,
     visit,

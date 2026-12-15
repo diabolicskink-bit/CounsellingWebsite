@@ -8,11 +8,10 @@ import {
 } from "lucide-react";
 import { Link, NavLink } from "react-router-dom";
 import { privateRoutePaths } from "../../data/routes";
+import type { AnalyticsReportStatus } from "./useAnalyticsReport";
 import "./analytics.css";
 
-export type AnalyticsReportStatus = "error" | "loading" | "ready";
-
-export type AnalyticsDetailTitle =
+type AnalyticsDetailTitle =
   | "Daily activity"
   | "Excluded enquiries"
   | "Excluded visitors"
@@ -24,7 +23,7 @@ export type AnalyticsDetailTitle =
 
 type SignalHeaderProps = {
   detailTitle: AnalyticsDetailTitle;
-  includeBots: boolean;
+  includeBots?: boolean;
   /** Shows the bot toggle; omit it where the current view ignores the bot filter. */
   onIncludeBotsChange?: (includeBots: boolean) => void;
   /** Shows the refresh button; omit it where there is no report to reload. */

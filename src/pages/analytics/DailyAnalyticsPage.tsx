@@ -41,7 +41,6 @@ import {
   visitorLabel,
 } from "./analyticsFormatters";
 import { AnalyticsShell, ReportState } from "./AnalyticsShell";
-import { useOpenJourney } from "./journeyNavigation";
 import {
   BotMark,
   DeviceIcon,
@@ -210,7 +209,6 @@ function DailyObservatory({
   expandedVisitId,
   includeBots,
   onDateChange,
-  onOpenVisitor,
   onToggleVisit,
   todayKey,
   visits,
@@ -219,7 +217,6 @@ function DailyObservatory({
   expandedVisitId: string | null;
   includeBots: boolean;
   onDateChange: (date: string) => void;
-  onOpenVisitor: (visit: AnalyticsVisit) => void;
   onToggleVisit: (visitId: string) => void;
   todayKey: string;
   visits: AnalyticsVisit[];
@@ -433,8 +430,7 @@ function DailyObservatory({
                   {isExpanded ? (
                     <VisitDetailPanel
                       detailId={detailId}
-                      headingLevel="h3"
-                      onOpenVisitor={onOpenVisitor}
+                      journeyReturnLabel={isToday ? "today" : formatDate(dateKey, true)}
                       visit={visit}
                     />
                   ) : null}
@@ -472,7 +468,6 @@ export default function DailyAnalyticsPage() {
     `/api/analytics?date=${encodeURIComponent(dateKey)}`,
     "daily",
   );
-  const openJourney = useOpenJourney(dateKey === todayKey ? "today" : formatDate(dateKey, true));
 
   useDocumentMetadata(
     "Analytics | Vive Counselling",
@@ -507,10 +502,6 @@ export default function DailyAnalyticsPage() {
     setSearchParams(nextParams);
   }
 
-  function openVisitor(visit: AnalyticsVisit) {
-    openJourney({ visitId: visit.id, visitorId: visit.visitorId });
-  }
-
   return (
     <AnalyticsShell
       detailTitle="Daily activity"
@@ -527,7 +518,6 @@ export default function DailyAnalyticsPage() {
           expandedVisitId={expandedVisitId}
           includeBots={includeBots}
           onDateChange={updateDate}
-          onOpenVisitor={openVisitor}
           onToggleVisit={toggleVisit}
           todayKey={todayKey}
           visits={report.visits}

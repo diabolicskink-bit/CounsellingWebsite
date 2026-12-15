@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import {
   Bot,
   ChevronDown,
@@ -21,7 +22,6 @@ import {
   type AnalyticsTrafficSource,
   type AnalyticsVisit,
   type AnalyticsVisitEvent,
-  type EnquiryEventType,
 } from "../../contracts/analyticsContract";
 import type { VisitDeviceType } from "../../contracts/visitClientEnvironment";
 import {
@@ -39,6 +39,9 @@ import {
   visitLocationLabel,
   visitorLabel,
 } from "./analyticsFormatters";
+import { enquiryChannels } from "./enquiryOutcomes";
+import { journeyLink } from "./journeyNavigation";
+import type { JourneyExclusions } from "./useJourneyExclusions";
 
 export const deviceLabels: Record<VisitDeviceType, string> = {
   desktop: "Desktop",
@@ -138,7 +141,7 @@ function JourneyTimeline({
   visit,
 }: {
   journey: ReturnType<typeof visitJourney>;
-  selectedEventId?: string | null;
+  selectedEventId?: string;
   showEnquiryNumbers: boolean;
   visit: AnalyticsVisit;
 }) {
@@ -261,40 +264,54 @@ function VisitRequestDetails({ visit }: { visit: AnalyticsVisit }) {
   );
 }
 
-const enquiryChannels = {
-  enquiry_sent: "form",
-  email_link_clicked: "email",
-  phone_link_clicked: "phone",
-} satisfies Record<EnquiryEventType, string>;
+export function EnquiryExclusionButton({ exclusions, timeline, visitEvent }: {
+  exclusions: JourneyExclusions;
+  timeline?: { number?: string; selected: boolean };
+  visitEvent: AnalyticsVisitEvent;
+}) {
+  const { eventType, id, isEnquiryExcluded, occurredAt } = visitEvent;
+  if (!isEnquiryEventType(eventType)) return null;
 
-export type EnquiryExclusionControls = {
-  onToggle: (visitEvent: AnalyticsVisitEvent) => void;
-  savingEventId: string | null;
-};
+  const Icon = isEnquiryExcluded ? Eye : EyeOff;
+  const action = isEnquiryExcluded ? "Restore" : "Exclude";
+  const label = timeline ? `${action} ${enquiryChannels[eventType]} enquiry` : `${action} this enquiry`;
+  const status = exclusions.enquiryStatus(id);
+  return (
+    <button
+      aria-current={timeline?.selected ? "true" : undefined}
+      className={timeline ? "signal-enquiry-action" : "journey-path__exclusion"}
+      disabled={exclusions.disabled}
+      onClick={() => exclusions.toggleEnquiry(visitEvent)}
+      type="button"
+    >
+      {timeline?.number ? <span>{timeline.number}</span> : null}
+      <Icon aria-hidden="true" size={16} />
+      {status === "saving" ? "Saving…" : label}
+      {timeline ? <time dateTime={occurredAt}>{formatTime(occurredAt)}</time> : null}
+      {status === "error" ? <small className="signal-exclusion-error" role="alert">Save failed. Try again.</small> : null}
+    </button>
+  );
+}
 
 type VisitDetailPanelProps = {
   detailId: string;
-  enquiryExclusion?: EnquiryExclusionControls & { disabled: boolean };
-  headingLevel: "h3" | "h4";
-  onOpenVisitor?: (visit: AnalyticsVisit) => void;
-  selectedEventId?: string | null;
+  exclusions?: JourneyExclusions;
+  journeyReturnLabel?: string;
+  selectedEventId?: string;
   visit: AnalyticsVisit;
 };
 
 export function VisitDetailPanel({
   detailId,
-  enquiryExclusion,
-  headingLevel,
-  onOpenVisitor,
+  exclusions,
+  journeyReturnLabel,
   selectedEventId,
   visit,
 }: VisitDetailPanelProps) {
-  const Heading = headingLevel;
   const journey = visitJourney(visit);
-  const enquiries = enquiryExclusion ? journey.flatMap((item, index) => {
+  const enquiries = exclusions ? journey.flatMap((item, index) => {
     if (item.kind !== "event" || !isEnquiryEventType(item.visitEvent.eventType)) return [];
     return [{
-      channel: enquiryChannels[item.visitEvent.eventType],
       number: String(index + 1).padStart(2, "0"),
       visitEvent: item.visitEvent,
     }];
@@ -306,7 +323,7 @@ export function VisitDetailPanel({
       <div className="signal-event-detail__main">
         <section className="signal-event-detail__journey" aria-labelledby={`${detailId}-journey`}>
           <header>
-            <Heading id={`${detailId}-journey`}>Timeline</Heading>
+            <h3 id={`${detailId}-journey`}>Timeline</h3>
             <span>
               <Route aria-hidden="true" size={15} />
               {journey.length} {journey.length === 1 ? "moment" : "moments"} in order
@@ -325,7 +342,7 @@ export function VisitDetailPanel({
           className="signal-event-detail__attribution"
         >
           <header>
-            <Heading id={`${detailId}-attribution`}>Attribution</Heading>
+            <h3 id={`${detailId}-attribution`}>Attribution</h3>
           </header>
           <dl>
             <div><dt>Referrer</dt><dd>{visit.referrerUrl ?? "None recorded"}</dd></div>
@@ -338,37 +355,23 @@ export function VisitDetailPanel({
 
       <footer className="signal-event-detail__utilities">
         <VisitRequestDetails visit={visit} />
-        {enquiryExclusion && enquiries.map(({ channel, number, visitEvent }) => {
-          const { id, isEnquiryExcluded, occurredAt } = visitEvent;
-          const Icon = isEnquiryExcluded ? Eye : EyeOff;
-          return (
-            <button
-              aria-current={id === selectedEventId ? "true" : undefined}
-              className="signal-enquiry-action"
-              disabled={enquiryExclusion.disabled}
-              key={id}
-              onClick={() => enquiryExclusion.onToggle(visitEvent)}
-              type="button"
-            >
-              {showEnquiryNumbers ? <span>{number}</span> : null}
-              <Icon aria-hidden="true" size={16} />
-              {enquiryExclusion.savingEventId === id
-                ? "Saving…"
-                : `${isEnquiryExcluded ? "Restore" : "Exclude"} ${channel} enquiry`}
-              <time dateTime={occurredAt}>{formatTime(occurredAt)}</time>
-            </button>
-          );
-        })}
-        {onOpenVisitor ? (
-          <button
+        {exclusions && enquiries.map(({ number, visitEvent }) => (
+          <EnquiryExclusionButton
+            exclusions={exclusions}
+            key={visitEvent.id}
+            timeline={{ number: showEnquiryNumbers ? number : undefined, selected: visitEvent.id === selectedEventId }}
+            visitEvent={visitEvent}
+          />
+        ))}
+        {journeyReturnLabel ? (
+          <Link
             aria-label={`Open the journey for ${visitorLabel(visit.visitorId)}`}
             className="signal-event-detail__visitor-action"
-            onClick={() => onOpenVisitor(visit)}
-            type="button"
+            {...journeyLink({ visitId: visit.id, visitorId: visit.visitorId }, journeyReturnLabel)}
           >
             Visitor journey
             <ChevronRight aria-hidden="true" size={17} />
-          </button>
+          </Link>
         ) : null}
       </footer>
     </div>

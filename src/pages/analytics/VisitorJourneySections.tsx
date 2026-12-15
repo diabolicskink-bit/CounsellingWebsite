@@ -1,40 +1,31 @@
-import { useEffect, useRef, type CSSProperties } from "react";
-import {
-  Bot,
-  Check,
-  ChevronDown,
-  CircleCheck,
-  CircleX,
-  Eye,
-  EyeOff,
-  Mail,
-  PhoneCall,
-  Route,
-  type LucideIcon,
-} from "lucide-react";
-import { getPerthDateKey, type AnalyticsVisit } from "../../contracts/analyticsContract";
+import { useEffect, useMemo, useRef } from "react";
+import { Bot, Check, ChevronDown, EyeOff, Route } from "lucide-react";
+import type { AnalyticsVisit, VisitorAnalyticsReport } from "../../contracts/analyticsContract";
 import {
   enquiryOptionForEvent,
   eventDetail,
   formatActiveTime,
   formatDate,
+  formatDateTime,
   formatLongActiveTime,
   formatTime,
+  outcomeDisplay,
   sourceDetail,
   sourceLabel,
-  visitActiveSeconds,
   visitorLabel,
 } from "./analyticsFormatters";
 import {
   BotMark,
   DeviceMark,
+  EnquiryExclusionButton,
   LocationMark,
   SocialActionMark,
   SourceMark,
   VisitDetailPanel,
   WebDriverMark,
-  type EnquiryExclusionControls,
 } from "./VisitDetails";
+import type { EnquiryOutcome } from "./enquiryOutcomes";
+import type { JourneyExclusions } from "./useJourneyExclusions";
 import {
   enquiryPath,
   formatElapsed,
@@ -43,20 +34,8 @@ import {
   journeySpanSeconds,
   returnGapSeconds,
   type JourneyMilestoneKey,
-  type JourneyOutcome,
-  type JourneyOutcomeKind,
-  type JourneyPage,
   type VisitorJourney,
 } from "./visitorJourney";
-
-export type JourneyEnquiryControls = EnquiryExclusionControls & { disabled: boolean };
-
-const outcomeDisplay = {
-  email: { Icon: Mail, label: "Email enquiry" },
-  failed: { Icon: CircleX, label: "Form send failed" },
-  form: { Icon: CircleCheck, label: "Form enquiry" },
-  phone: { Icon: PhoneCall, label: "Phone enquiry" },
-} satisfies Record<JourneyOutcomeKind, { Icon: LucideIcon; label: string }>;
 
 const milestoneLabels: Record<JourneyMilestoneKey, string> = {
   consultCta: "Consult button",
@@ -72,25 +51,12 @@ const formMilestones = journeyMilestoneKeys.filter((key) => key !== "directConta
 
 const padCount = (count: number) => String(count).padStart(2, "0");
 
-const plural = (count: number, singular: string, pluralForm = `${singular}s`) =>
-  count === 1 ? singular : pluralForm;
+const plural = (count: number, singular: string) => count === 1 ? singular : `${singular}s`;
 
-function formatMoment(timestamp: string) {
-  return `${formatDate(getPerthDateKey(new Date(timestamp)), true)} at ${formatTime(timestamp)}`;
-}
-
-function outcomeTone({ kind, visitEvent }: JourneyOutcome) {
+function outcomeTone({ kind, visitEvent }: EnquiryOutcome) {
   if (kind === "failed") return "failed";
   if (visitEvent.isEnquiryExcluded) return "excluded";
   return kind === "form" ? "sent" : "contact";
-}
-
-function groupOutcomesByVisit(outcomes: JourneyOutcome[]) {
-  const groups = new Map<string, JourneyOutcome[]>();
-  for (const outcome of outcomes) {
-    groups.set(outcome.visit.id, [...(groups.get(outcome.visit.id) ?? []), outcome]);
-  }
-  return groups;
 }
 
 function arrivalPhrase(visit: AnalyticsVisit) {
@@ -109,12 +75,12 @@ function arrivalPhrase(visit: AnalyticsVisit) {
   }
 }
 
-function OutcomeChip({ outcome }: { outcome: JourneyOutcome }) {
+function OutcomeChip({ outcome }: { outcome: EnquiryOutcome }) {
   const { Icon, label } = outcomeDisplay[outcome.kind];
   const tone = outcomeTone(outcome);
 
   return (
-    <span className={`journey-outcome-chip journey-outcome-chip--${tone}`}>
+    <span className={`journey-outcome-chip journey-tone--${tone}`}>
       <Icon aria-hidden="true" size={13} />
       {label}
       {tone === "excluded" ? <small>Excluded</small> : null}
@@ -122,48 +88,12 @@ function OutcomeChip({ outcome }: { outcome: JourneyOutcome }) {
   );
 }
 
-type VisitorExclusionState = {
-  disabled: boolean;
-  isExcluded: boolean;
-  status: "error" | "idle" | "saving";
-  toggle: () => Promise<void>;
-};
-
-function VisitorExclusionToggle({
-  exclusion: { disabled, isExcluded, status, toggle },
-  label,
-}: {
-  exclusion: VisitorExclusionState;
-  label: string;
-}) {
-  return (
-    <div className="journey-exclusion">
-      <button
-        aria-label={isExcluded ? `Include ${label} in reports` : `Exclude ${label} from reports`}
-        aria-pressed={isExcluded}
-        disabled={disabled}
-        onClick={() => void toggle()}
-        type="button"
-      >
-        <span aria-hidden="true"><i /></span>
-        <EyeOff aria-hidden="true" size={15} />
-        <strong>{isExcluded ? "Visitor excluded from all reports" : "Exclude visitor from all reports"}</strong>
-        {status === "saving" ? <small>Saving</small> : null}
-      </button>
-      {status === "error" ? <p role="alert">Could not update this visitor. Try again.</p> : null}
-    </div>
-  );
-}
-
-export function JourneyHero({
-  exclusion,
-  journey,
-  visitorId,
-}: {
-  exclusion: VisitorExclusionState;
+export function JourneyHero({ exclusions, journey, report }: {
+  exclusions: JourneyExclusions;
   journey: VisitorJourney;
-  visitorId: string;
+  report: VisitorAnalyticsReport;
 }) {
+  const { isExcluded, visitorId } = report;
   const { activeSeconds, outcomes, pageViews, pages, visits } = journey;
   const [firstVisit] = visits;
   const label = visitorLabel(visitorId);
@@ -184,12 +114,26 @@ export function JourneyHero({
         <span aria-hidden="true">{label.replace("Visitor ", "")}</span>
         <div>
           <p className="signal-kicker">Visitor journey</p>
-          <h1 id="journey-title">{label}</h1>
-          <p>
+          <h1 className="signal-report-title" id="journey-title">{label}</h1>
+          <p className="signal-report-intro">
             First arrived {arrivalPhrase(firstVisit)} on {formatDate(firstVisit.dateKey, true)}.
             {returns ? ` Returned ${returns} ${plural(returns, "time")} over ${span}.` : null}
           </p>
-          <VisitorExclusionToggle exclusion={exclusion} label={label} />
+          <div className="journey-exclusion">
+            <button
+              aria-label={isExcluded ? `Include ${label} in reports` : `Exclude ${label} from reports`}
+              aria-pressed={isExcluded}
+              disabled={exclusions.disabled}
+              onClick={() => exclusions.toggleVisitor(report)}
+              type="button"
+            >
+              <span aria-hidden="true"><i /></span>
+              <EyeOff aria-hidden="true" size={15} />
+              <strong>{isExcluded ? "Visitor excluded from all reports" : "Exclude visitor from all reports"}</strong>
+              {exclusions.visitorStatus === "saving" ? <small>Saving</small> : null}
+            </button>
+            {exclusions.visitorStatus === "error" ? <p role="alert">Could not update this visitor. Try again.</p> : null}
+          </div>
         </div>
       </div>
 
@@ -204,7 +148,7 @@ export function JourneyHero({
         <div>
           <dt>Pages read</dt>
           <dd>
-            <strong>{padCount(pageViews)}</strong>
+            <strong>{padCount(pageViews.length)}</strong>
             <small>{pages.length} unique {plural(pages.length, "page")}</small>
           </dd>
         </div>
@@ -236,11 +180,10 @@ export function JourneyLifeline({
   journey,
   onSelectVisit,
 }: {
-  focusedVisitId: string | null;
+  focusedVisitId?: string;
   journey: VisitorJourney;
   onSelectVisit: (visitId: string) => void;
 }) {
-  const outcomesByVisit = groupOutcomesByVisit(journey.outcomes);
   const trackRef = useRef<HTMLOListElement>(null);
 
   // Long journeys scroll sideways; centre the focused stop without moving the page.
@@ -264,8 +207,7 @@ export function JourneyLifeline({
       <ol className="journey-lifeline" ref={trackRef}>
         {journey.visits.map((visit, index) => {
           const previousVisit = journey.visits[index - 1];
-          const outcomes = outcomesByVisit.get(visit.id) ?? [];
-          const activeSeconds = visitActiveSeconds(visit);
+          const { activeSeconds, outcomes } = visit;
 
           return (
             <li key={visit.id}>
@@ -295,7 +237,7 @@ export function JourneyLifeline({
                       const tone = outcomeTone(outcome);
                       return (
                         <span
-                          className={`journey-signal journey-signal--${tone}`}
+                          className={`journey-signal journey-tone--${tone}`}
                           key={outcome.visitEvent.id}
                           title={tone === "excluded" ? `${label} (excluded)` : label}
                         >
@@ -332,36 +274,35 @@ function paidHistoryLabel(paidVisits: AnalyticsVisit[]) {
 }
 
 function EnquiryPathCard({
-  enquiryExclusion,
+  exclusions,
   journey,
   onShowInTimeline,
   outcome,
 }: {
-  enquiryExclusion: JourneyEnquiryControls;
+  exclusions: JourneyExclusions;
   journey: VisitorJourney;
-  onShowInTimeline: (outcome: JourneyOutcome) => void;
-  outcome: JourneyOutcome;
+  onShowInTimeline: () => void;
+  outcome: EnquiryOutcome;
 }) {
   const { kind, visit, visitEvent } = outcome;
   const { Icon, label } = outcomeDisplay[kind];
-  const path = enquiryPath(journey, outcome);
+  const path = useMemo(() => enquiryPath(journey, outcome), [journey, outcome]);
   const isFirstVisit = visit.id === path.firstVisit.id;
   const elapsed = formatElapsed(path.secondsSinceFirstVisit);
   const contactOption = kind === "form" || kind === "failed"
     ? enquiryOptionForEvent(visit, visitEvent)
     : null;
   const failureReason = kind === "failed" ? eventDetail(visitEvent) : null;
-  const ExclusionIcon = visitEvent.isEnquiryExcluded ? Eye : EyeOff;
 
   return (
-    <article className={`journey-path journey-path--${outcomeTone(outcome)}`} aria-labelledby="journey-path-title">
+    <article className={`journey-path journey-tone--${outcomeTone(outcome)}`} aria-labelledby="journey-path-title">
       <header>
         <span className="journey-path__icon"><Icon aria-hidden="true" size={20} /></span>
         <div>
           <p className="signal-kicker">Path to this {kind === "failed" ? "attempt" : "enquiry"}</p>
           <h3 id="journey-path-title">{label}</h3>
           <p>
-            {formatMoment(visitEvent.occurredAt)}
+            {formatDateTime(visitEvent.occurredAt)}
             {visitEvent.isEnquiryExcluded ? " · Excluded from enquiry reporting" : ""}
           </p>
         </div>
@@ -401,40 +342,28 @@ function EnquiryPathCard({
       </div>
 
       <footer>
-        <button onClick={() => onShowInTimeline(outcome)} type="button">
+        <button onClick={onShowInTimeline} type="button">
           <Route aria-hidden="true" size={16} />
           Show in timeline
         </button>
-        {kind === "failed" ? null : (
-          <button
-            className="journey-path__exclusion"
-            disabled={enquiryExclusion.disabled}
-            onClick={() => enquiryExclusion.onToggle(visitEvent)}
-            type="button"
-          >
-            <ExclusionIcon aria-hidden="true" size={16} />
-            {enquiryExclusion.savingEventId === visitEvent.id
-              ? "Saving…"
-              : visitEvent.isEnquiryExcluded ? "Restore this enquiry" : "Exclude this enquiry"}
-          </button>
-        )}
+        <EnquiryExclusionButton exclusions={exclusions} visitEvent={visitEvent} />
       </footer>
     </article>
   );
 }
 
 export function JourneyEnquiries({
-  enquiryExclusion,
+  exclusions,
   journey,
   onSelectOutcome,
   onShowInTimeline,
   selectedOutcome,
 }: {
-  enquiryExclusion: JourneyEnquiryControls;
+  exclusions: JourneyExclusions;
   journey: VisitorJourney;
-  onSelectOutcome: (outcome: JourneyOutcome) => void;
-  onShowInTimeline: (outcome: JourneyOutcome) => void;
-  selectedOutcome: JourneyOutcome;
+  onSelectOutcome: (outcome: EnquiryOutcome) => void;
+  onShowInTimeline: () => void;
+  selectedOutcome: EnquiryOutcome;
 }) {
   const { outcomes } = journey;
 
@@ -465,12 +394,12 @@ export function JourneyEnquiries({
                   onClick={() => onSelectOutcome(outcome)}
                   type="button"
                 >
-                  <span className={`journey-outcome__icon journey-outcome__icon--${tone}`}>
+                  <span className={`journey-outcome__icon journey-tone--${tone}`}>
                     <Icon aria-hidden="true" size={17} />
                   </span>
                   <span>
                     <strong>{label}</strong>
-                    <small>{formatMoment(visitEvent.occurredAt)} · Visit {visit.visitNumber}</small>
+                    <small>{formatDateTime(visitEvent.occurredAt)} · Visit {visit.visitNumber}</small>
                   </span>
                   {tone === "excluded" ? <em>Excluded</em> : null}
                 </button>
@@ -480,7 +409,7 @@ export function JourneyEnquiries({
         </ol>
 
         <EnquiryPathCard
-          enquiryExclusion={enquiryExclusion}
+          exclusions={exclusions}
           journey={journey}
           onShowInTimeline={onShowInTimeline}
           outcome={selectedOutcome}
@@ -521,7 +450,7 @@ function ContactProgress({ milestones }: { milestones: VisitorJourney["milestone
               <strong>{milestoneLabels[key]}</strong>
               <small>
                 {moment
-                  ? `Visit ${moment.visit.visitNumber} · ${formatMoment(moment.occurredAt)}`
+                  ? `Visit ${moment.visit.visitNumber} · ${formatDateTime(moment.occurredAt)}`
                   : "Not reached"}
               </small>
             </li>
@@ -534,17 +463,15 @@ function ContactProgress({ milestones }: { milestones: VisitorJourney["milestone
 
 function PagesRead({ journey: { activeSeconds, pageViews, pages } }: { journey: VisitorJourney }) {
   // Bars follow active time where it was recorded, otherwise view counts.
-  const measure = activeSeconds
-    ? (page: JourneyPage) => page.activeSeconds
-    : (page: JourneyPage) => page.views;
-  const peak = Math.max(1, ...pages.map(measure));
+  const metric = activeSeconds ? "activeSeconds" : "views";
+  const peak = pages[0]?.[metric] ?? 1;
 
   return (
     <article className="journey-card" aria-labelledby="journey-reading-title">
       <header>
         <h3 id="journey-reading-title">What they read</h3>
         <p>
-          {pages.length} {plural(pages.length, "page")} · {pageViews} {plural(pageViews, "view")}
+          {pages.length} {plural(pages.length, "page")} · {pageViews.length} {plural(pageViews.length, "view")}
           {activeSeconds ? ` · ${formatLongActiveTime(activeSeconds)} active` : ""}
         </p>
       </header>
@@ -554,7 +481,7 @@ function PagesRead({ journey: { activeSeconds, pageViews, pages } }: { journey: 
             <li key={page.path}>
               <span title={page.path}>{page.path}</span>
               <i aria-hidden="true">
-                <b style={{ "--journey-reading-width": `${(measure(page) / peak) * 100}%` } as CSSProperties} />
+                <b style={{ width: `${(page[metric] / peak) * 100}%` }} />
               </i>
               <strong>{page.activeSeconds ? formatActiveTime(page.activeSeconds) : "–"}</strong>
               <small>
@@ -588,7 +515,7 @@ export function JourneyEngagement({ journey }: { journey: VisitorJourney }) {
 }
 
 export function JourneyVisits({
-  enquiryExclusion,
+  exclusions,
   expandedVisitIds,
   focusedVisitId,
   highlightedEventId,
@@ -596,15 +523,14 @@ export function JourneyVisits({
   onToggleAll,
   onToggleVisit,
 }: {
-  enquiryExclusion: JourneyEnquiryControls;
+  exclusions: JourneyExclusions;
   expandedVisitIds: ReadonlySet<string>;
-  focusedVisitId: string | null;
-  highlightedEventId: string | null;
+  focusedVisitId?: string;
+  highlightedEventId?: string;
   journey: VisitorJourney;
   onToggleAll: (expand: boolean) => void;
   onToggleVisit: (visitId: string) => void;
 }) {
-  const outcomesByVisit = groupOutcomesByVisit(journey.outcomes);
   const allExpanded = journey.visits.every(({ id }) => expandedVisitIds.has(id));
 
   return (
@@ -624,7 +550,7 @@ export function JourneyVisits({
           const isExpanded = expandedVisitIds.has(visit.id);
           const isFocused = visit.id === focusedVisitId;
           const detailId = `journey-visit-detail-${visit.id}`;
-          const activeSeconds = visitActiveSeconds(visit);
+          const { activeSeconds } = visit;
 
           return (
             <li
@@ -652,7 +578,7 @@ export function JourneyVisits({
                     <LocationMark visit={visit} />
                     <WebDriverMark visit={visit} />
                     <SocialActionMark visit={visit} />
-                    {(outcomesByVisit.get(visit.id) ?? []).map((outcome) => (
+                    {visit.outcomes.map((outcome) => (
                       <OutcomeChip key={outcome.visitEvent.id} outcome={outcome} />
                     ))}
                   </span>
@@ -674,8 +600,7 @@ export function JourneyVisits({
               {isExpanded ? (
                 <VisitDetailPanel
                   detailId={detailId}
-                  enquiryExclusion={enquiryExclusion}
-                  headingLevel="h3"
+                  exclusions={exclusions}
                   selectedEventId={highlightedEventId}
                   visit={visit}
                 />
