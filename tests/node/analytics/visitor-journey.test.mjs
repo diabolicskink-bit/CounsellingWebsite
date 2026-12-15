@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildContactBehaviour } from "../../../src/pages/analytics/contactBehaviour.ts";
+import { buildContactPath } from "../../../src/pages/analytics/contactPath.ts";
 import {
   buildVisitorJourney,
   enquiryPath,
@@ -105,7 +105,7 @@ test("the path keeps earlier browsing, stops at the first counted enquiry and la
   third.events.push(event("later", "section_visible", "2026-09-10T01:09:00Z", {
     pageViewId: "p5", properties: { section: "session_fees" },
   }));
-  const contact = buildContactBehaviour(buildVisitorJourney([third, first, second]));
+  const contact = buildContactPath(buildVisitorJourney([third, first, second]));
   assert.equal(contact.visitCount, 3);
   assert.equal(contact.pageCount, 5);
   assert.deepEqual(contact.returnedTo, ["/about", "/contact"]);
@@ -114,18 +114,23 @@ test("the path keeps earlier browsing, stops at the first counted enquiry and la
   assert.equal(contact.last.page.id, "p5");
   assert.equal(contact.last.actions[0].isEnquiryExcluded, true);
   assert.deepEqual(contact.last.sections, []);
+  // The enquiry visit kept going afterwards, so its active time could include later reading.
+  assert.deepEqual(
+    contact.steps.filter(({ page }) => page).map(({ activeSeconds }) => activeSeconds),
+    [30, 60, 20, undefined, undefined],
+  );
 });
 
 test("a home-only journey distinguishes recorded visibility from missing observations", () => {
   const home = visit("home", 1, "2026-09-01T01:00:00Z", "2026-09-01T01:01:00Z", {
     pageViews: [page("p1", "/", "2026-09-01T01:00:00Z", 42)],
   });
-  const previous = buildContactBehaviour(buildVisitorJourney([home]));
+  const previous = buildContactPath(buildVisitorJourney([home]));
   assert.equal(previous.pageCount, 1);
   assert.deepEqual(previous.last.sections, []);
   home.events = ["home_intro", "home_about", "home_intro", "unknown"].map((section, index) =>
     event(String(index), "section_visible", "2026-09-01T01:00:10Z", { pageViewId: "p1", properties: { section } }));
-  const current = buildContactBehaviour(buildVisitorJourney([home]));
+  const current = buildContactPath(buildVisitorJourney([home]));
   assert.deepEqual(current.last.sections, ["home_intro", "home_about"]);
   assert.equal(current.enquiry, undefined);
   assert.equal(current.startedWithoutSend, false);
@@ -144,7 +149,7 @@ test("repeat views keep their own sections and do not count as return visits", (
       event("late", "section_visible", "2026-09-01T01:03:10Z", { pageViewId: "a", properties: { section: "joel_intro" } }),
     ],
   });
-  const contact = buildContactBehaviour(buildVisitorJourney([only]));
+  const contact = buildContactPath(buildVisitorJourney([only]));
   assert.deepEqual(contact.steps.map(({ sections }) => sections), [["joel_intro"], ["session_fees"], []]);
   assert.deepEqual(contact.returnedTo, []);
   assert.equal(contact.last.page.id, "c");
@@ -160,7 +165,7 @@ test("a direct link click after an earlier form start preserves both observation
     pageViews: [page("q", "/", "2026-09-02T01:00:00Z", 15)],
     events: [event("email", "email_link_clicked", "2026-09-02T01:00:10Z", { pageViewId: "q" })],
   });
-  const contact = buildContactBehaviour(buildVisitorJourney([later, early]));
+  const contact = buildContactPath(buildVisitorJourney([later, early]));
   assert.equal(contact.enquiry.kind, "email");
   assert.equal(contact.startedWithoutSend, true);
   assert.deepEqual(contact.steps.map(({ actions }) => actions.map(({ id }) => id)), [["start"], ["email"]]);

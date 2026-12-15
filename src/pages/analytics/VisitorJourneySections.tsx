@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Bot, ChevronDown, ChevronRight, EyeOff, Route } from "lucide-react";
-import type { AnalyticsVisit, AnalyticsVisitEvent, VisitorAnalyticsReport } from "../../contracts/analyticsContract";
-import { visitEventTypes } from "../../contracts/visitEventContract";
+import type { AnalyticsVisit, VisitorAnalyticsReport } from "../../contracts/analyticsContract";
 import {
   contactSelectionLabel,
   enquiryOptionForEvent,
@@ -18,7 +17,7 @@ import {
   sourceLabel,
   visitorLabel,
 } from "./analyticsFormatters";
-import { buildContactBehaviour, pageLabel } from "./contactBehaviour";
+import { buildContactPath, pageLabel, type ContactPathStep } from "./contactPath";
 import {
   BotMark,
   DeviceMark,
@@ -415,27 +414,65 @@ type EngagementProps = {
   onShowInTimeline: (visitId: string, eventId?: string) => void;
 };
 
-function contactAction(event: AnalyticsVisitEvent) {
-  switch (event.eventType) {
-    case visitEventTypes.enquiryStarted: return "Form started";
-    case visitEventTypes.contactOptionSelected: return contactSelectionLabel(event) ?? "Contact option selected";
-    case visitEventTypes.consultCtaClicked: return "Consult button clicked";
-    case visitEventTypes.enquirySent: return "Form sent";
-    case visitEventTypes.phoneLinkClicked: return "Phone link clicked";
-    default: return eventLabel(event);
-  }
+// Long paths show their opening and ending; collapsing must hide at least two steps.
+const collapsedLeadingSteps = 2;
+const collapsedTrailingSteps = 3;
+
+function ContactPathItem({ onShowInTimeline, showVisit, step }: {
+  onShowInTimeline: EngagementProps["onShowInTimeline"];
+  showVisit: boolean;
+  step: ContactPathStep;
+}) {
+  const { actions, activeSeconds, page, sections, visit } = step;
+
+  return (
+    <li>
+      {showVisit ? (
+        <button className="journey-contact__visit" onClick={() => onShowInTimeline(visit.id)} type="button">
+          Visit {visit.visitNumber} · {formatDate(visit.dateKey, true)} · {sourceLabel(visit.trafficSource)}
+          <ChevronRight aria-hidden="true" size={14} />
+        </button>
+      ) : null}
+      <div className="journey-contact__page">
+        <strong>{page ? pageLabel(page.path) : "Page unknown"}</strong>
+        {activeSeconds ? <small>{formatLongActiveTime(activeSeconds)} active</small> : null}
+        {sections.length ? (
+          <small className="journey-contact__sections">
+            In view · {sections.map((section) => sectionLabels[section]).join(" · ")}
+          </small>
+        ) : null}
+        {actions.map((event) => (
+          <span key={event.id}>
+            {contactSelectionLabel(event) ?? eventLabel(event)}{event.isEnquiryExcluded ? " (excluded)" : ""}
+          </span>
+        ))}
+      </div>
+    </li>
+  );
 }
 
-function ContactBehaviour({ journey, onShowInTimeline }: EngagementProps) {
-  const behaviour = useMemo(() => buildContactBehaviour(journey), [journey]);
-  const { steps, pageCount, visitCount, returnedTo, enquiry, startedWithoutSend, last } = behaviour;
-  const [showAll, setShowAll] = useState(false);
+function ContactPath({ journey, onShowInTimeline }: EngagementProps) {
+  const {
+    enquiry,
+    hasExcludedEnquiry,
+    last,
+    pageCount,
+    returnedTo,
+    startedWithoutSend,
+    steps,
+    visitCount,
+  } = useMemo(() => buildContactPath(journey), [journey]);
+  const [isExpanded, setIsExpanded] = useState(false);
+  const isCollapsible = steps.length > collapsedLeadingSteps + collapsedTrailingSteps + 1;
+  const isCollapsed = isCollapsible && !isExpanded;
+  const shownSteps = isCollapsed
+    ? [...steps.slice(0, collapsedLeadingSteps), ...steps.slice(-collapsedTrailingSteps)]
+    : steps;
   const Icon = enquiry ? outcomeDisplay[enquiry.kind].Icon : Route;
-  const title = enquiry ? contactAction(enquiry.visitEvent)
-    : behaviour.excluded ? "Only excluded enquiries recorded"
-    : startedWithoutSend ? "Form started, no send recorded" : "No enquiry recorded";
-  const endLabel = pageCount === 1 ? "Only page" : "Last recorded page";
-  const compact = steps.length > 6 && !showAll;
+  const title = enquiry ? outcomeDisplay[enquiry.kind].label
+    : hasExcludedEnquiry ? "Only excluded enquiries recorded"
+    : startedWithoutSend ? "Form started, no send recorded"
+    : "No enquiry recorded";
 
   return (
     <article className="journey-card journey-contact" aria-labelledby="journey-contact-title">
@@ -458,7 +495,9 @@ function ContactBehaviour({ journey, onShowInTimeline }: EngagementProps) {
             <small>
               {enquiry
                 ? `Visit ${enquiry.visit.visitNumber} · ${formatElapsed(enquiry.secondsSinceArrival)} after first arrival`
-                : last.page ? `${endLabel} · ${pageLabel(last.page.path)}` : `Visit ${last.visit.visitNumber}`}
+                : last.page
+                  ? `${pageCount === 1 ? "Only page" : "Last recorded page"} · ${pageLabel(last.page.path)}`
+                  : `Visit ${last.visit.visitNumber}`}
             </small>
           </span>
           <ChevronRight aria-hidden="true" size={16} />
@@ -474,44 +513,28 @@ function ContactBehaviour({ journey, onShowInTimeline }: EngagementProps) {
       ) : null}
 
       <ol className="journey-contact__path">
-        {steps.map(({ visit, page, sections, actions }, index) => {
-          if (compact && index >= 2 && index < steps.length - 3) {
-            return index === 2 ? (
-              <li key="more">
-                <button className="journey-contact__toggle" onClick={() => setShowAll(true)} type="button">
-                  Show full path
-                </button>
-              </li>
-            ) : null;
-          }
-          const newVisit = steps[index - 1]?.visit.id !== visit.id || (compact && index === steps.length - 3);
+        {shownSteps.map((step, index) => {
+          const followsGap = isCollapsed && index === collapsedLeadingSteps;
           return (
-            <li key={page?.id ?? visit.id}>
-              {newVisit ? (
-                <button className="journey-contact__visit" onClick={() => onShowInTimeline(visit.id)} type="button">
-                  Visit {visit.visitNumber} · {formatDate(visit.dateKey, true)} · {sourceLabel(visit.trafficSource)}
-                  <ChevronRight aria-hidden="true" size={14} />
-                </button>
+            <Fragment key={step.page?.id ?? step.visit.id}>
+              {followsGap ? (
+                <li>
+                  <button className="journey-contact__toggle" onClick={() => setIsExpanded(true)} type="button">
+                    Show full path
+                  </button>
+                </li>
               ) : null}
-              <div className="journey-contact__page">
-                <strong>{page ? pageLabel(page.path) : "Page unknown"}</strong>
-                {page?.activeSeconds && (!enquiry || Date.parse(visit.lastSeenAt) < Date.parse(enquiry.visitEvent.occurredAt))
-                  ? <small>{formatLongActiveTime(page.activeSeconds)} active</small> : null}
-                {sections.length ? (
-                  <small className="journey-contact__sections">In view · {sections.map((key) => sectionLabels[key]).join(" · ")}</small>
-                ) : null}
-                {actions.map((event) => (
-                  <span key={event.id}>
-                    {contactAction(event)}{event.isEnquiryExcluded ? " (excluded)" : ""}
-                  </span>
-                ))}
-              </div>
-            </li>
+              <ContactPathItem
+                onShowInTimeline={onShowInTimeline}
+                showVisit={followsGap || shownSteps[index - 1]?.visit.id !== step.visit.id}
+                step={step}
+              />
+            </Fragment>
           );
         })}
       </ol>
-      {steps.length > 6 && showAll ? (
-        <button className="journey-contact__toggle" onClick={() => setShowAll(false)} type="button">
+      {isCollapsible && isExpanded ? (
+        <button className="journey-contact__toggle" onClick={() => setIsExpanded(false)} type="button">
           Show first and last pages
         </button>
       ) : null}
@@ -572,7 +595,7 @@ export function JourneyEngagement({ journey, onShowInTimeline }: EngagementProps
         <p>Where they started, what came into view and where the recorded path ended.</p>
       </header>
       <div className="journey-engagement">
-        <ContactBehaviour journey={journey} onShowInTimeline={onShowInTimeline} />
+        <ContactPath journey={journey} onShowInTimeline={onShowInTimeline} />
         <PagesRead journey={journey} />
       </div>
     </section>
