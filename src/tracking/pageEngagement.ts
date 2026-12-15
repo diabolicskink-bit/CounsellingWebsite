@@ -1,4 +1,5 @@
 import type { VisitEventContext } from "./visitSession";
+import { observePageSections } from "./sectionVisibility";
 import { enqueueVisitAnalyticsRecord } from "./visitAnalyticsQueue";
 
 const heartbeatMilliseconds = 30_000;
@@ -63,11 +64,13 @@ export function startPageEngagement(context: VisitEventContext) {
   };
 
   const intervalId = window.setInterval(flush, heartbeatMilliseconds);
+  const stopSections = observePageSections();
   let stopped = false;
 
   const stop = () => {
     if (stopped) return;
     stopped = true;
+    stopSections?.();
     flush();
     window.clearInterval(intervalId);
     document.removeEventListener("visibilitychange", handleVisibilityChange);

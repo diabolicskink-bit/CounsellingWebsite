@@ -66,7 +66,7 @@ export default function Contact({ initialRenderAt }: ContactPageProps) {
         <Container>
           <header>
             <span className="site-hero__eyebrow">Contact and fees</span>
-            <h1 className="site-hero__statement" id="contact-title">
+            <h1 className="site-hero__statement" id="contact-title" data-visit-section="contact_opening">
               Make an enquiry.
             </h1>
           </header>
@@ -97,6 +97,7 @@ export default function Contact({ initialRenderAt }: ContactPageProps) {
             <address
               aria-label="Contact Joel directly"
               className="contact-page__direct-contact"
+              data-visit-section="contact_details"
             >
               <div className="contact-page__direct-contact-option">
                 <span className="contact-page__direct-contact-label">Email</span>
@@ -143,7 +144,7 @@ export default function Contact({ initialRenderAt }: ContactPageProps) {
           <h2 className="contact-page__sr-only" id="contact-fees-title">
             Fees and session details
           </h2>
-          <dl className="contact-page__fee-list">
+          <dl className="contact-page__fee-list" data-visit-section="session_fees">
             <div>
               <dt>Initial consult</dt>
               <dd>

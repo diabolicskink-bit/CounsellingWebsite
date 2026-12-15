@@ -2,6 +2,7 @@ import {
   clientVisitEventTypes,
   contactOptionValues,
   visitEventTypes,
+  visitSections,
   type ClientVisitEventType,
   type VisitEventProperties,
 } from "../../contracts/visitEventContract.ts";
@@ -32,6 +33,12 @@ const allowedPayloadFields = new Set([
   "visitId",
 ]);
 const allowedClientEventTypes = new Set<string>(clientVisitEventTypes);
+
+// Events with properties carry exactly one, from a fixed set of values; all others carry none.
+const singlePropertyEvents: Partial<Record<ClientVisitEventType, { key: string; values: readonly string[] }>> = {
+  [visitEventTypes.contactOptionSelected]: { key: "option", values: contactOptionValues },
+  [visitEventTypes.sectionVisible]: { key: "section", values: visitSections },
+};
 
 function isClientVisitEventType(value: unknown): value is ClientVisitEventType {
   return typeof value === "string" && allowedClientEventTypes.has(value);
@@ -101,8 +108,9 @@ function getProperties(
 
   const properties = value as Record<string, unknown>;
   const propertyKeys = Object.keys(properties);
+  const rule = singlePropertyEvents[eventType];
 
-  if (eventType !== visitEventTypes.contactOptionSelected) {
+  if (!rule) {
     if (propertyKeys.length) {
       addIssue(issues, "properties", "unexpected");
     }
@@ -110,22 +118,19 @@ function getProperties(
     return {};
   }
 
-  if (propertyKeys.length !== 1 || propertyKeys[0] !== "option") {
+  if (propertyKeys.length !== 1 || propertyKeys[0] !== rule.key) {
     addIssue(issues, "properties", "unexpected");
     return {};
   }
 
-  const option = properties.option;
+  const property = properties[rule.key];
 
-  if (
-    typeof option !== "string"
-    || !(contactOptionValues as readonly string[]).includes(option)
-  ) {
-    addIssue(issues, "properties.option", "invalid_format");
+  if (typeof property !== "string" || !rule.values.includes(property)) {
+    addIssue(issues, `properties.${rule.key}`, "invalid_format");
     return {};
   }
 
-  return { option };
+  return { [rule.key]: property };
 }
 
 export function validateClientVisitEventPayload(
@@ -141,8 +146,10 @@ export function validateClientVisitEventPayload(
 
   const eventId = getUuid(payload, "eventId", issues) ?? "";
   const visitId = getUuid(payload, "visitId", issues) ?? "";
-  const pageViewId = getUuid(payload, "pageViewId", issues, true);
   const eventType = getEventType(payload, issues);
+  // Section visibility describes one page view, so it cannot be recorded without one.
+  const isPageViewOptional = eventType !== visitEventTypes.sectionVisible;
+  const pageViewId = getUuid(payload, "pageViewId", issues, isPageViewOptional);
   const properties = getProperties(payload, eventType, issues);
 
   if (issues.length) {

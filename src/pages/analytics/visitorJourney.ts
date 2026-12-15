@@ -3,8 +3,6 @@ import {
   type AnalyticsPageView,
   type AnalyticsVisit,
 } from "../../contracts/analyticsContract.ts";
-import { visitEventTypes } from "../../contracts/visitEventContract.ts";
-import { publicRoutePaths } from "../../data/routes.ts";
 import { getEnquiryOutcome, type EnquiryOutcome } from "./enquiryOutcomes.ts";
 
 type JourneyPage = {
@@ -14,24 +12,6 @@ type JourneyPage = {
   visits: number;
 };
 
-// Contact steps in site order; direct contact is a separate route to the same outcome.
-export const journeyMilestoneKeys = [
-  "consultCta",
-  "contactPage",
-  "optionChosen",
-  "formStarted",
-  "formSubmitted",
-  "formSent",
-  "directContact",
-] as const;
-
-export type JourneyMilestoneKey = (typeof journeyMilestoneKeys)[number];
-
-type JourneyMoment = {
-  occurredAt: string;
-  visit: AnalyticsVisit;
-};
-
 type JourneyVisit = AnalyticsVisit & {
   activeSeconds: number;
   outcomes: EnquiryOutcome[];
@@ -39,26 +19,15 @@ type JourneyVisit = AnalyticsVisit & {
 
 export type VisitorJourney = {
   activeSeconds: number;
-  milestones: Partial<Record<JourneyMilestoneKey, JourneyMoment>>;
   outcomes: EnquiryOutcome[];
   pageViews: AnalyticsPageView[];
   pages: JourneyPage[];
   visits: JourneyVisit[];
 };
 
-const milestoneEventTypes = new Map<string, JourneyMilestoneKey>([
-  [visitEventTypes.consultCtaClicked, "consultCta"],
-  [visitEventTypes.contactOptionSelected, "optionChosen"],
-  [visitEventTypes.enquiryStarted, "formStarted"],
-  [visitEventTypes.enquirySubmitAttempted, "formSubmitted"],
-  [visitEventTypes.enquirySent, "formSent"],
-  [visitEventTypes.phoneLinkClicked, "directContact"],
-  [visitEventTypes.emailLinkClicked, "directContact"],
-]);
-
 const time = Date.parse;
 
-const secondsBetween = (start: string, end: string) =>
+export const secondsBetween = (start: string, end: string) =>
   Math.max(0, Math.round((time(end) - time(start)) / 1000));
 
 function compareVisits(left: AnalyticsVisit, right: AnalyticsVisit) {
@@ -72,21 +41,14 @@ function compareOutcomes(left: EnquiryOutcome, right: EnquiryOutcome) {
 
 export function buildVisitorJourney(reportVisits: readonly AnalyticsVisit[]): VisitorJourney {
   const visits: JourneyVisit[] = [];
-  const milestones: VisitorJourney["milestones"] = {};
   const pages = new Map<string, JourneyPage>();
-
-  // Overlapping visits are possible, so keep the earliest moment rather than the first seen.
-  function reach(key: JourneyMilestoneKey, moment: JourneyMoment) {
-    const current = milestones[key];
-    if (!current || time(moment.occurredAt) < time(current.occurredAt)) milestones[key] = moment;
-  }
 
   for (const visit of [...reportVisits].sort(compareVisits)) {
     const visitPaths = new Set<string>();
     const outcomes: EnquiryOutcome[] = [];
     let activeSeconds = 0;
 
-    for (const { activeSeconds: pageSeconds, path, viewedAt } of visit.pageViews) {
+    for (const { activeSeconds: pageSeconds, path } of visit.pageViews) {
       const page = pages.get(path) ?? { activeSeconds: 0, path, views: 0, visits: 0 };
       page.activeSeconds += pageSeconds;
       page.views += 1;
@@ -95,15 +57,11 @@ export function buildVisitorJourney(reportVisits: readonly AnalyticsVisit[]): Vi
       pages.set(path, page);
 
       activeSeconds += pageSeconds;
-      if (path === publicRoutePaths.contact) reach("contactPage", { occurredAt: viewedAt, visit });
     }
 
     for (const visitEvent of visit.events) {
       const outcome = getEnquiryOutcome(visit, visitEvent);
       if (outcome) outcomes.push(outcome);
-
-      const milestone = milestoneEventTypes.get(visitEvent.eventType);
-      if (milestone) reach(milestone, { occurredAt: visitEvent.occurredAt, visit });
     }
 
     visits.push({ ...visit, activeSeconds, outcomes: outcomes.sort(compareOutcomes) });
@@ -112,7 +70,6 @@ export function buildVisitorJourney(reportVisits: readonly AnalyticsVisit[]): Vi
   // Overlapping visits can interleave both page views and outcomes.
   return {
     activeSeconds: visits.reduce((total, visit) => total + visit.activeSeconds, 0),
-    milestones,
     outcomes: visits.flatMap((visit) => visit.outcomes).sort(compareOutcomes),
     pageViews: visits.flatMap((visit) => visit.pageViews).sort((left, right) =>
       time(left.viewedAt) - time(right.viewedAt) || left.id.localeCompare(right.id)),

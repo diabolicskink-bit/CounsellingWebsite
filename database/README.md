@@ -49,6 +49,11 @@ the enquiry-exclusion reporting code. It was applied to Preview on 21 October
 2026, together with the pending comment-only `0012`; Production still requires
 `0013` before promotion.
 
+Migration `0014` adds `section_visible` to the event constraints. Each record
+requires a client source, a page view and one allowlisted section identifier.
+Apply it in each environment before deploying section tracking there. Older
+visits have no section observations to backfill.
+
 `visit_ledger` is the read-only reporting view created by migration `0002` and
 extended by migration `0003`. It marks the earliest retained visit for an
 anonymous browser ID as `new`, marks later retained visits as `returning`,

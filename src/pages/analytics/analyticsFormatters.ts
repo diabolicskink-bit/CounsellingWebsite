@@ -7,7 +7,7 @@ import {
   type AnalyticsVisitEvent,
 } from "../../contracts/analyticsContract";
 import type { AustralianVisitRegionCode } from "../../contracts/visitClientEnvironment";
-import { visitEventTypes, type EnquiryFailureReason } from "../../contracts/visitEventContract";
+import { isVisitSection, visitEventTypes, type EnquiryFailureReason, type VisitSection } from "../../contracts/visitEventContract";
 import type { EnquiryOutcome } from "./enquiryOutcomes";
 
 type VisitJourneyItem =
@@ -64,6 +64,23 @@ const eventLabels: Record<string, string> = {
   instagram_link_clicked: "Instagram link clicked",
   linkedin_link_clicked: "LinkedIn link clicked",
   phone_link_clicked: "Phone number clicked",
+  section_visible: "Section in view",
+};
+
+export const sectionLabels: Record<VisitSection, string> = {
+  home_intro: "Opening links",
+  home_about: "About Vive",
+  home_inclusive: "Inclusive practice",
+  joel_opening: "Get in touch link",
+  joel_intro: "Introducing Joel",
+  joel_approach: "How I work",
+  joel_topics: "Issues I work with",
+  contact_opening: "Make an enquiry heading",
+  contact_details: "Direct contact details",
+  contact_form: "Enquiry form",
+  contact_options: "Enquiry options",
+  session_fees: "Session fees",
+  consult_button: "Consult button",
 };
 
 export const outcomeDisplay = {
@@ -277,6 +294,11 @@ export function contactSelectionLabel(visitEvent: AnalyticsVisitEvent) {
 }
 
 export function eventDetail(visitEvent: AnalyticsVisitEvent) {
+  if (visitEvent.eventType === visitEventTypes.sectionVisible) {
+    const section = visitEvent.properties.section;
+    return isVisitSection(section) ? sectionLabels[section] : null;
+  }
+
   if (visitEvent.eventType === "contact_option_selected") {
     return contactOptionLabel(eventProperty(visitEvent, "option", "contactOption", "contact_option"));
   }
