@@ -1,4 +1,4 @@
-import { CircleCheck, CircleX, Mail, PhoneCall } from "lucide-react";
+import { CircleCheck, CircleX, Mail, PhoneCall, type LucideIcon } from "lucide-react";
 import {
   getPerthDateKey,
   isPaidTrafficSource,
@@ -8,6 +8,7 @@ import {
 } from "../../contracts/analyticsContract";
 import type { AustralianVisitRegionCode } from "../../contracts/visitClientEnvironment";
 import { visitEventTypes, type EnquiryFailureReason } from "../../contracts/visitEventContract";
+import type { EnquiryOutcome } from "./enquiryOutcomes";
 
 type VisitJourneyItem =
   | {
@@ -66,11 +67,11 @@ const eventLabels: Record<string, string> = {
 };
 
 export const outcomeDisplay = {
-  email: { Icon: Mail, label: "Email enquiry", linkDetail: "Email address clicked" },
-  failed: { Icon: CircleX, label: "Form send failed", linkDetail: null },
-  form: { Icon: CircleCheck, label: "Form enquiry", linkDetail: null },
-  phone: { Icon: PhoneCall, label: "Phone enquiry", linkDetail: "Phone number clicked" },
-};
+  email: { Icon: Mail, label: "Email enquiry" },
+  failed: { Icon: CircleX, label: "Form send failed" },
+  form: { Icon: CircleCheck, label: "Form enquiry" },
+  phone: { Icon: PhoneCall, label: "Phone enquiry" },
+} satisfies Record<EnquiryOutcome["kind"], { Icon: LucideIcon; label: string }>;
 
 const australianRegionLabels: Record<AustralianVisitRegionCode, string> = {
   ACT: "Australian Capital Territory",

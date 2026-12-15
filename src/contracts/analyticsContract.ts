@@ -607,7 +607,6 @@ export function matchesExclusionUpdate(
 ) {
   return isRecord(value)
     && isRecord(value.data)
-    && isAnalyticsId(value.data[field])
     && value.data[field] === id
     && value.data.isExcluded === excluded;
 }

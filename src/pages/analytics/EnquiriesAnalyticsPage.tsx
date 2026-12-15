@@ -38,6 +38,12 @@ const costFormatter = new Intl.NumberFormat("en-AU", {
   currency: "AUD",
 });
 
+// Contact links have a fixed description; form outcomes describe the submission instead.
+const contactLinkDetails: Partial<Record<EnquiryOutcome["kind"], string>> = {
+  email: "Email address clicked",
+  phone: "Phone number clicked",
+};
+
 function EnquiryListItem({
   outcome: { kind, visit, visitEvent },
   returnLabel,
@@ -45,7 +51,8 @@ function EnquiryListItem({
   outcome: EnquiryOutcome;
   returnLabel: string;
 }) {
-  const { Icon, label, linkDetail } = outcomeDisplay[kind];
+  const { Icon, label } = outcomeDisplay[kind];
+  const linkDetail = contactLinkDetails[kind];
   const status = kind === "form" ? "sent" : kind;
   const detail = linkDetail ?? (
     [enquiryOptionForEvent(visit, visitEvent), eventDetail(visitEvent)].filter(Boolean).join(" · ") || "Contact form"

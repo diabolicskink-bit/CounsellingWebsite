@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Bot, Check, ChevronDown, EyeOff, Route } from "lucide-react";
 import type { AnalyticsVisit, VisitorAnalyticsReport } from "../../contracts/analyticsContract";
 import {
@@ -286,7 +286,7 @@ function EnquiryPathCard({
 }) {
   const { kind, visit, visitEvent } = outcome;
   const { Icon, label } = outcomeDisplay[kind];
-  const path = useMemo(() => enquiryPath(journey, outcome), [journey, outcome]);
+  const path = enquiryPath(journey, outcome);
   const isFirstVisit = visit.id === path.firstVisit.id;
   const elapsed = formatElapsed(path.secondsSinceFirstVisit);
   const contactOption = kind === "form" || kind === "failed"
@@ -464,7 +464,7 @@ function ContactProgress({ milestones }: { milestones: VisitorJourney["milestone
 function PagesRead({ journey: { activeSeconds, pageViews, pages } }: { journey: VisitorJourney }) {
   // Bars follow active time where it was recorded, otherwise view counts.
   const metric = activeSeconds ? "activeSeconds" : "views";
-  const peak = pages[0]?.[metric] ?? 1;
+  const peak = Math.max(1, ...pages.map((page) => page[metric]));
 
   return (
     <article className="journey-card" aria-labelledby="journey-reading-title">
