@@ -1,4 +1,7 @@
-import type { AnalyticsEnquiryExclusionUpdateApiResponse } from "../../src/contracts/analyticsContract.ts";
+import type {
+  AnalyticsEnquiryExclusionsApiResponse,
+  AnalyticsEnquiryExclusionUpdateApiResponse,
+} from "../../src/contracts/analyticsContract.ts";
 import { AnalyticsDataUnavailableError } from "../../src/server/reporting/database.ts";
 import {
   readExcludedEnquiries,
@@ -26,8 +29,8 @@ export function createAnalyticsEnquiryExclusionsHandler(
 
     try {
       if (request.method === "GET") {
-        const data = await readExclusions();
-        return response.status(200).json({ data });
+        const body: AnalyticsEnquiryExclusionsApiResponse = { data: await readExclusions() };
+        return response.status(200).json(body);
       }
 
       if (request.method !== "PUT") {

@@ -17,10 +17,12 @@ import useAnalyticsReport from "./useAnalyticsReport";
 import useEnquiryExclusion from "./useEnquiryExclusion";
 import VisitorHistory from "./VisitorHistory";
 
+const enquiriesViewPath = `${privateRoutePaths.analyticsExcluded}?view=enquiries`;
+
 const exclusionViews = {
   excluded: {
     title: "Excluded visitors",
-    url: "/api/analytics/exclusions",
+    listUrl: "/api/analytics/exclusions",
     description: "Reports omit all past and future visits from these visitors.",
     instructions: "Open a visitor to review their retained history or include them in reports again.",
     empty: "Visitors excluded from their history page will appear here.",
@@ -29,7 +31,7 @@ const exclusionViews = {
   },
   excludedEnquiries: {
     title: "Excluded enquiries",
-    url: "/api/analytics/enquiry-exclusions",
+    listUrl: "/api/analytics/enquiry-exclusions",
     description: "These individual enquiries are left out of enquiry counts, rates and cost estimates.",
     instructions: "Open an enquiry to review its journey or restore it. Restoring an enquiry leaves any visitor exclusion in place.",
     empty: "Enquiries you exclude individually from a journey will appear here.",
@@ -44,8 +46,12 @@ const enquiryLabels = {
   phone_link_clicked: "Phone enquiry",
 } satisfies Record<EnquiryEventType, string>;
 
+function formatPerthDate(timestamp: string) {
+  return formatDate(getPerthDateKey(new Date(timestamp)), true);
+}
+
 function formatDateTime(timestamp: string) {
-  return `${formatDate(getPerthDateKey(new Date(timestamp)), true)} at ${formatTime(timestamp)}`;
+  return `${formatPerthDate(timestamp)} at ${formatTime(timestamp)}`;
 }
 
 function ExcludedVisitors({
@@ -74,11 +80,11 @@ function ExcludedVisitors({
             </span>
             <span className="exclusions__detail excluded-visitors__first">
               <small>First seen</small>
-              <strong>{formatDate(getPerthDateKey(new Date(visitor.firstSeenAt)), true)}</strong>
+              <strong>{formatPerthDate(visitor.firstSeenAt)}</strong>
             </span>
             <span className="exclusions__detail excluded-visitors__latest">
               <small>Most recent</small>
-              <strong>{formatDate(getPerthDateKey(new Date(visitor.latestSeenAt)), true)}</strong>
+              <strong>{formatPerthDate(visitor.latestSeenAt)}</strong>
             </span>
             <span className="excluded-visitors__visits">
               <strong>{String(visitor.totalVisits).padStart(2, "0")}</strong>
@@ -131,15 +137,18 @@ function ExcludedEnquiries({
   );
 }
 
-function ExclusionList({ report }: { report: ExcludedVisitorsReport | ExcludedEnquiriesReport }) {
-  const [, setSearchParams] = useSearchParams();
+function ExclusionList({
+  onOpenEnquiry,
+  onOpenVisitor,
+  report,
+}: {
+  onOpenEnquiry: (enquiry: ExcludedEnquirySummary) => void;
+  onOpenVisitor: (visitorId: string) => void;
+  report: ExcludedVisitorsReport | ExcludedEnquiriesReport;
+}) {
   const view = exclusionViews[report.type];
   const count = report.type === "excluded" ? report.visitors.length : report.enquiries.length;
   const label = count === 1 ? view.singular : view.plural;
-
-  function openEnquiry({ eventId, visitId, visitorId }: ExcludedEnquirySummary) {
-    setSearchParams({ view: "enquiries", event: eventId, visit: visitId, visitor: visitorId });
-  }
 
   return (
     <>
@@ -169,9 +178,9 @@ function ExclusionList({ report }: { report: ExcludedVisitorsReport | ExcludedEn
             <p>{view.empty}</p>
           </div>
         ) : report.type === "excludedEnquiries" ? (
-          <ExcludedEnquiries enquiries={report.enquiries} onOpen={openEnquiry} />
+          <ExcludedEnquiries enquiries={report.enquiries} onOpen={onOpenEnquiry} />
         ) : (
-          <ExcludedVisitors visitors={report.visitors} onOpen={(visitor) => setSearchParams({ visitor })} />
+          <ExcludedVisitors onOpen={onOpenVisitor} visitors={report.visitors} />
         )}
       </section>
     </>
@@ -188,7 +197,7 @@ export default function ExcludedAnalyticsPage() {
   const view = exclusionViews[listType];
   const requestUrl = requestedVisitorId
     ? `/api/analytics?visitor=${encodeURIComponent(requestedVisitorId)}`
-    : view.url;
+    : view.listUrl;
   const { report, retry, status } = useAnalyticsReport(requestUrl, requestedVisitorId ? "visitor" : listType);
   const { enquiryExclusion, exclusionError } = useEnquiryExclusion(retry);
 
@@ -200,6 +209,14 @@ export default function ExcludedAnalyticsPage() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "auto" });
   }, [requestedVisitorId, showEnquiries]);
+
+  function openVisitor(visitorId: string) {
+    setSearchParams({ visitor: visitorId });
+  }
+
+  function openEnquiry({ eventId, visitId, visitorId }: ExcludedEnquirySummary) {
+    setSearchParams({ view: "enquiries", event: eventId, visit: visitId, visitor: visitorId });
+  }
 
   function closeVisitor() {
     setSearchParams(showEnquiries ? { view: "enquiries" } : {});
@@ -220,7 +237,7 @@ export default function ExcludedAnalyticsPage() {
           <Link aria-current={!showEnquiries ? "page" : undefined} to={privateRoutePaths.analyticsExcluded}>
             Visitors
           </Link>
-          <Link aria-current={showEnquiries ? "page" : undefined} to="?view=enquiries">
+          <Link aria-current={showEnquiries ? "page" : undefined} to={enquiriesViewPath}>
             Enquiries
           </Link>
         </nav>
@@ -239,7 +256,7 @@ export default function ExcludedAnalyticsPage() {
           report={report}
         />
       ) : report ? (
-        <ExclusionList report={report} />
+        <ExclusionList onOpenEnquiry={openEnquiry} onOpenVisitor={openVisitor} report={report} />
       ) : null}
     </AnalyticsShell>
   );

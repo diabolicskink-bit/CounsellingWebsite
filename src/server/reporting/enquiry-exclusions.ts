@@ -2,10 +2,13 @@ import {
   enquiryEventTypes,
   isExcludedEnquirySummary,
   type ExcludedEnquiriesReport,
+  type ExcludedEnquirySummary,
 } from "../../contracts/analyticsContract.ts";
 import type { VisitDatabase } from "../visit-database.ts";
 import { resolveAnalyticsDatabase } from "./database.ts";
 import { timestampString } from "./row-values.ts";
+
+type EnquiryExclusionRow = Record<string, unknown>;
 
 export class UnknownAnalyticsEnquiryError extends Error {
   constructor() {
@@ -16,7 +19,7 @@ export class UnknownAnalyticsEnquiryError extends Error {
 
 const enquiryEventTypesSql = enquiryEventTypes.map((type) => `'${type}'`).join(", ");
 
-// An individual marker remains manageable even when the whole visitor is excluded.
+// Visitor exclusions only annotate rows: an individual marker stays listed so it can still be restored.
 export const listExcludedEnquiriesSql = `
 SELECT
   events.id::TEXT AS "eventId",
@@ -53,31 +56,32 @@ SELECT EXISTS (SELECT 1 FROM known_enquiry) AS "enquiryExists",
   $2::BOOLEAN AS "isExcluded";
 `;
 
+function normalizeExcludedEnquiry(row: EnquiryExclusionRow): ExcludedEnquirySummary {
+  const enquiry = {
+    eventId: row.eventId,
+    eventType: row.eventType,
+    excludedAt: timestampString(row.excludedAt, "exclusion time"),
+    isVisitorExcluded: row.isVisitorExcluded,
+    occurredAt: timestampString(row.occurredAt, "enquiry time"),
+    visitId: row.visitId,
+    visitorId: row.visitorId,
+  };
+
+  if (!isExcludedEnquirySummary(enquiry)) {
+    throw new TypeError("Analytics row has an invalid excluded enquiry.");
+  }
+  return enquiry;
+}
+
 export async function readExcludedEnquiries(
   database?: VisitDatabase,
 ): Promise<ExcludedEnquiriesReport> {
   const rows = await resolveAnalyticsDatabase(database).query(
     listExcludedEnquiriesSql,
     [],
-  ) as Record<string, unknown>[];
+  ) as EnquiryExclusionRow[];
 
-  const enquiries = rows.map((row) => {
-    const enquiry = {
-      eventId: row.eventId,
-      eventType: row.eventType,
-      excludedAt: timestampString(row.excludedAt, "exclusion time"),
-      isVisitorExcluded: row.isVisitorExcluded,
-      occurredAt: timestampString(row.occurredAt, "enquiry time"),
-      visitId: row.visitId,
-      visitorId: row.visitorId,
-    };
-    if (!isExcludedEnquirySummary(enquiry)) {
-      throw new TypeError("Analytics row has an invalid excluded enquiry.");
-    }
-    return enquiry;
-  });
-
-  return { type: "excludedEnquiries", enquiries };
+  return { type: "excludedEnquiries", enquiries: rows.map(normalizeExcludedEnquiry) };
 }
 
 export async function setEnquiryExclusion(
@@ -88,7 +92,7 @@ export async function setEnquiryExclusion(
   const rows = await resolveAnalyticsDatabase(database).query(
     setEnquiryExclusionSql,
     [eventId, isExcluded],
-  ) as Record<string, unknown>[];
+  ) as EnquiryExclusionRow[];
   const result = rows[0];
 
   if (!result || typeof result.enquiryExists !== "boolean" || typeof result.isExcluded !== "boolean") {

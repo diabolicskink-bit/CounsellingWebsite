@@ -124,5 +124,11 @@ test("missing enquiries and malformed database results fail without exposing sto
     assert.equal(result.statusCode, status);
     assert.deepEqual(result.body, { error: "Analytics enquiry exclusions are unavailable." });
   }
+  const failedList = await invoke(
+    createAnalyticsEnquiryExclusionsHandler(async () => { throw new Error("private database secret"); }),
+    { method: "GET" },
+  );
+  assert.equal(failedList.statusCode, 500);
+  assert.deepEqual(failedList.body, { error: "Analytics enquiry exclusions are unavailable." });
   assert.doesNotMatch(messages.join(" "), /secret/);
 });

@@ -3,6 +3,7 @@ import {
   isAnalyticsEnquiryExclusionUpdateApiResponse,
   type AnalyticsVisitEvent,
 } from "../../contracts/analyticsContract";
+import type { EnquiryExclusionControls } from "./VisitDetails";
 
 async function saveEnquiryExclusion(eventId: string, excluded: boolean) {
   const response = await fetch("/api/analytics/enquiry-exclusions", {
@@ -42,5 +43,6 @@ export default function useEnquiryExclusion(refreshReport: () => void) {
     }
   }
 
-  return { enquiryExclusion: { onToggle, savingEventId }, exclusionError };
+  const enquiryExclusion: EnquiryExclusionControls = { onToggle, savingEventId };
+  return { enquiryExclusion, exclusionError };
 }

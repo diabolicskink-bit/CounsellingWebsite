@@ -225,6 +225,10 @@ export type AnalyticsExclusionUpdateApiResponse = {
   };
 };
 
+export type AnalyticsEnquiryExclusionsApiResponse = {
+  data: ExcludedEnquiriesReport;
+};
+
 export type AnalyticsEnquiryExclusionUpdateApiResponse = {
   data: {
     eventId: string;

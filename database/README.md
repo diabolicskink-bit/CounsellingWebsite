@@ -60,9 +60,9 @@ protected `GET|PUT /api/analytics/exclusions` function lists and updates visitor
 exclusions; it does not delete visit history.
 The protected `GET|PUT /api/analytics/enquiry-exclusions` function lists, excludes
 or restores individual successful-form, phone-link or email-link events. The
-list includes all retained enquiry markers independently of visitor exclusions.
-Their markers affect enquiry metrics and remain visible in report journeys
-and the monthly Show excluded view.
+list includes every retained enquiry exclusion, whether or not the visitor is
+also excluded. Excluded events no longer count toward enquiry metrics but remain
+visible in report journeys and the monthly Show excluded view.
 
 The reporting queries additionally derive `repeat_paid` for repeated GCLIDs with
 matching ad details across all retained history. This does not change the view
