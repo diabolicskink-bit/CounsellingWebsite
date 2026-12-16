@@ -1,13 +1,97 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readdir } from "node:fs/promises";
+import { basename } from "node:path";
 
 import {
   getMigrationChecksums,
   getTransactionalStatements,
   readMigrations,
+  runMigrationCommand,
   splitSqlStatements,
 } from "../../../database/migrate.mjs";
+
+function migrationFixture(applied) {
+  const connections = [];
+  const writes = [];
+  const dependencies = {
+    readEnvFile: (file) => `DATABASE_URL="postgres://user:secret@db.invalid/${basename(file)}"`,
+    connect(url) {
+      connections.push(url);
+      return {
+        query: (statement) => writes.push(statement),
+        transaction(queries, options) {
+          if (options?.readOnly) {
+            if (applied instanceof Error) throw applied;
+            return queries({ query: () => applied });
+          }
+          return queries({ query: (statement, params) => writes.push({ statement, params }) });
+        },
+      };
+    },
+  };
+  return { connections, dependencies, writes };
+}
+
+test("status and apply use only the selected file even with an inherited DATABASE_URL", async (t) => {
+  const original = process.env.DATABASE_URL;
+  t.after(() => {
+    if (original === undefined) delete process.env.DATABASE_URL;
+    else process.env.DATABASE_URL = original;
+  });
+  process.env.DATABASE_URL = "postgres://user:ambient@db.invalid/other";
+
+  const migrations = await readMigrations();
+  const { connections, dependencies, writes } = migrationFixture(migrations.slice(0, -1));
+  const status = await runMigrationCommand(["status", "preview"], dependencies);
+  assert.match(status, /preview: 1 pending/);
+  assert.ok(status.includes(migrations.at(-1).filename));
+  assert.doesNotMatch(status, /secret|postgres:/);
+  assert.deepEqual(writes, []);
+
+  const result = await runMigrationCommand(["apply", "production"], dependencies);
+  assert.match(result, /production: Applied 1/);
+  assert.deepEqual(connections, [
+    "postgres://user:secret@db.invalid/.env.preview.local",
+    "postgres://user:secret@db.invalid/.env.production.local",
+  ]);
+  const last = migrations.at(-1);
+  assert.deepEqual(writes.at(-1).params, [last.filename, last.checksum]);
+});
+
+test("invalid commands and missing configuration fail before connecting", async () => {
+  const { dependencies, connections } = migrationFixture([]);
+  for (const args of [[], ["apply", "local"], ["write", "production"], ["status", "preview", "apply"]]) {
+    await assert.rejects(runMigrationCommand(args, dependencies), /Usage/);
+  }
+
+  const args = ["apply", "preview"];
+  dependencies.readEnvFile = () => { throw new Error("Missing file"); };
+  await assert.rejects(runMigrationCommand(args, dependencies), /Missing file/);
+  dependencies.readEnvFile = () => 'DATABASE_URL="  "';
+  await assert.rejects(runMigrationCommand(args, dependencies), /DATABASE_URL is required/);
+  assert.deepEqual(connections, []);
+});
+
+test("status leaves a fresh database untouched and propagates other database errors", async () => {
+  const missing = Object.assign(new Error("Missing table"), { code: "42P01" });
+  const { dependencies, writes } = migrationFixture(missing);
+  const args = ["status", "preview"];
+  const status = await runMigrationCommand(args, dependencies);
+  assert.match(status, /Migration table absent/);
+  assert.ok(status.includes((await readMigrations())[0].filename));
+  assert.deepEqual(writes, []);
+  await assert.rejects(runMigrationCommand(args, migrationFixture(new Error("Denied")).dependencies), /Denied/);
+});
+
+test("status and apply reject migration drift without writing", async () => {
+  const [first] = await readMigrations();
+  for (const action of ["status", "apply"]) {
+    const { dependencies, writes } = migrationFixture([{ filename: first.filename, checksum: "edited" }]);
+    await assert.rejects(runMigrationCommand([action, "preview"], dependencies), /migration has changed/);
+    assert.deepEqual(writes, []);
+  }
+});
 
 test("migration reader returns the complete ordered migration set", async () => {
   const migrations = await readMigrations();

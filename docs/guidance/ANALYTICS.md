@@ -1,6 +1,6 @@
 # Private Analytics
 
-Use this guide for the private dashboard, its reporting UI, and working-branch Preview verification. [AGENTS.md](../../AGENTS.md) owns general permissions; [SYSTEM.md](../reference/SYSTEM.md#analytics-and-data-meaning) explains collection, report meanings, privacy and source ownership.
+Use this guide for the private dashboard and reporting. [AGENTS.md](../../AGENTS.md) owns permissions. [SYSTEM.md](../reference/SYSTEM.md#analytics-and-data-meaning) explains collection, report meanings, privacy and source ownership.
 
 ## Product Boundary
 
@@ -11,16 +11,16 @@ Use this guide for the private dashboard, its reporting UI, and working-branch P
 
 ## Local Verification
 
-- Routine dashboard browser testing belongs to the owner. Agents may perform focused browser or real-data checks when the task explicitly requests them, or when substantial analytics changes cannot be adequately verified locally and warrant direct verification through a Preview. This covers `/analytics` and every dashboard subroute. There is no local analytics database.
+- Routine browser testing of `/analytics` and its subroutes belongs to the owner. Perform focused dashboard browser checks when explicitly requested or when the Preview exception below applies. There is no local analytics database.
 - Use focused local source, type, unit or mocked checks where useful. Prioritize report/data correctness, migrations, API contracts, authentication/privacy boundaries and concrete regressions. Avoid routine dashboard browser assertions, speculative coverage and broad test runs. Local checks do not verify deployed data behaviour.
 
 This policy takes precedence over general browser-review guidance, including skill defaults.
 
 ## Preview Verification
 
-- An explicit working-branch Preview request, or substantial analytics work meeting the verification condition above, authorizes committing and pushing the relevant changes for a working-branch Vercel Preview. Routine wording, styling or small changes do not qualify merely because there is no local database.
-- For Preview verification, check any required Preview migration using [database/README.md](../../database/README.md), find the deployment for the relevant commit, and wait for it to become ready. Perform the focused checks warranted by the task, or provide the Preview for the owner's checks when that is the request. Use the separate Preview database; never use Production for development verification.
-- Report the Preview's exact `/analytics` URL (or relevant dashboard subroute), what was verified and any checks remaining for the owner. Where a Preview is not warranted, report any verification left to the owner. Keep the work on its working branch until the owner directs integration or promotion.
+- For substantial analytics work, identify the specific question that needs a deployed Preview before using the [working-branch exception](../../AGENTS.md#git-and-release-workflow). For example, a local handler test cannot establish whether deployed middleware protects a new reporting route. The absence of a local database alone does not justify pushing routine changes.
+- Follow the [shared Preview procedure](VERIFICATION.md#vercel-preview). Use Preview data as needed to check reports and exercise changes such as excluding and restoring an enquiry. Limit browser checks to the identified gap or the owner's request.
+- Link to the relevant dashboard route. For a journey requiring a private identifier, link to the parent report and describe how to open the journey. Report any checks left to the owner, including when no Preview was needed.
 
 ## Public Tracking And Privacy
 

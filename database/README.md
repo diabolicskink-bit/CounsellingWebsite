@@ -1,20 +1,55 @@
 # Database
 
-Versioned SQL migrations for the first-party visit ledger live in
-`database/migrations/` and are applied in filename order. Pull the intended
-environment into its matching ignored file before running its migration command:
+## Migration procedure
+
+[Release permissions](../AGENTS.md#git-and-release-workflow) cover the compatible
+migrations required for an authorized Preview or promotion. Check status and
+review the pending SQL before deploying dependent code. The apply command runs
+**all pending migrations** in filename order. If any are destructive,
+incompatible or unrelated, get separate direction before applying the batch.
+
+Confirm the Vercel project and pull only the intended environment. Stop if
+the pull fails. Both commands read `DATABASE_URL` directly from the matching
+ignored file and ignore the shell's value. The target label identifies the
+file selected. It cannot detect credentials copied into the wrong file.
+Keep connection strings and other secrets out of output and version control.
+
+Status reads the migration ledger in a read-only transaction. It lists pending
+files, including all files if the ledger is absent, without creating a table.
+Both commands reject unknown applied migrations or changed checksums.
+Investigate unexpected results before proceeding.
+
+### Preview
+
+Working branches and staging share one Preview database. Keep schema changes
+compatible with other active Previews. Use this environment for development
+and [Preview verification](../docs/guidance/VERIFICATION.md#vercel-preview).
 
 ```powershell
-npx vercel env pull .env.production.local --environment=production --yes
-npm run db:migrate:production
-
-npx vercel env pull .env.preview.local --environment=preview --yes
-npm run db:migrate:preview
+npx.cmd vercel env pull .env.preview.local --environment=preview --yes
+if ($LASTEXITCODE -ne 0) { throw "Preview environment pull failed." }
+npm.cmd run db:status:preview
 ```
 
+Apply the reviewed batch with `npm.cmd run db:migrate:preview` when required.
+
+### Production
+
+For a Production promotion or explicitly authorized Production migration,
+check the target separately before the dependent deployment.
+
+```powershell
+npx.cmd vercel env pull .env.production.local --environment=production --yes
+if ($LASTEXITCODE -ne 0) { throw "Production environment pull failed." }
+npm.cmd run db:status:production
+```
+
+Apply the reviewed batch with `npm.cmd run db:migrate:production` when required.
 Do not pull Production into `.env.local` or `.env.preview.local`. Remove the
-generated `.env.production.local` file after the migration when continued local
-Production access is not required.
+generated `.env.production.local` file when local Production access is no
+longer required.
+
+## Migration history and storage
 
 The migration command records each filename and checksum in
 `visit_schema_migrations`, skips migrations already applied unchanged, and
@@ -26,11 +61,9 @@ The application connects to Neon through the server-only `DATABASE_URL`
 environment variable. Never prefix this variable with `VITE_` or expose it to
 browser code.
 
-Production and Preview use separate Vercel-managed Neon resources. Each
-resource and its generated connection variables are scoped only to its matching
-Vercel environment; Development receives neither database. Apply migrations to
-the database for an environment before deploying code that depends on them
-there. Migration `0003` adds nullable BotID verdict and verified-bot identity
+Production and Preview use separate Vercel-managed Neon resources. Development
+receives neither database. Versioned SQL lives in `database/migrations/`.
+Migration `0003` adds nullable BotID verdict and verified-bot identity
 fields, `0004` adds visit-linked analytics events, `0005` adds the persistent
 visitor exclusion list used by private reports, and `0006` adds bounded
 cumulative visible-time seconds to each page view. Migration `0007` adds the
@@ -45,9 +78,8 @@ records. This comment-only migration is not a runtime prerequisite.
 Migration `0013` creates `analytics_excluded_enquiries`, keyed to an individual
 `site_visit_events.id` with cascading deletion. It stores the owner's reporting
 exclusion without changing collected events or visits. Apply it before deploying
-the enquiry-exclusion reporting code. It was applied to Preview on 21 October
-2026, together with the pending comment-only `0012`; Production still requires
-`0013` before promotion.
+the enquiry-exclusion reporting code. Preview received `0012` and `0013` on
+21 October 2026. Check current status separately for each environment.
 
 Migration `0014` adds `section_visible` to the event constraints. Each record
 requires a client source, a page view and one allowlisted section identifier.

@@ -145,10 +145,10 @@ async function closeSessionResources({ context, browser, server }) {
  * @returns {Promise<Result>}
  *
  * @example
- * await withVisualSession({ route: "/" }, async ({ page }) => {
+ * const screenshot = await withVisualSession({ route: "/" }, async ({ page }) => {
  *   await page.getByRole("heading", { level: 1 }).waitFor();
  *   await page.waitForFunction(() => document.fonts.status === "loaded");
- *   await nodeRepl.emitImage(await page.screenshot({ animations: "disabled" }));
+ *   return page.screenshot({ animations: "disabled" });
  * });
  */
 export async function withVisualSession(

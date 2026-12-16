@@ -9,8 +9,8 @@
 | [Design](guidance/DESIGN.md) | Public identity, creative work, reuse, shared contracts and migration |
 | [Writing](guidance/WRITING.md) | Public voice, editorial judgement, facts and research boundaries |
 | [Articles](guidance/ARTICLES.md) | Article authoring, citations, saving, registration and publication |
-| [Analytics](guidance/ANALYTICS.md) | Private-product boundaries, local verification and working-branch Preview checks |
-| [Verification](guidance/VERIFICATION.md) | Choose checks, write useful tests and inspect rendered work |
+| [Analytics](guidance/ANALYTICS.md) | Private-product boundaries, owner-led browser checks and the analytics Preview exception |
+| [Verification](guidance/VERIFICATION.md) | Choose checks, write useful tests, inspect rendered work and verify Vercel Previews |
 | [Tests](../tests/README.md) | Test organisation, executable commands and runtime limits |
 | [Database](../database/README.md) | Environment selection and migrations; [saved queries](../database/queries/README.md) |
 

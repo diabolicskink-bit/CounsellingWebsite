@@ -22,6 +22,11 @@ Consequential decisions and milestones that help later work. Git retains detaile
 - When adding the first entry for a new month, move completed months to `archive/DECISIONS-YYYY-MM.md` and update the archive index. Preserve links to moved entries or update their incoming references.
 - Condense older history around decisions, outcomes and consequential transitions. Git preserves routine detail. Retain meaningful dates and tracker IDs; replace superseded pending statements with the recorded later outcome, and ensure unresolved work remains discoverable through its current owner. Routine log maintenance does not need its own milestone.
 
+## 2026-12-16 - Preview And Migration Permissions
+
+- [Authorized Previews and promotions](../../AGENTS.md#git-and-release-workflow) include required compatible migrations in each target environment, including Production. [Migration commands](../../database/README.md#migration-procedure) now read the selected file directly because an inherited connection could override it. Read-only status exposes the full pending batch before application.
+- The owner treats the [shared Preview database](../guidance/VERIFICATION.md#vercel-preview) as a development environment for task-related reads, writes and cleanup. Imported visitor data remains private and real email still requires explicit direction.
+
 ## 2026-12-15 - Single Visitor Journey Page
 
 - Replaced the visitor histories embedded in Daily, Enquiries and both Excluded lists with one [journey route](../reference/SYSTEM.md#private-reporting), `/analytics/journey`. Each page had shown the same component with different controls and bot filtering. The single page always shows bots and both kinds of exclusion control, and it adds a lifeline, enquiry paths, a path to contact and pages read.

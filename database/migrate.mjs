@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { parseEnv } from "node:util";
 import { neon } from "@neondatabase/serverless";
 
 const rootDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -215,47 +216,48 @@ export async function readMigrations(directory = migrationsDirectory) {
   }));
 }
 
-export async function applyDatabaseMigrations(databaseUrl = process.env.DATABASE_URL) {
-  if (!databaseUrl?.trim()) {
-    throw new Error("DATABASE_URL is required to apply database migrations.");
+async function readAppliedMigrations(sql) {
+  try {
+    const [rows] = await sql.transaction((transaction) => [
+      transaction.query("SELECT filename, checksum FROM visit_schema_migrations ORDER BY filename"),
+    ], { readOnly: true });
+    return rows;
+  } catch (error) {
+    // PostgreSQL undefined_table. A status check must leave a fresh database untouched.
+    if (error?.code === "42P01") return null;
+    throw error;
+  }
+}
+
+function pendingMigrations(migrations, appliedRows) {
+  const byFilename = new Map(migrations.map((migration) => [migration.filename, migration]));
+
+  for (const { filename, checksum } of appliedRows) {
+    const migration = byFilename.get(filename);
+    if (!migration) {
+      throw new Error(`Database contains migration absent from this checkout: ${filename}`);
+    }
+    if (!migration.acceptedChecksums.includes(checksum)) {
+      throw new Error(`Applied migration has changed: ${filename}`);
+    }
+    byFilename.delete(filename);
   }
 
-  const sql = neon(databaseUrl.trim());
-  const migrations = await readMigrations();
+  return [...byFilename.values()];
+}
 
-  await sql.query(`
-    CREATE TABLE IF NOT EXISTS visit_schema_migrations (
-      filename TEXT PRIMARY KEY,
-      checksum TEXT NOT NULL,
-      applied_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-    )
-  `, []);
-
-  const appliedRows = await sql.query(
-    "SELECT filename, checksum FROM visit_schema_migrations ORDER BY filename",
-    [],
-  );
-  const knownFilenames = new Set(migrations.map((migration) => migration.filename));
-  const unknownAppliedMigration = appliedRows.find((row) => !knownFilenames.has(row.filename));
-
-  if (unknownAppliedMigration) {
-    throw new Error(`Database contains migration absent from this checkout: ${unknownAppliedMigration.filename}`);
+async function applyPendingMigrations(sql, pending, createLedger) {
+  if (createLedger) {
+    await sql.query(`
+      CREATE TABLE IF NOT EXISTS visit_schema_migrations (
+        filename TEXT PRIMARY KEY,
+        checksum TEXT NOT NULL,
+        applied_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )
+    `, []);
   }
 
-  const appliedChecksums = new Map(appliedRows.map((row) => [row.filename, row.checksum]));
-  const changedMigration = migrations.find((migration) => {
-    const appliedChecksum = appliedChecksums.get(migration.filename);
-
-    return appliedChecksum && !migration.acceptedChecksums.includes(appliedChecksum);
-  });
-
-  if (changedMigration) {
-    throw new Error(`Applied migration has changed: ${changedMigration.filename}`);
-  }
-
-  const pendingMigrations = migrations.filter((migration) => !appliedChecksums.has(migration.filename));
-
-  for (const migration of pendingMigrations) {
+  for (const migration of pending) {
     await sql.transaction((transaction) => [
       ...migration.statements.map((statement) => transaction.query(statement, [])),
       transaction.query(
@@ -264,28 +266,56 @@ export async function applyDatabaseMigrations(databaseUrl = process.env.DATABASE
       ),
     ]);
   }
-
-  return {
-    applied: pendingMigrations.map((migration) => migration.filename),
-    current: migrations.length,
-  };
 }
 
-async function main() {
-  const result = await applyDatabaseMigrations();
-
-  if (result.applied.length === 0) {
-    console.log(`Database schema is current (${result.current} migrations).`);
-    return;
+async function connectToTarget(target, { readEnvFile = readFile, connect = neon } = {}) {
+  const filename = `.env.${target}.local`;
+  const env = parseEnv(await readEnvFile(path.join(rootDirectory, filename), "utf8"));
+  const databaseUrl = env.DATABASE_URL?.trim();
+  if (!databaseUrl) {
+    throw new Error(`DATABASE_URL is required in ${filename}.`);
   }
 
-  console.log(`Applied ${result.applied.length} migration(s): ${result.applied.join(", ")}`);
+  try {
+    return connect(databaseUrl);
+  } catch {
+    // The driver can include the entire connection string in a parse error.
+    throw new Error(`Invalid DATABASE_URL in ${filename}.`);
+  }
+}
+
+export async function runMigrationCommand(args, dependencies) {
+  const [action, target] = args;
+  if (
+    args.length !== 2 ||
+    !["status", "apply"].includes(action) ||
+    !["preview", "production"].includes(target)
+  ) {
+    throw new Error("Usage: node database/migrate.mjs <status|apply> <preview|production>");
+  }
+
+  const sql = await connectToTarget(target, dependencies);
+  const migrations = await readMigrations();
+  const applied = await readAppliedMigrations(sql);
+  const pending = pendingMigrations(migrations, applied ?? []);
+  if (pending.length === 0) {
+    return `${target}: Database schema is current (${migrations.length} migrations).`;
+  }
+
+  const names = pending.map((migration) => migration.filename).join(", ");
+  if (action === "status") {
+    const ledger = applied === null ? "Migration table absent. " : "";
+    return `${target}: ${ledger}${pending.length} pending migration(s): ${names}`;
+  }
+
+  await applyPendingMigrations(sql, pending, applied === null);
+  return `${target}: Applied ${pending.length} migration(s): ${names}`;
 }
 
 const invokedFile = process.argv[1] ? pathToFileURL(path.resolve(process.argv[1])).href : undefined;
 
 if (invokedFile === import.meta.url) {
-  main().catch((error) => {
+  runMigrationCommand(process.argv.slice(2)).then(console.log).catch((error) => {
     console.error(error instanceof Error ? error.message : "Database migration failed.");
     process.exitCode = 1;
   });

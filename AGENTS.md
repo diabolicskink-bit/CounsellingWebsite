@@ -31,8 +31,8 @@ A code review may include relevant callers, dependencies, styles, tests and conf
 | Public design, a new component, or shared-system work | [Design](docs/guidance/DESIGN.md), then relevant [catalogues](docs/design-system/README.md); use [website-design](.agents/skills/website-design/SKILL.md) for fresh creation or redesign |
 | Write or assess public wording | Use [copywriter](.agents/skills/copywriter/SKILL.md) and [writing guidance](docs/guidance/WRITING.md); [practice facts](docs/reference/PRACTICE.md) are context, not a content checklist |
 | Draft, revise, implement or publish an article | Relevant authoring or implementation sections of [Articles](docs/guidance/ARTICLES.md) |
-| Private analytics UI, reporting or Preview checks | [Analytics](docs/guidance/ANALYTICS.md); its independent visual direction, accessibility scope and owner-led browser policy take precedence over public-site defaults |
-| Choose checks or inspect rendered behaviour | [Verification](docs/guidance/VERIFICATION.md); [tests](tests/README.md) owns command selections and organisation |
+| Private analytics UI and reporting | [Analytics](docs/guidance/ANALYTICS.md) takes precedence over public-site defaults for visual direction, accessibility scope and owner-led browser checks |
+| Choose checks, inspect rendered behaviour or verify a [Vercel Preview](docs/guidance/VERIFICATION.md#vercel-preview) | [Verification](docs/guidance/VERIFICATION.md) covers check selection and Preview procedures. [Tests](tests/README.md) owns command selections and organisation |
 | Database or migration work | [Database](database/README.md); builds and deployments do not apply migrations |
 | Technical or maintainability work | Search [debt](docs/memory/DEBT.md) for related `DEBT-*` records; do not read the full tracker as a prerequisite |
 | Explicit cleanup sweep | Use [cleanup-sweep](.agents/skills/cleanup-sweep/SKILL.md); it selects work from source, not trackers |
@@ -40,6 +40,8 @@ A code review may include relevant callers, dependencies, styles, tests and conf
 Public-copy skill use requires editorial judgement: typo-only corrections and insertion of exact supplied wording do not trigger it. Internal documentation, private-interface wording and technical work require explicit invocation. Audience and market research remain opt-in. Cleanup sweeps also require explicit invocation.
 
 ## Engineering And Verification
+
+In PowerShell on Windows, use `npm.cmd` when running or suggesting npm commands (for example, `npm.cmd run dev`). The local execution policy blocks `npm.ps1`.
 
 This is a low-traffic site maintained by one developer, with one owner using private analytics. Prefer clear implementation for demonstrated needs. Scale architecture, safeguards and tests to maintenance cost and consequences; enquiry delivery, data correctness, authentication and privacy warrant more care than routine presentation.
 
@@ -57,7 +59,9 @@ Both `staging` and `master` are long-lived branches. The `staging` Vercel Previe
   - **Push** authorizes pushing existing commits.
   - **Merge** authorizes any necessary commits and local merges to the requested destination, without pushing.
   - **Promote** authorizes the commits, merges and pushes needed to reach the requested destination. Promoting to `staging` stops there; promoting to Production continues through `staging` to `master`.
-- An explicit working-branch Preview request, or substantial analytics verification under [Private Analytics](docs/guidance/ANALYTICS.md), authorizes the necessary working-branch commit and push. Preview verification does not authorize staging integration or Production promotion.
+- An explicit working-branch Preview request authorizes the necessary working-branch commit and push. The same applies when substantial [analytics work](docs/guidance/ANALYTICS.md#preview-verification) has a specific verification gap that requires Preview. Neither grants staging integration or Production promotion.
+- An authorized Preview or promotion includes the compatible [database migrations](database/README.md) required by that release in each target environment, including Production for a Production promotion. Check pending migrations before deploying dependent code. Destructive, incompatible or unrelated migrations require separate direction.
+- Use the shared Preview database for task-relevant reads, writes, testing and cleanup. Follow [Preview verification](docs/guidance/VERIFICATION.md#vercel-preview) for data handling. Sending real email requires explicit direction.
 - The owner may use IDE Sync after local commits or merges. Do not check deployment status after routine pushes or promotions unless requested. Preparing a Preview for actual verification includes waiting for it to be ready for those checks.
 - Preserve shared history between the long-lived branches. Do not squash or rebase `staging` into `master`.
 - Use standard Git commands. Do not check for or use GitHub CLI (`gh`) unless the task explicitly involves a GitHub feature such as pull requests, issues or Actions.

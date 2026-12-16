@@ -54,7 +54,7 @@ These are investigation entry points, not an exhaustive file inventory. Paths in
 | First-party collection | [VisitRecorder.tsx](../../src/tracking/VisitRecorder.tsx), [visitSession.ts](../../src/tracking/visitSession.ts), [visitEventContract.ts](../../src/contracts/visitEventContract.ts) | Page observation, browser identity/session lifecycle, attribution and allowed events; follow their imports into the write APIs and repositories. |
 | Private reporting | [src/pages/analytics/](../../src/pages/analytics), [analyticsContract.ts](../../src/contracts/analyticsContract.ts), [src/server/reporting/](../../src/server/reporting) | Report controls and summaries, runtime response contracts, request selection, SQL and exclusions. |
 | Storage and environment boundaries | [database/README.md](../../database/README.md), [database migrations](../../database/migrations), [middleware.ts](../../middleware.ts), [vercel.json](../../vercel.json) | Migration procedure/schema, private authentication, deployment routing, function packaging and retention schedule. |
-| Local tools and verification | [vite.config.ts](../../vite.config.ts), [articleEditorPlugin.ts](../../scripts/dev/articleEditorPlugin.ts), [package.json](../../package.json), [VERIFICATION.md](../guidance/VERIFICATION.md) | Development server integration, local article writes, executable check commands and the supported IDE browser workflow. |
+| Local tools and verification | [vite.config.ts](../../vite.config.ts), [articleEditorPlugin.ts](../../scripts/dev/articleEditorPlugin.ts), [package.json](../../package.json), [VERIFICATION.md](../guidance/VERIFICATION.md) | Development server integration, local article writes, executable check commands and browser inspection. |
 
 Public write endpoints share origin allowlists, cross-site checks and blocked-request log sanitisation in [request-origin.ts](../../src/server/request-origin.ts). Origin headers contain only an HTTP(S) scheme and authority; Referer values must be absolute, credential-free HTTP(S) URLs. Only configured origins may omit the scheme.
 
@@ -260,9 +260,9 @@ Both browser allowlists include the canonical apex and `www` by default. Extra h
 
 ### Database changes and verification
 
-Follow [database/README.md](../../database/README.md) for environment selection and migration commands. Migrations run in filename order and are recorded with checksums in `visit_schema_migrations`; edited applied migrations are rejected. Add a new forward migration for a schema change. `npm run build` and a Git-triggered deployment do not apply migrations.
+Follow the [database procedure](../../database/README.md#migration-procedure) for environment selection and migration commands. [The runner](../../database/migrate.mjs) reads the selected environment file directly and ignores any inherited `DATABASE_URL`. Status checks the ledger without writing. Apply runs pending migrations in filename order and records checksums in `visit_schema_migrations`. Both reject changes to applied migrations. Add a new forward migration for a schema change. Builds and Git-triggered deployments do not apply migrations.
 
-Establish schema readiness before deploying code that depends on a migration. The Preview database is shared by non-production deployments, so changes must remain compatible with other active Preview code. Use Preview for database verification; never Production. [ANALYTICS.md](../guidance/ANALYTICS.md) owns dashboard verification and Preview authorization.
+Establish schema readiness before deploying code that depends on a migration. Non-production deployments share the Preview database, so changes must remain compatible with other active Preview code. Use Preview for development verification. [AGENTS.md](../../AGENTS.md#git-and-release-workflow) owns release and migration permissions.
 
 The repository contains ordered migrations through [0014](../../database/migrations/0014_add_section_visibility.sql), which permits section visibility events. Confirm the migration state of each target environment before release. [Database setup](../../database/README.md) records earlier migration history.
 
@@ -270,7 +270,7 @@ The repository contains ordered migrations through [0014](../../database/migrati
 
 Use the checked-in npm lockfile (`npm ci` when installing dependencies). Node and npm versions are not pinned by the repository; direct Node tests import TypeScript source, so the runtime must support those imports. The executable commands in [package.json](../../package.json) are authoritative. On Windows PowerShell, use `npm.cmd` for the same commands if execution policy blocks the `npm.ps1` launcher; no policy change is needed.
 
-Use the [test guide](../../tests/README.md) for test design, command coverage, prerequisites, and execution limits. [Repository verification policy](../guidance/VERIFICATION.md#choose-checks) determines which checks are warranted; [private analytics policy](../guidance/ANALYTICS.md) covers dashboard inspection and Preview authorization.
+Use the [test guide](../../tests/README.md) for command coverage, prerequisites and execution limits. [Verification](../guidance/VERIFICATION.md) covers test design, check selection and Vercel Previews. [Private analytics](../guidance/ANALYTICS.md) covers dashboard inspection and the analytics Preview exception.
 
 | Command | Local runtime |
 | --- | --- |
@@ -278,7 +278,7 @@ Use the [test guide](../../tests/README.md) for test design, command coverage, p
 | `npm run build` | App/API typecheck, client/server bundles, and generated-route checks; no live database or email verification. |
 | `npm run preview` | Serve the most recent built output; it does not build first or run Vercel services. |
 
-For ad-hoc browser inspection in the Codex IDE, follow [visual verification](../guidance/VERIFICATION.md).
+For ad-hoc browser inspection, follow [visual verification](../guidance/VERIFICATION.md#browser-inspection).
 
 Known implementation limits worth accounting for during related work:
 

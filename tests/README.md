@@ -4,7 +4,7 @@ This guide owns coverage organisation, commands, and execution limits. [Verifica
 
 ## Test Scope And Maintenance
 
-Follow [Verification](../docs/guidance/VERIFICATION.md#test-scope-and-maintenance) for test design and [Analytics](../docs/guidance/ANALYTICS.md) for dashboard and Preview boundaries.
+Follow [Verification](../docs/guidance/VERIFICATION.md#test-scope-and-maintenance) for test design and [Vercel Preview checks](../docs/guidance/VERIFICATION.md#vercel-preview). [Analytics](../docs/guidance/ANALYTICS.md) covers dashboard exceptions.
 
 ## Organisation
 
