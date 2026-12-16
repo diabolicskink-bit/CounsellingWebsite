@@ -3,7 +3,7 @@ import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 import ScrollToTop from "./ScrollToTop";
 import Layout from "../components/Layout";
 import { articleRedirects, getArticlePath } from "../content/articles/manifest";
-import { devRoutePaths, privateRoutePaths, publicRedirectRoutes, publicRoutePaths } from "../data/routes";
+import { devRoutePaths, isPrivateRoutePath, privateRoutePaths, publicRedirectRoutes, publicRoutePaths } from "../data/routes";
 import Contact from "../pages/contact/Contact";
 import CrisisSupport from "../pages/crisis-support/CrisisSupport";
 import EnmPolyamoryCounselling from "../pages/inclusion/EnmPolyamoryCounselling";
@@ -98,6 +98,10 @@ const devRoutes: readonly LazyRoute[] = import.meta.env.DEV
         path: devRoutePaths.opusTestBed,
         Page: lazy(() => import("../pages/dev/test-beds/OpusTB")),
       },
+      {
+        path: devRoutePaths.zandaAppointmentFlags,
+        Page: lazy(() => import("../pages/dev/zanda/AppointmentFlags")),
+      },
     ]
   : [];
 
@@ -111,7 +115,7 @@ function LazyPage({ Page }: { Page: ComponentType }) {
 
 // Private pages must never share a document with third-party trackers, so arriving here by
 // client-side navigation from a tracked public page forces a full load of a clean document.
-function AnalyticsRoute() {
+function PrivateRoute({ Page }: { Page?: ComponentType }) {
   const requiresCleanDocument = hasThirdPartyAnalyticsLoaded();
 
   useLayoutEffect(() => {
@@ -126,7 +130,7 @@ function AnalyticsRoute() {
 
   return (
     <Suspense fallback={null}>
-      <Outlet />
+      {Page ? <Page /> : <Outlet />}
     </Suspense>
   );
 }
@@ -136,7 +140,7 @@ export default function App({ articlePages, initialRenderAt }: AppProps) {
     <>
       <ScrollToTop />
       <Routes>
-        <Route element={<AnalyticsRoute />}>
+        <Route element={<PrivateRoute />}>
           {analyticsRoutes.map(({ path, Page }) => (
             <Route key={path} path={path} element={<Page />} />
           ))}
@@ -164,7 +168,11 @@ export default function App({ articlePages, initialRenderAt }: AppProps) {
             />
           ))}
           {devRoutes.map(({ path, Page }) => (
-            <Route key={path} path={path} element={<LazyPage Page={Page} />} />
+            <Route
+              key={path}
+              path={path}
+              element={isPrivateRoutePath(path) ? <PrivateRoute Page={Page} /> : <LazyPage Page={Page} />}
+            />
           ))}
           <Route path="*" element={<NotFound />} />
         </Route>

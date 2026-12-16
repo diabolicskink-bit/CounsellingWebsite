@@ -11,7 +11,7 @@ Follow [Verification](../docs/guidance/VERIFICATION.md#test-scope-and-maintenanc
 | Folder | What belongs here |
 | --- | --- |
 | `node/analytics/`, `node/enquiry/`, `node/visits/` | Domain behaviour with external services substituted. |
-| `node/server/` | Shared server origin and header rules. |
+| `node/server/` | Shared server origin and header rules, and the Zanda connection check with a substitute for `fetch`. |
 | `node/site/` | Route/privacy rules, canonical origins and article integrity. |
 | `node/tooling/` | Migration handling, read-only queries, article editing and essential deployment/tool boundaries. |
 | `browser/public-site/` | Focused enquiry, navigation and hydration/accessibility checks. |
@@ -39,6 +39,12 @@ Run from the repository root. [package.json](../package.json) owns the exact sel
 | `npm run audit:lighthouse` | Build and local Lighthouse reports; no enforced performance budget. |
 
 For focused work, run the affected file, for example `node --test tests/node/enquiry/email.test.mjs`. Browser discovery can be checked with `npx playwright test --list` without launching browsers.
+
+### Manual Zanda Check
+
+`npm.cmd run --silent check:zanda` runs the [standalone script](../scripts/qa/check-zanda.mjs). With `ZANDA_API_KEY` supplied to the process it makes one **live** request for up to one practice location. Keep the key out of command arguments and shell history. Without the key the script reports `configuration` before network access.
+
+Success prints `connected` on stdout and exits with code 0. Failure prints only a [reason](../docs/plans/ZANDA-API-CONNECTIVITY.md#failure-and-privacy-contract) on stderr and exits with code 1. Success verifies access to locations only. The check is separate from all build and test commands. Use `node --test tests/node/server/zanda.test.mjs` for offline coverage.
 
 ## Runtime And Evidence Boundaries
 

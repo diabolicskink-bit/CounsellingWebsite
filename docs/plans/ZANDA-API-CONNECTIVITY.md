@@ -1,0 +1,103 @@
+# Zanda API Connectivity Architecture
+
+**Base client implemented · 16 December 2026 · Vive Counselling**
+
+The [server-only TypeScript client](../../src/server/zanda/client.ts) checks connectivity for one Australian Zanda practice. Its first operation verifies that Vive can authenticate and recognise a valid response by requesting at most one practice location. It reads no client records.
+
+The [on-demand Node script](../../scripts/qa/check-zanda.mjs) checks connectivity. A [temporary development page](../reference/SYSTEM.md#development-tools) also lists appointment flags through the local Vite server. Both were verified with synthetic responses only. There is no deployed Zanda endpoint or write operation.
+
+## Where the connection belongs
+
+Today, [the enquiry handler](../../api/enquiry.ts) delivers appointment and consultation requests through Resend. [Website analytics](../reference/SYSTEM.md#analytics-and-data-meaning) uses a separate Neon database. Neither flow needs Zanda. Keep both working with the key absent, revoked or rate limited.
+
+```text
+Owner runs the connection check             Future feature, separately designed
+scripts/qa/check-zanda.mjs                  api/<feature>.ts
+         |                                  | authorise caller and validate input
+         | checkConnection()                | named operation
+         +------------------+---------------+
+                            v
+                  src/server/zanda/client.ts
+                  builds requests and validates responses
+                            | GET over HTTPS
+                            v
+                  Zanda Australian API v1
+```
+
+The caller supplies the key and `fetch` when it constructs the client, following the dependency injection used by [enquiry delivery](../../src/server/enquiry/delivery.ts). Keep request construction, authentication, timeout and error handling private to the client. Each operation owns its query, response checks and the fields it returns. Start in one module and extract operation files as the surface grows.
+
+Expose named methods only. Callers cannot supply a URL, path, HTTP method, headers or arbitrary query parameters. Keep the client out of React, shared browser contracts, prerendering and middleware. A future handler owns visitor access rules and the shape of its public response. The practice key authenticates Vive to Zanda and says nothing about the visitor.
+
+## Credential boundary
+
+[Zanda permits one active key per practice](https://zandahealth.com/support/integrations/zanda-api/). That key can read clinical material and change records. Restricting the client to GET limits what Vive's code does. Anyone who obtains the key retains its wider privileges.
+
+| Context | Handling of `ZANDA_API_KEY` |
+| --- | --- |
+| Automated tests | Inject a fake key and a substitute for `fetch`. Never read the developer's environment. |
+| Manual local check | Supply the secret to the Node process for that run only. Keep it out of command arguments, source, documentation, shell history and Vite. |
+| Local flags test | The server can read `ZANDA_API_KEY` from `.env.development.local`. Only the four display fields go to the local page. |
+| Builds and Vercel Preview | Require no credential or live calls. Leave the practice key out of Vercel Development and Preview, including `staging`. |
+| Vercel Production | Leave unset until a deployed feature needs it. Then use a Production-scoped [Secret](https://vercel.com/docs/environment-variables/sensitive-environment-variables), with no `VITE_` prefix. Read it only when the server operation runs. |
+
+[Vercel project variables](https://vercel.com/docs/environment-variables) can be available to builds and functions. A server module boundary does not isolate a secret from other code in the same deployment. Reassess that exposure before introducing the key to Production. If the practice requires isolation from the website project, put the credential and approved operations in a separate service.
+
+## First operation
+
+The script reads `process.env.ZANDA_API_KEY` and passes it as `apiKey` alongside `globalThis.fetch`. The call `createZandaClient({ apiKey, fetch }).checkConnection()` takes no request parameters and makes one [list locations](https://zandaapi.zandahealth.com/docs/api/get-locations/) request.
+
+| Request property | Value |
+| --- | --- |
+| Method and fixed URL | `GET https://zandaapi.zandahealth.com/api/v1/locations?pageSize=1` |
+| Authentication | `X-API-Key` supplied by the client |
+| Response format | `Accept: application/vnd.zandaapi+json` to omit navigation links |
+| Practice time | `X-Time-Zone: Australia/Perth` |
+| Network policy | Use `redirect: "manual"` and `cache: "no-store"`. Apply a five-second deadline through the end of the response body. |
+
+Use the [Australian regional URL](https://zandaapi.zandahealth.com/docs/) in code. The example host in Zanda's guide is a placeholder. Never forward the key to a redirect target or a URL from a response.
+
+1. Reject a missing or blank key before network access. Do this when called so an unrelated import cannot interrupt the site.
+2. Require HTTP 200 and the requested JSON media type, allowing a charset parameter. Decode the body as unknown and check the [OpenAPI v1](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json) collection shape at runtime.
+3. Expect `pageSize` equal to `1` or `"1"`, boolean `hasNextPage` and an `items` array with at most one entry. An empty list passes. If present, `items[0].data` must contain strings for `name` and `serviceModality` and a boolean for `isActive`. Ignore additional fields. Discard the record and any cursor immediately.
+4. Return only `{ type: "connected" }` or a classified failure. The script prints the result category and exits zero on success or non-zero on failure. Never follow a second page.
+
+Success confirms access to locations at that moment. Practice identity and access to other operations remain unverified.
+
+## Failure and privacy contract
+
+Return a failure with `type` set to `"failed"` and one of the following `reason` values. Only a rate limit can include `retryAfterSeconds`. This keeps failures distinct from successful empty responses.
+
+| Reason | Trigger | Caller action |
+| --- | --- | --- |
+| `configuration` | Key absent or invalid as a header | Check secret provisioning. |
+| `access` | 401 or 403 | Check the key and practice account status. Stop requesting. |
+| `rate_limited` | 429 | Defer further requests. Use the delay if the client parsed a non-negative integer from `Retry-After`. |
+| `timeout` | Request deadline expired | End the attempt and report the timeout. |
+| `unavailable` | Network failure or 5xx | Report temporary unavailability. A 503 can also mean an operation is disabled. |
+| `rejected` | Redirect or other unexpected HTTP status | Review the request against the current reference. |
+| `invalid_response` | Unexpected media type, malformed JSON or incompatible structure | Check for provider changes before using the result. |
+
+Keep raw errors, response bodies, headers, URLs, identifiers and cursors out of diagnostics. Discard error bodies without parsing them. If operational logging becomes necessary, allow only the operation name, result category, numeric HTTP status and elapsed time. No raw Zanda payload goes to analytics, email, persistent storage or browser responses.
+
+[Zanda's rolling limits](https://zandaapi.zandahealth.com/docs/#rate-limiting) are 100 requests per key per 60 seconds and 1,000 per IP per five minutes. Other consumers may share that allowance. The base client never retries automatically. A future recurring caller must honour `Retry-After`, use bounded backoff with jitter when it is absent, and account for concurrent function instances.
+
+If the key is exposed, revoke it in Zanda immediately. For planned replacement, coordinate all consumers first because the old key must be revoked before issuing the new one. Replace the secret, redeploy affected consumers and repeat the check. [Changes to Vercel variables apply to new deployments](https://vercel.com/docs/environment-variables), so rolling back code cannot restore a revoked key.
+
+## How to verify the implementation
+
+Use the [focused Node tests](../../tests/node/server/zanda.test.mjs) with synthetic responses. Keep the live script outside automated test and build commands.
+
+- Verify that missing configuration makes zero requests. Check the exact destination, GET method, required headers, redirect policy and deadline with a fake key.
+- Exercise empty and populated pages, including a page with a next cursor. Assert a single request and identical success output. Reject malformed data even when the status is 200.
+- Simulate denied access, rate limiting with and without a delay, redirects, server failure and a stalled body. Assert the failure category and absence of retries.
+- Put distinct synthetic secrets and record values in headers, bodies and thrown errors. Confirm none appear in the result, console output or error stream.
+
+An optional owner-run live check verifies only the [local process](../reference/SYSTEM.md#manual-zanda-connection-check) against Zanda. A later deployed feature needs its own verification of access control, secret configuration and fallback behaviour.
+
+## Adding the first feature
+
+[Practitioner availability](https://zandaapi.zandahealth.com/docs/api/get-practitioner-availability/) is a possible first consumer. Its dedicated endpoint avoids reading appointment or client lists. A future operation could take a bounded time range, use server-selected practitioner and location IDs and return only start and end times. Zanda accepts up to 31 days, includes past time if requested and ignores online booking settings. Service duration, buffers and which times Vive offers remain feature decisions. A failed lookup must leave the existing enquiry form usable.
+
+For time filters, [Zanda expects](https://zandaapi.zandahealth.com/docs/#date--time-handling) local `YYYY-MM-DDTHH:mm:ss` values without an offset and returns timestamps with offsets. For future list operations, preserve filters and sorting, use the opaque `nextCursor` on the same fixed endpoint and bound the number of pages. Add these behaviours only when an operation needs them.
+
+Treat booking as a separate design. [Creating an appointment](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json) schedules a reminder by default. Supplying billable items can raise an invoice. Resolve client matching, concurrent bookings, duplicate submissions and uncertain write outcomes before enabling any write. Recheck the [beta release notes](https://zandaapi.zandahealth.com/docs/changelog/) when extending the client.

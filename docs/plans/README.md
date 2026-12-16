@@ -6,3 +6,7 @@ This folder is for plans of action and thinking documents. Completed plans may r
 - Update a retained plan's status when the work is completed, consciously closed, or superseded so historical task lists are not mistaken for active scope.
 - Use descriptive uppercase filenames with a lowercase `.md` extension so plans are easy to find from the documents page.
 - The dev documents page groups everything in this folder under `Plans`.
+
+## Implementation Records
+
+- [Zanda API connectivity architecture](ZANDA-API-CONNECTIVITY.md) covers the server client and manual check. Website features remain proposals.

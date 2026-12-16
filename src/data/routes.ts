@@ -50,7 +50,9 @@ export function isPrivateRoutePath(pathname: string) {
   const normalizedPath = normalizeRoutePath(pathname);
   const analyticsRoot = privateRoutePaths.analytics;
 
-  return normalizedPath === analyticsRoot || normalizedPath.startsWith(`${analyticsRoot}/`);
+  return normalizedPath === analyticsRoot
+    || normalizedPath.startsWith(`${analyticsRoot}/`)
+    || Boolean(import.meta.env?.DEV && normalizedPath === devRoutePaths.zandaAppointmentFlags);
 }
 
 export const devRoutePaths = {
@@ -62,6 +64,7 @@ export const devRoutePaths = {
   designSystemPatterns: "/design-system/patterns",
   documents: "/documents",
   opusTestBed: "/opus-tb",
+  zandaAppointmentFlags: "/zanda/appointment-flags",
 } as const;
 
 const sharedChromePaths = new Set<string>([

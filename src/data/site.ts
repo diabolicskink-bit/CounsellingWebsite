@@ -47,6 +47,7 @@ export const navItems: readonly NavItem[] = [
             { label: "Article editor", href: devRoutePaths.articleEditor },
             { label: "Design system", href: devRoutePaths.designSystem },
             { label: "Documents", href: devRoutePaths.documents },
+            { label: "Appointment flags", href: devRoutePaths.zandaAppointmentFlags },
             {
               label: "Test Beds",
               href: devRoutePaths.codexTestBed,

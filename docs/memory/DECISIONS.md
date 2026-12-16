@@ -22,6 +22,11 @@ Consequential decisions and milestones that help later work. Git retains detaile
 - When adding the first entry for a new month, move completed months to `archive/DECISIONS-YYYY-MM.md` and update the archive index. Preserve links to moved entries or update their incoming references.
 - Condense older history around decisions, outcomes and consequential transitions. Git preserves routine detail. Retain meaningful dates and tracker IDs; replace superseded pending statements with the recorded later outcome, and ensure unresolved work remains discoverable through its current owner. Routine log maintenance does not need its own milestone.
 
+## 2026-12-16 - Zanda Connection Boundary
+
+- Introduced a [server-only Zanda client](../reference/SYSTEM.md#manual-zanda-connection-check) with one manual, read-only check. The practice key can also change records, so the client exposes a fixed locations request and returns only a status. The website has no Zanda route or credential dependency.
+- Verified with synthetic responses only. [Availability and booking](../plans/ZANDA-API-CONNECTIVITY.md#adding-the-first-feature) remain proposals.
+
 ## 2026-12-15 - Single Visitor Journey Page
 
 - Replaced the visitor histories embedded in Daily, Enquiries and both Excluded lists with one [journey route](../reference/SYSTEM.md#private-reporting), `/analytics/journey`. Each page had shown the same component with different controls and bot filtering. The single page always shows bots and both kinds of exclusion control, and it adds a lifeline, enquiry paths, a path to contact and pages read.
