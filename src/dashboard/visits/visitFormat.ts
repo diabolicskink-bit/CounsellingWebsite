@@ -5,7 +5,7 @@ import {
   type AnalyticsVisit,
   type AnalyticsVisitEvent,
 } from "../../shared/reporting/reports";
-import type { AustralianVisitRegionCode } from "../../shared/visits/clientEnvironment";
+import { australianRegionLabels } from "../../shared/australianRegions";
 import {
   isVisitSection,
   visitEventTypes,
@@ -65,17 +65,6 @@ export const outcomeDisplay = {
   form: { Icon: CircleCheck, label: "Form enquiry" },
   phone: { Icon: PhoneCall, label: "Phone enquiry" },
 } satisfies Record<EnquiryOutcome["kind"], { Icon: LucideIcon; label: string }>;
-
-const australianRegionLabels: Record<AustralianVisitRegionCode, string> = {
-  ACT: "Australian Capital Territory",
-  NSW: "New South Wales",
-  NT: "Northern Territory",
-  QLD: "Queensland",
-  SA: "South Australia",
-  TAS: "Tasmania",
-  VIC: "Victoria",
-  WA: "Western Australia",
-};
 
 const countryNameFormatter = new Intl.DisplayNames(["en-AU"], { type: "region" });
 

@@ -1,3 +1,4 @@
+import { australianRegionLabels } from "../../../shared/australianRegions.ts";
 import { isRecord, parseZandaId } from "../../../shared/zanda/validation.ts";
 import type { ReadContext, ZandaTransport } from "../transport.ts";
 import { dateOf, linkedId, nameOf, optionalNumberOrText, optionalString, text } from "../values.ts";
@@ -63,12 +64,29 @@ function isProfile(row: Record<string, unknown>): row is RawProfile {
     && optionalList(row.customProfileFields, isName);
 }
 
+const stateCodes = new Map(Object.entries(australianRegionLabels).map(([code, name]) => [name.toUpperCase(), code]));
+
+function formatAddress(row: RawProfile) {
+  const street = text(row.streetAddress);
+  const city = text(row.city);
+  const state = text(row.state);
+  const postcode = text(row.postalCode);
+  const country = text(row.country);
+  if (country && !/^(AU|AUS|Australia)$/i.test(country)) {
+    const place = [city, state, postcode].filter(Boolean).join(" ");
+    return [street, place, country].filter(Boolean).join(", ");
+  }
+
+  const region = state?.toUpperCase().replace(/^AU-/, "").replace(/[.,]/g, "");
+  const code = region && (stateCodes.get(region) ?? region);
+  const locality = [city?.toUpperCase().replace(/,$/, ""), code, postcode].filter(Boolean).join(" ");
+  return [street?.replace(/,$/, ""), locality].filter(Boolean).join("\n") || null;
+}
+
 function normalise(row: RawProfile) {
   const first = text(row.firstName);
   const preferred = text(row.preferredName);
   const last = text(row.lastName);
-  const country = text(row.country);
-  const place = [row.city, row.state, row.postalCode].map(text).filter(Boolean).join(" ");
   const phones = [
     { label: "Mobile", number: text(row.mobileTelephone) },
     { label: "Home", number: text(row.homeTelephone) },
@@ -94,7 +112,7 @@ function normalise(row: RawProfile) {
     genderIdentity: text(row.genderIdentity),
     identity: text(row.identity),
     occupation: text(row.occupation),
-    address: [text(row.streetAddress), place, country === "AU" ? null : country].filter(Boolean).join(", ") || null,
+    address: formatAddress(row),
     classifications: (row.clientClassifications ?? []).flatMap(item => nameOf(item) ?? []),
     insurers: (row.clientInsurers ?? []).flatMap(item => {
       const insurer = text(item.insurerName);

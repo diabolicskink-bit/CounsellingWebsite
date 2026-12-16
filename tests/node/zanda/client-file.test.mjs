@@ -112,7 +112,7 @@ test("the client file gathers profile, every booking, every note, unpaid invoice
 
   assert.deepEqual(file.profile, {
     clientNumber: 1043, fullName: "Ms Alexandra J Lee", preferredName: "Alex", birthDate: "1990-03-04",
-    genderIdentity: "Female", identity: null, occupation: "Teacher", address: "1 Main St, Perth WA 6000",
+    genderIdentity: "Female", identity: null, occupation: "Teacher", address: "1 Main St\nPERTH WA 6000",
     phones: [{ label: "Mobile", number: "0400 000 000" }, { label: "Work", number: "08 9000 0000" }],
     classifications: ["Self-referred"], insurers: [], source: "Google",
     fields: [{ name: "Emergency contact", value: "Sam" }], archived: false,
@@ -139,6 +139,17 @@ test("the client file gathers profile, every booking, every note, unpaid invoice
   }
   assert.equal(calls.find(call => call.path === "notes").query.appointmentId, undefined);
   assert.equal(calls.find(call => call.path === "invoices").query.isPaid, "false");
+});
+
+test("client addresses preserve unit numbers and postcode zeros and abbreviate Australian territories", async context => {
+  const { client } = fakeZanda(context, {
+    "client-profiles/42": {
+      ...profile, streetAddress: "4/12 Main Street", city: "Darwin", state: "Northern Territory",
+      postalCode: "0800", country: "Australia",
+    },
+  });
+  const { file } = await client.getClientFile(19, 42);
+  assert.equal(file.profile.address, "4/12 Main Street\nDARWIN NT 0800");
 });
 
 test("client files share eligible reads while membership and notes stay live", async context => {
