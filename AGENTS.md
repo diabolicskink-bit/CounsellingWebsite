@@ -41,6 +41,8 @@ Public-copy skill use requires editorial judgement: typo-only corrections and in
 
 ## Engineering And Verification
 
+In PowerShell on Windows, use `npm.cmd` when running or suggesting npm commands (for example, `npm.cmd run dev`). The local execution policy blocks `npm.ps1`.
+
 This is a low-traffic site maintained by one developer, with one owner using private analytics. Prefer clear implementation for demonstrated needs. Scale architecture, safeguards and tests to maintenance cost and consequences; enquiry delivery, data correctness, authentication and privacy warrant more care than routine presentation.
 
 Choose the smallest useful checks under [Verification](docs/guidance/VERIFICATION.md), including its domain exceptions. Stop once relevant checks pass; expand only for a failure, subsequent change or unresolved concern. Review the final diff and report material changes, checks performed and consequential gaps. Distinguish local inspection, mocks and builds from evidence about deployed services.
