@@ -1,6 +1,7 @@
 import { isBillingCursor, type BillingBatch, type BillingInvoice } from "../../contracts/billingContract.ts";
-import { cents, dateOf, linkedId, nameOf, readSchedule, text, toZandaDateTime } from "./records.ts";
-import { isRecord, zandaFailure, type ZandaRecord, type ZandaTransport } from "./transport.ts";
+import type { Appointment } from "./contracts.ts";
+import { cents, dateOf, isRecord, linkedId, nameOf, readSchedule, text, toZandaDateTime } from "./records.ts";
+import { zandaFailure, type ZandaTransport } from "./transport.ts";
 
 const pagesPerBatch = 5;
 const dayMs = 86_400_000;
@@ -14,7 +15,7 @@ function appointmentStart(value: unknown) {
   return Number.isFinite(start) ? start : null;
 }
 
-function endedSession(record: ZandaRecord, now: number) {
+function endedSession(record: Appointment, now: number) {
   const schedule = readSchedule(record);
   if (!schedule || !linkedId(record)) return null;
   const start = Date.parse(schedule.start + "+08:00");
@@ -41,7 +42,7 @@ export async function loadBillingBatch(
   }
 
   for (let pageNumber = 0; pageNumber < pagesPerBatch; pageNumber++) {
-    const result = await zanda.getPage("invoices", 100, {
+    const result = await zanda.getPage(zanda.endpoints.invoices, 100, {
       cursor, filters: { isActive: "true", sort: "id:desc", ...(unpaidOnly ? { isPaid: "false" } : {}) },
     });
     if (result.type === "failed") return result;
@@ -49,7 +50,6 @@ export async function loadBillingBatch(
     batch.scanned += items.length;
 
     for (const item of items) {
-      if (!isRecord(item) || !isRecord(item.data)) return zandaFailure("invalid_response");
       const invoice = item.data;
       if (invoice.isActive === false || invoice.appointment == null) continue;
       if (invoice.isActive !== true || !isRecord(invoice.appointment)) {
@@ -88,7 +88,7 @@ export async function loadBillingBatch(
     if (pageNumber === pagesPerBatch - 1) batch.nextCursor = nextCursor;
   }
 
-  const sessions = await zanda.getLinkedRecords("appointments", pending.map(row => row.appointmentId),
+  const sessions = await zanda.getLinkedRecords(zanda.endpoints.appointment, pending.map(row => row.appointmentId),
     record => endedSession(record, now));
   for (const invoice of pending) {
     const session = sessions.get(invoice.appointmentId);

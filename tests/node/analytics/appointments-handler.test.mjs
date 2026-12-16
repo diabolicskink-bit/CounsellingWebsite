@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createAppointmentsHandler } from "../../../api/analytics/appointments.ts";
 import { createLocalAppointmentsMiddleware } from "../../../scripts/dev/zandaPlugin.ts";
+import { createZandaClient } from "../../../src/server/zanda/client.ts";
 import {
   readAppointmentDetail,
   readUpcomingAppointments,
@@ -65,6 +66,33 @@ test("each accepted query reaches one named Zanda operation", async () => {
   assert.deepEqual([list.statusCode, detail.statusCode], [200, 200]);
   assert.deepEqual(readUpcomingAppointments(list.body), [summary]);
   assert.deepEqual(readAppointmentDetail(detail.body, 19), appointment);
+});
+
+test("Overview and booking details share profiles until expiry or manual refresh", async context => {
+  context.mock.timers.enable({ apis: ["Date"], now: Date.parse("2027-01-01T00:00:00Z") });
+  const booking = { ...appointment, isActive: true, clients: [{ id: 42 }] };
+  let profileReads = 0;
+  const client = createZandaClient({ apiKey: "synthetic", fetch: async url => {
+    const body = url.endsWith("/client-profiles/42")
+      ? { data: { id: 42, firstName: "Alex", alertNote: `Alert ${++profileReads}` } }
+      : url.endsWith("/appointments/19") ? { data: booking }
+      : { pageSize: 100, hasNextPage: false, items: [{ data: booking }] };
+    return Response.json(body, { headers: { "Content-Type": "application/vnd.zandaapi+json" } });
+  } });
+  const handler = createAppointmentsHandler(() => client);
+  const overview = await invoke(handler, { method: "GET" });
+  assert.equal(overview.body.appointments[0].clients[0].name, "Alex");
+  assert.doesNotMatch(JSON.stringify(overview.body), /Alert/);
+
+  async function readAlert(headers) {
+    const detail = await invoke(handler, { method: "GET", query: { id: "19" }, headers });
+    return detail.body.appointment.clients[0].alert;
+  }
+  assert.equal(await readAlert(), "Alert 1");
+  assert.equal(await readAlert({ "x-zanda-refresh": "1" }), "Alert 2");
+  assert.equal(await readAlert(), "Alert 2");
+  context.mock.timers.tick(120_000);
+  assert.equal(await readAlert(), "Alert 3");
 });
 
 test("the dashboard refuses incomplete schedules and unreadable billing totals", () => {
@@ -165,7 +193,7 @@ test("the dev server answers appointments only for same-origin requests from thi
   assert.deepEqual(allowed.handled, [{ method: "GET", query: { id: ["19", "20"] } }]);
   assert.equal(allowed.response.body, JSON.stringify({ ok: true }));
 
-  const headers = { "x-billing-cursor": "abc+123=" };
+  const headers = { "x-billing-cursor": "abc+123=", "x-zanda-refresh": "1" };
   const billing = await serveLocally(localRequest({ url: "/api/analytics/appointments?billing=1", headers }));
   assert.deepEqual(billing.handled, [{ method: "GET", query: { billing: "1" }, headers }]);
 

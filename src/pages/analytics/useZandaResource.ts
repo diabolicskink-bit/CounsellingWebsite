@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { readAppointmentsFailureReason, type ZandaFailureReason } from "../../contracts/appointmentContract";
+import { readAppointmentsFailureReason, zandaRefreshHeader, type ZandaFailureReason } from "../../contracts/appointmentContract";
 import type { AnalyticsReportStatus } from "./useAnalyticsReport";
 
 type ZandaResourceResult<Data> =
@@ -8,7 +8,7 @@ type ZandaResourceResult<Data> =
 
 type LoadedResult<Data> = {
   requestUrl: string;
-  result: ZandaResourceResult<Data>;
+  result: ZandaResourceResult<Data> | { status: "refresh" };
 };
 
 const failureExplanations: Record<ZandaFailureReason, string> = {
@@ -38,17 +38,19 @@ export default function useZandaResource<Data>(
   const current = loaded?.requestUrl === requestUrl ? loaded.result : undefined;
 
   useEffect(() => {
-    if (current) return;
+    if (current && current.status !== "refresh") return;
     // Drop the previous request's data even if the next URL is invalid.
-    setLoaded(undefined);
+    if (!current) setLoaded(undefined);
     if (requestUrl === null) return;
     const controller = new AbortController();
 
     async function load(url: string): Promise<ZandaResourceResult<Data>> {
       try {
+        const headers = new Headers({ Accept: "application/json" });
+        if (current?.status === "refresh") headers.set(zandaRefreshHeader, "1");
         const response = await fetch(url, {
           cache: "no-store",
-          headers: { Accept: "application/json" },
+          headers,
           signal: controller.signal,
         });
         const body: unknown = await response.json();
@@ -68,12 +70,15 @@ export default function useZandaResource<Data>(
     return () => controller.abort();
   }, [current, readData, requestUrl]);
 
-  const status: AnalyticsReportStatus = requestUrl === null ? "error" : current?.status ?? "loading";
+  const status: AnalyticsReportStatus = requestUrl === null ? "error"
+    : !current || current.status === "refresh" ? "loading" : current.status;
 
   return {
     data: current?.status === "ready" ? current.data : undefined,
     failure: current?.status === "error" ? current.reason : null,
-    retry: () => setLoaded(undefined),
+    retry: () => {
+      if (requestUrl) setLoaded({ requestUrl, result: { status: "refresh" } });
+    },
     status,
   };
 }

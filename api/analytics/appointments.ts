@@ -1,5 +1,6 @@
 import {
   parseZandaId,
+  zandaRefreshHeader,
   type AppointmentDetailApiResponse,
   type AppointmentsApiFailure,
   type UpcomingAppointmentsApiResponse,
@@ -44,14 +45,22 @@ function sendZandaFailure(response: AnalyticsResponse, reason: ZandaFailureReaso
   return sendFailure(response, reason === "configuration" ? 503 : 502, { error: "Appointments are unavailable.", reason });
 }
 
-/** The key is read when a request runs, so importing this module never needs it. */
-function createConfiguredClient() {
-  return createZandaClient({ apiKey: process.env.ZANDA_API_KEY, fetch: globalThis.fetch });
+/** Reuse one client per warm handler. Never carry cached records across a key change. */
+function configuredClientProvider() {
+  let configured: { apiKey?: string; client: ZandaClient } | undefined;
+  return () => {
+    const apiKey = process.env.ZANDA_API_KEY;
+    if (!configured || configured.apiKey !== apiKey) {
+      configured?.client.clearCache();
+      configured = { apiKey, client: createZandaClient({ apiKey, fetch: globalThis.fetch }) };
+    }
+    return configured.client;
+  };
 }
 
 type AppointmentsRequest = AnalyticsRequest & { headers?: Record<string, string | string[] | undefined> };
 
-export function createAppointmentsHandler(getClient: () => ZandaClient = createConfiguredClient) {
+export function createAppointmentsHandler(getClient: () => ZandaClient = configuredClientProvider()) {
   return async function handler(request: AppointmentsRequest, response: AnalyticsResponse) {
     response.setHeader("Cache-Control", "private, no-store");
     if (request.method !== "GET") {
@@ -66,14 +75,19 @@ export function createAppointmentsHandler(getClient: () => ZandaClient = createC
     if (cursor !== undefined && (selection.type !== "billing" || !isBillingCursor(cursor))) {
       return sendFailure(response, 400, { error: "Invalid billing request." });
     }
+    const refresh = request.headers?.[zandaRefreshHeader];
+    if (refresh !== undefined && refresh !== "1") {
+      return sendFailure(response, 400, { error: "Invalid refresh request." });
+    }
+    const options = { refresh: refresh === "1" };
     const client = getClient();
     if (selection.type === "outstanding") {
-      const result = await client.getOutstanding();
+      const result = await client.getOutstanding(options);
       if (result.type === "failed") return sendZandaFailure(response, result.reason);
       return response.status(200).json(result.summary);
     }
     if (selection.type === "billing") {
-      const result = await client.getBillingStatus(cursor);
+      const result = await client.getBillingStatus(cursor, options);
       if (result.type === "failed") return sendZandaFailure(response, result.reason);
       return response.status(200).json(result.batch);
     }
@@ -83,13 +97,13 @@ export function createAppointmentsHandler(getClient: () => ZandaClient = createC
       return response.status(200).json({ briefing: result.briefing });
     }
     if (selection.type === "appointment") {
-      const result = await client.getAppointment(selection.id);
+      const result = await client.getAppointment(selection.id, options);
       if (result.type === "failed") return sendZandaFailure(response, result.reason);
       const body: AppointmentDetailApiResponse = { appointment: result.appointment };
       return response.status(200).json(body);
     }
 
-    const result = await client.listUpcomingAppointments();
+    const result = await client.listUpcomingAppointments(options);
     if (result.type === "failed") return sendZandaFailure(response, result.reason);
     const body: UpcomingAppointmentsApiResponse = { appointments: result.appointments };
     return response.status(200).json(body);

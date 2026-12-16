@@ -6,6 +6,7 @@ import { isAnalyticsDateKey } from "./analyticsContract.ts";
  */
 
 export const appointmentsApiPath = "/api/analytics/appointments";
+export const zandaRefreshHeader = "x-zanda-refresh";
 export const overviewDaysAhead = 7;
 
 export const zandaFailureReasons = [

@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { loadEnv, type Connect, type Plugin } from "vite";
 import { createAppointmentsHandler } from "../../api/analytics/appointments.ts";
-import { appointmentsApiPath } from "../../src/contracts/appointmentContract.ts";
+import { appointmentsApiPath, zandaRefreshHeader } from "../../src/contracts/appointmentContract.ts";
 import { billingCursorHeader } from "../../src/contracts/billingContract.ts";
 import type { AnalyticsRequest, AnalyticsResponse } from "../../src/server/reporting/request.ts";
 import { createZandaClient } from "../../src/server/zanda/client.ts";
@@ -62,8 +62,12 @@ export function createLocalAppointmentsMiddleware(handler: AppointmentsHandler):
     }
     const params = new URLSearchParams(url.slice(appointmentsApiPath.length));
     const input = toAnalyticsRequest(request.method, params);
-    const cursor = request.headers[billingCursorHeader];
-    handler(cursor === undefined ? input : { ...input, headers: { [billingCursorHeader]: cursor } }, localResponse).catch(next);
+    const headers: Record<string, string | string[]> = {};
+    for (const name of [billingCursorHeader, zandaRefreshHeader]) {
+      const value = request.headers[name];
+      if (value !== undefined) headers[name] = value;
+    }
+    handler(Object.keys(headers).length ? { ...input, headers } : input, localResponse).catch(next);
   };
 }
 

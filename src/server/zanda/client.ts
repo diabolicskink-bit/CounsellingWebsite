@@ -1,7 +1,8 @@
 import { loadBriefing } from "./briefing.ts";
 import { loadBillingBatch, loadOutstanding } from "./billing.ts";
+import type { Appointment, AppointmentRow, Invoice, Profile } from "./contracts.ts";
 import {
-  cents, dateOf, linkedId, linkedIds, nameOf, readSchedule, text, toZandaDateTime, withdrawnAttendanceStates,
+  cents, dateOf, isRecord, linkedId, linkedIds, nameOf, readSchedule, text, toZandaDateTime, withdrawnAttendanceStates,
 } from "./records.ts";
 import {
   overviewDaysAhead,
@@ -14,22 +15,16 @@ import {
   type UpcomingAppointment,
 } from "../../contracts/appointmentContract.ts";
 import {
+  createZandaConnection,
   createZandaTransport,
-  isRecord,
   zandaFailure,
   type ZandaDependencies,
   type ZandaFailure,
-  type ZandaRecord,
 } from "./transport.ts";
 
-function isLocation(item: unknown) {
-  return isRecord(item) && isRecord(item.data)
-    && typeof item.data.name === "string"
-    && typeof item.data.serviceModality === "string"
-    && typeof item.data.isActive === "boolean";
-}
+type ReadOptions = { refresh?: boolean };
 
-function toClientSummary(profile: ZandaRecord): AppointmentClientSummary {
+function toClientSummary(profile: Profile): AppointmentClientSummary {
   const givenName = text(profile.preferredName) ?? text(profile.firstName);
   return {
     name: [givenName, text(profile.lastName)].filter(Boolean).join(" ") || null,
@@ -38,7 +33,7 @@ function toClientSummary(profile: ZandaRecord): AppointmentClientSummary {
   };
 }
 
-function bookingContext(record: ZandaRecord) {
+function bookingContext(record: Appointment | AppointmentRow) {
   return {
     location: nameOf(record.location),
     group: nameOf(record.group),
@@ -51,7 +46,7 @@ function ageAtSession(birth: string | null, date: string) {
   return years - (date.slice(5) < birth.slice(5) ? 1 : 0);
 }
 
-function toClientDetail(profile: ZandaRecord, date: string): AppointmentClientDetail {
+function toClientDetail(profile: Profile, date: string): AppointmentClientDetail {
   return {
     ...toClientSummary(profile),
     id: parseZandaId(profile.id),
@@ -73,7 +68,7 @@ function invoiceStatus(charges: number, paid: number): InvoiceStatus {
 }
 
 /** Null when the invoice belongs to another appointment or its totals cannot be read. */
-function toInvoice(invoice: ZandaRecord, appointmentId: number): AppointmentInvoice | null {
+function toInvoice(invoice: Invoice, appointmentId: number): AppointmentInvoice | null {
   if (invoice.appointment != null && linkedId(invoice.appointment) !== appointmentId) return null;
   if (invoice.isActive === false) return { status: "Deleted" };
 
@@ -107,21 +102,29 @@ function resolveLinked<Item>(ids: readonly (number | null)[], records: ReadonlyM
  * get no way to choose a URL, method, header or query.
  */
 export function createZandaClient(dependencies: ZandaDependencies) {
+  const connection = createZandaConnection(dependencies);
+  const { endpoints } = connection;
+  const operation = (options?: ReadOptions) =>
+    createZandaTransport(connection, options?.refresh ? "refresh" : "normal");
+
   return {
+    clearCache: endpoints.clear,
+
     /** Confirms the key can read practice locations, without keeping any location data. */
     async checkConnection(): Promise<{ type: "connected" } | ZandaFailure> {
-      const result = await createZandaTransport(dependencies).getPage("locations", 1);
-      if (result.type === "failed") return result;
-      return result.page.items.every(isLocation) ? { type: "connected" } : zandaFailure("invalid_response");
+      const result = await createZandaTransport(connection, "bypass").getPage(endpoints.locations, 1);
+      return result.type === "failed" ? result : { type: "connected" };
     },
 
     /** Full Perth calendar days, including earlier today and the next seven days. */
-    async listUpcomingAppointments(): Promise<{ type: "loaded"; appointments: UpcomingAppointment[] } | ZandaFailure> {
-      const zanda = createZandaTransport(dependencies);
+    async listUpcomingAppointments(
+      options?: ReadOptions,
+    ): Promise<{ type: "loaded"; appointments: UpcomingAppointment[] } | ZandaFailure> {
+      const zanda = operation(options);
       const now = Date.now();
       const dateFrom = toZandaDateTime(now).slice(0, 10) + "T00:00:00";
       const dateTo = toZandaDateTime(now + overviewDaysAhead * 86_400_000).slice(0, 10) + "T23:59:59";
-      const result = await zanda.listRecords("appointments", {
+      const result = await zanda.listRecords(endpoints.appointments, {
         dateFrom, dateTo, isActive: "true", sort: "dateFrom:asc",
       });
       if (result.type === "failed") return result;
@@ -129,7 +132,6 @@ export function createZandaClient(dependencies: ZandaDependencies) {
       const scheduled = [];
       for (const record of result.records) {
         const { isActive, attendanceState } = record;
-        if (typeof isActive !== "boolean" || typeof attendanceState !== "string") return zandaFailure("invalid_response");
         if (!isActive || withdrawnAttendanceStates.has(attendanceState)) continue;
 
         const schedule = readSchedule(record);
@@ -147,7 +149,7 @@ export function createZandaClient(dependencies: ZandaDependencies) {
       scheduled.sort((a, b) => a.start.localeCompare(b.start));
 
       const ids = scheduled.flatMap(({ clientIds }) => clientIds);
-      const profiles = await zanda.getLinkedRecords("client-profiles", ids, toClientSummary);
+      const profiles = await zanda.getLinkedRecords(endpoints.profile, ids, toClientSummary);
       return {
         type: "loaded",
         appointments: scheduled.map(({ appointment, clientIds }) => ({
@@ -158,12 +160,14 @@ export function createZandaClient(dependencies: ZandaDependencies) {
     },
 
     /** Booking details, client alerts and invoices. The selected client's session note loads separately. */
-    async getAppointment(id: number): Promise<{ type: "loaded"; appointment: AppointmentDetail } | ZandaFailure> {
+    async getAppointment(
+      id: number, options?: ReadOptions,
+    ): Promise<{ type: "loaded"; appointment: AppointmentDetail } | ZandaFailure> {
       // The ID becomes part of the request path.
       if (typeof id !== "number" || parseZandaId(id) !== id) return zandaFailure("rejected");
 
-      const zanda = createZandaTransport(dependencies);
-      const result = await zanda.getRecord("appointments", id);
+      const zanda = operation(options);
+      const result = await zanda.getRecord(endpoints.appointment, id);
       if (result.type === "failed") return result;
 
       const { record } = result;
@@ -176,8 +180,8 @@ export function createZandaClient(dependencies: ZandaDependencies) {
       const invoiceLinks = linkedIds(record.invoices);
       const invoiceIds = invoiceLinks && [...new Set(invoiceLinks)];
       const [profiles, invoices] = await Promise.all([
-        zanda.getLinkedRecords("client-profiles", clientIds, profile => toClientDetail(profile, schedule.fields.date)),
-        zanda.getLinkedRecords("invoices", invoiceIds ?? [], (invoice) => toInvoice(invoice, id)),
+        zanda.getLinkedRecords(endpoints.profile, clientIds, profile => toClientDetail(profile, schedule.fields.date)),
+        zanda.getLinkedRecords(endpoints.invoice, invoiceIds ?? [], (invoice) => toInvoice(invoice, id)),
       ]);
 
       return {
@@ -196,15 +200,16 @@ export function createZandaClient(dependencies: ZandaDependencies) {
     },
 
     getBriefing(appointmentId: number, clientId: number) {
-      return loadBriefing(createZandaTransport(dependencies), appointmentId, clientId);
+      // Verify current membership before any client-specific read, even immediately after a booking load.
+      return loadBriefing(createZandaTransport(connection, "bypass"), appointmentId, clientId);
     },
 
-    getBillingStatus(cursor?: string) {
-      return loadBillingBatch(createZandaTransport(dependencies), { cursor });
+    getBillingStatus(cursor?: string, options?: ReadOptions) {
+      return loadBillingBatch(operation(options), { cursor });
     },
 
-    getOutstanding() {
-      return loadOutstanding(createZandaTransport(dependencies));
+    getOutstanding(options?: ReadOptions) {
+      return loadOutstanding(operation(options));
     },
   };
 }

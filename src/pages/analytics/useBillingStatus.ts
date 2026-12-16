@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { appointmentsApiPath, readAppointmentsFailureReason, type ZandaFailureReason } from "../../contracts/appointmentContract";
+import {
+  appointmentsApiPath, readAppointmentsFailureReason, zandaRefreshHeader, type ZandaFailureReason,
+} from "../../contracts/appointmentContract";
 import { billingCursorHeader, readBillingBatch, type BillingInvoice } from "../../contracts/billingContract";
 
 type BillingReport = {
@@ -10,11 +12,13 @@ type BillingReport = {
   seen: Set<string>;
   status: "loading" | "error" | "ready";
   failure: ZandaFailureReason | null;
+  forceRefresh: boolean;
 };
 
 function emptyReport(): BillingReport {
   return {
     invoices: new Map(), scanned: 0, unverified: 0, cursor: null, seen: new Set(), status: "loading", failure: null,
+    forceRefresh: false,
   };
 }
 
@@ -34,6 +38,7 @@ export default function useBillingStatus() {
     async function load() {
       try {
         const headers = new Headers({ Accept: "application/json" });
+        if (report.forceRefresh) headers.set(zandaRefreshHeader, "1");
         if (report.cursor) headers.set(billingCursorHeader, report.cursor);
         const response = await fetch(`${appointmentsApiPath}?billing=1`, { cache: "no-store", headers, signal });
         const body: unknown = await response.json();
@@ -47,6 +52,7 @@ export default function useBillingStatus() {
         const seen = new Set(report.seen);
         if (batch.nextCursor) seen.add(batch.nextCursor);
         setReport({
+          forceRefresh: report.forceRefresh,
           invoices, seen, cursor: batch.nextCursor, status: batch.nextCursor ? "loading" : "ready",
           scanned: report.scanned + batch.scanned, unverified: report.unverified + batch.unverified, failure: null,
         });
@@ -60,7 +66,7 @@ export default function useBillingStatus() {
 
   return {
     report,
-    refresh: () => setReport(emptyReport()),
-    resume: () => setReport({ ...report, status: "loading", failure: null }),
+    refresh: () => setReport({ ...emptyReport(), forceRefresh: true }),
+    resume: () => setReport({ ...report, status: "loading", failure: null, forceRefresh: true }),
   };
 }

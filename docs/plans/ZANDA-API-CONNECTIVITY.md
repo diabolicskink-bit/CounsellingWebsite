@@ -21,19 +21,29 @@ scripts/qa/check-zanda.mjs    middleware.ts Basic Auth       scripts/dev/zandaPl
          | checkConnection()                      | named operation
          +------------------+---------------------+
                             v
-                  src/server/zanda/client.ts and briefing.ts
-                  map records to src/contracts/appointmentContract.ts
+                  src/server/zanda/client.ts, briefing.ts and billing.ts
+                  map records to dashboard contracts
                             |
                   src/server/zanda/transport.ts
-                  key, headers, deadline, pagination and failure categories
+                  validate responses and apply endpoint cache policies
                             | GET over HTTPS
                             v
                   Zanda Australian API v1
 ```
 
-The caller supplies the key and `fetch` when it constructs the client, following the dependency injection used by [enquiry delivery](../../src/server/enquiry/delivery.ts). The [transport](../../src/server/zanda/transport.ts) keeps request construction, authentication, the deadline, pagination, linked-record lookups and failure classification private. The [client](../../src/server/zanda/client.ts) holds the operations. Each one owns its query, its response checks and the fields it returns. Split operations into their own files only when the client grows hard to read.
+The caller supplies the key and `fetch` when it constructs the client. The [transport](../../src/server/zanda/transport.ts) handles request construction, authentication, the deadline, pagination, linked-record lookups and failure classification. The [client](../../src/server/zanda/client.ts) exposes named operations. Each one owns its query, checks relationships between records and selects the fields it returns.
 
 Expose named methods only. Callers cannot supply a URL, path, HTTP method, headers or arbitrary query parameters. Keep the client and transport out of React, prerendering and middleware. The [appointments handler](../../api/analytics/appointments.ts) owns its query rules and response, and the [contract](../../src/contracts/appointmentContract.ts) defines the shape the dashboard receives. The local Vite plugin hosts that same handler rather than reimplementing it. The practice key authenticates Vive to Zanda and says nothing about the visitor.
+
+## Request caching and limits
+
+The [endpoint definitions](../../src/server/zanda/endpoints.ts) pair each path and [response contract](../../src/server/zanda/contracts.ts) with an optional lifetime and entry limit. Omit the policy to keep a new endpoint uncached. The [cache](../../src/server/zanda/cache.ts) keeps the original parsed JSON, including fields omitted from the dashboard. This can include contact information, alerts, dates of birth, booking notes and billing details. Nothing is written to disk, Neon or browser storage.
+
+One client serves the local Vite process or a warm deployment instance. The handler replaces the client when its credential changes. An access refusal clears its caches. Identical reads of cacheable endpoints share work in progress. The key includes the resource ID or sorted query parameters, including filters, page size and cursor. Failed reads and pages from cursor walks are discarded. Expiry is checked on access as well as by timer. At capacity the oldest entry is evicted.
+
+Dashboard **Refresh data** and retries send `x-zanda-refresh: 1`. This bypasses completed entries for the requested operation and its linked reads and replaces them on success. Briefing reads and the manual connection check skip the cache entirely. Both HTTP boundaries retain `no-store`.
+
+The client limits outbound calls to 100 starts in a rolling minute. A 429 pauses new calls for the provider's `Retry-After` delay, or one minute without a usable delay. Refresh cannot override the limit. There is no automatic retry. Other instances and integrations can consume the same allowance.
 
 ## Session briefing
 
@@ -42,7 +52,7 @@ The [booking page](../../src/pages/analytics/AppointmentPage.tsx) first requests
 - Look back through up to 25 earlier active appointments, excluding future dates. Show the latest five and use the last one marked `Completed` for the clinical note. Look ahead through ten bookings and show up to two follow-ups.
 - Request up to ten [clinical notes](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json) for that session and client, newest first. Prefer a completed note and use a labelled draft when only drafts match. Check both links again on the selected note before returning its text. Never substitute another session’s note.
 - Show the three most recent forms with status and dates. Count other overdue active invoices separately from the current booking. Withhold the overdue total if the page is incomplete or the amounts cannot be verified.
-- Keep these responses private and uncached. Neither clinical note text nor client details belong in the page title, tracking, diagnostics or persistent storage.
+- Keep the participant-specific briefing uncached. Neither clinical note text nor client details belong in the page title, tracking, diagnostics or persistent storage.
 
 ## Practice billing
 

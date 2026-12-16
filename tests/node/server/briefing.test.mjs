@@ -81,9 +81,15 @@ test("briefing selects the last completed session, its matching clinical note an
   }
 });
 
-test("no history or notes are requested for a client outside the selected booking", async context => {
-  const { client, calls } = contextClient(context);
-  assert.deepEqual(await client.getBriefing(19, 99), { type: "failed", reason: "rejected" });
+test("briefing rechecks membership even when the cached booking includes the client", async context => {
+  const current = { ...booking, clients: [{ id: 42 }], invoices: [] };
+  const { client, calls } = contextClient(context, {
+    "appointments/19": current, "client-profiles/42": { id: 42, firstName: "Alex" },
+  });
+  assert.equal((await client.getAppointment(19)).appointment.clients[0].id, 42);
+  current.clients = [];
+  calls.length = 0;
+  assert.deepEqual(await client.getBriefing(19, 42), { type: "failed", reason: "rejected" });
   assert.deepEqual(calls.map(call => call.path), ["appointments/19"]);
 });
 

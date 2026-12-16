@@ -162,7 +162,8 @@ test("details read only the selected booking and its linked records, with separa
   });
 });
 
-test("a rate limit stops new batches across linked resources for this request only", async () => {
+test("a rate limit stops linked batches and delays further Zanda requests, even on refresh", async context => {
+  context.mock.timers.enable({ apis: ["Date"], now: Date.parse("2027-01-01T00:00:00Z") });
   const invoices = Array.from({ length: 8 }, (_, i) => ({ id: i + 1 }));
   let limited = true;
   let invoiceRequests = 0;
@@ -171,7 +172,8 @@ test("a rate limit stops new batches across linked resources for this request on
       return pageResponse({ data: { ...booking, clients: [{ id: 42 }], invoices } });
     }
     if (url.endsWith("/client-profiles/42")) {
-      return limited ? new Response(null, { status: 429 }) : pageResponse({ data: { id: 42, firstName: "Alex" } });
+      return limited ? new Response(null, { status: 429, headers: { "Retry-After": "25" } })
+        : pageResponse({ data: { id: 42, firstName: "Alex" } });
     }
     invoiceRequests++;
     await new Promise(resolve => setImmediate(resolve));
@@ -184,6 +186,9 @@ test("a rate limit stops new batches across linked resources for this request on
   assert.equal(partial.appointment.invoices.at(-1), null);
 
   limited = false;
+  const refresh = await client.getAppointment(19, { refresh: true });
+  assert.equal(refresh.reason, "rate_limited");
+  context.mock.timers.tick(25_000);
   const retry = await client.getAppointment(19);
   assert.equal(retry.appointment.clients[0].name, "Alex");
   assert.equal(retry.appointment.invoices.filter(Boolean).length, invoices.length);

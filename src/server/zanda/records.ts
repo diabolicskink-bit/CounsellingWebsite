@@ -1,6 +1,13 @@
 import { isAnalyticsDateKey } from "../../contracts/analyticsContract.ts";
 import { parseZandaId } from "../../contracts/appointmentContract.ts";
-import { isRecord, zandaTimeZone, type ZandaRecord } from "./transport.ts";
+
+/** Zanda interprets and returns local dates and times in this zone. */
+export const zandaTimeZone = "Australia/Perth";
+export type ZandaRecord = Record<string, unknown>;
+
+export function isRecord(value: unknown): value is ZandaRecord {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
 
 /** Bookings in these states no longer occupy their slot. */
 export const withdrawnAttendanceStates = new Set(["Cancelled", "Late Cancellation", "Rescheduled"]);
