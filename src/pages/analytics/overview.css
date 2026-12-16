@@ -44,7 +44,7 @@
 .overview-card-head h2 svg { color: var(--report-purple-dark); }
 
 /* Heading */
-.overview-heading { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
+.overview-heading { grid-column: 1 / -1; }
 .overview-heading h1 {
   margin-top: 5px;
   font-size: clamp(2rem, 4vw, 3rem);
@@ -54,7 +54,6 @@
 .overview-heading p { color: var(--report-purple-dark); font-weight: 660; flex-wrap: wrap; gap: 2px 15px; }
 .overview-heading span { color: var(--report-muted); font-weight: 550; gap: 5px; }
 .overview-heading .overview-summary { display: block; margin-top: 4px; color: var(--report-muted); font-weight: 560; font-size: .95rem; }
-.overview-heading button { flex: none; }
 
 /* Cards */
 .overview-card, .overview-focus {
@@ -388,10 +387,8 @@
 
 @media (max-width: 580px) {
   .overview { margin-top: -10px; }
-  .overview-heading { align-items: flex-start; }
   .overview-heading p { font-size: .75rem; }
   .overview-heading .overview-summary { font-size: .84rem; }
-  .overview-heading button { padding: 7px 9px; font-size: .74rem; }
   .overview-focus {
     min-height: 215px;
     background-size: cover, auto 100%;

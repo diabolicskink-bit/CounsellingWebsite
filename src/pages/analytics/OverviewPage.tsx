@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { ArrowRight, CheckCheck, Clock3, Eye, EyeOff, Globe2, MapPin, Tag } from "lucide-react";
+import { ArrowRight, CheckCheck, Clock3, Globe2, MapPin, Tag } from "lucide-react";
 import { Link } from "react-router-dom";
 import { getPerthDateKey } from "../../contracts/analyticsContract";
 import {
@@ -27,9 +26,9 @@ import "./overview.css";
 
 const websiteReportUrl = "/api/analytics?report=overview";
 
-type FocusProps = { slot?: SessionSlot; following?: SessionSlot; today: string; now: number; hidden: boolean };
+type FocusProps = { slot?: SessionSlot; following?: SessionSlot; today: string; now: number };
 
-function NextSession({ slot, following, today, now, hidden }: FocusProps) {
+function NextSession({ slot, following, today, now }: FocusProps) {
   if (!slot) {
     return (
       <section className="overview-focus">
@@ -41,7 +40,7 @@ function NextSession({ slot, following, today, now, hidden }: FocusProps) {
   }
 
   const elapsed = slot.current ? Math.min(1, (now - slot.start) / (slot.finish - slot.start)) : 0;
-  const clients = hidden ? [] : slot.clients.filter(client => client !== null);
+  const clients = slot.clients.filter(client => client !== null);
   const types = [...new Set(clients.map(client => client.clientType).filter(Boolean))];
   const elsewhere = clients.filter(client => client.timeZone && client.timeZone !== "Australia/Perth");
 
@@ -52,9 +51,9 @@ function NextSession({ slot, following, today, now, hidden }: FocusProps) {
         {slot.current ? "In session now" : "Up next"}
         <span className="overview-countdown">{appointmentTiming(slot, now)}</span>
       </div>
-      <h2>{bookingName(slot, hidden)}</h2>
+      <h2>{bookingName(slot)}</h2>
       <p>{relativeDay(slot.date, today, true)} · {slot.startAt}–{slot.endAt}{slot.overnight && " (+1 day)"} · {slot.minutes} min</p>
-      {!hidden && (
+      {(types.length > 0 || slot.location || elsewhere.length > 0) && (
         <div className="overview-focus-tags">
           {types.map(type => <span key={type}><Tag size={13} /> {type}</span>)}
           {slot.location && <span><MapPin size={13} /> {slot.location}</span>}
@@ -70,7 +69,7 @@ function NextSession({ slot, following, today, now, hidden }: FocusProps) {
         {slot.id && <Link to={briefingPath(slot.id)}>Open briefing <ArrowRight size={16} /></Link>}
         {following && (
           <span className="overview-then">
-            Then {following.date === slot.date ? "" : `${relativeDay(following.date, today)} `}{following.startAt} · {bookingName(following, hidden)}
+            Then {following.date === slot.date ? "" : `${relativeDay(following.date, today)} `}{following.startAt} · {bookingName(following)}
           </span>
         )}
       </div>
@@ -85,9 +84,9 @@ function summarizeDay(slots: SessionSlot[], today: string, focus?: SessionSlot) 
   return `${plural(count, "session")} today · ${formatMinutes(minutes)} booked · ${progress}`;
 }
 
-type OverviewProps = { now: number; today: string; hidden: boolean; setHidden: (hide: boolean) => void };
+type OverviewProps = { now: number; today: string };
 
-function PracticeOverview({ now, today, hidden, setHidden }: OverviewProps) {
+function PracticeOverview({ now, today }: OverviewProps) {
   const appointments = useZandaResource(appointmentsApiUrls.upcoming, readUpcomingAppointments);
   const review = useZandaResource(appointmentsApiUrls.review, readPracticeReview);
   const billing = useZandaResource(appointmentsApiUrls.outstanding, readOutstanding);
@@ -119,13 +118,10 @@ function PracticeOverview({ now, today, hidden, setHidden }: OverviewProps) {
             <h1>Overview</h1>
             {appointments.data && <p className="overview-summary">{summarizeDay(slots, today, focus)}</p>}
           </div>
-          <button type="button" onClick={() => setHidden(!hidden)} aria-pressed={hidden}>
-            {hidden ? <><Eye size={16} /> Show names</> : <><EyeOff size={16} /> Hide names</>}
-          </button>
         </header>
 
         <div className="overview-main">
-          {appointments.data ? <NextSession slot={focus} following={following} today={today} now={now} hidden={hidden} /> : (
+          {appointments.data ? <NextSession slot={focus} following={following} today={today} now={now} /> : (
             <section className="overview-focus overview-message">
               {appointments.status === "loading" ? <p>Loading your schedule…</p> : <>
                 <h2>Schedule unavailable</h2>
@@ -134,16 +130,16 @@ function PracticeOverview({ now, today, hidden, setHidden }: OverviewProps) {
               </>}
             </section>
           )}
-          {appointments.data && <Agenda slots={slots} today={today} hidden={hidden} />}
+          {appointments.data && <Agenda slots={slots} today={today} />}
           <Website report={website.report} status={website.status} retry={website.retry} today={today} />
         </div>
 
         <div className="overview-side">
-          <Tasks today={today} hidden={hidden} review={review.data} billing={billing.data} checks={checks}
+          <Tasks today={today} review={review.data} billing={billing.data} checks={checks}
             failedSends={website.report ? unansweredFailures(website.report.enquiries, now) : []} />
           <Billing data={billing.data} loading={billing.status === "loading"}
             explanation={explainZandaFailure(billing.failure)} retry={billing.retry} />
-          <Caseload data={review.data} loading={review.status === "loading"} hidden={hidden} today={today}
+          <Caseload data={review.data} loading={review.status === "loading"} today={today}
             explanation={explainZandaFailure(review.failure)} retry={review.retry} />
         </div>
       </div>
@@ -154,7 +150,6 @@ function PracticeOverview({ now, today, hidden, setHidden }: OverviewProps) {
 export default function OverviewPage() {
   useDocumentMetadata("Overview | Vive Analytics", "Private overview for Vive Counselling.", "noindex, nofollow");
   const now = useNow();
-  const [hidden, setHidden] = useState(false);
   const today = getPerthDateKey(new Date(now));
-  return <PracticeOverview key={today} now={now} today={today} hidden={hidden} setHidden={setHidden} />;
+  return <PracticeOverview key={today} now={now} today={today} />;
 }

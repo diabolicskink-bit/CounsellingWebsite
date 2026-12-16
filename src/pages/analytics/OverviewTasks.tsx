@@ -50,14 +50,13 @@ export type OverviewCheck = {
 
 type TasksProps = {
   today: string;
-  hidden: boolean;
   review?: PracticeReview;
   billing?: OutstandingSummary;
   failedSends: OverviewEnquiryEvent[];
   checks: OverviewCheck[];
 };
 
-export function Tasks({ today, hidden, review, billing, failedSends, checks }: TasksProps) {
+export function Tasks({ today, review, billing, failedSends, checks }: TasksProps) {
   const groups: ReactNode[] = [];
   let itemCount = 0;
   const add = (group: ReactNode, count: number) => {
@@ -85,7 +84,7 @@ export function Tasks({ today, hidden, review, billing, failedSends, checks }: T
       rows={review.sessions.map(session => (
         <li key={session.id}>
           <Link className="overview-task-row" to={briefingPath(session.id)}>
-            <span><strong>{bookingName(session, hidden)}</strong>
+            <span><strong>{bookingName(session)}</strong>
               <small>{relativeDay(session.date, today)} · {session.startAt}</small></span>
             <span className="overview-issues">
               {session.issues.map(issue => <i key={issue} data-issue={issue} title={issueLabels[issue].detail}>{issueLabels[issue].label}</i>)}
@@ -103,7 +102,7 @@ export function Tasks({ today, hidden, review, billing, failedSends, checks }: T
         const url = zandaInvoiceUrl(number);
         const label = (
           <>
-            <span><strong>{hidden ? "Private client" : client ?? "Client unavailable"}</strong>
+            <span><strong>{client ?? "Client unavailable"}</strong>
               <small>#{number} · {formatDate(date, true)}</small></span>
             <span className="overview-owing">{formatCents(balance)} {url && <ExternalLink size={13} />}</span>
           </>

@@ -33,16 +33,11 @@ export function plural(count: number, one: string, many = `${one}s`) {
   return `${count} ${count === 1 ? one : many}`;
 }
 
-export function clientName(client: AppointmentClientSummary | null, hidden: boolean) {
-  if (hidden) return "Private client";
+export function clientName(client: AppointmentClientSummary | null) {
   return client?.name ?? "Name unavailable";
 }
 
-export function bookingName(
-  { group, clients }: { group?: string | null; clients: (AppointmentClientSummary | null)[] },
-  hidden: boolean,
-) {
-  if (hidden) return "Private appointment";
+export function bookingName({ group, clients }: { group?: string | null; clients: (AppointmentClientSummary | null)[] }) {
   return group ?? (clients.map(client => client?.name ?? "Name unavailable").join(", ") || "No client linked");
 }
 

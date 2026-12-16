@@ -7,7 +7,7 @@ import { clientSessionTime } from "./briefingTime";
 import { bookingName, briefingPath, formatDayLabel, formatMinutes, plural, weekdayFormat } from "./overviewFormat";
 import { bookedMinutes, dayEntries, type SessionSlot } from "./overviewSchedule";
 
-function AppointmentRow({ slot, hidden }: { slot: SessionSlot; hidden: boolean }) {
+function AppointmentRow({ slot }: { slot: SessionSlot }) {
   const details = (
     <>
       <span className="overview-time">
@@ -15,15 +15,15 @@ function AppointmentRow({ slot, hidden }: { slot: SessionSlot; hidden: boolean }
         <span>{slot.endAt}{slot.overnight && " +1"}</span>
       </span>
       <span className="overview-client">
-        <strong>{bookingName(slot, hidden)}</strong>
-        {!hidden && slot.clients.map((client, index) => {
+        <strong>{bookingName(slot)}</strong>
+        {slot.clients.map((client, index) => {
           if (!client) return null;
           const zone = client.timeZone;
           const local = zone && zone !== "Australia/Perth" ? clientSessionTime(slot, zone) : null;
           const fields = [slot.group || slot.clients.length > 1 ? client.name : null, client.clientType, local && zone, local].filter(Boolean);
           return fields.length > 0 && <small key={index}>{fields.join(" · ")}</small>;
         })}
-        {!hidden && (slot.flag || slot.location) && <span className="overview-tags">
+        {(slot.flag || slot.location) && <span className="overview-tags">
           {slot.flag && <span><Flag size={12} /> {slot.flag}</span>}
           {slot.location && slot.location !== slot.flag && <span><MapPin size={13} /> {slot.location}</span>}
         </span>}
@@ -45,10 +45,10 @@ function AppointmentRow({ slot, hidden }: { slot: SessionSlot; hidden: boolean }
   );
 }
 
-type AgendaProps = { slots: SessionSlot[]; today: string; hidden: boolean };
+type AgendaProps = { slots: SessionSlot[]; today: string };
 
 /** Today and the next seven days. A day opens on its own; All days lists every booked day. */
-export function Agenda({ slots, today, hidden }: AgendaProps) {
+export function Agenda({ slots, today }: AgendaProps) {
   const [selection, setSelection] = useState<string>();
   const days = Array.from({ length: overviewDaysAhead + 1 }, (_, index) => {
     const date = shiftDateKey(today, index);
@@ -87,7 +87,7 @@ export function Agenda({ slots, today, hidden }: AgendaProps) {
           {bookings.length ? (
             <ul>
               {dayEntries(bookings).map((entry, index) => entry.kind === "session"
-                ? <AppointmentRow key={entry.slot.id ?? `missing-${index}`} slot={entry.slot} hidden={hidden} />
+                ? <AppointmentRow key={entry.slot.id ?? `missing-${index}`} slot={entry.slot} />
                 : <li key={`free-${index}`} className="overview-free-time"><Coffee size={14} /> {formatMinutes(entry.minutes)} free</li>)}
             </ul>
           ) : <p className="overview-empty">Nothing booked for this day.</p>}

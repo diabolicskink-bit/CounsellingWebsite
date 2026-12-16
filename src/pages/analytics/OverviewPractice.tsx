@@ -48,7 +48,7 @@ export function Billing({ data: summary, ...state }: Loadable<OutstandingSummary
 
 const visibleClients = 4;
 
-export function Caseload({ data: review, hidden, today, ...state }: Loadable<PracticeReview> & { hidden: boolean; today: string }) {
+export function Caseload({ data: review, today, ...state }: Loadable<PracticeReview> & { today: string }) {
   const [expanded, setExpanded] = useState(false);
   const stats = review && [
     { label: "Sessions held", value: review.attendance.completed, detail: formatMinutes(review.attendance.minutes) },
@@ -82,7 +82,7 @@ export function Caseload({ data: review, hidden, today, ...state }: Loadable<Pra
               {(expanded ? unbooked : unbooked.slice(0, visibleClients)).map(({ client, last }, index) => {
                 const content = (
                   <>
-                    <span><strong>{clientName(client, hidden)}</strong>
+                    <span><strong>{clientName(client)}</strong>
                       <small>Last booked {relativeDay(last.date, today)}{last.attendanceState !== "Completed" && ` · ${last.attendanceState}`}</small></span>
                     {last.id && <ChevronRight size={16} />}
                   </>
