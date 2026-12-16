@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildContactPath } from "../../../src/dashboard/journey/contactPath.ts";
+import { buildContactPath } from "../../../src/dashboard/analytics/journey/contactPath.ts";
 import {
   buildVisitorJourney,
   enquiryPath,
@@ -8,8 +8,8 @@ import {
   journeySpanSeconds,
   returnGapSeconds,
   selectJourneyFocus,
-} from "../../../src/dashboard/journey/visitorJourney.ts";
-import { journeyLink, journeyPath } from "../../../src/dashboard/journey/journeyNavigation.ts";
+} from "../../../src/dashboard/analytics/journey/visitorJourney.ts";
+import { journeyLink, journeyPath } from "../../../src/dashboard/analytics/journey/journeyNavigation.ts";
 
 function page(id, path, viewedAt, activeSeconds) {
   return { activeSeconds, id, path, viewedAt };

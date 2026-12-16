@@ -22,6 +22,11 @@ Consequential decisions and milestones that help later work. Git retains detaile
 - When adding the first entry for a new month, move completed months to `archive/DECISIONS-YYYY-MM.md` and update the archive index. Preserve links to moved entries or update their incoming references.
 - Condense older history around decisions, outcomes and consequential transitions. Git preserves routine detail. Retain meaningful dates and tracker IDs; replace superseded pending statements with the recorded later outcome, and ensure unresolved work remains discoverable through its current owner. Routine log maintenance does not need its own milestone.
 
+## 2026-12-16 - The Practice Overview Becomes The Dashboard Home
+
+- [The dashboard](../reference/SYSTEM.md#private-dashboard) opens at `/dashboard`. Overview, Billing and Analytics are the main destinations. Website reports have their own navigation under `/dashboard/analytics`. The owner confirmed that the old page URLs need no redirects.
+- The page hierarchy changed while the protected `/api/analytics` endpoints and credential settings stayed in place. The dashboard source groups practice screens and website analytics separately, with Overview drawing from both.
+
 ## 2026-12-16 - Session Briefing Becomes A Client Page
 
 - The session briefing is now a [client page](../plans/ZANDA-API-CONNECTIVITY.md#client-page) at `/analytics/overview/client?session=…`, opened at one booking. It still leads with what a session needs: a catch-up on the last session, what happened since, the next booking and money owed, with the newest clinical note open. Around that it shows the whole course of sessions, every clinical and admin note one at a time, the full Zanda profile and unpaid invoices.
@@ -48,7 +53,7 @@ Consequential decisions and milestones that help later work. Git retains detaile
 
 ## 2026-12-15 - Single Visitor Journey Page
 
-- Replaced the visitor histories embedded in Daily, Enquiries and both Excluded lists with one [journey route](../reference/SYSTEM.md#private-reporting), `/analytics/journey`. Each page had shown the same component with different controls and bot filtering. The single page always shows bots and both kinds of exclusion control, and it adds a lifeline, enquiry paths, a path to contact and pages read.
+- Replaced the visitor histories embedded in Daily, Enquiries and both Excluded lists with one [journey route](../reference/SYSTEM.md#private-dashboard), `/analytics/journey`. Each page had shown the same component with different controls and bot filtering. The single page always shows bots and both kinds of exclusion control, and it adds a lifeline, enquiry paths, a path to contact and pages read.
 - [Path to contact](../reference/SYSTEM.md#reporting-semantics) follows the whole site through the first counted enquiry or the last recorded page. This keeps one-page visits and earlier exploration visible when investigating where activity stopped. Section visibility adds evidence on Home, Working with Joel, Contact and the shared invitation without collecting form contents. [Migration 0014](../../database/migrations/0014_add_section_visibility.sql) is required before deployment.
 - Return context travels in router history state rather than the URL, so journey links stay clean; links opened in a new tab return to Daily. The Enquiries cost assumption moved into the URL so it survives the round trip; it now also survives reloads.
 - Verified locally with unit tests for the journey derivations and a mocked browser render; no Preview or real-data check yet.

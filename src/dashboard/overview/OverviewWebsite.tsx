@@ -8,10 +8,10 @@ import {
 } from "../../shared/reporting/reports";
 import { privateRoutePaths } from "../../app/routes";
 import { formatDate, parseDateKey, plural, relativeTimestamp } from "../format";
-import { outcomeDisplay, sourceLabel } from "../visits/visitFormat";
-import type { LoadStatus } from "../AnalyticsShell";
-import { enquiryChannels } from "../visits/enquiryOutcomes";
-import { journeyLink } from "../journey/journeyNavigation";
+import { outcomeDisplay, sourceLabel } from "../analytics/visits/visitFormat";
+import type { LoadStatus } from "../DashboardShell";
+import { enquiryChannels } from "../analytics/visits/enquiryOutcomes";
+import { journeyLink } from "../analytics/journey/journeyNavigation";
 import { trendPeriodDays, trendPeriods } from "./websiteTrend";
 
 const shortDate = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", timeZone: "UTC" });

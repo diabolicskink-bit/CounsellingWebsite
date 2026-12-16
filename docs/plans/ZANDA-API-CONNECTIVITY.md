@@ -58,7 +58,7 @@ The client limits outbound calls to 100 starts in a rolling minute. A 429 pauses
 
 ## Client page
 
-The [client page](../../src/dashboard/client/ClientPage.tsx) opens at one booking. It first requests the appointment, linked clients and booking invoices. The [client file](../../src/server/zanda/services/clientFile.ts) rechecks the appointment and its client IDs before making any client-specific reads. The server derives all filters from the verified booking and its client. A failure here leaves the booking visible.
+The [client page](../../src/dashboard/practice/client/ClientPage.tsx) opens at one booking. It first requests the appointment, linked clients and booking invoices. The [client file](../../src/server/zanda/services/clientFile.ts) rechecks the appointment and its client IDs before making any client-specific reads. The server derives all filters from the verified booking and its client. A failure here leaves the booking visible.
 
 - Read the [client profile](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json) and walk the client's active appointments and their notes listing in full. An incomplete or unverifiable list is returned as unavailable, never as empty. Withdrawn bookings without a time are skipped.
 - The notes listing gives names, types, statuses, dates and links without text, newest activity first. The server reads the text of the newest clinical note dated up to the booking, so a page opened before a session shows the latest note and one opened at a past session shows that session's note if written. It checks the note's client again on the detail. Other notes load one at a time through a separate request that rechecks membership and the note's client.

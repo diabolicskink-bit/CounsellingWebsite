@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { clientAccount } from "../../../src/dashboard/client/clientAccount.ts";
-import { courseSummary } from "../../../src/dashboard/client/clientCourse.ts";
+import { clientAccount } from "../../../src/dashboard/practice/client/clientAccount.ts";
+import { courseSummary } from "../../../src/dashboard/practice/client/clientCourse.ts";
 
 const now = Date.parse("2027-01-05T14:30:00+08:00");
 const session = (id, date, attendanceState, extra = {}) => ({

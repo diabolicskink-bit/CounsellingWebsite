@@ -1,7 +1,7 @@
 import { expect, test } from "playwright/test";
 import { isAnalyticsUrl, requireAnalyticsScenario, stubAnalyticsRequests } from "./support";
 
-test.describe("private analytics boundaries", () => {
+test.describe("private dashboard boundaries", () => {
   requireAnalyticsScenario("enabled");
 
   test("private routes do not record or load analytics providers", async ({ page }) => {
@@ -14,13 +14,13 @@ test.describe("private analytics boundaries", () => {
         new URL(request.url()).pathname,
       )) recordingRequests.push(request.url());
     });
-    await page.route("**/api/analytics?*", async (route) => route.fulfill({
+    await page.route(/\/api\/analytics(?:\/|\?|$)/, async (route) => route.fulfill({
       body: JSON.stringify({ error: "Reporting unavailable." }),
       contentType: "application/json",
       status: 503,
     }));
 
-    await page.goto("/analytics", { waitUntil: "networkidle" });
+    await page.goto("/dashboard", { waitUntil: "networkidle" });
 
     expect(analyticsRequests).toEqual([]);
     expect(recordingRequests).toEqual([]);
@@ -39,14 +39,14 @@ test.describe("private analytics boundaries", () => {
 
     let privateDocumentRequests = 0;
     page.on("request", (request) => {
-      if (request.isNavigationRequest() && new URL(request.url()).pathname === "/analytics") {
+      if (request.isNavigationRequest() && new URL(request.url()).pathname === "/dashboard/analytics") {
         privateDocumentRequests += 1;
       }
     });
 
     await page.goto("/", { waitUntil: "networkidle" });
     await page.evaluate(() => {
-      history.pushState({}, "", "/analytics");
+      history.pushState({}, "", "/dashboard/analytics");
       dispatchEvent(new PopStateEvent("popstate"));
     });
 

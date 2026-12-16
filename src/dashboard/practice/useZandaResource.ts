@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { readAppointmentsFailureReason, zandaRefreshHeader, type ZandaFailureReason } from "../../shared/zanda/api";
-import type { LoadStatus } from "../AnalyticsShell";
+import type { LoadStatus } from "../DashboardShell";
 
 type ZandaResourceResult<Data> =
   | { status: "ready"; data: Data }

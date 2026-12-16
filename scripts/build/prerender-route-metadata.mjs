@@ -236,8 +236,8 @@ function renderNotFoundDocumentMetadata(notFoundMetadata, siteMetadata) {
 
 function getPrivateShellMetadata(siteMetadata) {
   return {
-    title: `Analytics | ${siteMetadata.name}`,
-    description: `Private first-party visit analytics for ${siteMetadata.name}.`,
+    title: `Dashboard | ${siteMetadata.name}`,
+    description: `Private dashboard for ${siteMetadata.name}.`,
     robots: "noindex, nofollow",
   };
 }
@@ -265,7 +265,7 @@ function assertPrivateRouteShell(html, privateMetadata) {
 
   for (const fragment of expectedFragments) {
     if (!html.includes(fragment)) {
-      throw new Error(`Private analytics shell is missing expected content: ${fragment}`);
+      throw new Error(`Dashboard shell is missing expected content: ${fragment}`);
     }
   }
 
@@ -273,7 +273,7 @@ function assertPrivateRouteShell(html, privateMetadata) {
     html.includes('<link rel="canonical"')
     || html.includes('data-render-mode="prerendered"')
   ) {
-    throw new Error("Private analytics shell unexpectedly contains public-route metadata.");
+    throw new Error("Dashboard shell unexpectedly contains public-route metadata.");
   }
 }
 

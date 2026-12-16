@@ -182,7 +182,7 @@ Each active item should include enough direction that a future session can choos
 - `Dependencies`: `None`
 - `Notes`:
   - The protected Basic-auth boundary limits who can request reports but does not bound the amount of data a valid request can serialize.
-- `Links`: `api/analytics.ts`, `src/server/reporting/request.ts`, `src/server/reporting/reader.ts`, `src/server/reporting/exclusions.ts`, `src/server/reporting/enquiry-exclusions.ts`, `src/shared/reporting/reports.ts`, `src/shared/reporting/validation.ts`, `src/dashboard/reports/useAnalyticsReport.ts`, `src/dashboard/reports/DailyPage.tsx`, `src/dashboard/reports/EnquiriesPage.tsx`, `src/dashboard/reports/ExcludedPage.tsx`, `src/dashboard/journey/VisitorJourneyPage.tsx`
+- `Links`: `api/analytics.ts`, `src/server/reporting/request.ts`, `src/server/reporting/reader.ts`, `src/server/reporting/exclusions.ts`, `src/server/reporting/enquiry-exclusions.ts`, `src/shared/reporting/reports.ts`, `src/shared/reporting/validation.ts`, `src/dashboard/analytics/reports/useAnalyticsReport.ts`, `src/dashboard/analytics/reports/DailyPage.tsx`, `src/dashboard/analytics/reports/EnquiriesPage.tsx`, `src/dashboard/analytics/reports/ExcludedPage.tsx`, `src/dashboard/analytics/journey/VisitorJourneyPage.tsx`
 
 ### DEBT-9 - Type checking does not cover tests, scripts, or most config code
 

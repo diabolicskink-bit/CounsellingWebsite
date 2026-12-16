@@ -276,6 +276,7 @@ test("rejects invalid identities, paths, referrers, and oversized attribution", 
   const payloads = [
     validPayload({ visitorId: "not-a-uuid" }),
     validPayload({ path: "/contact?message=secret" }),
+    validPayload({ path: "/DASHBOARD/client" }),
     validPayload({ path: "/ANALYTICS/pages" }),
     validPayload({ referrerUrl: "javascript:alert(1)" }),
     validPayload({ matchedKeyword: "x".repeat(1025) }),

@@ -5,17 +5,16 @@ import { overviewDaysAhead } from "../../shared/zanda/session";
 import { readPracticeReview, readUpcomingAppointments } from "../../shared/zanda/appointments";
 import { readOutstanding } from "../../shared/zanda/billing";
 import { appointmentsApiUrls } from "../../shared/zanda/api";
-import useDocumentMetadata from "../../app/useDocumentMetadata";
 import { formatDate, formatTime, shiftDateKey, formatDayLabel, plural, relativeDay } from "../format";
 import { bookingName, clientPath, formatMinutes } from "../practice/appointmentFormat";
-import { AnalyticsShell } from "../AnalyticsShell";
+import { DashboardShell } from "../DashboardShell";
 import { appointmentTiming, clientSessionTime } from "../practice/sessionTime";
 import { Agenda } from "./OverviewAgenda";
 import { Billing, Caseload } from "./OverviewPractice";
 import { daySummary, overviewSchedule, type SessionSlot } from "./overviewSchedule";
 import { Tasks, type OverviewCheck } from "./OverviewTasks";
 import { Website } from "./OverviewWebsite";
-import useAnalyticsReport from "../reports/useAnalyticsReport";
+import useAnalyticsReport from "../analytics/reports/useAnalyticsReport";
 import useNow from "../useNow";
 import useZandaResource from "../practice/useZandaResource";
 import { unansweredFailures } from "./websiteTrend";
@@ -99,7 +98,7 @@ function PracticeOverview({ now, today }: OverviewProps) {
   const refresh = () => checks.forEach(check => check.retry());
 
   return (
-    <AnalyticsShell detailTitle="Overview" status={loading ? "loading" : "ready"} onRefresh={refresh}>
+    <DashboardShell title="Overview" status={loading ? "loading" : "ready"} onRefresh={refresh}>
       <div className="overview">
         <header className="overview-heading">
           <div>
@@ -130,12 +129,11 @@ function PracticeOverview({ now, today }: OverviewProps) {
           <Caseload {...review} today={today} />
         </div>
       </div>
-    </AnalyticsShell>
+    </DashboardShell>
   );
 }
 
 export default function OverviewPage() {
-  useDocumentMetadata("Overview | Vive Analytics", "Private overview for Vive Counselling.", "noindex, nofollow");
   const now = useNow();
   const today = getPerthDateKey(new Date(now));
   return <PracticeOverview key={today} now={now} today={today} />;

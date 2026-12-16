@@ -24,5 +24,5 @@ export function bookingName({ clients }: { clients: (AppointmentClientSummary | 
 
 /** The client page, opened at one of their bookings. */
 export function clientPath(sessionId: number) {
-  return `${privateRoutePaths.analyticsClient}?session=${sessionId}`;
+  return `${privateRoutePaths.client}?session=${sessionId}`;
 }

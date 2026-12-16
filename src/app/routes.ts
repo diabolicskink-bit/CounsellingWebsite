@@ -36,24 +36,32 @@ export function getTrackedPagePath(pathname: string, state: unknown) {
   return isContactPage && isFeesLink ? feesRoutePath : pathname;
 }
 
+const dashboardRoot = "/dashboard";
+const analyticsRoot = `${dashboardRoot}/analytics`;
+
 export const privateRoutePaths = {
-  analytics: "/analytics",
-  analyticsClient: "/analytics/overview/client",
-  analyticsBilling: "/analytics/overview/billing",
-  analyticsEnquiries: "/analytics/enquiries",
-  analyticsExcluded: "/analytics/excluded",
-  analyticsJourney: "/analytics/journey",
-  analyticsKeywords: "/analytics/keywords",
-  analyticsOverview: "/analytics/overview",
-  analyticsPageViews: "/analytics/pages",
-  analyticsReferrers: "/analytics/referrers",
+  overview: dashboardRoot,
+  client: `${dashboardRoot}/client`,
+  billing: `${dashboardRoot}/billing`,
+  analytics: analyticsRoot,
+  analyticsEnquiries: `${analyticsRoot}/enquiries`,
+  analyticsExcluded: `${analyticsRoot}/excluded`,
+  analyticsJourney: `${analyticsRoot}/journey`,
+  analyticsKeywords: `${analyticsRoot}/keywords`,
+  analyticsPageViews: `${analyticsRoot}/pages`,
+  analyticsReferrers: `${analyticsRoot}/referrers`,
 } as const;
 
 export function isPrivateRoutePath(pathname: string) {
-  const normalizedPath = normalizeRoutePath(pathname);
-  const analyticsRoot = privateRoutePaths.analytics;
-
-  return normalizedPath === analyticsRoot || normalizedPath.startsWith(`${analyticsRoot}/`);
+  // React Router decodes path segments before matching. Check the same root before loading trackers.
+  const encodedRoot = pathname.split("/", 2).join("/");
+  try {
+    const root = decodeURIComponent(encodedRoot).toLowerCase();
+    // Retired URLs in browser history can still contain booking or visitor IDs.
+    return root === dashboardRoot || root === "/analytics";
+  } catch {
+    return false;
+  }
 }
 
 export const devRoutePaths = {

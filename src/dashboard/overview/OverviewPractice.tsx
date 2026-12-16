@@ -39,7 +39,7 @@ export function Billing({ data: summary, ...state }: ZandaResource<OutstandingSu
           {summary.incomplete && <p className="overview-note">Some invoices could not be checked. Open billing to review them.</p>}
         </>
       ) : <Unavailable {...state} what="balances" />}
-      <Link className="overview-card-link" to={privateRoutePaths.analyticsBilling}>
+      <Link className="overview-card-link" to={privateRoutePaths.billing}>
         Billing status <ArrowRight size={15} />
       </Link>
     </section>

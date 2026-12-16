@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import protectAnalytics, { config, getAnalyticsAuthState } from "../../../middleware.ts";
+import protectDashboard, { config, getDashboardAuthState } from "../../../middleware.ts";
 
 const originalPassword = process.env.ANALYTICS_PASSWORD;
 const originalUsername = process.env.ANALYTICS_USERNAME;
@@ -26,7 +26,7 @@ function assertProtectedHeaders(response) {
 
 test("authorizes a configured password containing colons", () => {
   assert.equal(
-    getAnalyticsAuthState(
+    getDashboardAuthState(
       basicAuthorization("report-owner", "correct:horse:battery"),
       { username: "report-owner", password: "correct:horse:battery" },
     ),
@@ -37,36 +37,36 @@ test("authorizes a configured password containing colons", () => {
 test("rejects missing, malformed, and incorrect authorization", () => {
   const credentials = { username: "report-owner", password: "secret" };
 
-  assert.equal(getAnalyticsAuthState(null, credentials), "unauthorized");
-  assert.equal(getAnalyticsAuthState("Bearer secret", credentials), "unauthorized");
-  assert.equal(getAnalyticsAuthState("Basic not-the-token", credentials), "unauthorized");
+  assert.equal(getDashboardAuthState(null, credentials), "unauthorized");
+  assert.equal(getDashboardAuthState("Bearer secret", credentials), "unauthorized");
+  assert.equal(getDashboardAuthState("Basic not-the-token", credentials), "unauthorized");
   assert.equal(
-    getAnalyticsAuthState(basicAuthorization("someone-else", "secret"), credentials),
+    getDashboardAuthState(basicAuthorization("someone-else", "secret"), credentials),
     "unauthorized",
   );
   assert.equal(
-    getAnalyticsAuthState(basicAuthorization("report-owner", "incorrect"), credentials),
+    getDashboardAuthState(basicAuthorization("report-owner", "incorrect"), credentials),
     "unauthorized",
   );
 });
 
-test("fails closed when either reporting credential is missing", () => {
+test("fails closed when either dashboard credential is missing", () => {
   const authorization = basicAuthorization("report-owner", "secret");
 
-  assert.equal(getAnalyticsAuthState(authorization, {}), "misconfigured");
+  assert.equal(getDashboardAuthState(authorization, {}), "misconfigured");
   assert.equal(
-    getAnalyticsAuthState(authorization, { username: "report-owner" }),
+    getDashboardAuthState(authorization, { username: "report-owner" }),
     "misconfigured",
   );
   assert.equal(
-    getAnalyticsAuthState(authorization, { password: "secret" }),
+    getDashboardAuthState(authorization, { password: "secret" }),
     "misconfigured",
   );
 });
 
-test("middleware protects only the reporting page and reporting API", () => {
+test("middleware protects the dashboard and its API", () => {
   assert.deepEqual(config, {
-    matcher: ["/analytics/:path*", "/api/analytics/:path*"],
+    matcher: ["/dashboard/:path*", "/api/analytics/:path*"],
     runtime: "nodejs",
   });
 });
@@ -75,15 +75,15 @@ test("middleware challenges unauthorized requests and passes authorized requests
   process.env.ANALYTICS_USERNAME = "report-owner";
   process.env.ANALYTICS_PASSWORD = "secret";
 
-  const unauthorized = protectAnalytics(new Request("https://example.test/analytics"));
-  const authorized = protectAnalytics(new Request("https://example.test/analytics", {
+  const unauthorized = protectDashboard(new Request("https://example.test/dashboard"));
+  const authorized = protectDashboard(new Request("https://example.test/dashboard", {
     headers: { authorization: basicAuthorization("report-owner", "secret") },
   }));
 
   assert.equal(unauthorized.status, 401);
   assert.equal(
     unauthorized.headers.get("www-authenticate"),
-    'Basic realm="Vive analytics", charset="UTF-8"',
+    'Basic realm="Vive dashboard", charset="UTF-8"',
   );
   assertProtectedHeaders(unauthorized);
   assert.equal(authorized.status, 200);
@@ -96,7 +96,7 @@ test("middleware returns an unavailable response when credentials are not config
   delete process.env.ANALYTICS_PASSWORD;
   context.mock.method(console, "error", () => {});
 
-  const response = protectAnalytics(new Request("https://example.test/analytics"));
+  const response = protectDashboard(new Request("https://example.test/dashboard"));
 
   assert.equal(response.status, 503);
   assertProtectedHeaders(response);

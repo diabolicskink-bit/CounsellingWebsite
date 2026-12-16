@@ -18,10 +18,11 @@ This repository contains the public counselling website, the private practice da
 
 ## Work on the dashboard
 
+Open `/dashboard` for the practice overview. [DashboardShell](src/dashboard/DashboardShell.tsx) provides navigation between Overview, Billing and Analytics.
+
 - [overview/](src/dashboard/overview/) combines the schedule, practice tasks and website trends.
-- [client/](src/dashboard/client/) owns the client page, notes, session history and individual account. [billing/](src/dashboard/billing/) covers practice-wide invoices.
-- [practice/](src/dashboard/practice/) holds Zanda loading and display helpers used by those screens.
-- [reports/](src/dashboard/reports/) contains the website reports and filters. [journey/](src/dashboard/journey/) shows an individual visitor's history. Both use [visits/](src/dashboard/visits/) for visit details and enquiry outcomes.
+- [practice/](src/dashboard/practice/) groups [client files](src/dashboard/practice/client/), [practice billing](src/dashboard/practice/billing/) and shared Zanda helpers.
+- [analytics/](src/dashboard/analytics/) groups [website reports](src/dashboard/analytics/reports/), [visitor journeys](src/dashboard/analytics/journey/) and [visit details](src/dashboard/analytics/visits/). [AnalyticsShell](src/dashboard/analytics/AnalyticsShell.tsx) adds the report navigation and bot filter.
 
 ## Run locally
 

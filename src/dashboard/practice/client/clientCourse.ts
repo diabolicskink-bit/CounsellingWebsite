@@ -1,0 +1,79 @@
+import {
+  awaitingOutcomeStates,
+  sessionTimes,
+  withdrawnAttendanceStates,
+} from "../../../shared/zanda/session.ts";
+import type { AppointmentSchedule } from "../../../shared/zanda/appointments.ts";
+import type { ClientNote, ClientSession } from "../../../shared/zanda/client.ts";
+
+const dayMs = 86_400_000;
+/** Recent gaps describe the current rhythm better than the whole history. */
+const recentGaps = 6;
+
+type Anchor = AppointmentSchedule & { id: number };
+
+/** How a booking turned out, for colour and counting. */
+export type SessionOutcome = "completed" | "noShow" | "late" | "withdrawn" | "unrecorded" | "upcoming" | "other";
+
+export function sessionOutcome(session: AppointmentSchedule, now: number): SessionOutcome {
+  const { attendanceState } = session;
+  if (attendanceState === "Completed") return "completed";
+  if (attendanceState === "No Show") return "noShow";
+  if (attendanceState === "Late Cancellation") return "late";
+  if (withdrawnAttendanceStates.has(attendanceState)) return "withdrawn";
+  if (sessionTimes(session).finish > now) return "upcoming";
+  // Any other state, such as Reserved, carries no outcome.
+  return awaitingOutcomeStates.has(attendanceState) ? "unrecorded" : "other";
+}
+
+/** The newest clinical note linked to the booking. */
+export function clinicalNote(notes: readonly ClientNote[], sessionId: number) {
+  return notes.find(note => note.type === "Clinical" && note.appointmentId === sessionId) ?? null;
+}
+
+export function daysBetween(earlier: string, later: string) {
+  return Math.round((Date.parse(later) - Date.parse(earlier)) / dayMs);
+}
+
+function median(values: number[]) {
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[middle] : Math.round((sorted[middle - 1] + sorted[middle]) / 2);
+}
+
+/**
+ * The client's course of sessions around one booking. `number` counts completed sessions before
+ * the booking, plus the booking itself unless it was missed or withdrawn. `next` is the first
+ * booking still on after both the booking and now.
+ */
+export function courseSummary(sessions: readonly ClientSession[], anchor: Anchor, now: number) {
+  const counts: Record<SessionOutcome, number> = {
+    completed: 0, noShow: 0, late: 0, withdrawn: 0, unrecorded: 0, upcoming: 0, other: 0,
+  };
+  const completed: ClientSession[] = [];
+  for (const session of sessions) {
+    const outcome = sessionOutcome(session, now);
+    counts[outcome]++;
+    if (session.attendanceState === "Completed") completed.push(session);
+  }
+
+  const anchorStart = sessionTimes(anchor).start;
+  const anchorOutcome = sessionOutcome(anchor, now);
+  const before = completed.filter(session => session.id !== anchor.id && sessionTimes(session).start < anchorStart);
+  const counted = anchorOutcome === "completed" || anchorOutcome === "upcoming" || anchorOutcome === "unrecorded";
+
+  const gaps = completed.slice(1).map((session, i) => daysBetween(completed[i].date, session.date)).slice(-recentGaps);
+  const attended = counts.completed + counts.noShow + counts.late;
+  const after = Math.max(anchorStart, now);
+
+  return {
+    counts,
+    attendance: attended ? counts.completed / attended : null,
+    usualGap: gaps.length ? median(gaps) : null,
+    first: completed[0] ?? null,
+    number: counted ? before.length + 1 : null,
+    previous: before[before.length - 1] ?? null,
+    next: sessions.find(session => session.id !== anchor.id && !withdrawnAttendanceStates.has(session.attendanceState)
+      && sessionTimes(session).start > after) ?? null,
+  };
+}

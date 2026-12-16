@@ -5,7 +5,7 @@ import {
   formatPaidVisitCostInput,
   maxPaidVisitCostCents,
   parsePaidVisitCostCents,
-} from "../../../src/dashboard/reports/paidVisitCost.ts";
+} from "../../../src/dashboard/analytics/reports/paidVisitCost.ts";
 
 test("typed paid-visit costs preserve exact cents and normalize decimal input", () => {
   for (const [input, cents, formatted] of [

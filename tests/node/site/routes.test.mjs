@@ -50,7 +50,8 @@ test("private routes remain separate from public metadata routes", () => {
     assert.ok(!Object.values(publicRoutePaths).includes(privatePath));
     assert.ok(!Object.hasOwn(metadata.routes, privatePath));
   }
-  const root = privateRoutePaths.analytics;
+  const root = privateRoutePaths.overview;
+  assert.equal(isPrivateRoutePath("/%64ashboard/client"), true);
   assert.equal(isPrivateRoutePath(root.toUpperCase() + "/new-report"), true);
   assert.equal(isPrivateRoutePath(root + "-other"), false);
   assert.equal(isPrivateRoutePath(publicRoutePaths.contact), false);

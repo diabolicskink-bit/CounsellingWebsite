@@ -11,9 +11,9 @@ import type { OutstandingSummary } from "../../shared/zanda/billing";
 import { privateRoutePaths } from "../../app/routes";
 import { formatCents, bookingName, clientPath } from "../practice/appointmentFormat";
 import { formatDate, plural, relativeDay, relativeTimestamp } from "../format";
-import { sourceLabel } from "../visits/visitFormat";
-import type { LoadStatus } from "../AnalyticsShell";
-import { journeyLink } from "../journey/journeyNavigation";
+import { sourceLabel } from "../analytics/visits/visitFormat";
+import type { LoadStatus } from "../DashboardShell";
+import { journeyLink } from "../analytics/journey/journeyNavigation";
 
 const visibleRows = 3;
 
@@ -142,7 +142,7 @@ export function Tasks({ today, review, billing, failedSends, checks }: TasksProp
     <TaskGroup key="overdue" tone="critical" icon={<Receipt size={17} />} title="Overdue invoices"
       rows={[
         <li key="overdue">
-          <Link className="overview-task-row" to={privateRoutePaths.analyticsBilling}>
+          <Link className="overview-task-row" to={privateRoutePaths.billing}>
             <span><strong>{plural(billing.overdue, "invoice")} past due</strong>
               <small>Of {billing.count} unpaid · Review in Billing status</small></span>
             <ChevronRight size={16} />

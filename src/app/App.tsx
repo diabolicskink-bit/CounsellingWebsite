@@ -40,7 +40,7 @@ function LazyPage({ Page }: { Page: ComponentType }) {
 
 // Private pages must never share a document with third-party trackers, so arriving here by
 // client-side navigation from a tracked public page forces a full load of a clean document.
-function AnalyticsRoute() {
+function DashboardRoute() {
   const requiresCleanDocument = hasThirdPartyAnalyticsLoaded();
 
   useLayoutEffect(() => {
@@ -65,7 +65,7 @@ export default function App({ articlePages, initialRenderAt }: AppProps) {
     <>
       <ScrollToTop />
       <Routes>
-        <Route element={<AnalyticsRoute />}>
+        <Route element={<DashboardRoute />}>
           {dashboardRoutes.map(({ path, Page }) => (
             <Route key={path} path={path} element={<Page />} />
           ))}
