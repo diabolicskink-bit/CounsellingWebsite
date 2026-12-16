@@ -2,10 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, Bell, CalendarDays, Clock3, Eye, EyeOff, MapPin, ShieldAlert, UserRound } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
-  appointmentsApiPath,
+  appointmentsApiUrls,
   parseZandaId,
   readAppointmentBriefing,
   readAppointmentDetail,
+  sessionTimes,
   type AppointmentClientDetail,
   type AppointmentDetail,
 } from "../../contracts/appointmentContract";
@@ -14,16 +15,13 @@ import useDocumentMetadata from "../../hooks/useDocumentMetadata";
 import { formatDate, formatTime } from "./analyticsFormatters";
 import { AnalyticsShell } from "./AnalyticsShell";
 import { Attendance, Billing, ClientContact, Forms, PreviousSession } from "./BriefingSections";
-import { appointmentTiming, sessionTimes } from "./briefingTime";
+import { appointmentTiming } from "./briefingTime";
+import useNow from "./useNow";
 import useZandaResource, { explainZandaFailure } from "./useZandaResource";
 import "./appointmentBriefing.css";
 
 function SessionTime({ booking }: { booking: AppointmentDetail }) {
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 15_000);
-    return () => window.clearInterval(timer);
-  }, []);
+  const now = useNow();
   const { minutes, overnight } = sessionTimes(booking);
   return (
     <div className="brief-time">
@@ -69,7 +67,7 @@ function Briefing({ booking, hidden }: { booking: AppointmentDetail; hidden: boo
   const read = useCallback((body: unknown) => clientId ? readAppointmentBriefing(body, booking.id, clientId) : undefined,
     [booking.id, clientId]);
   const { data, status, failure, retry } = useZandaResource(
-    clientId ? `${appointmentsApiPath}?id=${booking.id}&brief=${clientId}` : null, read,
+    clientId ? appointmentsApiUrls.briefing(booking.id, clientId) : null, read,
   );
   if (hidden) return <div className="brief-message"><EyeOff size={20} /> Briefing hidden</div>;
 
@@ -128,7 +126,7 @@ export default function AppointmentPage() {
   const id = ids.length === 1 ? parseZandaId(ids[0]) : null;
   const readDetail = useCallback((body: unknown) => readAppointmentDetail(body, id), [id]);
   const { data: booking, failure, retry, status } = useZandaResource(
-    id === null ? null : `${appointmentsApiPath}?id=${id}`, readDetail,
+    id === null ? null : appointmentsApiUrls.appointment(id), readDetail,
   );
   const [hidden, setHidden] = useState(false);
   useEffect(() => {

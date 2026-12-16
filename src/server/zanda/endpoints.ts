@@ -1,8 +1,9 @@
 import { createRequestCache, type CachePolicy } from "./cache.ts";
 import {
-  hasInvoiceAmounts, isAppointment, isForm, isInvoice, isLocation, isNote, isNoteDetail, isPage, isProfile,
+  isAppointment, isForm, isInvoice, isLocation, isNote, isNoteDetail, isPage, isProfile,
   isResource, isScheduledAppointment, type Page, type RecordGuard, type Resource,
 } from "./contracts.ts";
+import { invoiceNumber, isReadableInvoice } from "./invoices.ts";
 import { linkedId, linkedIds, text, type ZandaRecord } from "./records.ts";
 import type { ZandaFailure } from "./transport.ts";
 
@@ -42,6 +43,11 @@ function validLinks(value: unknown) {
   return linkedIds(value)?.every(id => id !== null) === true;
 }
 
+/** An absent link is usable. A present one needs an ID. */
+function validOptionalLink(value: unknown) {
+  return value == null || linkedId(value) !== null;
+}
+
 /** Construct once per client. Omitting a policy keeps the endpoint entirely outside the cache. */
 export function createZandaEndpoints() {
   const endpoints = {
@@ -52,10 +58,9 @@ export function createZandaEndpoints() {
     appointments: collection("appointments", isScheduledAppointment, { ttlSeconds: 30, maxEntries: 4 },
       row => linkedId(row) !== null && validLinks(row.clients)),
     invoice: record("invoices", isInvoice, { ttlSeconds: 30, maxEntries: 64 },
-      row => hasInvoiceAmounts(row) && (row.appointment == null || linkedId(row.appointment) !== null)),
+      row => isReadableInvoice(row) && validOptionalLink(row.appointment)),
     invoices: collection("invoices", isInvoice, { ttlSeconds: 60, maxEntries: 4 },
-      row => hasInvoiceAmounts(row) && (typeof row.invoiceNumber === "number" || !!text(row.invoiceNumber))
-        && (row.appointment === null || linkedId(row.appointment) !== null)),
+      row => isReadableInvoice(row) && invoiceNumber(row) !== null && validOptionalLink(row.appointment)),
     locations: collection("locations", isLocation),
     forms: collection("forms", isForm),
     notes: collection("notes", isNote),

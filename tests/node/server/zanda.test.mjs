@@ -238,6 +238,15 @@ test("a failed or incomplete Zanda request never looks like an empty week", asyn
   assert.deepEqual(await list({ ...emptyPage, items: [{ data: {} }] }), { type: "failed", reason: "invalid_response" });
 });
 
+test("an unreadable client list is shown as unavailable, never as no client", async (context) => {
+  context.mock.timers.enable({ apis: ["Date"], now: Date.parse("2027-01-01T00:00:00Z") });
+  const client = createZandaClient({ apiKey, fetch: async url => pageResponse(new URL(url).pathname.endsWith("/19")
+    ? { data: { ...booking, clients: "unreadable" } }
+    : { ...emptyPage, items: [{ data: { ...booking, clients: undefined } }] }) });
+  assert.deepEqual((await client.listUpcomingAppointments()).appointments[0].clients, [null]);
+  assert.deepEqual((await client.getAppointment(19)).appointment.clients, [null]);
+});
+
 test("Zanda rejects missing or unsafe keys before requesting anything", async () => {
   let calls = 0;
   for (const key of [undefined, "", "  ", "key\r\nOther: injected", "key\u0000"]) {

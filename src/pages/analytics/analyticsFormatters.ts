@@ -53,6 +53,8 @@ const monthFormatter = new Intl.DateTimeFormat("en-AU", {
   year: "numeric",
 });
 
+const centsFormatter = new Intl.NumberFormat("en-AU", { currency: "AUD", style: "currency" });
+
 const eventLabels: Record<string, string> = {
   contact_option_selected: "Contact option selected",
   consult_cta_clicked: "Consult CTA clicked",
@@ -147,6 +149,11 @@ export function formatPerthDate(timestamp: string) {
 
 export function formatDateTime(timestamp: string) {
   return `${formatPerthDate(timestamp)} at ${formatTime(timestamp)}`;
+}
+
+/** Zanda amounts arrive as whole cents. */
+export function formatCents(cents: number) {
+  return centsFormatter.format(cents / 100);
 }
 
 export function formatActiveTime(seconds: number) {

@@ -8,6 +8,17 @@ import { isAnalyticsDateKey } from "./analyticsContract.ts";
 export const appointmentsApiPath = "/api/analytics/appointments";
 export const zandaRefreshHeader = "x-zanda-refresh";
 export const overviewDaysAhead = 7;
+/** Earlier appointments a briefing checks for the previous completed session. */
+export const briefingHistoryLimit = 25;
+
+/** The request for each dashboard view. The handler accepts exactly these query shapes. */
+export const appointmentsApiUrls = {
+  upcoming: appointmentsApiPath,
+  outstanding: `${appointmentsApiPath}?outstanding=1`,
+  billing: `${appointmentsApiPath}?billing=1`,
+  appointment: (id: number) => `${appointmentsApiPath}?id=${id}`,
+  briefing: (id: number, clientId: number) => `${appointmentsApiPath}?id=${id}&brief=${clientId}`,
+};
 
 export const zandaFailureReasons = [
   "configuration",
@@ -29,6 +40,26 @@ export type AppointmentSchedule = {
   attendanceState: string;
   flag: string | null;
 };
+
+/** Bookings in these states no longer occupy their slot. */
+export const withdrawnAttendanceStates: ReadonlySet<string> = new Set(["Cancelled", "Late Cancellation", "Rescheduled"]);
+
+/** Zanda has recorded the outcome of these bookings. */
+export const concludedAttendanceStates: ReadonlySet<string> = new Set(["Completed", "No Show"]);
+
+/** Western Australia has no daylight saving, so a Perth local date-time converts with a fixed offset. */
+export function perthTimestamp(localDateTime: string) {
+  return Date.parse(`${localDateTime}+08:00`);
+}
+
+/** Epoch milliseconds for a booking. An end time before the start finishes the next day. */
+export function sessionTimes({ date, startAt, endAt }: Pick<AppointmentSchedule, "date" | "startAt" | "endAt">) {
+  const start = perthTimestamp(`${date}T${startAt}`);
+  const end = perthTimestamp(`${date}T${endAt}`);
+  const overnight = end < start;
+  const finish = overnight ? end + 86_400_000 : end;
+  return { start, finish, minutes: (finish - start) / 60_000, overnight };
+}
 
 export type AppointmentClientSummary = {
   name: string | null;
@@ -119,10 +150,17 @@ export type AppointmentBriefing = {
   otherOverdue: { count: number; balance: number } | null;
 };
 
+export type AppointmentBriefingApiResponse = { briefing: AppointmentBriefing };
+
 /** Zanda IDs are positive 32-bit integers, given as numbers or as digit strings. */
 export function parseZandaId(value: unknown): number | null {
   const id = typeof value === "string" && /^[1-9]\d{0,9}$/.test(value) ? Number(value) : value;
   return typeof id === "number" && Number.isInteger(id) && id > 0 && id <= 2_147_483_647 ? id : null;
+}
+
+/** An ID that is already a number, as the server returns them. */
+export function isZandaId(value: unknown): value is number {
+  return typeof value === "number" && parseZandaId(value) === value;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -144,7 +182,7 @@ function isClientSummary(value: unknown) {
 
 function isClientDetail(value: unknown) {
   return isRecord(value) && isClientSummary(value)
-    && (value.id === null || parseZandaId(value.id) === value.id)
+    && (value.id === null || isZandaId(value.id))
     && (value.age === null || Number.isInteger(value.age))
     && isNullableString(value.pronouns) && isNullableString(value.alert)
     && isNullableString(value.status) && isNullableString(value.email) && isNullableString(value.phone)
@@ -169,7 +207,7 @@ function hasSchedule(value: Record<string, unknown>) {
 
 function isUpcomingAppointment(value: unknown): value is UpcomingAppointment {
   return isRecord(value) && hasSchedule(value)
-    && (value.id === null || parseZandaId(value.id) === value.id)
+    && (value.id === null || isZandaId(value.id))
     && isNullableString(value.location) && isNullableString(value.group)
     && isLinkedList(value.clients, isClientSummary);
 }

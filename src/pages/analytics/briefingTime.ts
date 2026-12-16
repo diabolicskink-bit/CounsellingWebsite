@@ -1,18 +1,16 @@
-import type { AppointmentSchedule } from "../../contracts/appointmentContract.ts";
-
-/** Perth has a fixed UTC offset. The client's offset depends on the date of the session. */
-export function sessionTimes({ date, startAt, endAt }: AppointmentSchedule) {
-  const start = Date.parse(`${date}T${startAt}:00+08:00`);
-  const end = Date.parse(`${date}T${endAt}:00+08:00`);
-  const finish = end < start ? end + 86_400_000 : end;
-  return { start, finish, minutes: (finish - start) / 60_000, overnight: end < start };
-}
+import {
+  concludedAttendanceStates,
+  sessionTimes,
+  withdrawnAttendanceStates,
+  type AppointmentSchedule,
+} from "../../contracts/appointmentContract.ts";
 
 export function appointmentTiming(booking: AppointmentSchedule, now: number) {
-  const { start, finish } = sessionTimes(booking);
-  if (["Cancelled", "Late Cancellation", "Rescheduled", "No Show", "Completed"].includes(booking.attendanceState)) {
+  const { attendanceState } = booking;
+  if (withdrawnAttendanceStates.has(attendanceState) || concludedAttendanceStates.has(attendanceState)) {
     return "Scheduled time";
   }
+  const { start, finish } = sessionTimes(booking);
   if (now >= finish) return "Session time passed";
   if (now >= start) return `${Math.ceil((finish - now) / 60_000)} min remaining`;
   const minutes = Math.ceil((start - now) / 60_000);
@@ -22,6 +20,7 @@ export function appointmentTiming(booking: AppointmentSchedule, now: number) {
   return `Starts in ${hours}h ${minutes % 60}m`;
 }
 
+/** The session in the client's zone, whose offset can depend on the date. */
 export function clientSessionTime(booking: AppointmentSchedule, timeZone: string) {
   const { start, finish } = sessionTimes(booking);
   try {

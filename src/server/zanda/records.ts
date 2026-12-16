@@ -9,8 +9,6 @@ export function isRecord(value: unknown): value is ZandaRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** Bookings in these states no longer occupy their slot. */
-export const withdrawnAttendanceStates = new Set(["Cancelled", "Late Cancellation", "Rescheduled"]);
 const clockTimePattern = /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?$/;
 
 const zandaDateTimeFormat = new Intl.DateTimeFormat("en-AU", {

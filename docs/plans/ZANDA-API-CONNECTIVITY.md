@@ -21,7 +21,8 @@ scripts/qa/check-zanda.mjs    middleware.ts Basic Auth       scripts/dev/zandaPl
          | checkConnection()                      | named operation
          +------------------+---------------------+
                             v
-                  src/server/zanda/client.ts, briefing.ts and billing.ts
+                  src/server/zanda/client.ts names the operations
+                  appointments.ts, briefing.ts and billing.ts
                   map records to dashboard contracts
                             |
                   src/server/zanda/transport.ts
@@ -31,9 +32,9 @@ scripts/qa/check-zanda.mjs    middleware.ts Basic Auth       scripts/dev/zandaPl
                   Zanda Australian API v1
 ```
 
-The caller supplies the key and `fetch` when it constructs the client. The [transport](../../src/server/zanda/transport.ts) handles request construction, authentication, the deadline, pagination, linked-record lookups and failure classification. The [client](../../src/server/zanda/client.ts) exposes named operations. Each one owns its query, checks relationships between records and selects the fields it returns.
+The caller supplies the key and `fetch` when it constructs the client. The [transport](../../src/server/zanda/transport.ts) handles request construction, authentication, the deadline, pagination, linked-record lookups and failure classification. The [client](../../src/server/zanda/client.ts) exposes named operations, implemented by [appointments](../../src/server/zanda/appointments.ts), [briefing](../../src/server/zanda/briefing.ts) and [billing](../../src/server/zanda/billing.ts). Each one owns its query, checks relationships between records and selects the fields it returns. All three read invoice numbers and totals through [invoices](../../src/server/zanda/invoices.ts).
 
-Expose named methods only. Callers cannot supply a URL, path, HTTP method, headers or arbitrary query parameters. Keep the client and transport out of React, prerendering and middleware. The [appointments handler](../../api/analytics/appointments.ts) owns its query rules and response, and the [contract](../../src/contracts/appointmentContract.ts) defines the shape the dashboard receives. The local Vite plugin hosts that same handler rather than reimplementing it. The practice key authenticates Vive to Zanda and says nothing about the visitor.
+Expose named methods only. Callers cannot supply a URL, path, HTTP method, headers or arbitrary query parameters. Keep the client and transport out of React, prerendering and middleware. The [appointments handler](../../api/analytics/appointments.ts) owns its query rules and response. The [contract](../../src/contracts/appointmentContract.ts) defines the request URLs and the shape the dashboard receives, along with the Perth session times and attendance states both sides use. The local Vite plugin hosts that same handler rather than reimplementing it. The practice key authenticates Vive to Zanda and says nothing about the visitor.
 
 ## Request caching and limits
 

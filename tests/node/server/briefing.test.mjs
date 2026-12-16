@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readAppointmentBriefing } from "../../../src/contracts/appointmentContract.ts";
+import { readAppointmentBriefing, sessionTimes } from "../../../src/contracts/appointmentContract.ts";
 import { createZandaClient } from "../../../src/server/zanda/client.ts";
-import { appointmentTiming, clientSessionTime, sessionTimes } from "../../../src/pages/analytics/briefingTime.ts";
+import { appointmentTiming, clientSessionTime } from "../../../src/pages/analytics/briefingTime.ts";
 
 const booking = {
   id: 19, date: "2027-01-10", startAt: "10:00", endAt: "10:50", isActive: true, attendanceState: "Confirmed",
@@ -100,6 +100,18 @@ test("a mismatched note detail and missing form data never leak or masquerade as
   assert.equal(briefing.forms, null);
   assert.equal(briefing.upcoming.length, 1);
   assert.doesNotMatch(JSON.stringify(briefing), /Example/);
+});
+
+test("history keeps withdrawn bookings but skips one without a time instead of failing", async context => {
+  const cancelled = { ...previous, id: 16, date: "2026-12-30", attendanceState: "Cancelled" };
+  const { client } = contextClient(context, {
+    past: [{ id: 17, isActive: true, attendanceState: "Late Cancellation", clients: [{ id: 42 }] }, cancelled, previous],
+  });
+  const { briefing } = await client.getBriefing(19, 42);
+  assert.deepEqual(briefing.history.recent.map(visit => [visit.date, visit.attendanceState]), [
+    ["2026-12-30", "Cancelled"], ["2026-12-20", "Completed"],
+  ]);
+  assert.equal(briefing.history.previous.date, previous.date);
 });
 
 test("no completed session leaves the note empty without requesting the client's unrelated notes", async context => {

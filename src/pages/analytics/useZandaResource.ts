@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { readAppointmentsFailureReason, zandaRefreshHeader, type ZandaFailureReason } from "../../contracts/appointmentContract";
 import type { AnalyticsReportStatus } from "./useAnalyticsReport";
 
-type ZandaResourceResult<Data> =
+export type ZandaResourceResult<Data> =
   | { status: "ready"; data: Data }
   | { status: "error"; reason: ZandaFailureReason | null };
 
@@ -27,8 +27,31 @@ export function explainZandaFailure(reason: ZandaFailureReason | null) {
 }
 
 /**
- * Loads a Zanda-backed dashboard resource. A null URL means the request is already known to be
- * invalid. `readData` must be stable and return undefined when the body is not the expected shape.
+ * Requests one Zanda-backed dashboard resource and never throws. `readData` returns undefined when
+ * the body is not the expected shape. A null reason means the server could not be reached or
+ * answered without one, as the authentication middleware does.
+ */
+export async function fetchZandaResource<Data>(
+  url: string,
+  readData: (body: unknown) => Data | undefined,
+  { headers = {}, refresh = false, signal }: { headers?: Record<string, string>; refresh?: boolean; signal: AbortSignal },
+): Promise<ZandaResourceResult<Data>> {
+  try {
+    const requestHeaders = new Headers({ ...headers, Accept: "application/json" });
+    if (refresh) requestHeaders.set(zandaRefreshHeader, "1");
+    const response = await fetch(url, { cache: "no-store", headers: requestHeaders, signal });
+    const body: unknown = await response.json().catch(() => null);
+    if (!response.ok) return { status: "error", reason: readAppointmentsFailureReason(body) };
+    const data = readData(body);
+    return data === undefined ? { status: "error", reason: "invalid_response" } : { status: "ready", data };
+  } catch {
+    return { status: "error", reason: null };
+  }
+}
+
+/**
+ * Loads a dashboard resource for the current URL. A null URL means the request is already known to
+ * be invalid. `readData` must be stable. Retrying asks the server for fresh Zanda records.
  */
 export default function useZandaResource<Data>(
   requestUrl: string | null,
@@ -42,29 +65,10 @@ export default function useZandaResource<Data>(
     // Drop the previous request's data even if the next URL is invalid.
     if (!current) setLoaded(undefined);
     if (requestUrl === null) return;
+
     const controller = new AbortController();
-
-    async function load(url: string): Promise<ZandaResourceResult<Data>> {
-      try {
-        const headers = new Headers({ Accept: "application/json" });
-        if (current?.status === "refresh") headers.set(zandaRefreshHeader, "1");
-        const response = await fetch(url, {
-          cache: "no-store",
-          headers,
-          signal: controller.signal,
-        });
-        const body: unknown = await response.json();
-        if (!response.ok) return { status: "error", reason: readAppointmentsFailureReason(body) };
-        const data = readData(body);
-        return data === undefined
-          ? { status: "error", reason: "invalid_response" }
-          : { status: "ready", data };
-      } catch {
-        return { status: "error", reason: null };
-      }
-    }
-
-    void load(requestUrl).then((result) => {
+    const refresh = current?.status === "refresh";
+    void fetchZandaResource(requestUrl, readData, { refresh, signal: controller.signal }).then((result) => {
       if (!controller.signal.aborted) setLoaded({ requestUrl, result });
     });
     return () => controller.abort();

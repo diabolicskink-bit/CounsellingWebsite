@@ -4,6 +4,7 @@ import { createAppointmentsHandler } from "../../../api/analytics/appointments.t
 import { createLocalAppointmentsMiddleware } from "../../../scripts/dev/zandaPlugin.ts";
 import { createZandaClient } from "../../../src/server/zanda/client.ts";
 import {
+  appointmentsApiUrls,
   readAppointmentDetail,
   readUpcomingAppointments,
 } from "../../../src/contracts/appointmentContract.ts";
@@ -37,6 +38,10 @@ function fakeClient(result = {}) {
       async getBriefing(appointmentId, clientId) {
         calls.push(["briefing", appointmentId, clientId]);
         return { type: "loaded", briefing: { appointmentId, clientId } };
+      },
+      async getBillingStatus(cursor) {
+        calls.push(["billing", cursor]);
+        return { type: "loaded", batch: { invoices: [], scanned: 0, unverified: 0, nextCursor: null } };
       },
     },
   };
@@ -169,12 +174,12 @@ function localRequest({ url = "/api/analytics/appointments?id=19", headers = {},
   };
 }
 
-async function serveLocally(request) {
+async function serveLocally(request, handler) {
   const handled = [];
-  const middleware = createLocalAppointmentsMiddleware(async (analyticsRequest, analyticsResponse) => {
+  const middleware = createLocalAppointmentsMiddleware(handler ?? (async (analyticsRequest, analyticsResponse) => {
     handled.push(analyticsRequest);
     analyticsResponse.status(200).json({ ok: true });
-  });
+  }));
   const response = {
     statusCode: 200,
     body: undefined,
@@ -215,4 +220,17 @@ test("the dev server answers appointments only for same-origin requests from thi
   const elsewhere = await serveLocally(localRequest({ url: "/api/analytics?date=2027-01-01" }));
   assert.equal(elsewhere.passedOn, true);
   assert.deepEqual(elsewhere.handled, []);
+});
+
+test("each dashboard request URL reaches its operation through the local server", async () => {
+  const { calls, client } = fakeClient();
+  const handler = createAppointmentsHandler(() => client);
+  for (const url of [
+    appointmentsApiUrls.upcoming, appointmentsApiUrls.outstanding, appointmentsApiUrls.billing,
+    appointmentsApiUrls.appointment(19), appointmentsApiUrls.briefing(19, 42),
+  ]) {
+    const { response } = await serveLocally(localRequest({ url }), handler);
+    assert.equal(response.statusCode, 200, url);
+  }
+  assert.deepEqual(calls, [["list"], ["outstanding"], ["billing", undefined], ["get", 19], ["briefing", 19, 42]]);
 });

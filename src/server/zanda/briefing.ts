@@ -1,16 +1,25 @@
+import { getPerthDateKey } from "../../contracts/analyticsContract.ts";
 import {
-  parseZandaId,
+  briefingHistoryLimit,
+  isZandaId,
+  perthTimestamp,
+  withdrawnAttendanceStates,
   type AppointmentBriefing,
   type BriefingForm,
   type SessionNote,
 } from "../../contracts/appointmentContract.ts";
-import type { Appointment, Note, Page } from "./contracts.ts";
+import type { Note, Page } from "./contracts.ts";
 import type { Endpoint } from "./endpoints.ts";
-import {
-  cents, dateOf, isRecord, linkedId, linkedIds, readSchedule, text, toZandaDateTime, withdrawnAttendanceStates,
-  type ZandaRecord,
-} from "./records.ts";
+import { invoiceTotals } from "./invoices.ts";
+import { dateOf, isRecord, linkedId, linkedIds, readSchedule, text, toZandaDateTime, type ZandaRecord } from "./records.ts";
 import { zandaFailure, type ZandaTransport } from "./transport.ts";
+
+const followUpLimit = 10;
+const shownFollowUps = 2;
+const shownHistory = 5;
+const noteLimit = 10;
+const formLimit = 3;
+const overdueInvoiceLimit = 100;
 
 /** Keep secondary reads bounded. A failed lookup leaves just that section unavailable. */
 async function readPage<T extends ZandaRecord>(
@@ -36,7 +45,7 @@ function noteFieldText(field: ZandaRecord) {
 async function sessionNote(
   zanda: ZandaTransport, clientId: number, previousId: number,
 ): Promise<SessionNote | "unavailable" | null> {
-  const page = await readPage(zanda, zanda.endpoints.notes, 10, {
+  const page = await readPage(zanda, zanda.endpoints.notes, noteLimit, {
     clientId: String(clientId), appointmentId: String(previousId), type: "Clinical", sort: "dateCreated:desc",
   });
   if (!page) return "unavailable";
@@ -74,7 +83,7 @@ async function visits(
   zanda: ZandaTransport, clientId: number, appointmentId: number, boundary: string, direction: "past" | "future",
 ) {
   const past = direction === "past";
-  const page = await readPage(zanda, zanda.endpoints.appointments, past ? 25 : 10, {
+  const page = await readPage(zanda, zanda.endpoints.appointments, past ? briefingHistoryLimit : followUpLimit, {
     clientId: String(clientId), isActive: "true",
     ...(past ? { dateTo: boundary, sort: "dateFrom:desc" } : { dateFrom: boundary, sort: "dateFrom:asc" }),
   });
@@ -83,11 +92,12 @@ async function visits(
   const seen = new Set<number>();
   for (const record of page.records) {
     const id = linkedId(record);
-    if (id === appointmentId || record.isActive === false) continue;
     const schedule = readSchedule(record);
-    if (!id || !schedule || record.isActive !== true || !linkedIds(record.clients)?.includes(clientId)) return null;
+    // Follow-ups omit withdrawn bookings. History keeps them, unless Zanda removed their time.
+    const withdrawn = withdrawnAttendanceStates.has(record.attendanceState);
+    if (id === appointmentId || !record.isActive || (withdrawn && (!past || !schedule))) continue;
+    if (!id || !schedule || !linkedIds(record.clients)?.includes(clientId)) return null;
     if (seen.has(id) || (past ? schedule.start > boundary : schedule.start < boundary)) continue;
-    if (!past && withdrawnAttendanceStates.has(schedule.fields.attendanceState)) continue;
     seen.add(id);
     visits.push({ id, ...schedule });
   }
@@ -100,13 +110,13 @@ async function history(zanda: ZandaTransport, clientId: number, appointmentId: n
   if (!past) return null;
   const last = past.find(visit => visit.fields.attendanceState === "Completed");
   return {
-    recent: past.slice(0, 5).map(visit => visit.fields),
+    recent: past.slice(0, shownHistory).map(visit => visit.fields),
     previous: last ? { ...last.fields, note: await sessionNote(zanda, clientId, last.id) } : null,
   };
 }
 
 async function recentForms(zanda: ZandaTransport, clientId: number) {
-  const page = await readPage(zanda, zanda.endpoints.forms, 3, { clientId: String(clientId), sort: "activityDate:desc" });
+  const page = await readPage(zanda, zanda.endpoints.forms, formLimit, { clientId: String(clientId), sort: "activityDate:desc" });
   if (!page) return null;
   const forms: BriefingForm[] = [];
   for (const record of page.records) {
@@ -118,29 +128,31 @@ async function recentForms(zanda: ZandaTransport, clientId: number) {
   return forms;
 }
 
-async function overdueInvoices(zanda: ZandaTransport, clientId: number, booking: Appointment, today: string) {
-  const currentIds = linkedIds(booking.invoices);
-  if (!currentIds || currentIds.includes(null)) return null;
-  const page = await readPage(zanda, zanda.endpoints.invoices, 100, {
+/** Other overdue invoices for this client. Only complete, verified results are returned. */
+async function overdueInvoices(
+  zanda: ZandaTransport, clientId: number, appointmentId: number, bookingInvoiceIds: (number | null)[] | null,
+) {
+  if (!bookingInvoiceIds || bookingInvoiceIds.includes(null)) return null;
+  const today = getPerthDateKey();
+  const page = await readPage(zanda, zanda.endpoints.invoices, overdueInvoiceLimit, {
     clientId: String(clientId), isActive: "true", isPaid: "false", dueDateTo: `${today}T00:00:00`,
   });
   if (!page || page.more) return null;
-  const seen = new Set(currentIds);
+  const seen = new Set(bookingInvoiceIds);
   let balance = 0;
   let count = 0;
   for (const invoice of page.records) {
     const id = linkedId(invoice);
     if (!id || linkedId(invoice.providedTo) !== clientId) return null;
-    if (seen.has(id) || invoice.isActive === false || linkedId(invoice.appointment) === linkedId(booking)) continue;
+    if (seen.has(id) || !invoice.isActive || linkedId(invoice.appointment) === appointmentId) continue;
     seen.add(id);
     const due = dateOf(invoice.invoiceDueDate);
     if (!due) return null;
     if (due >= today) continue;
-    const charged = cents(invoice.totalCharges);
-    const paid = cents(invoice.totalPayments);
-    if (charged === null || paid === null || invoice.isActive !== true) return null;
-    if (charged > paid) {
-      balance += charged - paid;
+    const totals = invoiceTotals(invoice);
+    if (!totals) return null;
+    if (totals.balance > 0) {
+      balance += totals.balance;
       count++;
     }
   }
@@ -148,9 +160,8 @@ async function overdueInvoices(zanda: ZandaTransport, clientId: number, booking:
 }
 
 export async function loadBriefing(zanda: ZandaTransport, appointmentId: number, clientId: number) {
-  if (!appointmentId || !clientId || parseZandaId(appointmentId) !== appointmentId || parseZandaId(clientId) !== clientId) {
-    return zandaFailure("rejected");
-  }
+  // Both IDs become part of request paths or filters.
+  if (!isZandaId(appointmentId) || !isZandaId(clientId)) return zandaFailure("rejected");
   const result = await zanda.getRecord(zanda.endpoints.appointment, appointmentId);
   if (result.type === "failed") return result;
   const booking = result.record;
@@ -159,7 +170,7 @@ export async function loadBriefing(zanda: ZandaTransport, appointmentId: number,
   if (!linkedIds(booking.clients)?.includes(clientId)) return zandaFailure("rejected");
 
   const now = Date.now();
-  const start = Date.parse(`${schedule.start}+08:00`);
+  const start = perthTimestamp(schedule.start);
   // Exclude this slot from both inclusive searches. Future bookings cannot supply a previous note.
   const before = toZandaDateTime(Math.min(start, now) - 1_000);
   const after = toZandaDateTime(Math.max(start + 1_000, now));
@@ -167,11 +178,11 @@ export async function loadBriefing(zanda: ZandaTransport, appointmentId: number,
     history(zanda, clientId, appointmentId, before),
     visits(zanda, clientId, appointmentId, after, "future"),
     recentForms(zanda, clientId),
-    overdueInvoices(zanda, clientId, booking, toZandaDateTime(now).slice(0, 10)),
+    overdueInvoices(zanda, clientId, appointmentId, linkedIds(booking.invoices)),
   ]);
   const briefing: AppointmentBriefing = {
     appointmentId, clientId, bookingNote: text(booking.notes), history: past,
-    upcoming: future?.slice(0, 2).map(visit => visit.fields) ?? null,
+    upcoming: future?.slice(0, shownFollowUps).map(visit => visit.fields) ?? null,
     forms, otherOverdue,
   };
   return { type: "loaded" as const, briefing };

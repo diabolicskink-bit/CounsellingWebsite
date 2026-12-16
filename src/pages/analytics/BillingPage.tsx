@@ -6,13 +6,11 @@ import { zandaInvoiceUrl, type BillingInvoice } from "../../contracts/billingCon
 import { privateRoutePaths } from "../../data/routes";
 import useDocumentMetadata from "../../hooks/useDocumentMetadata";
 import { AnalyticsShell } from "./AnalyticsShell";
-import { formatDate } from "./analyticsFormatters";
+import { formatCents, formatDate } from "./analyticsFormatters";
 import useBillingStatus from "./useBillingStatus";
 import { explainZandaFailure } from "./useZandaResource";
 import "./billing.css";
 
-const currency = new Intl.NumberFormat("en-AU", { style: "currency", currency: "AUD" });
-const money = (cents: number) => currency.format(cents / 100);
 const pageSize = 25;
 type Filter = "all" | "email" | "unpaid";
 
@@ -41,7 +39,7 @@ function InvoiceRow({ invoice, today }: { invoice: BillingInvoice; today: string
             </a>
           ) : `#${number}`}
         </strong>
-        <small>{money(charges)}</small>
+        <small>{formatCents(charges)}</small>
       </td>
       <td>
         {emailed ? <><span className="billing-sent"><Check size={15} /> Emailed</span><small>{formatDate(emailed, true)}</small></>
@@ -50,14 +48,14 @@ function InvoiceRow({ invoice, today }: { invoice: BillingInvoice; today: string
       <td>
         {balance > 0 ? (
           <>
-            {paid > 0 ? `Part paid · ${money(paid)}` : "Unpaid"}
+            {paid > 0 ? `Part paid · ${formatCents(paid)}` : "Unpaid"}
             <small className={overdue ? "billing-overdue" : undefined}>
               {due ? `${overdue ? "Overdue since" : "Due"} ${formatDate(due, true)}` : "No due date"}
             </small>
           </>
-        ) : balance < 0 ? `${money(-balance)} credit` : charges === 0 ? "No charge" : "Paid"}
+        ) : balance < 0 ? `${formatCents(-balance)} credit` : charges === 0 ? "No charge" : "Paid"}
       </td>
-      <td><strong>{money(Math.max(0, balance))}</strong></td>
+      <td><strong>{formatCents(Math.max(0, balance))}</strong></td>
     </tr>
   );
 }
@@ -76,7 +74,7 @@ function InvoiceList({ invoices, partial }: { invoices: Map<string, BillingInvoi
   const tabs = [
     { key: "all", label: "To review", items: rows, icon: Receipt, hint: "Distinct invoices" },
     { key: "email", label: "Not emailed", items: unsent, icon: Mail, hint: `${both} also unpaid` },
-    { key: "unpaid", label: "Unpaid", items: unpaid, icon: CircleDollarSign, hint: `${money(balance)} outstanding` },
+    { key: "unpaid", label: "Unpaid", items: unpaid, icon: CircleDollarSign, hint: `${formatCents(balance)} outstanding` },
   ] as const;
   const selected = filter === "all" ? rows : filter === "email" ? unsent : unpaid;
   const search = query.trim().toLowerCase();

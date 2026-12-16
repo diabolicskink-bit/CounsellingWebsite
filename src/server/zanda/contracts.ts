@@ -1,7 +1,5 @@
-import { parseZandaId } from "../../contracts/appointmentContract.ts";
-import {
-  cents, dateOf, isRecord, linkedId, readSchedule, text, withdrawnAttendanceStates, type ZandaRecord,
-} from "./records.ts";
+import { parseZandaId, withdrawnAttendanceStates } from "../../contracts/appointmentContract.ts";
+import { isRecord, linkedId, readSchedule, text, type ZandaRecord } from "./records.ts";
 
 // These guards narrow the original JSON. Only fields used by the integration are described.
 export type RecordGuard<T extends ZandaRecord> = (record: ZandaRecord) => record is T;
@@ -108,12 +106,6 @@ export function isInvoice(row: ZandaRecord): row is Invoice {
   return typeof row.isActive === "boolean"
     && [row.totalCharges, row.totalPayments, row.invoiceNumber].every(optionalNumberOrText)
     && [row.emailedAt, row.invoiceDate, row.invoiceDueDate].every(optionalString);
-}
-
-/** A scan can report an unverified invoice without retaining the bad page for the next scan. */
-export function hasInvoiceAmounts(row: Invoice) {
-  return !row.isActive || (cents(row.totalCharges) !== null && cents(row.totalPayments) !== null
-    && [row.emailedAt, row.invoiceDate, row.invoiceDueDate].every(value => value == null || dateOf(value) !== null));
 }
 
 export function isLocation(row: ZandaRecord): row is ZandaRecord & {

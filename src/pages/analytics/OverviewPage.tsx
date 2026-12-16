@@ -1,24 +1,24 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   ArrowRight, CalendarDays, CheckCheck, ChevronRight, Clock3, ExternalLink, Eye, EyeOff,
   Flag, Mail, MapPin, Receipt, Timer,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { getPerthDateKey } from "../../contracts/analyticsContract";
-import { appointmentsApiPath, overviewDaysAhead, readUpcomingAppointments } from "../../contracts/appointmentContract";
+import { appointmentsApiUrls, overviewDaysAhead, readUpcomingAppointments } from "../../contracts/appointmentContract";
 import { readOutstanding, zandaInvoiceUrl, type OutstandingSummary } from "../../contracts/billingContract";
 import { privateRoutePaths } from "../../data/routes";
 import useDocumentMetadata from "../../hooks/useDocumentMetadata";
-import { formatDate, formatTime, parseDateKey, shiftDateKey } from "./analyticsFormatters";
+import { formatCents, formatDate, formatTime, parseDateKey, shiftDateKey } from "./analyticsFormatters";
 import { AnalyticsShell } from "./AnalyticsShell";
 import { appointmentTiming, clientSessionTime } from "./briefingTime";
 import { overviewSchedule, type SessionSlot } from "./overviewSchedule";
+import useNow from "./useNow";
 import useZandaResource, { explainZandaFailure } from "./useZandaResource";
 import "./overview.css";
 
 const weekday = new Intl.DateTimeFormat("en-AU", { weekday: "short", timeZone: "UTC" });
 const dayLabel = new Intl.DateTimeFormat("en-AU", { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" });
-const currency = new Intl.NumberFormat("en-AU", { style: "currency", currency: "AUD" });
 
 function dayName(date: string, today: string) {
   if (date === today) return "Today";
@@ -78,7 +78,7 @@ function Balance({ summary, loading }: BillingProps) {
       {summary ? (
         <>
           <p>{summary.incomplete ? "Partial balance" : "Outstanding"} · Past appointments</p>
-          <strong>{currency.format(summary.balance / 100)}</strong>
+          <strong>{formatCents(summary.balance)}</strong>
           <div>
             <span>{summary.count} unpaid</span>
             <span data-late={summary.overdue > 0}>{summary.overdue} overdue</span>
@@ -111,7 +111,7 @@ function UnsentInvoices({ summary, loading, hidden }: BillingProps & { hidden: b
               <strong>{hidden ? "Private client" : client ?? "Client unavailable"}</strong>
               <span>#{number} · {formatDate(date, true)}</span>
             </span>
-            <span className="overview-owing">{currency.format(balance / 100)} {url && <ExternalLink size={14} />}</span>
+            <span className="overview-owing">{formatCents(balance)} {url && <ExternalLink size={14} />}</span>
           </>
         );
         return url ? (
@@ -212,8 +212,8 @@ function Agenda({ slots, today, hidden, selection, setSelection }: AgendaProps) 
 
 function PracticeOverview({ now, today, hidden, setHidden }: ScheduleContext & { now: number; setHidden: (hide: boolean) => void }) {
   const [selection, setSelection] = useState<string>();
-  const { data: appointments, failure, retry, status } = useZandaResource(appointmentsApiPath, readUpcomingAppointments);
-  const billing = useZandaResource(`${appointmentsApiPath}?outstanding=1`, readOutstanding);
+  const { data: appointments, failure, retry, status } = useZandaResource(appointmentsApiUrls.upcoming, readUpcomingAppointments);
+  const billing = useZandaResource(appointmentsApiUrls.outstanding, readOutstanding);
   const { slots, focus } = overviewSchedule(appointments ?? [], now);
 
   return (
@@ -246,12 +246,8 @@ function PracticeOverview({ now, today, hidden, setHidden }: ScheduleContext & {
 
 export default function OverviewPage() {
   useDocumentMetadata("Overview | Vive Analytics", "Private overview for Vive Counselling.", "noindex, nofollow");
-  const [now, setNow] = useState(Date.now);
+  const now = useNow();
   const [hidden, setHidden] = useState(false);
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 15_000);
-    return () => window.clearInterval(timer);
-  }, []);
   const today = getPerthDateKey(new Date(now));
   return <PracticeOverview key={today} now={now} today={today} hidden={hidden} setHidden={setHidden} />;
 }

@@ -1,14 +1,18 @@
 import { CalendarClock, Check, ChevronDown, ClipboardList, Copy, FileText, Globe2, Mail, Phone, Receipt, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { getPerthDateKey } from "../../contracts/analyticsContract";
-import type {
-  AppointmentBriefing, AppointmentClientDetail, AppointmentDetail, AppointmentInvoice, AppointmentSchedule, SessionNote,
+import {
+  briefingHistoryLimit,
+  type AppointmentBriefing,
+  type AppointmentClientDetail,
+  type AppointmentDetail,
+  type AppointmentInvoice,
+  type AppointmentSchedule,
+  type SessionNote,
 } from "../../contracts/appointmentContract";
-import { formatDate } from "./analyticsFormatters";
+import { formatCents, formatDate } from "./analyticsFormatters";
 import { clientSessionTime, daysBetweenSessions } from "./briefingTime";
 
-const currency = new Intl.NumberFormat("en-AU", { style: "currency", currency: "AUD" });
-const money = (cents: number) => currency.format(cents / 100);
 const shortDate = (date: string) => formatDate(date, true);
 
 function Note({ note }: { note: SessionNote }) {
@@ -43,7 +47,7 @@ export function PreviousSession({ history, date }: Pick<AppointmentBriefing, "hi
     <section className="brief-panel brief-previous">
       <h2><FileText /> Previous session</h2>
       {!history ? <p className="brief-muted">Session history unavailable.</p> : !previous ? (
-        <p className="brief-muted">No completed session found in the last 25 appointments checked.</p>
+        <p className="brief-muted">No completed session found in the last {briefingHistoryLimit} appointments checked.</p>
       ) : (
         <>
           <div className="brief-last">
@@ -153,9 +157,9 @@ function Invoice({ invoice }: { invoice: AppointmentInvoice | null }) {
       </div>
       {invoice.items.length > 0 && <p>{invoice.items.join(", ")}</p>}
       <dl>
-        <div><dt>Charged</dt><dd>{money(invoice.charges)}</dd></div>
-        <div><dt>Paid</dt><dd>{money(invoice.paid)}</dd></div>
-        <div><dt>{invoice.balance < 0 ? "Credit" : "Balance"}</dt><dd>{money(Math.abs(invoice.balance))}</dd></div>
+        <div><dt>Charged</dt><dd>{formatCents(invoice.charges)}</dd></div>
+        <div><dt>Paid</dt><dd>{formatCents(invoice.paid)}</dd></div>
+        <div><dt>{invoice.balance < 0 ? "Credit" : "Balance"}</dt><dd>{formatCents(Math.abs(invoice.balance))}</dd></div>
       </dl>
       {invoice.payer && <p>Payable by {invoice.payer}</p>}
       {invoice.due && <p>Due {shortDate(invoice.due)}</p>}
@@ -179,7 +183,7 @@ export function Billing({ invoices, overdue, group }: {
         : <p className="brief-muted">No invoice linked to this booking.</p>}
       {overdue === null ? <p className="brief-muted">Other overdue invoices unavailable.</p>
         : overdue && overdue.count > 0 && (
-          <p className="brief-warning">{overdue.count} other overdue {overdue.count === 1 ? "invoice" : "invoices"} for this client · {money(overdue.balance)}</p>
+          <p className="brief-warning">{overdue.count} other overdue {overdue.count === 1 ? "invoice" : "invoices"} for this client · {formatCents(overdue.balance)}</p>
         )}
     </section>
   );

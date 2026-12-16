@@ -1,11 +1,13 @@
-import type { UpcomingAppointment } from "../../contracts/appointmentContract.ts";
-import { sessionTimes } from "./briefingTime.ts";
+import {
+  concludedAttendanceStates,
+  sessionTimes,
+  type UpcomingAppointment,
+} from "../../contracts/appointmentContract.ts";
 
 function sessionSlot(booking: UpcomingAppointment, now: number) {
   const times = sessionTimes(booking);
-  const state = booking.attendanceState;
   const past = times.finish <= now;
-  const closed = state === "Completed" || state === "No Show";
+  const closed = concludedAttendanceStates.has(booking.attendanceState);
   const current = !past && !closed && times.start <= now;
 
   return { ...booking, ...times, current, past, closed };
