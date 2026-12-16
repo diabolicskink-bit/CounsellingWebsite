@@ -8,6 +8,8 @@ import {
   keywordAnalyticsSql,
   monthlyEnquiryAnalyticsSql,
   monthlyEnquiryMetricsSql,
+  overviewDaysSql,
+  overviewEnquiriesSql,
   pageViewsAnalyticsSql,
   referrersAnalyticsSql,
   visitorAnalyticsSql,
@@ -305,6 +307,47 @@ test("referrer reader maps grouped counts and passes the requested filters", asy
 
 
 
+
+test("reads the overview's daily totals and enquiry outcomes for the period ending today", async () => {
+  const dates = Array.from({ length: 56 }, (_, index) =>
+    new Date(Date.UTC(2026, 7, 16 - 55 + index)).toISOString().slice(0, 10));
+  const enquiry = {
+    eventId: "21ed6eca-8270-461e-bf7a-ea3a63e4d3ac",
+    eventType: "enquiry_failed",
+    landingPath: "/contact",
+    occurredAt: new Date("2026-08-15T03:04:00.000Z"),
+    referrerHost: null,
+    trafficSource: "repeat_paid",
+    visitId: "e6bb1f87-203f-4ea8-812b-97d80b2d5e98",
+    visitorId,
+  };
+  const calls = [];
+  const report = await readAnalytics({ type: "overview", endDate: "2026-08-16" }, {
+    async query(sql, parameters) {
+      calls.push([sql, parameters]);
+      return sql === overviewDaysSql
+        ? dates.map((date, index) => ({ date, visits: String(index), paidVisits: 0, enquiries: index % 2 }))
+        : [enquiry];
+    },
+  });
+  assert.deepEqual(calls.map(([sql, parameters]) => [sql, parameters]), [
+    [overviewDaysSql, ["2026-08-16", 56]],
+    [overviewEnquiriesSql, ["2026-08-16", 56]],
+  ]);
+  assert.equal(report.days.length, 56);
+  assert.deepEqual(report.days.at(-1), { date: "2026-08-16", visits: 55, paidVisits: 0, enquiries: 1 });
+  assert.deepEqual(report.enquiries, [{ ...enquiry, occurredAt: "2026-08-15T03:04:00.000Z" }]);
+
+  // A gap in the days would misplace every later bar.
+  const gapped = readAnalytics({ type: "overview", endDate: "2026-08-16" }, {
+    async query(sql) {
+      return sql === overviewDaysSql
+        ? dates.map((date, index) => ({ date: index === 3 ? dates[2] : date, visits: 0, paidVisits: 0, enquiries: 0 }))
+        : [];
+    },
+  });
+  await assert.rejects(gapped, TypeError);
+});
 
 test("reads keyword journeys with visit depth, active time and enquiry outcomes", async () => {
   const { calls, database } = createDatabase([

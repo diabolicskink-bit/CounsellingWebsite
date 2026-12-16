@@ -4,6 +4,7 @@ import {
   type AppointmentBriefingApiResponse,
   type AppointmentDetailApiResponse,
   type AppointmentsApiFailure,
+  type PracticeReviewApiResponse,
   type UpcomingAppointmentsApiResponse,
 } from "../../src/contracts/appointmentContract.ts";
 import { billingCursorHeader, isBillingCursor } from "../../src/contracts/billingContract.ts";
@@ -15,6 +16,7 @@ type AppointmentsRequest = AnalyticsRequest & { headers?: Record<string, string 
 
 type AppointmentsSelection =
   | { type: "upcoming" }
+  | { type: "review" }
   | { type: "outstanding" }
   | { type: "billing"; cursor?: string }
   | { type: "appointment"; id: number }
@@ -31,6 +33,8 @@ function getSelection(query: AnalyticsRequest["query"] = {}, cursor: unknown): A
   switch (keys) {
     case "":
       return { type: "upcoming" };
+    case "review":
+      return query.review === "1" ? { type: "review" } : null;
     case "outstanding":
       return query.outstanding === "1" ? { type: "outstanding" } : null;
     case "billing":
@@ -112,6 +116,9 @@ export function createAppointmentsHandler(getClient: () => ZandaClient = configu
         return send(response, client.getBillingStatus(selection.cursor, options), ({ batch }) => batch);
       case "outstanding":
         return send(response, client.getOutstanding(options), ({ summary }) => summary);
+      case "review":
+        return send(response, client.getPracticeReview(options),
+          ({ review }): PracticeReviewApiResponse => ({ review }));
     }
   };
 }

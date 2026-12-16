@@ -1,4 +1,5 @@
 import {
+  awaitingOutcomeStates,
   concludedAttendanceStates,
   sessionTimes,
   withdrawnAttendanceStates,
@@ -18,6 +19,16 @@ export function appointmentTiming(booking: AppointmentSchedule, now: number) {
   const hours = Math.floor(minutes / 60);
   if (hours >= 24) return `Starts in ${Math.floor(hours / 24)}d ${hours % 24}h`;
   return `Starts in ${hours}h ${minutes % 60}m`;
+}
+
+/**
+ * The attendance status to show, if any. The practice moves bookings from Pending straight to
+ * Completed and does not use booking confirmation, so states awaiting an outcome show nothing
+ * until the session ends, then show that the outcome is missing.
+ */
+export function attendanceLabel(booking: AppointmentSchedule, now: number) {
+  if (!awaitingOutcomeStates.has(booking.attendanceState)) return booking.attendanceState;
+  return sessionTimes(booking).finish <= now ? "No outcome" : null;
 }
 
 /** The session in the client's zone, whose offset can depend on the date. */

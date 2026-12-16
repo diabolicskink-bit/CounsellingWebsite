@@ -125,6 +125,11 @@ export function isNote(row: ZandaRecord): row is Note {
     && linkedId(row.client) !== null && linkedId(row.appointment) !== null;
 }
 
+/** A practice-wide listing can include notes without an appointment, which simply match no session. */
+export function isListedNote(row: ZandaRecord): row is ZandaRecord & { type: string; status: string } {
+  return typeof row.type === "string" && typeof row.status === "string";
+}
+
 export function isNoteDetail(row: ZandaRecord): row is Note & { sections: unknown[] } {
   return isNote(row) && Array.isArray(row.sections);
 }

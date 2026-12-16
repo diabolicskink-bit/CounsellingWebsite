@@ -78,11 +78,11 @@
   font-weight: 700;
   line-height: 1.45;
 }
-.brief-status:is([data-state="Confirmed"], [data-state="Completed"], [data-state="Paid"], [data-state="Arrived"]) {
+.brief-status:is([data-state="Completed"], [data-state="Paid"], [data-state="Arrived"]) {
   background: var(--report-mint);
   color: #12604e;
 }
-.brief-status:is([data-state="Pending"], [data-state="Draft"], [data-state="Part paid"], [data-state="Unpaid"]) {
+.brief-status:is([data-state="No outcome"], [data-state="Draft"], [data-state="Part paid"], [data-state="Unpaid"]) {
   background: #fff2cf;
   color: #88500e;
 }

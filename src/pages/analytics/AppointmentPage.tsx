@@ -15,7 +15,7 @@ import useDocumentMetadata from "../../hooks/useDocumentMetadata";
 import { formatDate, formatTime } from "./analyticsFormatters";
 import { AnalyticsShell } from "./AnalyticsShell";
 import { Attendance, Billing, ClientContact, Forms, PreviousSession } from "./BriefingSections";
-import { appointmentTiming } from "./briefingTime";
+import { appointmentTiming, attendanceLabel } from "./briefingTime";
 import useNow from "./useNow";
 import useZandaResource, { explainZandaFailure } from "./useZandaResource";
 import "./appointmentBriefing.css";
@@ -33,7 +33,9 @@ function SessionTime({ booking }: { booking: AppointmentDetail }) {
 }
 
 function SessionHeader({ booking, client }: { booking: AppointmentDetail; client: AppointmentClientDetail | null }) {
-  const { group, recurring, flag, practitioner, location, reminder, attendanceState } = booking;
+  const { group, recurring, flag, practitioner, location, reminder } = booking;
+  const now = useNow();
+  const status = attendanceLabel(booking, now);
   const profile = [
     client?.pronouns, client && client.age !== null && `Age ${client.age}`, client?.clientType, client?.status,
   ].filter(Boolean);
@@ -44,7 +46,7 @@ function SessionHeader({ booking, client }: { booking: AppointmentDetail; client
         <h1>{client?.name ?? group ?? (booking.clients.length ? "Name unavailable" : "No client linked")}</h1>
         {profile.length > 0 && <p>{profile.join(" · ")}</p>}
         <div className="brief-tags">
-          <span className="brief-status" data-state={attendanceState}>{attendanceState}</span>
+          {status && <span className="brief-status" data-state={status}>{status}</span>}
           {flag && <span>{flag}</span>}
           {group && client?.name && <span>{group}</span>}
           {recurring && <span>Recurring</span>}

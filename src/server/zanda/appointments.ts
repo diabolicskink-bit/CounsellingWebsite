@@ -14,7 +14,7 @@ import { toAppointmentInvoice } from "./invoices.ts";
 import { dateOf, isRecord, linkedIds, nameOf, readSchedule, text } from "./records.ts";
 import { zandaFailure, type ZandaFailure, type ZandaTransport } from "./transport.ts";
 
-function toClientSummary(profile: Profile): AppointmentClientSummary {
+export function toClientSummary(profile: Profile): AppointmentClientSummary {
   const givenName = text(profile.preferredName) ?? text(profile.firstName);
   return {
     name: [givenName, text(profile.lastName)].filter(Boolean).join(" ") || null,
@@ -57,7 +57,7 @@ function resolveLinked<Item>(ids: readonly (number | null)[], records: ReadonlyM
 }
 
 /** An unreadable client list shows one unavailable entry, never "No client linked". */
-function clientIdsOf(record: Appointment | AppointmentRow) {
+export function clientIdsOf(record: Appointment | AppointmentRow) {
   return linkedIds(record.clients) ?? [null];
 }
 

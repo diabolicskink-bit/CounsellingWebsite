@@ -6,6 +6,7 @@ import { createZandaClient } from "../../../src/server/zanda/client.ts";
 import {
   appointmentsApiUrls,
   readAppointmentDetail,
+  readPracticeReview,
   readUpcomingAppointments,
 } from "../../../src/contracts/appointmentContract.ts";
 import { createResponse } from "../support/http-response.mjs";
@@ -16,6 +17,11 @@ const summary = {
 };
 const appointment = {
   ...summary, practitioner: null, recurring: false, reminder: null, invoices: [],
+};
+
+const review = {
+  since: "2026-12-04", until: "2027-02-12", sessions: [], notesChecked: true, unbooked: [],
+  attendance: { completed: 0, minutes: 0, noShow: 0, lateCancellation: 0, cancelled: 0 },
 };
 
 function fakeClient(result = {}) {
@@ -30,6 +36,10 @@ function fakeClient(result = {}) {
       async getAppointment(id) {
         calls.push(["get", id]);
         return result.get ?? { type: "loaded", appointment };
+      },
+      async getPracticeReview() {
+        calls.push(["review"]);
+        return { type: "loaded", review };
       },
       async getOutstanding() {
         calls.push(["outstanding"]);
@@ -63,9 +73,11 @@ test("each accepted query reaches one named Zanda operation", async () => {
   const briefing = await invoke(handler, { method: "GET", query: { id: "19", brief: "42" } });
 
   const outstanding = await invoke(handler, { method: "GET", query: { outstanding: "1" } });
+  const practiceReview = await invoke(handler, { method: "GET", query: { review: "1" } });
   assert.deepEqual(calls, [
-    ["list"], ["get", 19], ["briefing", 19, 42], ["outstanding"],
+    ["list"], ["get", 19], ["briefing", 19, 42], ["outstanding"], ["review"],
   ]);
+  assert.deepEqual(readPracticeReview(practiceReview.body), review);
   assert.deepEqual(outstanding.body, { balance: 5000, count: 1, overdue: 0, unsent: [], incomplete: false });
   assert.deepEqual(briefing.body, { briefing: { appointmentId: 19, clientId: 42 } });
   assert.deepEqual([list.statusCode, detail.statusCode], [200, 200]);
@@ -147,6 +159,7 @@ test("other methods and queries are refused before Zanda is contacted", async ()
     { raw: "1" }, { id: "0" }, { id: "019" }, { id: "../client-profiles/42" },
     { id: ["19", "20"] }, { id: "19", extra: "1" }, { visitor: "19" },
     { brief: "42" }, { id: "19", brief: ["42", "43"] }, { id: "19", brief: "42", extra: "1" },
+    { review: "0" }, { review: "1", outstanding: "1" },
   ]) {
     assert.equal((await invoke(handler, { method: "GET", query })).statusCode, 400, JSON.stringify(query));
   }
@@ -226,11 +239,11 @@ test("each dashboard request URL reaches its operation through the local server"
   const { calls, client } = fakeClient();
   const handler = createAppointmentsHandler(() => client);
   for (const url of [
-    appointmentsApiUrls.upcoming, appointmentsApiUrls.outstanding, appointmentsApiUrls.billing,
+    appointmentsApiUrls.upcoming, appointmentsApiUrls.review, appointmentsApiUrls.outstanding, appointmentsApiUrls.billing,
     appointmentsApiUrls.appointment(19), appointmentsApiUrls.briefing(19, 42),
   ]) {
     const { response } = await serveLocally(localRequest({ url }), handler);
     assert.equal(response.statusCode, 200, url);
   }
-  assert.deepEqual(calls, [["list"], ["outstanding"], ["billing", undefined], ["get", 19], ["briefing", 19, 42]]);
+  assert.deepEqual(calls, [["list"], ["review"], ["outstanding"], ["billing", undefined], ["get", 19], ["briefing", 19, 42]]);
 });

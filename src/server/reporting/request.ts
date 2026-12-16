@@ -11,6 +11,7 @@ export type AnalyticsSelection =
   | { date: string; type: "daily" }
   | { endDate: string; includeBots: boolean; startDate: string; type: "keywords" }
   | { includeBots: boolean; month: string; type: "monthly" }
+  | { endDate: string; type: "overview" }
   | { endDate: string; includeBots: boolean; startDate: string; type: "pageViews" }
   | { endDate: string; includeBots: boolean; startDate: string; type: "referrers" }
   | { type: "visitor"; visitorId: string };
@@ -68,6 +69,13 @@ export function getAnalyticsSelection(
 
   if (bots && bots !== "include") {
     return { type: "invalid" };
+  }
+
+  // The overview always ends today and omits identified bots, so it takes no other parameter.
+  if (report === "overview") {
+    return Object.keys(normalizedQuery).length === 1
+      ? { type: "valid", selection: { type: "overview", endDate: getPerthDateKey(now) } }
+      : { type: "invalid" };
   }
 
   if (report && report !== "keywords" && report !== "referrers") {

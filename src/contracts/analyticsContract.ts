@@ -193,12 +193,42 @@ export type ExcludedEnquiriesReport = {
   type: "excludedEnquiries";
 };
 
+/** Two consecutive 28-day periods ending today, so the latest can be compared with the one before. */
+export const overviewTrendDays = 56;
+
+export type OverviewAnalyticsDay = {
+  date: string;
+  enquiries: number;
+  paidVisits: number;
+  visits: number;
+};
+
+export type OverviewEnquiryEvent = {
+  eventId: string;
+  eventType: EnquiryEventType | typeof visitEventTypes.enquiryFailed;
+  landingPath: string;
+  occurredAt: string;
+  referrerHost: string | null;
+  trafficSource: AnalyticsTrafficSource;
+  visitId: string;
+  visitorId: string;
+};
+
+/** Daily totals oldest first, and enquiry outcomes in the same period newest first. */
+export type OverviewAnalyticsReport = {
+  days: OverviewAnalyticsDay[];
+  endDate: string;
+  enquiries: OverviewEnquiryEvent[];
+  type: "overview";
+};
+
 export type AnalyticsReport =
   | DailyAnalyticsReport
   | ExcludedEnquiriesReport
   | ExcludedVisitorsReport
   | KeywordAnalyticsReport
   | MonthlyAnalyticsReport
+  | OverviewAnalyticsReport
   | PageViewsAnalyticsReport
   | ReferrersAnalyticsReport
   | VisitorAnalyticsReport;
@@ -565,6 +595,37 @@ function isKeywordsReport(report: UnknownRecord) {
     && sumOf(keywords, (keyword) => keyword.pageViews) <= report.totalPageViews;
 }
 
+function isOverviewDay(value: unknown): value is OverviewAnalyticsDay {
+  return isRecord(value)
+    && isAnalyticsDateKey(value.date)
+    && isNonNegativeInteger(value.enquiries)
+    && isNonNegativeInteger(value.paidVisits)
+    && isNonNegativeInteger(value.visits)
+    && value.paidVisits <= value.visits;
+}
+
+function isOverviewEnquiryEvent(value: unknown): value is OverviewEnquiryEvent {
+  return isRecord(value)
+    && isAnalyticsId(value.eventId)
+    && (isOneOf(enquiryEventTypes, value.eventType) || value.eventType === visitEventTypes.enquiryFailed)
+    && isNonEmptyString(value.landingPath)
+    && isAnalyticsTimestamp(value.occurredAt)
+    && isNullableString(value.referrerHost)
+    && isOneOf(analyticsTrafficSources, value.trafficSource)
+    && isAnalyticsId(value.visitId)
+    && isAnalyticsVisitorId(value.visitorId);
+}
+
+function isOverviewReport(report: UnknownRecord) {
+  const { days, endDate } = report;
+  if (!isAnalyticsDateKey(endDate) || !isArrayOf(days, isOverviewDay) || days.length !== overviewTrendDays) return false;
+
+  const endTime = Date.parse(`${endDate}T12:00:00Z`);
+  return days.every((day, index) =>
+    Date.parse(`${day.date}T12:00:00Z`) === endTime - (overviewTrendDays - 1 - index) * 86_400_000)
+    && isArrayOf(report.enquiries, isOverviewEnquiryEvent);
+}
+
 // Keyed by report type so that adding a report to the union without a validator fails to compile.
 const reportValidators: Readonly<Record<AnalyticsReportType, (report: UnknownRecord) => boolean>> = {
   daily: isDailyReport,
@@ -572,6 +633,7 @@ const reportValidators: Readonly<Record<AnalyticsReportType, (report: UnknownRec
   excludedEnquiries: isExcludedEnquiriesReport,
   keywords: isKeywordsReport,
   monthly: isMonthlyReport,
+  overview: isOverviewReport,
   pageViews: isPageViewsReport,
   referrers: isReferrersReport,
   visitor: isVisitorReport,

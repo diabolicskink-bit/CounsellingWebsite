@@ -12,6 +12,7 @@ test("parses each supported report selection", () => {
     [{ month: "2026-08" }, { type: "monthly", month: "2026-08", includeBots: false }],
     [{ month: "2026-08", bots: "include" }, { type: "monthly", month: "2026-08", includeBots: true }],
     [{ visitor: visitorId }, { type: "visitor", visitorId }],
+    [{ report: "overview" }, { type: "overview", endDate: "2026-08-16" }],
     [
       { end: "2026-08-16", start: "2025-08-16" },
       {
@@ -63,6 +64,10 @@ test("rejects malformed, mixed, and out-of-bounds selections", () => {
     { start: "2026-08-01" },
     { report: "keywords" },
     { end: "2026-08-14", report: "sources", start: "2026-08-01" },
+    { report: "overview", bots: "include" },
+    { report: "overview", date: "2026-08-14" },
+    { report: "overview", end: "2026-08-16", start: "2026-08-01" },
+    { report: ["overview"] },
     { end: "2026-08-01", start: "2026-08-02" },
     { end: "2026-08-17", start: "2026-08-17" },
     { end: "2026-08-16", start: "2025-08-15" },

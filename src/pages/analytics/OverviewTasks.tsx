@@ -1,0 +1,175 @@
+import { useState, type ReactNode } from "react";
+import {
+  CheckCheck, ChevronRight, ClipboardPen, ExternalLink, ListTodo, LoaderCircle, Mail, MailWarning, Receipt,
+  RotateCw,
+} from "lucide-react";
+import { Link } from "react-router-dom";
+import type { OverviewEnquiryEvent } from "../../contracts/analyticsContract";
+import type { PracticeReview, ReviewIssue } from "../../contracts/appointmentContract";
+import { zandaInvoiceUrl, type OutstandingSummary } from "../../contracts/billingContract";
+import { privateRoutePaths } from "../../data/routes";
+import { formatCents, formatDate, sourceLabel } from "./analyticsFormatters";
+import type { AnalyticsReportStatus } from "./useAnalyticsReport";
+import { journeyLink } from "./journeyNavigation";
+import { bookingName, briefingPath, plural, relativeDay, relativeTimestamp } from "./overviewFormat";
+
+const visibleRows = 3;
+
+const issueLabels: Record<ReviewIssue, { label: string; detail: string }> = {
+  outcome: { label: "No outcome", detail: "Attendance hasn't been recorded in Zanda" },
+  note: { label: "No note", detail: "No clinical note is linked to this session" },
+  draft: { label: "Draft note", detail: "The clinical note is still a draft" },
+  invoice: { label: "Not invoiced", detail: "No invoice is linked to this session" },
+};
+
+type Tone = "critical" | "warning" | "info";
+
+function TaskGroup({ icon, title, summary, tone, hint, rows }: {
+  icon: ReactNode; title: string; summary?: ReactNode; tone: Tone; hint?: ReactNode; rows: ReactNode[];
+}) {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <section className="overview-task" data-tone={tone}>
+      <h3>{icon} {title} <span>{summary ?? rows.length}</span></h3>
+      {hint && <p>{hint}</p>}
+      <ul>{expanded ? rows : rows.slice(0, visibleRows)}</ul>
+      {rows.length > visibleRows && <button type="button" className="overview-more" onClick={() => setExpanded(!expanded)}>
+        {expanded ? "Show fewer" : `Show ${rows.length - visibleRows} more`}
+      </button>}
+    </section>
+  );
+}
+
+/** One data source behind the list, so an empty list is never mistaken for a complete check. */
+export type OverviewCheck = {
+  label: string;
+  status: AnalyticsReportStatus;
+  explanation?: string;
+  retry: () => void;
+};
+
+type TasksProps = {
+  today: string;
+  hidden: boolean;
+  review?: PracticeReview;
+  billing?: OutstandingSummary;
+  failedSends: OverviewEnquiryEvent[];
+  checks: OverviewCheck[];
+};
+
+export function Tasks({ today, hidden, review, billing, failedSends, checks }: TasksProps) {
+  const groups: ReactNode[] = [];
+  let itemCount = 0;
+  const add = (group: ReactNode, count: number) => {
+    groups.push(group);
+    itemCount += count;
+  };
+
+  if (failedSends.length) add(
+    <TaskGroup key="failed" tone="critical" icon={<MailWarning size={17} />} title="Enquiry form didn't send"
+      hint="No later enquiry was recorded from the same browser. They may have phoned or emailed instead."
+      rows={failedSends.map(failed => (
+        <li key={failed.eventId}>
+          <Link className="overview-task-row" {...journeyLink(failed, "Overview")}>
+            <span><strong>{relativeTimestamp(failed.occurredAt, today)}</strong>
+              <small>{sourceLabel(failed.trafficSource)} visit · {failed.landingPath}</small></span>
+            <ChevronRight size={16} />
+          </Link>
+        </li>
+      ))} />, failedSends.length,
+  );
+
+  if (review?.sessions.length) add(
+    <TaskGroup key="sessions" tone="warning" icon={<ClipboardPen size={17} />} title="Sessions to close off"
+      hint={!review.notesChecked && "Clinical notes couldn't be checked this time."}
+      rows={review.sessions.map(session => (
+        <li key={session.id}>
+          <Link className="overview-task-row" to={briefingPath(session.id)}>
+            <span><strong>{bookingName(session, hidden)}</strong>
+              <small>{relativeDay(session.date, today)} · {session.startAt}</small></span>
+            <span className="overview-issues">
+              {session.issues.map(issue => <i key={issue} data-issue={issue} title={issueLabels[issue].detail}>{issueLabels[issue].label}</i>)}
+            </span>
+          </Link>
+        </li>
+      ))} />, review.sessions.length,
+  );
+
+  const unsent = billing?.unsent ?? [];
+  if (unsent.length) add(
+    <TaskGroup key="unsent" tone="warning" icon={<Mail size={17} />} title="Invoices not emailed"
+      summary={formatCents(unsent.reduce((sum, invoice) => sum + invoice.balance, 0))}
+      rows={unsent.map(({ number, client, date, balance }) => {
+        const url = zandaInvoiceUrl(number);
+        const label = (
+          <>
+            <span><strong>{hidden ? "Private client" : client ?? "Client unavailable"}</strong>
+              <small>#{number} · {formatDate(date, true)}</small></span>
+            <span className="overview-owing">{formatCents(balance)} {url && <ExternalLink size={13} />}</span>
+          </>
+        );
+        return (
+          <li key={number}>
+            {url ? <a className="overview-task-row" href={url} target="_blank" rel="noopener noreferrer"
+              title="Open invoice in Zanda">{label}</a> : <div className="overview-task-row">{label}</div>}
+          </li>
+        );
+      })} />, unsent.length,
+  );
+
+  if (billing?.overdue) add(
+    <TaskGroup key="overdue" tone="critical" icon={<Receipt size={17} />} title="Overdue invoices"
+      rows={[
+        <li key="overdue">
+          <Link className="overview-task-row" to={privateRoutePaths.analyticsBilling}>
+            <span><strong>{plural(billing.overdue, "invoice")} past due</strong>
+              <small>Of {billing.count} unpaid · Review in Billing status</small></span>
+            <ChevronRight size={16} />
+          </Link>
+        </li>,
+      ]} summary={billing.overdue} />, billing.overdue,
+  );
+
+  const loading = checks.filter(check => check.status === "loading");
+  const failed = checks.filter(check => check.status === "error");
+  const checked = checks.length - loading.length - failed.length;
+  // Sources failing for the same reason, such as a missing Zanda key, share one message and retry.
+  const failures = [...new Set(failed.map(check => check.explanation ?? ""))].map(explanation => {
+    const group = failed.filter(check => (check.explanation ?? "") === explanation);
+    return { explanation, labels: group.map(check => check.label), retry: () => group.forEach(check => check.retry()) };
+  });
+
+  return (
+    <section className="overview-card overview-tasks">
+      <div className="overview-card-head">
+        <h2><ListTodo size={19} /> To do</h2>
+        {itemCount > 0 && <span className="overview-count">{itemCount}</span>}
+      </div>
+      {groups}
+      {!groups.length && !loading.length && checked > 0 && (
+        <div className="overview-clear">
+          <CheckCheck size={18} />
+          <span>
+            <strong>{failed.length ? "Nothing found in the checks that loaded" : "Nothing waiting"}</strong>
+            {review && <small>Sessions since {formatDate(review.since, true)} are closed off.</small>}
+          </span>
+        </div>
+      )}
+      {(loading.length > 0 || failed.length > 0) && (
+        <footer className="overview-checks">
+          {loading.length > 0 && <p><LoaderCircle size={14} /> Checking {listOf(loading.map(check => check.label))}…</p>}
+          {failures.map(({ explanation, labels, retry }) => (
+            <p key={labels.join()} data-failed>
+              <span>Couldn’t check {listOf(labels)}. {explanation}</span>
+              <button type="button" onClick={retry}><RotateCw size={13} /> Retry</button>
+            </p>
+          ))}
+        </footer>
+      )}
+    </section>
+  );
+}
+
+function listOf(labels: string[]) {
+  return labels.length > 1 ? `${labels.slice(0, -1).join(", ")} or ${labels[labels.length - 1]}` : labels[0];
+}

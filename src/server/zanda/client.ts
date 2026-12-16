@@ -1,6 +1,7 @@
 import { listUpcomingAppointments, loadAppointment } from "./appointments.ts";
 import { loadBillingBatch, loadOutstanding } from "./billing.ts";
 import { loadBriefing } from "./briefing.ts";
+import { loadPracticeReview } from "./review.ts";
 import {
   createZandaConnection,
   createZandaTransport,
@@ -41,6 +42,8 @@ export function createZandaClient(dependencies: ZandaDependencies) {
     getBillingStatus: (cursor?: string, options?: ReadOptions) => loadBillingBatch(read(options), { cursor }),
 
     getOutstanding: (options?: ReadOptions) => loadOutstanding(read(options)),
+
+    getPracticeReview: (options?: ReadOptions) => loadPracticeReview(read(options)),
   };
 }
 

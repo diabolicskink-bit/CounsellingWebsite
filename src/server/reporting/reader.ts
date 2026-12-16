@@ -1,4 +1,4 @@
-import { isAnalyticsReport, type AnalyticsReport } from "../../contracts/analyticsContract.ts";
+import { isAnalyticsReport, overviewTrendDays, type AnalyticsReport } from "../../contracts/analyticsContract.ts";
 import type { VisitDatabase } from "../visit-database.ts";
 import { resolveAnalyticsDatabase } from "./database.ts";
 import type { AnalyticsSelection } from "./request.ts";
@@ -8,6 +8,8 @@ import {
   keywordAnalyticsSql,
   monthlyEnquiryAnalyticsSql,
   monthlyEnquiryMetricsSql,
+  overviewDaysSql,
+  overviewEnquiriesSql,
   pageViewsAnalyticsSql,
   referrersAnalyticsSql,
   visitorAnalyticsSql,
@@ -182,6 +184,35 @@ export async function readAnalytics(
       totalPaidVisits: nonNegativeInteger(totals.totalPaidVisits, "paid visits"),
       totalRepeatPaidVisits: nonNegativeInteger(totals.totalRepeatPaidVisits, "repeat paid visits"),
       type: "keywords",
+    });
+  }
+
+  if (selection.type === "overview") {
+    const parameters = [selection.endDate, overviewTrendDays];
+    const [dayRows, enquiryRows] = await Promise.all([
+      selectedDatabase.query(overviewDaysSql, parameters),
+      selectedDatabase.query(overviewEnquiriesSql, parameters),
+    ]) as [AnalyticsRow[], AnalyticsRow[]];
+
+    return validatedReport({
+      type: "overview",
+      endDate: selection.endDate,
+      days: dayRows.map((row) => ({
+        date: row.date,
+        enquiries: nonNegativeInteger(row.enquiries, "overview enquiries"),
+        paidVisits: nonNegativeInteger(row.paidVisits, "overview paid visits"),
+        visits: nonNegativeInteger(row.visits, "overview visits"),
+      })),
+      enquiries: enquiryRows.map((row) => ({
+        eventId: row.eventId,
+        eventType: row.eventType,
+        landingPath: row.landingPath,
+        occurredAt: timestampString(row.occurredAt, "overview enquiry time"),
+        referrerHost: row.referrerHost ?? null,
+        trafficSource: row.trafficSource,
+        visitId: row.visitId,
+        visitorId: row.visitorId,
+      })),
     });
   }
 

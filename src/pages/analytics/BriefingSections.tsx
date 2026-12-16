@@ -11,7 +11,8 @@ import {
   type SessionNote,
 } from "../../contracts/appointmentContract";
 import { formatCents, formatDate } from "./analyticsFormatters";
-import { clientSessionTime, daysBetweenSessions } from "./briefingTime";
+import { attendanceLabel, clientSessionTime, daysBetweenSessions } from "./briefingTime";
+import useNow from "./useNow";
 
 const shortDate = (date: string) => formatDate(date, true);
 
@@ -65,31 +66,33 @@ export function PreviousSession({ history, date }: Pick<AppointmentBriefing, "hi
   );
 }
 
-function VisitRow({ visit }: { visit: AppointmentSchedule }) {
+function VisitRow({ visit, now }: { visit: AppointmentSchedule; now: number }) {
+  const status = attendanceLabel(visit, now);
   return (
     <li className="brief-visit">
       <span>{shortDate(visit.date)}</span>
       <span>{visit.startAt}</span>
       <span>{visit.flag}</span>
-      <span className="brief-status" data-state={visit.attendanceState}>{visit.attendanceState}</span>
+      {status ? <span className="brief-status" data-state={status}>{status}</span> : <span />}
     </li>
   );
 }
 
 export function Attendance({ briefing, date }: { briefing: AppointmentBriefing; date: string }) {
   const { upcoming, history } = briefing;
+  const now = useNow();
   return (
     <section className="brief-panel">
       <h2><CalendarClock /> Appointments</h2>
       <h3 className="brief-subhead">After this session</h3>
       {!upcoming ? <p className="brief-muted">Follow-up bookings unavailable.</p>
         : !upcoming.length ? <p className="brief-muted">No follow-up booking found.</p>
-        : <ul>{upcoming.map((visit, i) => <VisitRow key={i} visit={visit} />)}</ul>}
+        : <ul>{upcoming.map((visit, i) => <VisitRow key={i} visit={visit} now={now} />)}</ul>}
       {upcoming?.[0] && <p className="brief-muted">Next booking · {daysBetweenSessions(date, upcoming[0].date)}</p>}
       <h3 className="brief-subhead">Recent attendance</h3>
       {!history ? <p className="brief-muted">Attendance unavailable.</p>
         : !history.recent.length ? <p className="brief-muted">No earlier appointments found.</p>
-        : <ul>{history.recent.map((visit, i) => <VisitRow key={i} visit={visit} />)}</ul>}
+        : <ul>{history.recent.map((visit, i) => <VisitRow key={i} visit={visit} now={now} />)}</ul>}
     </section>
   );
 }

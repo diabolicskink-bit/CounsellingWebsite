@@ -63,6 +63,17 @@ Each request processes up to five pages of 100 invoices and returns the [billing
 
 Overview uses one batch with [Zanda’s unpaid filter](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json) (`isPaid=false`) for both the balance and the unsent invoice list. It deduplicates by invoice number. For unpaid invoices with no recorded email it also returns the client name, session date, invoice number and balance. If another page exists or any record could not be verified, the summary is labelled partial. The full scan starts only when Billing status opens.
 
+## Practice review
+
+The [review operation](../../src/server/zanda/review.ts) supports the Overview to-do list and caseload. It reads one active appointments list from the start of the Perth day 28 days ago through the end of the day 42 days ahead, and in parallel lists `Clinical` notes by [activity date](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json) from the same start through today. Both are complete cursor walks; an incomplete appointments list fails the review. A failed notes read leaves the other checks and returns `notesChecked: false`.
+
+- An ended client booking still `Pending`, `Confirmed`, `Arrived` or `Undetermined` has no outcome. Briefings use the last `Completed` session, so this also keeps the next briefing accurate.
+- A `Completed` booking of at least 30 minutes needs a completed clinical note linked to that appointment, and at least one linked invoice. Zanda's null invoice collection means none; a missing collection is unknown and not flagged. Shorter bookings, such as a free consult, are checked for an outcome only.
+- Group notes link to the group booking, so neither group nor participant bookings are checked for notes. Participant bookings carry their own outcome and invoices. Personal appointments are ignored.
+- A client is unbooked when their latest ended, non-withdrawn booking is in the review period and no later booking exists through the end of the period ahead.
+
+Profiles are read, through the shared profile cache, only for clients the result names. The notes listing is uncached and returns only link, type and status fields to the operation; note text is never read here.
+
 ## Credential boundary
 
 [Zanda permits one active key per practice](https://zandahealth.com/support/integrations/zanda-api/). That key can read clinical material and change records. Restricting the client to GET limits what Vive's code does. Anyone who obtains the key retains its wider privileges.
@@ -123,7 +134,7 @@ If the key is exposed, revoke it in Zanda immediately. For planned replacement, 
 
 ## How to verify the implementation
 
-Use the [client tests](../../tests/node/server/zanda.test.mjs), [briefing tests](../../tests/node/server/briefing.test.mjs) and [appointments handler tests](../../tests/node/analytics/appointments-handler.test.mjs) with synthetic responses. Keep the live script outside automated test and build commands.
+Use the [client tests](../../tests/node/server/zanda.test.mjs), [briefing tests](../../tests/node/server/briefing.test.mjs), [review tests](../../tests/node/server/review.test.mjs) and [appointments handler tests](../../tests/node/analytics/appointments-handler.test.mjs) with synthetic responses. Keep the live script outside automated test and build commands.
 
 - Verify that missing configuration makes zero requests. Check the exact destination, GET method, required headers, redirect policy and deadline with a fake key.
 - Exercise empty and populated pages, including a page with a next cursor. Only the connection check stops after one page. The weekly list must follow valid cursors or fail if incomplete.

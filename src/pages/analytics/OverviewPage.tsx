@@ -1,244 +1,151 @@
 import { useState } from "react";
-import {
-  ArrowRight, CalendarDays, CheckCheck, ChevronRight, Clock3, ExternalLink, Eye, EyeOff,
-  Flag, Mail, MapPin, Receipt, Timer,
-} from "lucide-react";
+import { ArrowRight, CheckCheck, Clock3, Eye, EyeOff, Globe2, MapPin, Tag } from "lucide-react";
 import { Link } from "react-router-dom";
 import { getPerthDateKey } from "../../contracts/analyticsContract";
-import { appointmentsApiUrls, overviewDaysAhead, readUpcomingAppointments } from "../../contracts/appointmentContract";
-import { readOutstanding, zandaInvoiceUrl, type OutstandingSummary } from "../../contracts/billingContract";
-import { privateRoutePaths } from "../../data/routes";
+import {
+  appointmentsApiUrls,
+  overviewDaysAhead,
+  readPracticeReview,
+  readUpcomingAppointments,
+} from "../../contracts/appointmentContract";
+import { readOutstanding } from "../../contracts/billingContract";
 import useDocumentMetadata from "../../hooks/useDocumentMetadata";
-import { formatCents, formatDate, formatTime, parseDateKey, shiftDateKey } from "./analyticsFormatters";
+import { formatDate, formatTime, shiftDateKey } from "./analyticsFormatters";
 import { AnalyticsShell } from "./AnalyticsShell";
 import { appointmentTiming, clientSessionTime } from "./briefingTime";
-import { overviewSchedule, type SessionSlot } from "./overviewSchedule";
+import { Agenda } from "./OverviewAgenda";
+import { bookingName, briefingPath, formatDayLabel, formatMinutes, plural, relativeDay } from "./overviewFormat";
+import { Billing, Caseload } from "./OverviewPractice";
+import { daySummary, overviewSchedule, type SessionSlot } from "./overviewSchedule";
+import { Tasks, type OverviewCheck } from "./OverviewTasks";
+import { Website } from "./OverviewWebsite";
+import useAnalyticsReport from "./useAnalyticsReport";
 import useNow from "./useNow";
 import useZandaResource, { explainZandaFailure } from "./useZandaResource";
+import { unansweredFailures } from "./websiteTrend";
 import "./overview.css";
 
-const weekday = new Intl.DateTimeFormat("en-AU", { weekday: "short", timeZone: "UTC" });
-const dayLabel = new Intl.DateTimeFormat("en-AU", { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" });
+const websiteReportUrl = "/api/analytics?report=overview";
 
-function dayName(date: string, today: string) {
-  if (date === today) return "Today";
-  if (date === shiftDateKey(today, 1)) return "Tomorrow";
-  return dayLabel.format(parseDateKey(date));
-}
+type FocusProps = { slot?: SessionSlot; following?: SessionSlot; today: string; now: number; hidden: boolean };
 
-function duration(slots: SessionSlot[]) {
-  const minutes = slots.reduce((sum, slot) => sum + slot.minutes, 0);
-  if (minutes < 60) return `${minutes} min`;
-  return [`${Math.floor(minutes / 60)}h`, minutes % 60 && `${minutes % 60}m`].filter(Boolean).join(" ");
-}
+function NextSession({ slot, following, today, now, hidden }: FocusProps) {
+  if (!slot) {
+    return (
+      <section className="overview-focus">
+        <div className="overview-eyebrow"><CheckCheck size={18} /> Schedule</div>
+        <h2>No upcoming sessions</h2>
+        <p>Nothing else booked through {formatDayLabel(shiftDateKey(today, overviewDaysAhead))}.</p>
+      </section>
+    );
+  }
 
-function sessionName(slot: SessionSlot, hidden: boolean) {
-  if (hidden) return "Private appointment";
-  return slot.group ?? (slot.clients.map(client => client?.name ?? "Name unavailable").join(", ") || "No client linked");
-}
+  const elapsed = slot.current ? Math.min(1, (now - slot.start) / (slot.finish - slot.start)) : 0;
+  const clients = hidden ? [] : slot.clients.filter(client => client !== null);
+  const types = [...new Set(clients.map(client => client.clientType).filter(Boolean))];
+  const elsewhere = clients.filter(client => client.timeZone && client.timeZone !== "Australia/Perth");
 
-function briefingPath(id: number) {
-  return `${privateRoutePaths.analyticsAppointment}?id=${id}`;
-}
-
-type ScheduleContext = { today: string; hidden: boolean };
-
-function NextSession({ slot, today, now, hidden }: ScheduleContext & { slot?: SessionSlot; now: number }) {
   return (
-    <section className="overview-focus">
-      {slot ? (
-        <>
-          <div className="overview-eyebrow">
-            <span className="overview-dot" />
-            {slot.current ? "Scheduled now" : "Up next"}
-            <span className="overview-countdown">{appointmentTiming(slot, now)}</span>
-          </div>
-          <h2>{sessionName(slot, hidden)}</h2>
-          <p>{dayName(slot.date, today)} · {slot.startAt}–{slot.endAt}{slot.overnight && " (+1 day)"} · {slot.minutes} min</p>
-          {!hidden && slot.location && <p className="overview-place"><MapPin size={14} /> {slot.location}</p>}
-          {slot.id && <Link to={briefingPath(slot.id)}>Open briefing <ArrowRight size={16} /></Link>}
-        </>
-      ) : (
-        <>
-          <div className="overview-eyebrow"><CheckCheck size={18} /> Schedule</div>
-          <h2>No upcoming sessions</h2>
-          <p>Nothing else scheduled through {dayLabel.format(parseDateKey(shiftDateKey(today, overviewDaysAhead)))}.</p>
-        </>
-      )}
-    </section>
-  );
-}
-
-type BillingProps = { summary?: OutstandingSummary; loading: boolean };
-
-function Balance({ summary, loading }: BillingProps) {
-  return (
-    <Link className="overview-balance" to={privateRoutePaths.analyticsBilling}>
-      <h2><Receipt size={20} /> Billing status <ArrowRight size={19} /></h2>
-      {summary ? (
-        <>
-          <p>{summary.incomplete ? "Partial balance" : "Outstanding"} · Past appointments</p>
-          <strong>{formatCents(summary.balance)}</strong>
-          <div>
-            <span>{summary.count} unpaid</span>
-            <span data-late={summary.overdue > 0}>{summary.overdue} overdue</span>
-          </div>
-          {summary.incomplete && <small>Open billing for a full review.</small>}
-        </>
-      ) : <p>{loading ? "Checking balances…" : "Balance unavailable. Open billing to retry."}</p>}
-      <span className="overview-billing-link">Review unpaid and unsent invoices <ChevronRight size={16} /></span>
-    </Link>
-  );
-}
-
-function UnsentInvoices({ summary, loading, hidden }: BillingProps & { hidden: boolean }) {
-  const [expanded, setExpanded] = useState(false);
-  const invoices = summary?.unsent ?? [];
-  return (
-    <aside className="overview-unsent">
-      <h2><Mail size={20} /> Unsent invoices {summary && <span>{invoices.length}</span>}</h2>
-      {!summary ? <p>{loading ? "Checking invoices…" : "Invoice status unavailable."}</p> : (
-        <p>Past appointments with a balance owing and no email recorded in Zanda.</p>
-      )}
-      {summary?.incomplete && <p>Partial results. <Link to={privateRoutePaths.analyticsBilling}>Review billing</Link></p>}
-      {summary && !summary.incomplete && !invoices.length &&
-        <div className="overview-clear"><CheckCheck size={18} /> No invoices awaiting email</div>}
-      {invoices.slice(0, expanded ? invoices.length : 4).map(({ number, client, date, balance }) => {
-        const url = zandaInvoiceUrl(number);
-        const label = (
-          <>
-            <span>
-              <strong>{hidden ? "Private client" : client ?? "Client unavailable"}</strong>
-              <span>#{number} · {formatDate(date, true)}</span>
+    <section className="overview-focus" data-current={slot.current}>
+      <div className="overview-eyebrow">
+        <span className="overview-dot" />
+        {slot.current ? "In session now" : "Up next"}
+        <span className="overview-countdown">{appointmentTiming(slot, now)}</span>
+      </div>
+      <h2>{bookingName(slot, hidden)}</h2>
+      <p>{relativeDay(slot.date, today, true)} · {slot.startAt}–{slot.endAt}{slot.overnight && " (+1 day)"} · {slot.minutes} min</p>
+      {!hidden && (
+        <div className="overview-focus-tags">
+          {types.map(type => <span key={type}><Tag size={13} /> {type}</span>)}
+          {slot.location && <span><MapPin size={13} /> {slot.location}</span>}
+          {elsewhere.map(({ name, timeZone }, index) => timeZone && (
+            <span key={index} title={timeZone}>
+              <Globe2 size={13} /> {clients.length > 1 && `${name} · `}{timeZone.split("/").pop()?.replace(/_/g, " ")} time {clientSessionTime(slot, timeZone)}
             </span>
-            <span className="overview-owing">{formatCents(balance)} {url && <ExternalLink size={14} />}</span>
-          </>
-        );
-        return url ? (
-          <a key={number} className="overview-invoice" href={url} target="_blank" rel="noopener noreferrer"
-            title="Open invoice in Zanda">{label}</a>
-        ) : <div className="overview-invoice" key={number}>{label}</div>;
-      })}
-      {invoices.length > 4 && <button type="button" onClick={() => setExpanded(!expanded)}>
-        {expanded ? "Show fewer" : `Show all ${invoices.length}`}
-      </button>}
-    </aside>
-  );
-}
-
-function AppointmentRow({ slot, hidden }: { slot: SessionSlot; hidden: boolean }) {
-  const details = (
-    <>
-      <span className="overview-time">
-        <strong>{slot.startAt}</strong>
-        <span>{slot.endAt}{slot.overnight && " +1"}</span>
-      </span>
-      <span className="overview-client">
-        <strong>{sessionName(slot, hidden)}</strong>
-        {!hidden && slot.clients.map((client, index) => {
-          if (!client) return null;
-          const zone = client.timeZone;
-          const local = zone && zone !== "Australia/Perth" ? clientSessionTime(slot, zone) : null;
-          const fields = [slot.group || slot.clients.length > 1 ? client.name : null, client.clientType, zone, local].filter(Boolean);
-          return fields.length > 0 && <small key={index}>{fields.join(" · ")}</small>;
-        })}
-        {!hidden && (slot.flag || slot.location) && <span className="overview-tags">
-          {slot.flag && <span><Flag size={12} /> {slot.flag}</span>}
-          {slot.location && slot.location !== slot.flag && <span><MapPin size={13} /> {slot.location}</span>}
-        </span>}
-      </span>
-      <span className="overview-state" data-state={slot.attendanceState}>{slot.attendanceState}</span>
-      {slot.id && <ChevronRight className="overview-arrow" size={17} />}
-    </>
-  );
-  return (
-    <li data-current={slot.current} data-past={slot.past}>
-      {slot.id ? <Link className="overview-row" to={briefingPath(slot.id)}>{details}</Link>
-        : <div className="overview-row">{details}</div>}
-    </li>
-  );
-}
-
-type AgendaProps = ScheduleContext & {
-  slots: SessionSlot[];
-  selection?: string;
-  setSelection: (day?: string) => void;
-};
-
-function Agenda({ slots, today, hidden, selection, setSelection }: AgendaProps) {
-  const days = Array.from({ length: overviewDaysAhead + 1 }, (_, index) => {
-    const date = shiftDateKey(today, index);
-    return { date, bookings: slots.filter(slot => slot.date === date) };
-  });
-  const busiest = Math.max(1, ...days.map(day => day.bookings.length));
-  const selected = selection === "all" && !slots.length ? today : selection ?? slots[0]?.date ?? today;
-  const visible = days.filter(day => selected === "all" ? day.bookings.length > 0 : day.date === selected);
-  return (
-    <section className="overview-agenda">
-      <div className="overview-agenda-head">
-        <h2><CalendarDays size={20} /> Schedule</h2>
-        <span>{slots.length} {slots.length === 1 ? "booking" : "bookings"} · {duration(slots)}</span>
-        <button type="button" aria-pressed={selected === "all"} disabled={!slots.length}
-          onClick={() => setSelection(selected === "all" ? undefined : "all")}>All days</button>
-      </div>
-      <div className="overview-days" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}>
-        {days.map(({ date, bookings }) => (
-          <button key={date} type="button" aria-pressed={selected === date} onClick={() => setSelection(date)}
-            title={`${formatDate(date)} · ${duration(bookings)}`}>
-            <span>{date === today ? "Today" : weekday.format(parseDateKey(date))}</span>
-            <strong>{Number(date.slice(-2))}</strong>
-            <span className="overview-meter"><i style={{ width: `${100 * bookings.length / busiest}%` }} /></span>
-            <small>{bookings.length || "–"}</small>
-          </button>
-        ))}
-      </div>
-      {visible.map(({ date, bookings }) => (
-        <div key={date}>
-          <div className="overview-day-heading">
-            <h3>{dayLabel.format(parseDateKey(date))}</h3>
-            {bookings.length > 0 && <span><Timer size={14} /> {duration(bookings)}</span>}
-          </div>
-          {bookings.length ? (
-            <ul>
-              {bookings.map((slot, index) =>
-                <AppointmentRow key={slot.id ?? `missing-${index}`} slot={slot} hidden={hidden} />)}
-            </ul>
-          ) : <p className="overview-free">No appointments scheduled for this day.</p>}
+          ))}
         </div>
-      ))}
+      )}
+      {slot.current && <div className="overview-progress"><i style={{ width: `${elapsed * 100}%` }} /></div>}
+      <div className="overview-focus-actions">
+        {slot.id && <Link to={briefingPath(slot.id)}>Open briefing <ArrowRight size={16} /></Link>}
+        {following && (
+          <span className="overview-then">
+            Then {following.date === slot.date ? "" : `${relativeDay(following.date, today)} `}{following.startAt} · {bookingName(following, hidden)}
+          </span>
+        )}
+      </div>
     </section>
   );
 }
 
-function PracticeOverview({ now, today, hidden, setHidden }: ScheduleContext & { now: number; setHidden: (hide: boolean) => void }) {
-  const [selection, setSelection] = useState<string>();
-  const { data: appointments, failure, retry, status } = useZandaResource(appointmentsApiUrls.upcoming, readUpcomingAppointments);
+function summarizeDay(slots: SessionSlot[], today: string, focus?: SessionSlot) {
+  const { count, minutes, remaining, finish } = daySummary(slots, today);
+  if (!count) return focus ? `No sessions today. Next is ${relativeDay(focus.date, today)} at ${focus.startAt}.` : "No sessions today.";
+  const progress = remaining ? `${remaining} still to come, finishing at ${finish?.endAt}` : "all finished";
+  return `${plural(count, "session")} today · ${formatMinutes(minutes)} booked · ${progress}`;
+}
+
+type OverviewProps = { now: number; today: string; hidden: boolean; setHidden: (hide: boolean) => void };
+
+function PracticeOverview({ now, today, hidden, setHidden }: OverviewProps) {
+  const appointments = useZandaResource(appointmentsApiUrls.upcoming, readUpcomingAppointments);
+  const review = useZandaResource(appointmentsApiUrls.review, readPracticeReview);
   const billing = useZandaResource(appointmentsApiUrls.outstanding, readOutstanding);
-  const { slots, focus } = overviewSchedule(appointments ?? [], now);
+  const website = useAnalyticsReport(websiteReportUrl, "overview");
+  const { slots, focus, following } = overviewSchedule(appointments.data ?? [], now);
+
+  const zanda = { appointments, review, billing };
+  const checks: OverviewCheck[] = [
+    { label: "the schedule", resource: appointments },
+    { label: "recent sessions", resource: review },
+    { label: "billing", resource: billing },
+  ].map(({ label, resource }) => ({
+    label, status: resource.status, explanation: explainZandaFailure(resource.failure), retry: resource.retry,
+  }));
+  checks.push({ label: "website enquiries", status: website.status, retry: website.retry });
+  const loading = checks.some(check => check.status === "loading");
+
+  function refresh() {
+    Object.values(zanda).forEach(resource => resource.retry());
+    website.retry();
+  }
 
   return (
-    <AnalyticsShell detailTitle="Overview" status={status} onRefresh={() => { retry(); billing.retry(); }}>
+    <AnalyticsShell detailTitle="Overview" status={loading ? "loading" : "ready"} onRefresh={refresh}>
       <div className="overview">
-        <div className="overview-heading">
+        <header className="overview-heading">
           <div>
             <p>{formatDate(today)} <span><Clock3 size={14} /> {formatTime(new Date(now).toISOString())} Perth</span></p>
             <h1>Overview</h1>
+            {appointments.data && <p className="overview-summary">{summarizeDay(slots, today, focus)}</p>}
           </div>
-          <button type="button" onClick={() => setHidden(!hidden)}>
+          <button type="button" onClick={() => setHidden(!hidden)} aria-pressed={hidden}>
             {hidden ? <><Eye size={16} /> Show names</> : <><EyeOff size={16} /> Hide names</>}
           </button>
+        </header>
+
+        <div className="overview-main">
+          {appointments.data ? <NextSession slot={focus} following={following} today={today} now={now} hidden={hidden} /> : (
+            <section className="overview-focus overview-message">
+              {appointments.status === "loading" ? <p>Loading your schedule…</p> : <>
+                <h2>Schedule unavailable</h2>
+                <p>Couldn’t load appointments from Zanda. {explainZandaFailure(appointments.failure)}</p>
+                <button type="button" onClick={appointments.retry}>Try again</button>
+              </>}
+            </section>
+          )}
+          {appointments.data && <Agenda slots={slots} today={today} hidden={hidden} />}
+          <Website report={website.report} status={website.status} retry={website.retry} today={today} />
         </div>
-        {appointments ? <NextSession slot={focus} today={today} now={now} hidden={hidden} /> : (
-          <div className="overview-message">
-            {status === "loading" ? "Loading your schedule…" : <>
-              <p>Couldn’t load appointments from Zanda. {explainZandaFailure(failure)}</p>
-              <button type="button" onClick={retry}>Try again</button>
-            </>}
-          </div>
-        )}
-        <Balance summary={billing.data} loading={billing.status === "loading"} />
-        {appointments && <Agenda slots={slots} today={today} hidden={hidden} selection={selection} setSelection={setSelection} />}
-        <UnsentInvoices summary={billing.data} loading={billing.status === "loading"} hidden={hidden} />
+
+        <div className="overview-side">
+          <Tasks today={today} hidden={hidden} review={review.data} billing={billing.data} checks={checks}
+            failedSends={website.report ? unansweredFailures(website.report.enquiries, now) : []} />
+          <Billing data={billing.data} loading={billing.status === "loading"}
+            explanation={explainZandaFailure(billing.failure)} retry={billing.retry} />
+          <Caseload data={review.data} loading={review.status === "loading"} hidden={hidden} today={today}
+            explanation={explainZandaFailure(review.failure)} retry={review.retry} />
+        </div>
       </div>
     </AnalyticsShell>
   );

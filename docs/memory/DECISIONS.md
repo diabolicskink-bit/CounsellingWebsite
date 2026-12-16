@@ -22,6 +22,14 @@ Consequential decisions and milestones that help later work. Git retains detaile
 - When adding the first entry for a new month, move completed months to `archive/DECISIONS-YYYY-MM.md` and update the archive index. Preserve links to moved entries or update their incoming references.
 - Condense older history around decisions, outcomes and consequential transitions. Git preserves routine detail. Retain meaningful dates and tracker IDs; replace superseded pending statements with the recorded later outcome, and ensure unresolved work remains discoverable through its current owner. Routine log maintenance does not need its own milestone.
 
+## 2026-12-16 - Overview Rebuilt Around Follow-Up
+
+- [Overview](../reference/SYSTEM.md#http-interfaces) now leads with the current or next session and a to-do list: ended sessions without an outcome, completed clinical note or invoice; unsent and overdue invoices; and failed form sends with no later enquiry. A read-only [practice review](../plans/ZANDA-API-CONNECTIVITY.md#practice-review) supplies the session checks, clients with nothing booked and four-week attendance.
+- A new [Overview summary report](../reference/SYSTEM.md#reporting-semantics) gives 56 days of daily visits, paid visits and enquiries with recent enquiry outcomes, so Overview shows website activity without loading monthly visit histories.
+- The owner has no booking-confirmation process and moves bookings from Pending straight to Completed. Overview and briefings therefore show no Pending or Confirmed status; an ended booking still awaiting an outcome shows **No outcome** and joins the to-do list.
+- Bookings under 30 minutes, such as free consults, are checked for an outcome only, and group notes are not checked because Zanda links them to the group booking. These rules come from the API reference, not observed practice data, and may need tuning once live.
+- Verified with synthetic Zanda responses, a mocked browser render, and the new database fixture test run against embedded PostgreSQL in place of Preview. No live Zanda or Preview data check yet; Preview has no Zanda key, so only the website panel can be checked there.
+
 ## 2026-12-16 - Zanda Connection Boundary
 
 - Introduced a [server-only Zanda client](../reference/SYSTEM.md#manual-zanda-connection-check) with a manual connection check. The practice key can also change records, so the client exposes only specific read operations.

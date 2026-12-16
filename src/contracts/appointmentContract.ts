@@ -10,10 +10,16 @@ export const zandaRefreshHeader = "x-zanda-refresh";
 export const overviewDaysAhead = 7;
 /** Earlier appointments a briefing checks for the previous completed session. */
 export const briefingHistoryLimit = 25;
+/** Past Perth days the practice review checks, and the days after today it searches for a client's next booking. */
+export const reviewDaysBack = 28;
+export const reviewDaysAhead = 42;
+/** Shorter bookings, such as a free consult, are checked for an outcome only. */
+export const reviewMinimumMinutes = 30;
 
 /** The request for each dashboard view. The handler accepts exactly these query shapes. */
 export const appointmentsApiUrls = {
   upcoming: appointmentsApiPath,
+  review: `${appointmentsApiPath}?review=1`,
   outstanding: `${appointmentsApiPath}?outstanding=1`,
   billing: `${appointmentsApiPath}?billing=1`,
   appointment: (id: number) => `${appointmentsApiPath}?id=${id}`,
@@ -46,6 +52,9 @@ export const withdrawnAttendanceStates: ReadonlySet<string> = new Set(["Cancelle
 
 /** Zanda has recorded the outcome of these bookings. */
 export const concludedAttendanceStates: ReadonlySet<string> = new Set(["Completed", "No Show"]);
+
+/** States Zanda leaves on a client booking until its outcome is recorded. */
+export const awaitingOutcomeStates: ReadonlySet<string> = new Set(["Pending", "Confirmed", "Arrived", "Undetermined"]);
 
 /** Western Australia has no daylight saving, so a Perth local date-time converts with a fixed offset. */
 export function perthTimestamp(localDateTime: string) {
@@ -151,6 +160,42 @@ export type AppointmentBriefing = {
 };
 
 export type AppointmentBriefingApiResponse = { briefing: AppointmentBriefing };
+
+/**
+ * Follow-up for an ended session: no attendance outcome, no completed clinical note (`draft` when
+ * only a draft exists) or no linked invoice.
+ */
+export const reviewIssues = ["outcome", "note", "draft", "invoice"] as const;
+export type ReviewIssue = (typeof reviewIssues)[number];
+
+export type ReviewSession = AppointmentSchedule & {
+  id: number;
+  clients: (AppointmentClientSummary | null)[];
+  issues: ReviewIssue[];
+};
+
+/** A client seen in the review period with nothing booked in the following weeks. */
+export type UnbookedClient = {
+  client: AppointmentClientSummary | null;
+  /** Their latest ended session. */
+  last: AppointmentSchedule & { id: number | null };
+};
+
+/** Ended sessions between `since` and now, and bookings through `until`, all Perth dates. */
+export type PracticeReview = {
+  since: string;
+  until: string;
+  /** Newest first. */
+  sessions: ReviewSession[];
+  /** False when clinical notes could not be read, so no session carries a note issue. */
+  notesChecked: boolean;
+  /** Most recently seen first. */
+  unbooked: UnbookedClient[];
+  /** Ended individual bookings by outcome. Minutes are the total for completed sessions. */
+  attendance: { completed: number; minutes: number; noShow: number; lateCancellation: number; cancelled: number };
+};
+
+export type PracticeReviewApiResponse = { review: PracticeReview };
 
 /** Zanda IDs are positive 32-bit integers, given as numbers or as digit strings. */
 export function parseZandaId(value: unknown): number | null {
@@ -266,6 +311,30 @@ function isBriefing(value: unknown, appointmentId: number, clientId: number): va
 
 export function readAppointmentBriefing(body: unknown, appointmentId: number, clientId: number) {
   return isRecord(body) && isBriefing(body.briefing, appointmentId, clientId) ? body.briefing : undefined;
+}
+
+function isReviewSession(value: unknown) {
+  return isRecord(value) && hasSchedule(value) && isZandaId(value.id)
+    && isLinkedList(value.clients, isClientSummary)
+    && Array.isArray(value.issues) && value.issues.length > 0
+    && value.issues.every(issue => reviewIssues.some(known => known === issue));
+}
+
+function isUnbookedClient(value: unknown) {
+  return isRecord(value) && (value.client === null || isClientSummary(value.client))
+    && isRecord(value.last) && hasSchedule(value.last) && (value.last.id === null || isZandaId(value.last.id));
+}
+
+export function readPracticeReview(body: unknown): PracticeReview | undefined {
+  const review = isRecord(body) ? body.review : undefined;
+  if (!isRecord(review)) return;
+  const { since, until, sessions, notesChecked, unbooked, attendance } = review;
+  if (!isAnalyticsDateKey(since) || !isAnalyticsDateKey(until) || since > until || typeof notesChecked !== "boolean"
+    || !Array.isArray(sessions) || !sessions.every(isReviewSession)
+    || !Array.isArray(unbooked) || !unbooked.every(isUnbookedClient)
+    || !isRecord(attendance) || !["completed", "minutes", "noShow", "lateCancellation", "cancelled"]
+      .every(key => Number.isSafeInteger(attendance[key]) && Number(attendance[key]) >= 0)) return;
+  return review as PracticeReview;
 }
 
 export function readAppointmentsFailureReason(body: unknown): ZandaFailureReason | null {

@@ -1,6 +1,6 @@
 import { createRequestCache, type CachePolicy } from "./cache.ts";
 import {
-  isAppointment, isForm, isInvoice, isLocation, isNote, isNoteDetail, isPage, isProfile,
+  isAppointment, isForm, isInvoice, isListedNote, isLocation, isNote, isNoteDetail, isPage, isProfile,
   isResource, isScheduledAppointment, type Page, type RecordGuard, type Resource,
 } from "./contracts.ts";
 import { invoiceNumber, isReadableInvoice } from "./invoices.ts";
@@ -64,6 +64,7 @@ export function createZandaEndpoints() {
     locations: collection("locations", isLocation),
     forms: collection("forms", isForm),
     notes: collection("notes", isNote),
+    recentNotes: collection("notes", isListedNote),
     note: record("notes", isNoteDetail),
   };
 
