@@ -1,5 +1,5 @@
 import type { DateRange } from "./models.ts";
-import { isDateKey } from "../../shared/dates.ts";
+import { isDateKey, perthTimestamp } from "../../shared/dates.ts";
 import { isRecord, parseZandaId } from "../../shared/zanda/validation.ts";
 
 /** Zanda interprets and returns local dates and times in this zone. */
@@ -36,6 +36,17 @@ export function nameOf(value: unknown) {
 export function dateOf(value: unknown) {
   const date = text(value)?.slice(0, 10);
   return isDateKey(date) ? date : null;
+}
+
+const timestampPattern = /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:\d\d)?$/;
+const offsetPattern = /(Z|[+-]\d\d:\d\d)$/;
+
+/** Zanda includes an offset. Interpret a time without one in the requested Perth zone. */
+export function zandaTimestamp(value: unknown) {
+  const timestamp = text(value);
+  if (!timestamp || !dateOf(timestamp) || !timestampPattern.test(timestamp)) return null;
+  const start = offsetPattern.test(timestamp) ? Date.parse(timestamp) : perthTimestamp(timestamp);
+  return Number.isFinite(start) ? start : null;
 }
 
 export function linkedId(value: unknown) {

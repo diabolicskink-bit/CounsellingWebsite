@@ -231,6 +231,9 @@ overview_bounds AS (
 ),
 overview_visits AS (
   SELECT
+    ledger.visit_id,
+    ledger.visitor_id,
+    ledger.visit_number,
     ledger.reporting_traffic_source,
     (ledger.started_at AT TIME ZONE 'Australia/Perth')::DATE AS report_date
   FROM attributed_visits AS ledger
@@ -270,6 +273,38 @@ overview_events AS (
       WHERE exclusions.visitor_id = ledger.visitor_id
     )
 )
+`;
+
+// The morning email uses a single Perth day. Aggregate separately so multiple page views
+// and multiple enquiries on the same visit cannot multiply one another.
+export const morningAnalyticsSql = `
+WITH ${overviewCtes}
+SELECT *
+FROM (
+  SELECT
+    COUNT(DISTINCT visitor_id) AS visitors,
+    COUNT(*) AS visits,
+    COUNT(*) FILTER (WHERE visit_number > 1) AS "returning",
+    COUNT(*) FILTER (WHERE reporting_traffic_source = 'paid') AS paid,
+    COUNT(*) FILTER (WHERE reporting_traffic_source = 'repeat_paid') AS "repeatPaid",
+    COUNT(*) FILTER (WHERE reporting_traffic_source = 'direct') AS direct,
+    COUNT(*) FILTER (WHERE reporting_traffic_source = 'referral') AS referral,
+    COUNT(*) FILTER (WHERE reporting_traffic_source = 'internal') AS internal
+  FROM overview_visits
+) AS traffic
+CROSS JOIN (
+  SELECT COUNT(*) AS "pageViews", COALESCE(SUM(active_seconds), 0) AS "activeSeconds"
+  FROM site_page_views
+  INNER JOIN overview_visits USING (visit_id)
+) AS pages
+CROSS JOIN (
+  SELECT
+    COUNT(*) FILTER (WHERE event_type = 'enquiry_sent') AS forms,
+    COUNT(*) FILTER (WHERE event_type = 'email_link_clicked') AS "emailClicks",
+    COUNT(*) FILTER (WHERE event_type = 'phone_link_clicked') AS "phoneClicks",
+    COUNT(*) FILTER (WHERE event_type = 'enquiry_failed') AS failures
+  FROM overview_events
+) AS outcomes;
 `;
 
 export const overviewDaysSql = `

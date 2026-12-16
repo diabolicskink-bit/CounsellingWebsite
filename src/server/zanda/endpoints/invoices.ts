@@ -1,9 +1,8 @@
 import { isBillingCursor, isRecord, isZandaId } from "../../../shared/zanda/validation.ts";
-import { perthTimestamp } from "../../../shared/dates.ts";
 import { zandaFailure } from "../errors.ts";
 import { listPages } from "../pagination.ts";
 import type { ReadContext, ZandaTransport } from "../transport.ts";
-import { cents, dateOf, linkedId, nameOf, optionalNumberOrText, optionalString, text, toZandaDateTime } from "../values.ts";
+import { cents, dateOf, linkedId, nameOf, optionalNumberOrText, optionalString, text, toZandaDateTime, zandaTimestamp } from "../values.ts";
 
 export type ListInvoicesRequest = { unpaidOnly: boolean; cursor?: string };
 export type ClientInvoicesRequest = { clientId: number };
@@ -51,20 +50,9 @@ function isReadableInvoice(invoice: RawInvoice) {
     && [invoice.emailedAt, invoice.invoiceDate, invoice.invoiceDueDate].every(value => value == null || dateOf(value) !== null));
 }
 
-const timestampPattern = /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:\d\d)?$/;
-const offsetPattern = /(Z|[+-]\d\d:\d\d)$/;
-
-/** The invoice's appointment start. Zanda includes an offset; a time without one is Perth time. */
-function appointmentStart(value: unknown) {
-  const timestamp = text(value);
-  if (!timestamp || !dateOf(timestamp) || !timestampPattern.test(timestamp)) return null;
-  const start = offsetPattern.test(timestamp) ? Date.parse(timestamp) : perthTimestamp(timestamp);
-  return Number.isFinite(start) ? start : null;
-}
-
 function normalise(row: RawInvoice) {
   const appointment: RawAppointmentLink | null = isRecord(row.appointment) ? row.appointment : null;
-  const start = appointmentStart(appointment?.appointmentStart);
+  const start = zandaTimestamp(appointment?.appointmentStart);
   const emailed = dateOf(row.emailedAt);
   return {
     id: linkedId(row),

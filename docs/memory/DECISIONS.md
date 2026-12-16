@@ -22,6 +22,11 @@ Consequential decisions and milestones that help later work. Git retains detaile
 - When adding the first entry for a new month, move completed months to `archive/DECISIONS-YYYY-MM.md` and update the archive index. Preserve links to moved entries or update their incoming references.
 - Condense older history around decisions, outcomes and consequential transitions. Git preserves routine detail. Retain meaningful dates and tracker IDs; replace superseded pending statements with the recorded later outcome, and ensure unresolved work remains discoverable through its current owner. Routine log maintenance does not need its own milestone.
 
+## 2026-12-16 - Morning Appointments And Website Activity
+
+- The [morning briefing](../reference/SYSTEM.md#morning-briefing) targets 7 am Perth time daily. The owner approved client names and requested personal appointments alongside them, without locations or breaks. The email goes only to the confirmed owner inbox, independently of enquiry routing.
+- The briefing uses yesterday's aggregate website activity. No visitor journeys or clinical notes go into the email. Local checks used simulated calendar and email responses, and Preview SQL checks used synthetic records. Production delivery remains unverified.
+
 ## 2026-12-16 - The Practice Overview Becomes The Dashboard Home
 
 - [The dashboard](../reference/SYSTEM.md#private-dashboard) opens at `/dashboard`. Overview, Billing and Analytics are the main destinations. Website reports have their own navigation under `/dashboard/analytics`. The owner confirmed that the old page URLs need no redirects.

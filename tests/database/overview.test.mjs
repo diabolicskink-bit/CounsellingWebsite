@@ -2,7 +2,7 @@
 // Every report source is shadowed by VALUES-backed CTEs; no retained data is read or changed.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readAnalytics } from "../../src/server/reporting/reader.ts";
+import { readAnalytics, readMorningAnalytics } from "../../src/server/reporting/reader.ts";
 import { createFixtureDatabase, getPreviewSql } from "./preview.mjs";
 
 const id = (prefix, number) => `${prefix}0000000-0000-4000-8000-00000000000${number}`;
@@ -27,8 +27,13 @@ fixture_visits(visit_id, visitor_id, started_at, is_bot, traffic_source, gclid, 
 ),
 visit_ledger AS (
   SELECT fixture_visits.*, NULL::TEXT AS ad_code, NULL::TEXT AS network_code,
-    NULL::TEXT AS matched_keyword, NULL::TEXT AS match_type
+    NULL::TEXT AS matched_keyword, NULL::TEXT AS match_type,
+    ROW_NUMBER() OVER (PARTITION BY visitor_id ORDER BY started_at) AS visit_number
   FROM fixture_visits
+),
+site_page_views(visit_id, active_seconds) AS (
+  VALUES (${uuid(visit(1))}, 30), (${uuid(visit(1))}, 70), (${uuid(visit(2))}, 40),
+    (${uuid(visit(3))}, 100), (${uuid(visit(4))}, 10), (${uuid(visit(5))}, 90), (${uuid(visit(6))}, 50)
 ),
 analytics_excluded_visitors(visitor_id) AS (VALUES (${uuid(visitor(5))})),
 site_visit_events(id, visit_id, event_type, occurred_at) AS (
@@ -68,4 +73,17 @@ async function checkOverviewReport(database) {
 
 test("overview SQL counts each Perth day and lists recent enquiry outcomes", async () => {
   await checkOverviewReport(createFixtureDatabase(await getPreviewSql(), overviewFixtureSql));
+});
+
+test("morning totals separate visitors, visits, views and enquiry events without exposing journeys", async () => {
+  const database = createFixtureDatabase(await getPreviewSql(), overviewFixtureSql);
+  assert.deepEqual(await readMorningAnalytics("2026-08-16", database), {
+    visitors: 2, visits: 3, returning: 1, paid: 1, repeatPaid: 1, direct: 0, referral: 1, internal: 0,
+    pageViews: 4, activeSeconds: 150, forms: 1, emailClicks: 0, phoneClicks: 1, failures: 1,
+  });
+  // The visit began the day before this enquiry.
+  const previous = await readMorningAnalytics("2026-06-22", database);
+  assert.equal(previous.forms, 1);
+  assert.equal(previous.direct, 1);
+  assert.equal(previous.visits, 1);
 });

@@ -29,6 +29,7 @@ Page source + route/article metadata -> build-time rendering -> HTML/assets -> b
 Contact form -> /api/enquiry -> Resend -> Joel's email
 Browser observations -> visit/event/engagement APIs -> Neon -> protected reporting API -> dashboard analytics
 Dashboard overview, client and billing pages -> protected appointments API -> Zanda
+Production morning cron -> Zanda appointments and Neon totals -> Resend -> Joel's email
 Local article editor -> Vite-only write endpoint -> article source file -> next build
 ```
 
@@ -56,7 +57,8 @@ The [project map](../../README.md) gives a quick tour of the directories. Paths 
 | First-party collection | [VisitRecorder.tsx](../../src/tracking/visits/VisitRecorder.tsx), [visitSession.ts](../../src/tracking/visits/visitSession.ts), [event contract](../../src/shared/visits/events.ts) | Browser identity, page views, attribution and events. [Visit collection](../../src/server/visits) includes event and engagement writes. |
 | Private dashboard | [Routes](../../src/dashboard/routes.ts), [dashboard shell](../../src/dashboard/DashboardShell.tsx), [overview](../../src/dashboard/overview), [client](../../src/dashboard/practice/client), [billing](../../src/dashboard/practice/billing), [practice helpers](../../src/dashboard/practice) | The overview combines Zanda and website data. Client and billing screens use Zanda. |
 | Private reporting | [report navigation](../../src/dashboard/analytics/AnalyticsShell.tsx), [website reports](../../src/dashboard/analytics/reports), [report types](../../src/shared/reporting/reports.ts), [response checks](../../src/shared/reporting/validation.ts), [src/server/reporting/](../../src/server/reporting) | Report controls and summaries, runtime response contracts, request selection, SQL and exclusions. |
-| Storage and environment boundaries | [database/README.md](../../database/README.md), [database migrations](../../database/migrations), [middleware.ts](../../middleware.ts), [vercel.json](../../vercel.json) | Migration procedure/schema, private authentication, deployment routing, function packaging and retention schedule. |
+| Morning email | [Cron handler](../../api/morning-briefing.ts), [agenda](../../src/server/zanda/services/agenda.ts), [analytics reader](../../src/server/reporting/reader.ts), [email](../../src/server/briefing/email.ts) | [Today's appointments and yesterday's website activity](#morning-briefing). |
+| Storage and environment boundaries | [database/README.md](../../database/README.md), [database migrations](../../database/migrations), [middleware.ts](../../middleware.ts), [vercel.json](../../vercel.json) | Migration procedure/schema, private authentication, deployment routing, function packaging and cron schedules. |
 | Local tools and verification | [vite.config.ts](../../vite.config.ts), [articleEditorPlugin.ts](../../scripts/dev/articleEditorPlugin.ts), [package.json](../../package.json), [VERIFICATION.md](../guidance/VERIFICATION.md) | Development server integration, local article writes, executable check commands and the supported IDE browser workflow. |
 
 Public write endpoints share origin allowlists, cross-site checks and blocked-request log sanitisation in [request-origin.ts](../../src/server/http/request-origin.ts). Origin headers contain only an HTTP(S) scheme and authority; Referer values must be absolute, credential-free HTTP(S) URLs. Only configured origins may omit the scheme.
@@ -156,6 +158,14 @@ Delivery requires `RESEND_API_KEY` and `ENQUIRY_FROM_EMAIL`. `ENQUIRY_TO_EMAIL` 
 
 The application does not persist enquiry names, email addresses, mobile numbers, availability or message bodies in the analytics database. It sends those details in the email. Optional visit/page-view IDs connect a submission to analytics, where the server records controlled attempt/sent/failed events without the form contents. Those writes run as best-effort background work through Vercel `waitUntil`; their failure does not change the email result. A form can therefore succeed without a corresponding analytics entry, and `enquiry_sent` describes provider-accepted sending rather than confirmed mailbox delivery or a booked session.
 
+### Morning briefing
+
+[Vercel cron](../../vercel.json) targets 23:00 UTC daily, 7 am the following day in Perth. The [handler](../../api/morning-briefing.ts) requires Production and the [cron bearer secret](../../src/server/http/cron.ts). It sends through Resend only to `joel@vivecounselling.com.au`, independently of the public enquiry recipient. It retries a transient delivery failure once using the same message and [idempotency key](https://resend.com/docs/dashboard/emails/idempotency-keys) for that Perth date. The response contains only a success flag.
+
+- Today's appointments combine active client bookings and [personal appointments](../../src/server/zanda/endpoints/personalAppointments.ts) starting on the Perth date. The message includes start times, client display names and personal titles. It omits withdrawn bookings, gaps, locations, notes, identifiers and contact details. Names and titles reach the email provider and mailbox. They stay out of the subject, logs and analytics storage.
+- Yesterday's [aggregate query](../../src/server/reporting/queries.ts) uses Overview's date and exclusion rules. It counts distinct browser IDs, visits, returning visits, traffic sources, page views, active seconds and enquiry events by channel. Page activity belongs to the visit start date. Enquiries use their occurrence date. Failed sends appear separately. The email links to that day's protected report.
+- An unavailable calendar or report is labelled so the remaining data can still be sent. A failed profile lookup leaves the appointment time visible. A successful provider response does not verify inbox delivery.
+
 ## Articles And Publishing
 
 Articles use two connected sources. `src/content/articles/manifest.ts` supplies lightweight publication metadata, slugs, ordering and article-derived route metadata. Each module under `src/content/articles/articleTemplates/` supplies a Markdown body and structured reference list. `articles.ts` pairs the manifest and templates with TypeScript coverage for the required slugs. Shared metadata consumers can use the manifest without importing article bodies into every public route.
@@ -223,7 +233,7 @@ Production removes visits older than 12 months, their page views/events, and unu
 | Local Vite development | UI with hot reload and development tools. No Vercel API/middleware/cron emulation and no configured local database. Use direct or mocked tests for those boundaries. |
 | Local Vite preview | Built static output without development routes. Useful for first-response/browser checks; API calls still need interception or a separately provided runtime. It is not the Vercel Preview environment. |
 | Vercel Preview | Non-production Git deployments with platform functions and middleware, separate Preview credentials and a separate Neon database. Working branches allow isolated review; `staging` is the combined release candidate. |
-| Vercel Production | `master` deployment, public canonical domain, Production secrets/database and the scheduled retention job. |
+| Vercel Production | `master` deployment, public canonical domain, Production secrets/database and the scheduled retention and morning email jobs. |
 
 The canonical public origin is `https://vivecounselling.com.au`, with `www` redirected to the apex. The Git/release procedure lives in [AGENTS.md](../../AGENTS.md); inspect the target deployment/commit when verifying remote behaviour rather than equating the current branch with Production.
 
@@ -242,6 +252,7 @@ Vercel middleware protects `/dashboard` and `/api/analytics` (including descenda
 | `GET /api/analytics` | Protected daily, monthly, visitor, date-range and Overview summary reports. Returns a typed report in a `data` envelope. |
 | `GET`, `PUT /api/analytics/exclusions` | Protected listing and mutation of visitor exclusion markers. |
 | `GET`, `PUT /api/analytics/enquiry-exclusions` | Protected listing of individually excluded enquiry summaries and idempotent exclusion or restoration of one qualifying event using `{ eventId, excluded }`. Report events expose `isEnquiryExcluded` for review. |
+| `GET /api/morning-briefing` | Production cron with bearer authentication. An authorised request sends the [morning briefing](#morning-briefing). |
 | `GET /api/visit-retention` | Bearer-secret-protected deletion of expired analytics data. This GET has a destructive effect; it is not a read-only health check. |
 
 The public collection endpoints validate bounded payloads, reject explicit cross-site signals and return generic errors; successful collection writes return no report data. Their browser IDs and relationship checks support data consistency, not authenticated visitor accounts. The local article-editor endpoint is separate from these deployed APIs and exists only in the Vite plugin described above.
@@ -278,11 +289,11 @@ Use the intended environment's configuration; do not place actual secret values 
 
 | Configuration | Role |
 | --- | --- |
-| `RESEND_API_KEY`, `ENQUIRY_FROM_EMAIL`, `ENQUIRY_TO_EMAIL` | Server-side email credentials and delivery destinations. The recipient has the fallback described in Enquiries. |
-| `ZANDA_API_KEY` | Server-only credential for Overview, billing, private client pages and the [manual check](#manual-zanda-connection-check). Local Vite reads `.env.development.local`. Deployed Overview requires separate server configuration. Without a key, only Zanda features are unavailable. Never use a `VITE_` prefix. |
+| `RESEND_API_KEY`, `ENQUIRY_FROM_EMAIL`, `ENQUIRY_TO_EMAIL` | Enquiries and the morning briefing share the sending key and sender. The recipient setting and fallback apply only to enquiries. |
+| `ZANDA_API_KEY` | Server-only credential for Overview, billing, client pages, the morning briefing and the [manual check](#manual-zanda-connection-check). Local Vite reads `.env.development.local`. Production needs its own server configuration. Without a key, only Zanda features are unavailable. Never use a `VITE_` prefix. |
 | `DATABASE_URL` | Server-only Neon connection used by collection, reporting, exclusions and retention. Never expose it through a `VITE_` variable or browser import. |
 | `ANALYTICS_USERNAME`, `ANALYTICS_PASSWORD` | Environment-specific Basic Authentication for the dashboard and its API. |
-| `CRON_SECRET` | Server-side retention-job authorization. |
+| `CRON_SECRET` | Server-side authorisation for retention and morning briefing jobs. |
 | `VITE_VISIT_ANALYTICS_ENABLED`, `VITE_VISIT_ANALYTICS_ALLOWED_HOSTS` | Build-time first-party collection switch and extra allowed hosts. |
 | `VITE_VISIT_BOT_DETECTION_ENABLED` | BotID switch consumed by both browser initialization and the server check; defaults on unless set to `false`. Server-side User-Agent identification remains available. |
 | `VITE_ANALYTICS_ENABLED`, `VITE_ANALYTICS_ALLOWED_HOSTS`, `VITE_GA_MEASUREMENT_ID`, `VITE_CLARITY_PROJECT_ID` | Build-time third-party analytics switch, extra hosts and public provider IDs. |

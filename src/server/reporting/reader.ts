@@ -9,6 +9,7 @@ import {
   keywordAnalyticsSql,
   monthlyEnquiryAnalyticsSql,
   monthlyEnquiryMetricsSql,
+  morningAnalyticsSql,
   overviewDaysSql,
   overviewEnquiriesSql,
   pageViewsAnalyticsSql,
@@ -17,6 +18,25 @@ import {
 } from "./queries.ts";
 
 type AnalyticsRow = Record<string, unknown>;
+
+/** Only aggregate counts leave the database for the briefing. */
+export async function readMorningAnalytics(date: string, database?: VisitDatabase) {
+  const [row] = await resolveAnalyticsDatabase(database).query(morningAnalyticsSql, [date, 1], {
+    fetchOptions: { signal: AbortSignal.timeout(10_000) },
+  });
+  if (!row) throw new TypeError("Morning analytics are missing.");
+  const count = (key: string) => nonNegativeInteger(row[key], key);
+  return {
+    visitors: count("visitors"), visits: count("visits"), returning: count("returning"),
+    paid: count("paid"), repeatPaid: count("repeatPaid"), direct: count("direct"),
+    referral: count("referral"), internal: count("internal"),
+    pageViews: count("pageViews"), activeSeconds: count("activeSeconds"),
+    forms: count("forms"), emailClicks: count("emailClicks"), phoneClicks: count("phoneClicks"),
+    failures: count("failures"),
+  };
+}
+
+export type MorningAnalytics = Awaited<ReturnType<typeof readMorningAnalytics>>;
 
 function jsonValue(value: unknown): unknown {
   return typeof value === "string" ? JSON.parse(value) : value;

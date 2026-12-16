@@ -63,6 +63,31 @@ export async function listUpcomingAppointments(zanda: ZandaResources): Promise<R
   };
 }
 
+/** Only start times, client display names and personal titles may enter the morning email. */
+export async function listDayAppointments(zanda: ZandaResources, date: string) {
+  const [bookings, personal] = await Promise.all([
+    zanda.appointments.list({ since: date, until: date }),
+    zanda.personalAppointments(date),
+  ]);
+  const clients = bookings.type === "loaded" ? bookings.records.filter(booking =>
+    !booking.personal && !withdrawnAttendanceStates.has(booking.fields.attendanceState)
+  ) : null;
+  const profiles = await zanda.profiles.getMany(clients?.flatMap(booking => booking.clientIds) ?? []);
+
+  // A failed calendar must be distinguishable from an empty one.
+  return {
+    clients: clients?.map(({ fields, clientIds }) => ({
+      startAt: fields.startAt,
+      names: resolveLinked(clientIds, profiles, profile => profile.name),
+    })) ?? null,
+    personal: personal.type === "loaded"
+      ? personal.records.map(({ start, title }) => ({ startAt: start.slice(11, 16), title }))
+      : null,
+  };
+}
+
+export type DayAppointments = Awaited<ReturnType<typeof listDayAppointments>>;
+
 /** Client-file and note access require a live booking before following any links. */
 export async function readActiveBooking(zanda: ZandaResources, id: number, live = false) {
   const result = await (live ? zanda.appointments.getFresh(id) : zanda.appointments.get(id));

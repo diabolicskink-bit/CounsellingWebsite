@@ -2,7 +2,7 @@
 
 **Vive Counselling · 16 December 2026**
 
-The [read-only server client](../../src/server/zanda/client.ts) supplies the practice schedule, review, client pages and billing for one Australian practice. The separate [manual connection check](../../scripts/qa/check-zanda.mjs) requests at most one practice location and reads no client records.
+The [read-only server client](../../src/server/zanda/client.ts) supplies the practice schedule, review, client pages, billing and [morning email](../reference/SYSTEM.md#morning-briefing) for one Australian practice. The separate [manual connection check](../../scripts/qa/check-zanda.mjs) requests at most one practice location and reads no client records.
 
 ## Where the connection belongs
 
@@ -32,11 +32,12 @@ scripts/qa/check-zanda.mjs    middleware.ts Basic Auth       scripts/dev/zandaPl
 
 The caller supplies the key and `fetch` once per [client](../../src/server/zanda/client.ts). The [transport](../../src/server/zanda/transport.ts) shares authentication, deadlines, rate limits, linked lookups and raw caches across operations. The [envelope guards](../../src/server/zanda/models.ts) validate resources and pages. [Pagination](../../src/server/zanda/pagination.ts) handles complete lists and resumable batches.
 
-Each [endpoint module](../../src/server/zanda/endpoints/index.ts) owns its request inputs, query construction, raw response fields, validation, normalisation and cache policy. Change provider field names here. Services receive closed TypeScript models and select only the fields needed for the dashboard.
+Each [endpoint module](../../src/server/zanda/endpoints/index.ts) owns its request inputs, query construction, raw response fields, validation, normalisation and cache policy. Change provider field names here. Services receive closed TypeScript models and select only the fields needed for each operation.
 
 | Resource | Operations and interpretation |
 | --- | --- |
 | [Appointments](../../src/server/zanda/endpoints/appointments.ts) | Read one booking, linked bookings, a Perth date range or a client’s history. Keep seconds for ordering and preserve unavailable links. |
+| [Personal appointments](../../src/server/zanda/endpoints/personalAppointments.ts) | Read active blocks starting on one Perth day from the [separate personal calendar endpoint](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json). Keep the start and title for the morning email. |
 | [Profiles](../../src/server/zanda/endpoints/profiles.ts) | Read one or more client profiles. Separate the API ID from the number staff use and interpret names, contact details and custom fields. |
 | [Invoices](../../src/server/zanda/endpoints/invoices.ts) | Read linked invoices, a practice batch or a client’s unpaid invoices. Calculate totals in cents and convert session timestamps to Perth time. |
 | [Notes](../../src/server/zanda/endpoints/notes.ts) | List client or practice notes and read one note’s text fields. Leave attachments and drawings out. |
@@ -137,7 +138,9 @@ Return a failure with `type` set to `"failed"` and one of the following `reason`
 
 The appointments API passes only the failure category to the dashboard, without `retryAfterSeconds`. If an individual profile or invoice lookup fails, the page keeps the booking and shows the missing entry as unavailable. Each operation has its own stop signal. A rate limit or access refusal stops new batches across both linked resources for that operation. Batches already in flight can finish.
 
-Keep raw errors, response bodies, headers, URLs, identifiers and cursors out of diagnostics. Discard error bodies without parsing them. If operational logging becomes necessary, allow only the operation name, result category, numeric HTTP status and elapsed time. Keep raw Zanda data out of tracking, email and persistent storage. Return only the fields defined by each dashboard operation.
+Keep raw errors, response bodies, headers, URLs, identifiers and cursors out of diagnostics. Discard error bodies without parsing them. If operational logging becomes necessary, allow only the operation name, result category, numeric HTTP status and elapsed time. Keep raw Zanda data out of tracking, email and persistent storage. Return only the fields defined by each operation.
+
+The [morning briefing](../../api/morning-briefing.ts) uses a fresh client and the single-day agenda operation. The owner approved emailing start times, client display names and personal titles to one fixed inbox. Booking and personal notes stay out of the message. The job makes no automatic Zanda retries.
 
 [Zanda's rolling limits](https://zandaapi.zandahealth.com/docs/#rate-limiting) are 100 requests per key per 60 seconds and 1,000 per IP per five minutes. Other consumers may share that allowance. The base client never retries automatically. A future recurring caller must honour `Retry-After`, use bounded backoff with jitter when it is absent, and account for concurrent function instances.
 

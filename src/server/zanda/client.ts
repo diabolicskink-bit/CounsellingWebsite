@@ -1,5 +1,5 @@
 import { createResources } from "./endpoints/index.ts";
-import { listUpcomingAppointments, loadAppointment } from "./services/agenda.ts";
+import { listDayAppointments, listUpcomingAppointments, loadAppointment } from "./services/agenda.ts";
 import { loadBillingBatch, loadOutstanding } from "./services/billing.ts";
 import { loadClientFile, loadClientNote } from "./services/clientFile.ts";
 import { loadPracticeReview } from "./services/practiceReview.ts";
@@ -8,7 +8,7 @@ import { createZandaTransport, type ZandaDependencies } from "./transport.ts";
 /** Refresh bypasses completed cache entries for this read and its linked records. */
 type ReadOptions = { refresh?: boolean };
 
-/** Only named, read-only operations are exposed to the dashboard handler. */
+/** Named, read-only operations for the dashboard and morning briefing. */
 export function createZandaClient(dependencies: ZandaDependencies) {
   const transport = createZandaTransport(dependencies);
   const { read, checkConnection } = createResources(transport);
@@ -16,6 +16,7 @@ export function createZandaClient(dependencies: ZandaDependencies) {
   return {
     clearCache: transport.clearCache,
     checkConnection,
+    listDayAppointments: (date: string) => listDayAppointments(read({ refresh: true }), date),
     listUpcomingAppointments: (options?: ReadOptions) => listUpcomingAppointments(read(options)),
     getAppointment: (id: number, options?: ReadOptions) => loadAppointment(read(options), id),
     getClientFile: (appointmentId: number, clientId: number, options?: ReadOptions) =>
