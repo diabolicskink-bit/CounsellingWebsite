@@ -23,7 +23,7 @@
     "test:e2e": "playwright test tests/browser/public-site",
     "test:e2e:headed": "playwright test tests/browser/public-site --headed",
     "qa": "npm run check:encoding && npm run typecheck:tests && npm run test:node && npm run build && start-server-and-test preview:qa http://127.0.0.1:4287 test:e2e",
-    "qa:site": "npm run check:encoding && npm run typecheck:tests && npm run build && start-server-and-test preview:qa http://127.0.0.1:4287 test:e2e",
+    "qa:site": "npm run check:encoding && npm run typecheck:tests && node --test tests/node/site/articles.test.mjs && npm run build && start-server-and-test preview:qa http://127.0.0.1:4287 test:e2e",
     "qa:analytics": "npm run typecheck:tests && node scripts/qa/run-analytics-qa.mjs",
     "audit:lighthouse": "npm run build && start-server-and-test preview:qa http://127.0.0.1:4287 audit:lighthouse:run",
     "audit:lighthouse:run": "node scripts/qa/run-lighthouse.mjs http://127.0.0.1:4287"

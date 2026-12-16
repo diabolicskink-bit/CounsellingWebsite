@@ -49,9 +49,13 @@ Choose the smallest useful checks under [Verification](docs/guidance/VERIFICATIO
 
 ## Git And Release Workflow
 
-Create `work/*` branches from `origin/staging` and do implementation work on those working branches. Continue an appropriate existing working branch for ongoing work. At the owner's direction, merge working branches into `staging` for integration, then merge `staging` into `master` for Production promotion.
+Do implementation work on `work/*` branches. At the owner's direction, merge working branches into `staging` for integration, then merge `staging` into `master` for Production promotion.
 
-Both `staging` and `master` are long-lived branches. The `staging` Vercel Preview supports review of the combined release candidate; pushing `master` triggers automatic Vercel Production deployment.
+- Check the current branch, upstream and working-tree changes with `git status --short --branch`. Continue an appropriate existing branch for ongoing work without automatically merging, rebasing or changing its upstream.
+- Before creating a branch, refresh `origin/staging` with `git fetch origin staging`. If the remote is unavailable, use the cached `origin/staging` when present and report that its freshness is unverified.
+- Create the branch with `git switch --no-track -c work/<name> origin/staging` so it does not track staging. On the first authorized push of that branch, use `git push --set-upstream origin work/<name>` to track its matching remote branch.
+
+Both `staging` and `master` are long-lived branches. The `staging` Vercel Preview supports review of the combined release candidate. Pushing `master` triggers automatic Vercel Production deployment.
 
 - Leave working-branch changes uncommitted after implementation and verification for the owner's IDE diff review. Task completion or passing checks does not itself authorize a commit, push, merge or promotion.
 - Interpret Git requests in the context of the conversation, following the requested destination and any stated limits. Combined requests authorize their combined actions:

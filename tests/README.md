@@ -32,7 +32,7 @@ Run from the repository root. [package.json](../package.json) owns the exact sel
 | `npm run test:analytics` | API tests plus migration handling and read-only-query checks. |
 | `npm run typecheck:tests` | Strict TypeScript check for Playwright specs. |
 | `npm run test:e2e` | Public browser tests against an existing local build/server. |
-| `npm run qa:site` | Encoding, test types, build, then public browser tests. |
+| `npm run qa:site` | Encoding, test types, [article integrity](node/site/articles.test.mjs), build, then public browser tests. |
 | `npm run qa:analytics` | Test types and local analytics checks, then blocked/enabled collection builds and browser checks; no real database. |
 | `npm run test:database` | Opt-in PostgreSQL reporting checks against synthetic Preview fixtures. |
 | `npm run qa` | Encoding, test types, local Node checks, build, and public browser suite; excludes database and analytics browser tests. |

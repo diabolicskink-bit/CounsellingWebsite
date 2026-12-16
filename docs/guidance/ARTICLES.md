@@ -170,7 +170,8 @@ There is no per-article body presentation mechanism. An article that genuinely n
 
 - Treat every object in `publishedArticleMetadata` as publicly viewable. There is no draft flag or scheduled-release state.
 - Apply [ARTICLES.md](ARTICLES.md#writing-an-article) for article content, evidence, client-material boundaries and references, alongside the shared [writing policy](WRITING.md).
-- As an explicit publication gate, run `npm run qa:site` before publishing a new article. Inspect the index and article at narrow and wide widths when new content introduces shapes not already represented.
+- Before publishing a new article, run `npm run qa:site` and resolve any failures. It runs the [article integrity test](../../tests/node/site/articles.test.mjs) before the build, checking article bodies, references and citation anchors.
+- Inspect the index and article at narrow and wide widths when new content introduces shapes not already represented.
 
 ### When A CMS Becomes Worthwhile
 
