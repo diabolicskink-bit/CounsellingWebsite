@@ -1,16 +1,10 @@
+import { isBillingCursor } from "../../src/contracts/billingContract.ts";
 import {
-  parseZandaId,
-  zandaRefreshHeader,
-  type AppointmentBriefingApiResponse,
-  type AppointmentDetailApiResponse,
-  type AppointmentsApiFailure,
-  type PracticeReviewApiResponse,
-  type UpcomingAppointmentsApiResponse,
-} from "../../src/contracts/appointmentContract.ts";
-import { billingCursorHeader, isBillingCursor } from "../../src/contracts/billingContract.ts";
+  billingCursorHeader, parseZandaId, zandaRefreshHeader, type AppointmentsApiFailure,
+} from "../../src/contracts/zandaContract.ts";
 import type { AnalyticsRequest, AnalyticsResponse } from "../../src/server/reporting/request.ts";
 import { createZandaClient, type ZandaClient } from "../../src/server/zanda/client.ts";
-import type { ZandaFailure } from "../../src/server/zanda/transport.ts";
+import type { ZandaFailure } from "../../src/server/zanda/contracts.ts";
 
 type AppointmentsRequest = AnalyticsRequest & { headers?: Record<string, string | string[] | undefined> };
 
@@ -104,21 +98,17 @@ export function createAppointmentsHandler(getClient: () => ZandaClient = configu
     const client = getClient();
     switch (selection.type) {
       case "upcoming":
-        return send(response, client.listUpcomingAppointments(options),
-          ({ appointments }): UpcomingAppointmentsApiResponse => ({ appointments }));
+        return send(response, client.listUpcomingAppointments(options), ({ appointments }) => ({ appointments }));
       case "appointment":
-        return send(response, client.getAppointment(selection.id, options),
-          ({ appointment }): AppointmentDetailApiResponse => ({ appointment }));
+        return send(response, client.getAppointment(selection.id, options), ({ appointment }) => ({ appointment }));
       case "briefing":
-        return send(response, client.getBriefing(selection.id, selection.clientId),
-          ({ briefing }): AppointmentBriefingApiResponse => ({ briefing }));
+        return send(response, client.getBriefing(selection.id, selection.clientId), ({ briefing }) => ({ briefing }));
       case "billing":
         return send(response, client.getBillingStatus(selection.cursor, options), ({ batch }) => batch);
       case "outstanding":
         return send(response, client.getOutstanding(options), ({ summary }) => summary);
       case "review":
-        return send(response, client.getPracticeReview(options),
-          ({ review }): PracticeReviewApiResponse => ({ review }));
+        return send(response, client.getPracticeReview(options), ({ review }) => ({ review }));
     }
   };
 }

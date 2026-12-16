@@ -1,13 +1,9 @@
 import { ArrowRight, CheckCheck, Clock3, Globe2, MapPin, Tag } from "lucide-react";
 import { Link } from "react-router-dom";
 import { getPerthDateKey } from "../../contracts/analyticsContract";
-import {
-  appointmentsApiUrls,
-  overviewDaysAhead,
-  readPracticeReview,
-  readUpcomingAppointments,
-} from "../../contracts/appointmentContract";
+import { overviewDaysAhead, readPracticeReview, readUpcomingAppointments } from "../../contracts/appointmentContract";
 import { readOutstanding } from "../../contracts/billingContract";
+import { appointmentsApiUrls } from "../../contracts/zandaContract";
 import useDocumentMetadata from "../../hooks/useDocumentMetadata";
 import { formatDate, formatTime, shiftDateKey } from "./analyticsFormatters";
 import { AnalyticsShell } from "./AnalyticsShell";
@@ -20,7 +16,7 @@ import { Tasks, type OverviewCheck } from "./OverviewTasks";
 import { Website } from "./OverviewWebsite";
 import useAnalyticsReport from "./useAnalyticsReport";
 import useNow from "./useNow";
-import useZandaResource, { explainZandaFailure } from "./useZandaResource";
+import useZandaResource from "./useZandaResource";
 import { unansweredFailures } from "./websiteTrend";
 import "./overview.css";
 
@@ -93,21 +89,14 @@ function PracticeOverview({ now, today }: OverviewProps) {
   const website = useAnalyticsReport(websiteReportUrl, "overview");
   const { slots, focus, following } = overviewSchedule(appointments.data ?? [], now);
 
-  const zanda = { appointments, review, billing };
   const checks: OverviewCheck[] = [
-    { label: "the schedule", resource: appointments },
-    { label: "recent sessions", resource: review },
-    { label: "billing", resource: billing },
-  ].map(({ label, resource }) => ({
-    label, status: resource.status, explanation: explainZandaFailure(resource.failure), retry: resource.retry,
-  }));
-  checks.push({ label: "website enquiries", status: website.status, retry: website.retry });
+    { label: "the schedule", ...appointments },
+    { label: "recent sessions", ...review },
+    { label: "billing", ...billing },
+    { label: "website enquiries", status: website.status, retry: website.retry },
+  ];
   const loading = checks.some(check => check.status === "loading");
-
-  function refresh() {
-    Object.values(zanda).forEach(resource => resource.retry());
-    website.retry();
-  }
+  const refresh = () => checks.forEach(check => check.retry());
 
   return (
     <AnalyticsShell detailTitle="Overview" status={loading ? "loading" : "ready"} onRefresh={refresh}>
@@ -125,7 +114,7 @@ function PracticeOverview({ now, today }: OverviewProps) {
             <section className="overview-focus overview-message">
               {appointments.status === "loading" ? <p>Loading your schedule…</p> : <>
                 <h2>Schedule unavailable</h2>
-                <p>Couldn’t load appointments from Zanda. {explainZandaFailure(appointments.failure)}</p>
+                <p>Couldn’t load appointments from Zanda. {appointments.explanation}</p>
                 <button type="button" onClick={appointments.retry}>Try again</button>
               </>}
             </section>
@@ -137,10 +126,8 @@ function PracticeOverview({ now, today }: OverviewProps) {
         <div className="overview-side">
           <Tasks today={today} review={review.data} billing={billing.data} checks={checks}
             failedSends={website.report ? unansweredFailures(website.report.enquiries, now) : []} />
-          <Billing data={billing.data} loading={billing.status === "loading"}
-            explanation={explainZandaFailure(billing.failure)} retry={billing.retry} />
-          <Caseload data={review.data} loading={review.status === "loading"} today={today}
-            explanation={explainZandaFailure(review.failure)} retry={review.retry} />
+          <Billing {...billing} />
+          <Caseload {...review} today={today} />
         </div>
       </div>
     </AnalyticsShell>

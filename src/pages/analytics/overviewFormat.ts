@@ -38,7 +38,7 @@ export function clientName(client: AppointmentClientSummary | null) {
 }
 
 export function bookingName({ group, clients }: { group?: string | null; clients: (AppointmentClientSummary | null)[] }) {
-  return group ?? (clients.map(client => client?.name ?? "Name unavailable").join(", ") || "No client linked");
+  return group ?? (clients.map(clientName).join(", ") || "No client linked");
 }
 
 export function briefingPath(id: number) {

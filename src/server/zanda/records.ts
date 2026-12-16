@@ -1,13 +1,9 @@
 import { isAnalyticsDateKey } from "../../contracts/analyticsContract.ts";
-import { parseZandaId } from "../../contracts/appointmentContract.ts";
+import { isRecord, parseZandaId } from "../../contracts/zandaContract.ts";
 
 /** Zanda interprets and returns local dates and times in this zone. */
 export const zandaTimeZone = "Australia/Perth";
 export type ZandaRecord = Record<string, unknown>;
-
-export function isRecord(value: unknown): value is ZandaRecord {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 const clockTimePattern = /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?$/;
 
@@ -67,12 +63,17 @@ function isClockTime(value: unknown): value is string {
   return typeof value === "string" && clockTimePattern.test(value);
 }
 
+export type Schedule = ZandaRecord & { date: string; startAt: string; endAt: string; attendanceState: string };
+
+export function hasSchedule(record: ZandaRecord): record is Schedule {
+  const { date, startAt, endAt, attendanceState } = record;
+  return typeof attendanceState === "string" && isAnalyticsDateKey(date) && isClockTime(startAt) && isClockTime(endAt);
+}
+
 /** Keep seconds for filtering and sorting, even though the dashboard displays minutes. */
 export function readSchedule(record: ZandaRecord) {
+  if (!hasSchedule(record)) return null;
   const { date, startAt, endAt, attendanceState } = record;
-  if (typeof attendanceState !== "string" || !isAnalyticsDateKey(date) || !isClockTime(startAt) || !isClockTime(endAt)) {
-    return null;
-  }
   const startTime = startAt.length === 5 ? `${startAt}:00` : startAt.slice(0, 8);
   return {
     start: `${date}T${startTime}`,

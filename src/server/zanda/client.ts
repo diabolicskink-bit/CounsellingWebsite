@@ -1,13 +1,9 @@
 import { listUpcomingAppointments, loadAppointment } from "./appointments.ts";
 import { loadBillingBatch, loadOutstanding } from "./billing.ts";
 import { loadBriefing } from "./briefing.ts";
+import type { ZandaFailure } from "./contracts.ts";
 import { loadPracticeReview } from "./review.ts";
-import {
-  createZandaConnection,
-  createZandaTransport,
-  type ZandaDependencies,
-  type ZandaFailure,
-} from "./transport.ts";
+import { createZandaConnection, createZandaTransport, type ZandaDependencies } from "./transport.ts";
 
 /** Refresh bypasses completed cache entries for this read and its linked records. */
 type ReadOptions = { refresh?: boolean };

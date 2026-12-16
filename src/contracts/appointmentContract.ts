@@ -1,12 +1,7 @@
 import { isAnalyticsDateKey } from "./analyticsContract.ts";
+import { isAppointmentInvoice, type AppointmentInvoice } from "./billingContract.ts";
+import { isAppointmentTime, isCount, isNullableString, isRecord, isZandaId } from "./zandaContract.ts";
 
-/**
- * The private appointments API, shared by its server handler and the dashboard pages.
- * Dates are Perth date keys (`YYYY-MM-DD`) and times are 24-hour Perth times (`HH:MM`).
- */
-
-export const appointmentsApiPath = "/api/analytics/appointments";
-export const zandaRefreshHeader = "x-zanda-refresh";
 export const overviewDaysAhead = 7;
 /** Earlier appointments a briefing checks for the previous completed session. */
 export const briefingHistoryLimit = 25;
@@ -16,29 +11,7 @@ export const reviewDaysAhead = 42;
 /** Shorter bookings, such as a free consult, are checked for an outcome only. */
 export const reviewMinimumMinutes = 30;
 
-/** The request for each dashboard view. The handler accepts exactly these query shapes. */
-export const appointmentsApiUrls = {
-  upcoming: appointmentsApiPath,
-  review: `${appointmentsApiPath}?review=1`,
-  outstanding: `${appointmentsApiPath}?outstanding=1`,
-  billing: `${appointmentsApiPath}?billing=1`,
-  appointment: (id: number) => `${appointmentsApiPath}?id=${id}`,
-  briefing: (id: number, clientId: number) => `${appointmentsApiPath}?id=${id}&brief=${clientId}`,
-};
-
-export const zandaFailureReasons = [
-  "configuration",
-  "access",
-  "rate_limited",
-  "timeout",
-  "unavailable",
-  "rejected",
-  "invalid_response",
-  "page_limit",
-] as const;
-
-export type ZandaFailureReason = (typeof zandaFailureReasons)[number];
-
+/** Dates are Perth date keys (YYYY-MM-DD) and times are 24-hour Perth times (HH:MM). */
 export type AppointmentSchedule = {
   date: string;
   startAt: string;
@@ -96,25 +69,6 @@ export type AppointmentClientDetail = AppointmentClientSummary & {
   phone: string | null;
 };
 
-const invoiceStatuses = ["Credit", "No charge", "Paid", "Part paid", "Unpaid"] as const;
-export type InvoiceStatus = (typeof invoiceStatuses)[number];
-
-export type AppointmentInvoice =
-  | { status: "Deleted" }
-  | {
-      status: InvoiceStatus;
-      /** Whole cents. A negative balance is a credit. */
-      charges: number;
-      paid: number;
-      balance: number;
-      number: string | null;
-      payer: string | null;
-      issued: string | null;
-      due: string | null;
-      emailed: string | null;
-      items: string[];
-    };
-
 export type AppointmentDetail = AppointmentSchedule & {
   id: number;
   practitioner: string | null;
@@ -126,10 +80,6 @@ export type AppointmentDetail = AppointmentSchedule & {
   /** Null when Zanda did not report linked invoices; entries are null where an invoice could not be read. */
   invoices: (AppointmentInvoice | null)[] | null;
 };
-
-export type UpcomingAppointmentsApiResponse = { appointments: UpcomingAppointment[] };
-export type AppointmentDetailApiResponse = { appointment: AppointmentDetail };
-export type AppointmentsApiFailure = { error: string; reason?: ZandaFailureReason };
 
 export type SessionNote = {
   name: string;
@@ -159,23 +109,21 @@ export type AppointmentBriefing = {
   otherOverdue: { count: number; balance: number } | null;
 };
 
-export type AppointmentBriefingApiResponse = { briefing: AppointmentBriefing };
-
 /**
  * Follow-up for an ended session: no attendance outcome, no completed clinical note (`draft` when
  * only a draft exists) or no linked invoice.
  */
-export const reviewIssues = ["outcome", "note", "draft", "invoice"] as const;
+const reviewIssues = ["outcome", "note", "draft", "invoice"] as const;
 export type ReviewIssue = (typeof reviewIssues)[number];
 
-export type ReviewSession = AppointmentSchedule & {
+type ReviewSession = AppointmentSchedule & {
   id: number;
   clients: (AppointmentClientSummary | null)[];
   issues: ReviewIssue[];
 };
 
 /** A client seen in the review period with nothing booked in the following weeks. */
-export type UnbookedClient = {
+type UnbookedClient = {
   client: AppointmentClientSummary | null;
   /** Their latest ended session. */
   last: AppointmentSchedule & { id: number | null };
@@ -195,27 +143,6 @@ export type PracticeReview = {
   attendance: { completed: number; minutes: number; noShow: number; lateCancellation: number; cancelled: number };
 };
 
-export type PracticeReviewApiResponse = { review: PracticeReview };
-
-/** Zanda IDs are positive 32-bit integers, given as numbers or as digit strings. */
-export function parseZandaId(value: unknown): number | null {
-  const id = typeof value === "string" && /^[1-9]\d{0,9}$/.test(value) ? Number(value) : value;
-  return typeof id === "number" && Number.isInteger(id) && id > 0 && id <= 2_147_483_647 ? id : null;
-}
-
-/** An ID that is already a number, as the server returns them. */
-export function isZandaId(value: unknown): value is number {
-  return typeof value === "number" && parseZandaId(value) === value;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isNullableString(value: unknown) {
-  return value === null || typeof value === "string";
-}
-
 function isLinkedList(value: unknown, isItem: (item: unknown) => boolean) {
   return Array.isArray(value) && value.every(item => item === null || isItem(item));
 }
@@ -228,25 +155,15 @@ function isClientSummary(value: unknown) {
 function isClientDetail(value: unknown) {
   return isRecord(value) && isClientSummary(value)
     && (value.id === null || isZandaId(value.id))
-    && (value.age === null || Number.isInteger(value.age))
+    && (value.age === null || isCount(value.age))
     && isNullableString(value.pronouns) && isNullableString(value.alert)
     && isNullableString(value.status) && isNullableString(value.email) && isNullableString(value.phone)
     && (value.since === null || isAnalyticsDateKey(value.since));
 }
 
-function isInvoice(value: unknown) {
-  if (!isRecord(value)) return false;
-  if (value.status === "Deleted") return true;
-  return invoiceStatuses.some(status => status === value.status)
-    && [value.charges, value.paid, value.balance].every(Number.isSafeInteger)
-    && [value.issued, value.due, value.emailed].every(date => date === null || isAnalyticsDateKey(date))
-    && isNullableString(value.number) && isNullableString(value.payer)
-    && Array.isArray(value.items) && value.items.every(item => typeof item === "string");
-}
-
 function hasSchedule(value: Record<string, unknown>) {
   return isAnalyticsDateKey(value.date)
-    && typeof value.startAt === "string" && typeof value.endAt === "string"
+    && isAppointmentTime(value.startAt) && isAppointmentTime(value.endAt)
     && typeof value.attendanceState === "string" && isNullableString(value.flag);
 }
 
@@ -262,7 +179,7 @@ function isAppointmentDetail(value: unknown, expectedId: number): value is Appoi
     && isNullableString(value.practitioner) && isNullableString(value.location) && isNullableString(value.group)
     && typeof value.recurring === "boolean" && (value.reminder === null || typeof value.reminder === "boolean")
     && isLinkedList(value.clients, isClientDetail)
-    && (value.invoices === null || isLinkedList(value.invoices, isInvoice));
+    && (value.invoices === null || isLinkedList(value.invoices, isAppointmentInvoice));
 }
 
 export function readUpcomingAppointments(body: unknown): UpcomingAppointment[] | undefined {
@@ -303,7 +220,7 @@ function isBriefing(value: unknown, appointmentId: number, clientId: number): va
   return isNullableString(value.bookingNote)
     && (upcoming === null || isScheduleList(upcoming))
     && (otherOverdue === null || (isRecord(otherOverdue)
-      && Number.isSafeInteger(otherOverdue.count) && Number.isSafeInteger(otherOverdue.balance)))
+      && isCount(otherOverdue.count) && isCount(otherOverdue.balance)))
     && (forms === null || (Array.isArray(forms) && forms.every(form => isRecord(form)
       && typeof form.name === "string" && (form.status === "Completed" || form.status === "Draft")
       && (form.date === null || isAnalyticsDateKey(form.date)) && (form.expiry === null || isAnalyticsDateKey(form.expiry)))));
@@ -333,11 +250,6 @@ export function readPracticeReview(body: unknown): PracticeReview | undefined {
     || !Array.isArray(sessions) || !sessions.every(isReviewSession)
     || !Array.isArray(unbooked) || !unbooked.every(isUnbookedClient)
     || !isRecord(attendance) || !["completed", "minutes", "noShow", "lateCancellation", "cancelled"]
-      .every(key => Number.isSafeInteger(attendance[key]) && Number(attendance[key]) >= 0)) return;
+      .every(key => isCount(attendance[key]))) return;
   return review as PracticeReview;
-}
-
-export function readAppointmentsFailureReason(body: unknown): ZandaFailureReason | null {
-  const reason = isRecord(body) ? body.reason : undefined;
-  return zandaFailureReasons.find((known) => known === reason) ?? null;
 }

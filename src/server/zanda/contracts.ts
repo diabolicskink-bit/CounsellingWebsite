@@ -1,5 +1,16 @@
-import { parseZandaId, withdrawnAttendanceStates } from "../../contracts/appointmentContract.ts";
-import { isRecord, linkedId, readSchedule, text, type ZandaRecord } from "./records.ts";
+import { withdrawnAttendanceStates } from "../../contracts/appointmentContract.ts";
+import { isRecord, parseZandaId, type ZandaFailureReason } from "../../contracts/zandaContract.ts";
+import { hasSchedule, linkedId, text, type Schedule, type ZandaRecord } from "./records.ts";
+
+export type ZandaFailure =
+  | { type: "failed"; reason: "rate_limited"; retryAfterSeconds?: number }
+  | { type: "failed"; reason: Exclude<ZandaFailureReason, "rate_limited"> };
+
+export type ResponseBody<T> = { type: "loaded"; body: T } | ZandaFailure;
+
+export function zandaFailure(reason: Exclude<ZandaFailureReason, "rate_limited">): ZandaFailure {
+  return { type: "failed", reason };
+}
 
 // These guards narrow the original JSON. Only fields used by the integration are described.
 export type RecordGuard<T extends ZandaRecord> = (record: ZandaRecord) => record is T;
@@ -56,25 +67,25 @@ export type Profile = ZandaRecord & {
   homeTelephone?: string | null;
 };
 
+export function hasProfileName(row: ZandaRecord) {
+  return [row.firstName, row.preferredName, row.lastName].some(text);
+}
+
 export function isProfile(row: ZandaRecord): row is Profile {
-  return (linkedId(row) !== null || [row.firstName, row.preferredName, row.lastName].some(text))
+  return (linkedId(row) !== null || hasProfileName(row))
     && [row.firstName, row.preferredName, row.lastName, row.timeZone, row.alertNote, row.dateOfBirth,
       row.dateAdded, row.emailAddress, row.mobileTelephone, row.homeTelephone].every(optionalString)
     && [row.customCategory, row.customStatus, row.pronouns].every(optionalName);
 }
 
-export type Appointment = ZandaRecord & {
-  date: string;
-  startAt: string;
-  endAt: string;
-  attendanceState: string;
+export type Appointment = Schedule & {
   isActive?: boolean;
   notes?: string | null;
   scheduleReminder?: boolean | null;
 };
 
 export function isAppointment(row: ZandaRecord): row is Appointment {
-  return readSchedule(row) !== null
+  return hasSchedule(row)
     && (row.isActive === undefined || typeof row.isActive === "boolean")
     && (row.scheduleReminder == null || typeof row.scheduleReminder === "boolean")
     && optionalString(row.notes);
@@ -121,15 +132,18 @@ export function isForm(row: ZandaRecord): row is ZandaRecord & { name: string; s
 export type Note = ZandaRecord & { type: string; status: string };
 
 export function isNote(row: ZandaRecord): row is Note {
-  return linkedId(row) !== null && typeof row.type === "string" && typeof row.status === "string"
+  return isListedNote(row) && linkedId(row) !== null
     && linkedId(row.client) !== null && linkedId(row.appointment) !== null;
 }
 
 /** A practice-wide listing can include notes without an appointment, which simply match no session. */
-export function isListedNote(row: ZandaRecord): row is ZandaRecord & { type: string; status: string } {
+export function isListedNote(row: ZandaRecord): row is Note {
   return typeof row.type === "string" && typeof row.status === "string";
 }
 
-export function isNoteDetail(row: ZandaRecord): row is Note & { sections: unknown[] } {
-  return isNote(row) && Array.isArray(row.sections);
+type NoteSection = ZandaRecord & { fields: ZandaRecord[] };
+
+export function isNoteDetail(row: ZandaRecord): row is Note & { sections: NoteSection[] } {
+  return isNote(row) && Array.isArray(row.sections) && row.sections.every(section =>
+    isRecord(section) && Array.isArray(section.fields) && section.fields.every(isRecord));
 }

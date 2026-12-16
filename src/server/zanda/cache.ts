@@ -54,5 +54,5 @@ export function createRequestCache<T>({ ttlSeconds, maxEntries }: CachePolicy) {
     return entry.result;
   }
 
-  return { read, invalidate, clear };
+  return { read, clear };
 }

@@ -1,85 +1,64 @@
 import { getPerthDateKey } from "../../contracts/analyticsContract.ts";
 import {
   awaitingOutcomeStates,
-  parseZandaId,
   reviewDaysAhead,
   reviewDaysBack,
   reviewMinimumMinutes,
   sessionTimes,
   withdrawnAttendanceStates,
-  type AppointmentSchedule,
   type PracticeReview,
   type ReviewIssue,
 } from "../../contracts/appointmentContract.ts";
-import { clientIdsOf, toClientSummary } from "./appointments.ts";
-import type { AppointmentRow } from "./contracts.ts";
-import { isRecord, linkedId, linkedIds, readSchedule, text, type ZandaRecord } from "./records.ts";
-import type { ZandaFailure, ZandaTransport } from "./transport.ts";
+import { isRecord } from "../../contracts/zandaContract.ts";
+import { listBookings, resolveLinked, toClientSummary, type ScheduledBooking } from "./appointments.ts";
+import type { Note, ZandaFailure } from "./contracts.ts";
+import { linkedId, linkedIds, text } from "./records.ts";
+import type { ZandaTransport } from "./transport.ts";
 
 const dayMs = 86_400_000;
 
-type ReviewBooking = {
-  id: number | null;
-  /** Local start with seconds, for ordering. */
-  start: string;
-  schedule: AppointmentSchedule;
-  clientIds: (number | null)[];
-  /** Null when Zanda did not report the booking's invoices. */
-  invoiceIds: (number | null)[] | null;
-  /** A group's own booking. Each participant also has a booking, which carries attendance and billing. */
-  group: boolean;
-  /** For a group booking, the participants' bookings. */
-  participantIds: number[];
-};
-
-type ReviewNote = { appointmentId: number | null; status: string };
-
-function isGroupBooking(record: ZandaRecord) {
-  return text(record.clientCapacity) === "Group Appointment" || isRecord(record.group) || record.attendanceState === "Group";
-}
-
-/** Personal time and bookings without a readable schedule are left out. */
-function toReviewBooking(record: AppointmentRow): ReviewBooking | null {
-  const schedule = readSchedule(record);
-  if (!record.isActive || !schedule || text(record.clientCapacity) === "Personal Appointment") return null;
-  const group = isGroupBooking(record);
-  const participants = group && Array.isArray(record.clients) ? record.clients : [];
-  return {
-    id: parseZandaId(record.id),
-    start: schedule.start,
-    schedule: schedule.fields,
-    clientIds: clientIdsOf(record),
-    invoiceIds: linkedIds(record.invoices),
-    group,
-    participantIds: participants.map(client => isRecord(client) ? linkedId(client.appointment) : null)
-      .filter((id): id is number => id !== null),
-  };
-}
-
-function toReviewNote(record: ZandaRecord): ReviewNote | null {
-  return record.type === "Clinical" ? { appointmentId: linkedId(record.appointment), status: String(record.status) } : null;
-}
-
-/**
- * Checks bookings that ended in the review period and finds recent clients with nothing booked.
- * Group sessions are checked through each participant's booking for attendance and invoices; their
- * notes link to the group booking and are not checked. `notes` is null when they could not be read.
- */
-function reviewBookings(bookings: readonly ReviewBooking[], notes: readonly ReviewNote[] | null, now: number) {
-  const noteStatus = new Map<number, string>();
-  for (const { appointmentId, status } of notes ?? []) {
-    if (appointmentId !== null && noteStatus.get(appointmentId) !== "Completed") noteStatus.set(appointmentId, status);
+/** A group owns the notes, but each participant has a separate booking for attendance and billing. */
+function individualBookings(bookings: ScheduledBooking[]) {
+  const participants = new Set<number>();
+  const individual: ScheduledBooking[] = [];
+  for (const booking of bookings) {
+    const { record } = booking;
+    const capacity = text(record.clientCapacity);
+    if (capacity === "Personal Appointment") continue;
+    const group = capacity === "Group Appointment" || isRecord(record.group) || record.attendanceState === "Group";
+    if (!group) {
+      individual.push(booking);
+    } else if (Array.isArray(record.clients)) {
+      for (const client of record.clients) {
+        const id = isRecord(client) && linkedId(client.appointment);
+        if (id) participants.add(id);
+      }
+    }
   }
-  const participants = new Set(bookings.flatMap(booking => booking.participantIds));
+  return { individual, participants };
+}
+
+function clinicalNoteStatuses(notes: Note[]) {
+  const statuses = new Map<number, string>();
+  for (const note of notes) {
+    const id = linkedId(note.appointment);
+    if (note.type === "Clinical" && id && statuses.get(id) !== "Completed") statuses.set(id, note.status);
+  }
+  return statuses;
+}
+
+/** A failed notes read disables only the checks for missing or draft notes. */
+function reviewBookings(bookings: ScheduledBooking[], notes: Note[] | null, now: number) {
+  const noteStatus = notes && clinicalNoteStatuses(notes);
+  const { individual, participants } = individualBookings(bookings);
   const attendance = { completed: 0, minutes: 0, noShow: 0, lateCancellation: 0, cancelled: 0 };
-  const sessions: { id: number; booking: ReviewBooking; issues: ReviewIssue[] }[] = [];
-  const latest = new Map<number, ReviewBooking>();
+  const sessions: { id: number; booking: ScheduledBooking; issues: ReviewIssue[] }[] = [];
+  const latest = new Map<number, ScheduledBooking>();
   const booked = new Set<number>();
 
-  for (const booking of bookings) {
-    if (booking.group) continue;
-    const { attendanceState } = booking.schedule;
-    const { finish, minutes } = sessionTimes(booking.schedule);
+  for (const booking of individual) {
+    const { attendanceState } = booking.fields;
+    const { finish, minutes } = sessionTimes(booking.fields);
     const ended = finish <= now;
 
     if (ended) {
@@ -103,9 +82,11 @@ function reviewBookings(bookings: readonly ReviewBooking[], notes: readonly Revi
     const issues: ReviewIssue[] = [];
     if (awaitingOutcomeStates.has(attendanceState)) issues.push("outcome");
     if (attendanceState === "Completed" && minutes >= reviewMinimumMinutes) {
-      const note = noteStatus.get(booking.id);
-      if (notes && !participants.has(booking.id) && note !== "Completed") issues.push(note === "Draft" ? "draft" : "note");
-      if (booking.invoiceIds?.length === 0) issues.push("invoice");
+      if (noteStatus && !participants.has(booking.id)) {
+        const status = noteStatus.get(booking.id);
+        if (status !== "Completed") issues.push(status === "Draft" ? "draft" : "note");
+      }
+      if (linkedIds(booking.record.invoices)?.length === 0) issues.push("invoice");
     }
     if (issues.length) sessions.push({ id: booking.id, booking, issues });
   }
@@ -129,44 +110,36 @@ export async function loadPracticeReview(
   const today = getPerthDateKey(new Date(now));
   const since = getPerthDateKey(new Date(now - reviewDaysBack * dayMs));
   const until = getPerthDateKey(new Date(now + reviewDaysAhead * dayMs));
-  const dateFrom = `${since}T00:00:00`;
-  const dateTo = `${until}T23:59:59`;
-
   const [appointments, notes] = await Promise.all([
-    zanda.listRecords(zanda.endpoints.appointments, { dateFrom, dateTo, isActive: "true", sort: "dateFrom:asc" }),
-    zanda.listRecords(zanda.endpoints.recentNotes, { dateFrom, dateTo: `${today}T23:59:59`, type: "Clinical" }),
+    listBookings(zanda, since, until),
+    zanda.listRecords(zanda.endpoints.recentNotes, {
+      dateFrom: `${since}T00:00:00`, dateTo: `${today}T23:59:59`, type: "Clinical",
+    }),
   ]);
   if (appointments.type === "failed") return appointments;
 
-  const bookings = appointments.records.map(toReviewBooking)
-    // Keep only bookings that start inside the period, whatever Zanda's filter matched.
-    .filter((booking): booking is ReviewBooking => booking !== null && booking.start >= dateFrom && booking.start <= dateTo)
-    .sort((a, b) => a.start.localeCompare(b.start));
-  const notesRead = notes.type === "loaded"
-    ? notes.records.map(toReviewNote).filter((note): note is ReviewNote => note !== null)
-    : null;
-  const { sessions, unbooked, attendance } = reviewBookings(bookings, notesRead, now);
-
+  const { sessions, unbooked, attendance } = reviewBookings(
+    appointments.bookings, notes.type === "loaded" ? notes.records : null, now,
+  );
   const profiles = await zanda.getLinkedRecords(zanda.endpoints.profile,
     [...sessions.flatMap(({ booking }) => booking.clientIds), ...unbooked.map(({ clientId }) => clientId)],
     toClientSummary);
-  const clientOf = (id: number | null) => id === null ? null : profiles.get(id) ?? null;
 
   return {
     type: "loaded",
     review: {
       since,
       until,
-      notesChecked: notesRead !== null,
+      notesChecked: notes.type === "loaded",
       sessions: sessions.map(({ id, booking, issues }) => ({
         id,
-        ...booking.schedule,
-        clients: booking.clientIds.map(clientOf),
+        ...booking.fields,
+        clients: resolveLinked(booking.clientIds, profiles),
         issues,
       })),
       unbooked: unbooked.map(({ clientId, booking }) => ({
-        client: clientOf(clientId),
-        last: { id: booking.id, ...booking.schedule },
+        client: profiles.get(clientId) ?? null,
+        last: { id: booking.id, ...booking.fields },
       })),
       attendance,
     },

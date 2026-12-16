@@ -1,34 +1,19 @@
-import {
-  awaitingOutcomeStates,
-  concludedAttendanceStates,
-  sessionTimes,
-  type UpcomingAppointment,
-} from "../../contracts/appointmentContract.ts";
-import { attendanceLabel } from "./briefingTime.ts";
+import type { UpcomingAppointment } from "../../contracts/appointmentContract.ts";
+import { sessionStatus } from "./briefingTime.ts";
 
 /** Breaks shorter than this are routine changeovers, not free time worth showing. */
-export const minimumFreeMinutes = 30;
+const minimumFreeMinutes = 30;
 
-function sessionSlot(booking: UpcomingAppointment, now: number) {
-  const times = sessionTimes(booking);
-  const past = times.finish <= now;
-  const closed = concludedAttendanceStates.has(booking.attendanceState);
-  const current = !past && !closed && times.start <= now;
-  const unrecorded = past && awaitingOutcomeStates.has(booking.attendanceState);
-
-  return { ...booking, ...times, current, past, closed, unrecorded, label: attendanceLabel(booking, now) };
-}
-
-export type SessionSlot = ReturnType<typeof sessionSlot>;
+export type SessionSlot = UpcomingAppointment & ReturnType<typeof sessionStatus>;
 
 /** The API orders appointments by start time, including earlier sessions today. */
 export function overviewSchedule(appointments: UpcomingAppointment[], now: number) {
-  const slots = appointments.map(booking => sessionSlot(booking, now));
+  const slots = appointments.map(booking => ({ ...booking, ...sessionStatus(booking, now) }));
   const open = slots.filter(slot => !slot.past && !slot.closed);
   return { slots, focus: open[0], following: open[1] };
 }
 
-export type DayEntry = { kind: "session"; slot: SessionSlot } | { kind: "free"; minutes: number };
+type DayEntry = { kind: "session"; slot: SessionSlot } | { kind: "free"; minutes: number };
 
 /** One day's sessions with the longer free stretches between them. Overlapping bookings leave no gap. */
 export function dayEntries(slots: SessionSlot[]): DayEntry[] {

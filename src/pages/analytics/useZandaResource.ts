@@ -1,10 +1,17 @@
 import { useEffect, useState } from "react";
-import { readAppointmentsFailureReason, zandaRefreshHeader, type ZandaFailureReason } from "../../contracts/appointmentContract";
+import { readAppointmentsFailureReason, zandaRefreshHeader, type ZandaFailureReason } from "../../contracts/zandaContract";
 import type { AnalyticsReportStatus } from "./useAnalyticsReport";
 
-export type ZandaResourceResult<Data> =
+type ZandaResourceResult<Data> =
   | { status: "ready"; data: Data }
   | { status: "error"; reason: ZandaFailureReason | null };
+
+export type ZandaResource<Data> = {
+  status: AnalyticsReportStatus;
+  data: Data | undefined;
+  explanation: string;
+  retry: () => void;
+};
 
 type LoadedResult<Data> = {
   requestUrl: string;
@@ -56,7 +63,7 @@ export async function fetchZandaResource<Data>(
 export default function useZandaResource<Data>(
   requestUrl: string | null,
   readData: (body: unknown) => Data | undefined,
-) {
+): ZandaResource<Data> {
   const [loaded, setLoaded] = useState<LoadedResult<Data>>();
   const current = loaded?.requestUrl === requestUrl ? loaded.result : undefined;
 
@@ -74,12 +81,12 @@ export default function useZandaResource<Data>(
     return () => controller.abort();
   }, [current, readData, requestUrl]);
 
-  const status: AnalyticsReportStatus = requestUrl === null ? "error"
+  const status = requestUrl === null ? "error"
     : !current || current.status === "refresh" ? "loading" : current.status;
 
   return {
     data: current?.status === "ready" ? current.data : undefined,
-    failure: current?.status === "error" ? current.reason : null,
+    explanation: current?.status === "error" ? explainZandaFailure(current.reason) : "",
     retry: () => {
       if (requestUrl) setLoaded({ requestUrl, result: { status: "refresh" } });
     },

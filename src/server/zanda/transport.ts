@@ -1,8 +1,7 @@
 import { validateHeaderValue } from "node:http";
-import type { ZandaFailureReason } from "../../contracts/appointmentContract.ts";
 import { getMediaType } from "../request-body.ts";
-import type { Page, Resource } from "./contracts.ts";
-import { createZandaEndpoints, type Endpoint, type ResponseBody } from "./endpoints.ts";
+import { zandaFailure, type Page, type Resource, type ResponseBody, type ZandaFailure } from "./contracts.ts";
+import { createZandaEndpoints, type Endpoint } from "./endpoints.ts";
 import { zandaTimeZone, type ZandaRecord } from "./records.ts";
 
 const baseUrl = "https://zandaapi.zandahealth.com/api/v1";
@@ -38,15 +37,7 @@ export function createZandaConnection({ apiKey, fetch }: ZandaDependencies) {
     retryAt = Math.max(retryAt, Date.now() + (seconds === undefined ? rateWindowMs : seconds * 1000));
   }
 
-  return { apiKey, fetch, endpoints: createZandaEndpoints(), reserveRequest, pause };
-}
-
-export type ZandaFailure =
-  | { type: "failed"; reason: "rate_limited"; retryAfterSeconds?: number }
-  | { type: "failed"; reason: Exclude<ZandaFailureReason, "rate_limited"> };
-
-export function zandaFailure(reason: Exclude<ZandaFailureReason, "rate_limited">): ZandaFailure {
-  return { type: "failed", reason };
+  return { apiKey: isUsableKey(apiKey) ? apiKey : undefined, fetch, endpoints: createZandaEndpoints(), reserveRequest, pause };
 }
 
 function isUsableKey(apiKey: string | undefined): apiKey is string {
@@ -127,7 +118,7 @@ export function createZandaTransport(
 
   async function request<T>(endpoint: Endpoint<T>, url: URL, idOrSize: number): Promise<ResponseBody<T>> {
     if (blocked) return blocked;
-    if (!isUsableKey(apiKey)) return zandaFailure("configuration");
+    if (!apiKey) return zandaFailure("configuration");
     url.searchParams.sort();
     const load = async (): Promise<ResponseBody<T>> => {
       const result = await fetchJson(url, apiKey);
@@ -155,7 +146,8 @@ export function createZandaTransport(
   async function getPage<T extends ZandaRecord>(
     endpoint: Endpoint<Page<T>>,
     pageSize: number,
-    { cursor, filters = {} }: { cursor?: string; filters?: Record<string, string> } = {},
+    filters: Record<string, string> = {},
+    cursor?: string,
   ) {
     const url = new URL(`${baseUrl}/${endpoint.path}`);
     url.search = new URLSearchParams(filters).toString();
@@ -163,33 +155,35 @@ export function createZandaTransport(
     if (cursor) url.searchParams.set("cursor", cursor);
 
     const result = await request(endpoint, url, pageSize);
-    return result.type === "failed" ? result : { type: "loaded" as const, page: result.body };
+    if (result.type === "failed") return result;
+    const { items, hasNextPage, nextCursor } = result.body;
+    return { type: "loaded" as const, records: items.map(item => item.data), hasNextPage, nextCursor };
   }
 
-  /** Reads every page of a filtered list. An incomplete list is a failure, never a shorter result. */
+  /** Lists must be complete unless the caller explicitly supports resuming a bounded batch. */
   async function listRecords<T extends ZandaRecord>(
     endpoint: Endpoint<Page<T>>,
     filters: Record<string, string>,
-  ): Promise<{ type: "loaded"; records: T[] } | ZandaFailure> {
+    batch?: { maxPages: number; cursor?: string; acceptsCursor: (value: string) => boolean },
+  ) {
+    let cursor = batch?.cursor;
+    const seen = new Set<string>();
     const records: T[] = [];
-    const seenCursors = new Set<string>();
-    let cursor: string | undefined;
-
-    for (let pageCount = 0; pageCount < maxListPages; pageCount += 1) {
-      const result = await getPage(endpoint, listPageSize, { cursor, filters });
+    const limit = batch?.maxPages ?? maxListPages;
+    for (let page = 0; page < limit; page++) {
+      if (cursor) seen.add(cursor);
+      const result = await getPage(endpoint, listPageSize, filters, cursor);
       if (result.type === "failed") return result;
+      records.push(...result.records);
+      if (!result.hasNextPage) return { type: "loaded" as const, records, nextCursor: null };
 
-      const { items, hasNextPage, nextCursor } = result.page;
-      for (const item of items) records.push(item.data);
-      if (!hasNextPage) return { type: "loaded", records };
-
-      if (typeof nextCursor !== "string" || !nextCursor.trim() || seenCursors.has(nextCursor)) {
+      const next = result.nextCursor;
+      if (typeof next !== "string" || !next.trim() || seen.has(next) || (batch && !batch.acceptsCursor(next))) {
         return zandaFailure("invalid_response");
       }
-      seenCursors.add(nextCursor);
-      cursor = nextCursor;
+      cursor = next;
     }
-    return zandaFailure("page_limit");
+    return batch && cursor ? { type: "loaded" as const, records, nextCursor: cursor } : zandaFailure("page_limit");
   }
 
   /**

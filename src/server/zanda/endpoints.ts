@@ -1,13 +1,10 @@
 import { createRequestCache, type CachePolicy } from "./cache.ts";
 import {
-  isAppointment, isForm, isInvoice, isListedNote, isLocation, isNote, isNoteDetail, isPage, isProfile,
-  isResource, isScheduledAppointment, type Page, type RecordGuard, type Resource,
+  hasProfileName, isAppointment, isForm, isInvoice, isListedNote, isLocation, isNote, isNoteDetail, isPage, isProfile,
+  isResource, isScheduledAppointment, type Page, type RecordGuard, type Resource, type ResponseBody,
 } from "./contracts.ts";
 import { invoiceNumber, isReadableInvoice } from "./invoices.ts";
-import { linkedId, linkedIds, text, type ZandaRecord } from "./records.ts";
-import type { ZandaFailure } from "./transport.ts";
-
-export type ResponseBody<T> = { type: "loaded"; body: T } | ZandaFailure;
+import { linkedId, linkedIds, type ZandaRecord } from "./records.ts";
 
 export type Endpoint<T> = {
   path: string;
@@ -43,24 +40,17 @@ function validLinks(value: unknown) {
   return linkedIds(value)?.every(id => id !== null) === true;
 }
 
-/** An absent link is usable. A present one needs an ID. */
-function validOptionalLink(value: unknown) {
-  return value == null || linkedId(value) !== null;
-}
-
 /** Construct once per client. Omitting a policy keeps the endpoint entirely outside the cache. */
 export function createZandaEndpoints() {
   const endpoints = {
-    profile: record("client-profiles", isProfile, { ttlSeconds: 120, maxEntries: 100 },
-      row => [row.firstName, row.preferredName, row.lastName].some(text)),
+    profile: record("client-profiles", isProfile, { ttlSeconds: 120, maxEntries: 100 }, hasProfileName),
     appointment: record("appointments", isAppointment, { ttlSeconds: 15, maxEntries: 32 },
       row => row.isActive === true && validLinks(row.clients) && validLinks(row.invoices)),
     appointments: collection("appointments", isScheduledAppointment, { ttlSeconds: 30, maxEntries: 4 },
       row => linkedId(row) !== null && validLinks(row.clients)),
-    invoice: record("invoices", isInvoice, { ttlSeconds: 30, maxEntries: 64 },
-      row => isReadableInvoice(row) && validOptionalLink(row.appointment)),
+    invoice: record("invoices", isInvoice, { ttlSeconds: 30, maxEntries: 64 }, isReadableInvoice),
     invoices: collection("invoices", isInvoice, { ttlSeconds: 60, maxEntries: 4 },
-      row => isReadableInvoice(row) && invoiceNumber(row) !== null && validOptionalLink(row.appointment)),
+      row => isReadableInvoice(row) && invoiceNumber(row) !== null),
     locations: collection("locations", isLocation),
     forms: collection("forms", isForm),
     notes: collection("notes", isNote),

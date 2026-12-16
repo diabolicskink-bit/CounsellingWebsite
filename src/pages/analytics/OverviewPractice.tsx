@@ -6,11 +6,10 @@ import type { OutstandingSummary } from "../../contracts/billingContract";
 import { privateRoutePaths } from "../../data/routes";
 import { formatCents } from "./analyticsFormatters";
 import { briefingPath, clientName, formatDayLabel, formatMinutes, relativeDay } from "./overviewFormat";
+import type { ZandaResource } from "./useZandaResource";
 
-type Loadable<Data> = { data?: Data; loading: boolean; explanation: string; retry: () => void };
-
-function Unavailable({ loading, explanation, retry, what }: Omit<Loadable<unknown>, "data"> & { what: string }) {
-  if (loading) return <p className="overview-note">Loading {what}…</p>;
+function Unavailable({ status, explanation, retry, what }: Omit<ZandaResource<unknown>, "data"> & { what: string }) {
+  if (status === "loading") return <p className="overview-note">Loading {what}…</p>;
   return (
     <p className="overview-note">
       Couldn’t load {what}. {explanation} <button type="button" className="overview-link-button" onClick={retry}>Try again</button>
@@ -18,7 +17,7 @@ function Unavailable({ loading, explanation, retry, what }: Omit<Loadable<unknow
   );
 }
 
-export function Billing({ data: summary, ...state }: Loadable<OutstandingSummary>) {
+export function Billing({ data: summary, ...state }: ZandaResource<OutstandingSummary>) {
   return (
     <section className="overview-card overview-billing">
       <div className="overview-card-head">
@@ -36,7 +35,7 @@ export function Billing({ data: summary, ...state }: Loadable<OutstandingSummary
             <span data-late={summary.overdue > 0}>{summary.overdue} overdue</span>
             <span data-pending={summary.unsent.length > 0}>{summary.unsent.length} not emailed</span>
           </div>
-          {summary.incomplete && <p className="overview-note">More invoices than one check reads. Open billing for the full list.</p>}
+          {summary.incomplete && <p className="overview-note">Some invoices could not be checked. Open billing to review them.</p>}
         </>
       ) : <Unavailable {...state} what="balances" />}
       <Link className="overview-card-link" to={privateRoutePaths.analyticsBilling}>
@@ -48,7 +47,7 @@ export function Billing({ data: summary, ...state }: Loadable<OutstandingSummary
 
 const visibleClients = 4;
 
-export function Caseload({ data: review, today, ...state }: Loadable<PracticeReview> & { today: string }) {
+export function Caseload({ data: review, today, ...state }: ZandaResource<PracticeReview> & { today: string }) {
   const [expanded, setExpanded] = useState(false);
   const stats = review && [
     { label: "Sessions held", value: review.attendance.completed, detail: formatMinutes(review.attendance.minutes) },

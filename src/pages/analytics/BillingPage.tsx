@@ -2,11 +2,14 @@ import { useMemo, useState } from "react";
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, CircleDollarSign, ExternalLink, Mail, Receipt, Search } from "lucide-react";
 import { Link } from "react-router-dom";
 import { getPerthDateKey } from "../../contracts/analyticsContract";
-import { zandaInvoiceUrl, type BillingInvoice } from "../../contracts/billingContract";
+import {
+  invoiceStatus, isOverdue, newestInvoiceFirst, zandaInvoiceUrl, type BillingInvoice,
+} from "../../contracts/billingContract";
 import { privateRoutePaths } from "../../data/routes";
 import useDocumentMetadata from "../../hooks/useDocumentMetadata";
 import { AnalyticsShell } from "./AnalyticsShell";
 import { formatCents, formatDate } from "./analyticsFormatters";
+import { briefingPath } from "./overviewFormat";
 import useBillingStatus from "./useBillingStatus";
 import { explainZandaFailure } from "./useZandaResource";
 import "./billing.css";
@@ -16,7 +19,8 @@ type Filter = "all" | "email" | "unpaid";
 
 function InvoiceRow({ invoice, today }: { invoice: BillingInvoice; today: string }) {
   const { number, client, payer, appointmentId, date, startAt, due, charges, paid, balance, emailed } = invoice;
-  const overdue = balance > 0 && due && due < today;
+  const status = invoiceStatus(invoice);
+  const overdue = isOverdue(invoice, today);
   const url = zandaInvoiceUrl(number);
   const session = `${formatDate(date, true)} · ${startAt}`;
   return (
@@ -26,7 +30,7 @@ function InvoiceRow({ invoice, today }: { invoice: BillingInvoice; today: string
         {payer && payer !== client && <small>Payable by {payer}</small>}
         <small>
           {appointmentId ? (
-            <Link to={`${privateRoutePaths.analyticsAppointment}?id=${appointmentId}`} title="Open session briefing">{session}</Link>
+            <Link to={briefingPath(appointmentId)} title="Open session briefing">{session}</Link>
           ) : session}
         </small>
       </td>
@@ -48,12 +52,12 @@ function InvoiceRow({ invoice, today }: { invoice: BillingInvoice; today: string
       <td>
         {balance > 0 ? (
           <>
-            {paid > 0 ? `Part paid · ${formatCents(paid)}` : "Unpaid"}
+            {status === "Part paid" ? `${status} · ${formatCents(paid)}` : status}
             <small className={overdue ? "billing-overdue" : undefined}>
               {due ? `${overdue ? "Overdue since" : "Due"} ${formatDate(due, true)}` : "No due date"}
             </small>
           </>
-        ) : balance < 0 ? `${formatCents(-balance)} credit` : charges === 0 ? "No charge" : "Paid"}
+        ) : status === "Credit" ? `${formatCents(-balance)} credit` : status}
       </td>
       <td><strong>{formatCents(Math.max(0, balance))}</strong></td>
     </tr>
@@ -65,8 +69,7 @@ function InvoiceList({ invoices, partial }: { invoices: Map<string, BillingInvoi
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
   const today = getPerthDateKey();
-  const rows = useMemo(() => [...invoices.values()].sort((a, b) =>
-    b.date.localeCompare(a.date) || b.startAt.localeCompare(a.startAt)), [invoices]);
+  const rows = useMemo(() => [...invoices.values()].sort(newestInvoiceFirst), [invoices]);
   const unpaid = rows.filter(row => row.balance > 0);
   const unsent = rows.filter(row => !row.emailed);
   const balance = unpaid.reduce((sum, row) => sum + row.balance, 0);

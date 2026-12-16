@@ -80,7 +80,6 @@ export function Tasks({ today, review, billing, failedSends, checks }: TasksProp
 
   if (review?.sessions.length) add(
     <TaskGroup key="sessions" tone="warning" icon={<ClipboardPen size={17} />} title="Sessions to close off"
-      hint={!review.notesChecked && "Clinical notes couldn't be checked this time."}
       rows={review.sessions.map(session => (
         <li key={session.id}>
           <Link className="overview-task-row" to={briefingPath(session.id)}>
@@ -132,6 +131,8 @@ export function Tasks({ today, review, billing, failedSends, checks }: TasksProp
   const loading = checks.filter(check => check.status === "loading");
   const failed = checks.filter(check => check.status === "error");
   const checked = checks.length - loading.length - failed.length;
+  const notesUnavailable = review?.notesChecked === false;
+  const incomplete = notesUnavailable || billing?.incomplete || failed.length > 0;
   // Sources failing for the same reason, such as a missing Zanda key, share one message and retry.
   const failures = [...new Set(failed.map(check => check.explanation ?? ""))].map(explanation => {
     const group = failed.filter(check => (check.explanation ?? "") === explanation);
@@ -149,13 +150,15 @@ export function Tasks({ today, review, billing, failedSends, checks }: TasksProp
         <div className="overview-clear">
           <CheckCheck size={18} />
           <span>
-            <strong>{failed.length ? "Nothing found in the checks that loaded" : "Nothing waiting"}</strong>
-            {review && <small>Sessions since {formatDate(review.since, true)} are closed off.</small>}
+            <strong>{incomplete ? "Nothing found in the checks that finished" : "Nothing waiting"}</strong>
+            {review?.notesChecked && <small>Sessions since {formatDate(review.since, true)} are closed off.</small>}
           </span>
         </div>
       )}
-      {(loading.length > 0 || failed.length > 0) && (
+      {(loading.length > 0 || incomplete) && (
         <footer className="overview-checks">
+          {notesUnavailable && <p>Clinical notes couldn’t be checked this time.</p>}
+          {billing?.incomplete && <p>Some invoices still need checking. See Billing status.</p>}
           {loading.length > 0 && <p><LoaderCircle size={14} /> Checking {listOf(loading.map(check => check.label))}…</p>}
           {failures.map(({ explanation, labels, retry }) => (
             <p key={labels.join()} data-failed>

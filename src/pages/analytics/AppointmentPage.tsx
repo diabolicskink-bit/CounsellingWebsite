@@ -2,40 +2,26 @@ import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, Bell, CalendarDays, Clock3, Eye, EyeOff, MapPin, ShieldAlert, UserRound } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
-  appointmentsApiUrls,
-  parseZandaId,
   readAppointmentBriefing,
   readAppointmentDetail,
-  sessionTimes,
   type AppointmentClientDetail,
   type AppointmentDetail,
 } from "../../contracts/appointmentContract";
+import { appointmentsApiUrls, parseZandaId } from "../../contracts/zandaContract";
 import { privateRoutePaths } from "../../data/routes";
 import useDocumentMetadata from "../../hooks/useDocumentMetadata";
 import { formatDate, formatTime } from "./analyticsFormatters";
 import { AnalyticsShell } from "./AnalyticsShell";
 import { Attendance, Billing, ClientContact, Forms, PreviousSession } from "./BriefingSections";
-import { appointmentTiming, attendanceLabel } from "./briefingTime";
+import { appointmentTiming, sessionStatus } from "./briefingTime";
 import useNow from "./useNow";
-import useZandaResource, { explainZandaFailure } from "./useZandaResource";
+import useZandaResource from "./useZandaResource";
 import "./appointmentBriefing.css";
-
-function SessionTime({ booking }: { booking: AppointmentDetail }) {
-  const now = useNow();
-  const { minutes, overnight } = sessionTimes(booking);
-  return (
-    <div className="brief-time">
-      <span><Clock3 size={15} /> {appointmentTiming(booking, now)}</span>
-      <strong>{booking.startAt}–{booking.endAt}{overnight && <small> +1 day</small>}</strong>
-      <span>Perth time · {minutes} min</span>
-    </div>
-  );
-}
 
 function SessionHeader({ booking, client }: { booking: AppointmentDetail; client: AppointmentClientDetail | null }) {
   const { group, recurring, flag, practitioner, location, reminder } = booking;
   const now = useNow();
-  const status = attendanceLabel(booking, now);
+  const { label: status, minutes, overnight } = sessionStatus(booking, now);
   const profile = [
     client?.pronouns, client && client.age !== null && `Age ${client.age}`, client?.clientType, client?.status,
   ].filter(Boolean);
@@ -52,7 +38,11 @@ function SessionHeader({ booking, client }: { booking: AppointmentDetail; client
           {recurring && <span>Recurring</span>}
         </div>
       </div>
-      <SessionTime booking={booking} />
+      <div className="brief-time">
+        <span><Clock3 size={15} /> {appointmentTiming(booking, now)}</span>
+        <strong>{booking.startAt}–{booking.endAt}{overnight && <small> +1 day</small>}</strong>
+        <span>Perth time · {minutes} min</span>
+      </div>
       <div className="brief-logistics">
         <span><MapPin size={16} /> {location ?? "Location unavailable"}</span>
         <span><UserRound size={16} /> {practitioner ?? "Practitioner unavailable"}</span>
@@ -68,7 +58,7 @@ function Briefing({ booking, hidden }: { booking: AppointmentDetail; hidden: boo
   const clientId = client?.id;
   const read = useCallback((body: unknown) => clientId ? readAppointmentBriefing(body, booking.id, clientId) : undefined,
     [booking.id, clientId]);
-  const { data, status, failure, retry } = useZandaResource(
+  const { data, status, explanation, retry } = useZandaResource(
     clientId ? appointmentsApiUrls.briefing(booking.id, clientId) : null, read,
   );
   if (hidden) return <div className="brief-message"><EyeOff size={20} /> Briefing hidden</div>;
@@ -96,7 +86,7 @@ function Briefing({ booking, hidden }: { booking: AppointmentDetail; hidden: boo
           ) : status === "loading" ? (
             <p className="brief-message">Loading previous session, forms and follow-up bookings…</p>
           ) : !data ? (
-            <div className="brief-message">Couldn’t load the client briefing. {explainZandaFailure(failure)}
+            <div className="brief-message">Couldn’t load the client briefing. {explanation}
               <button type="button" onClick={retry}>Try again</button>
             </div>
           ) : (
@@ -127,7 +117,7 @@ export default function AppointmentPage() {
   const ids = params.getAll("id");
   const id = ids.length === 1 ? parseZandaId(ids[0]) : null;
   const readDetail = useCallback((body: unknown) => readAppointmentDetail(body, id), [id]);
-  const { data: booking, failure, retry, status } = useZandaResource(
+  const { data: booking, explanation, retry, status } = useZandaResource(
     id === null ? null : appointmentsApiUrls.appointment(id), readDetail,
   );
   const [hidden, setHidden] = useState(false);
@@ -153,7 +143,7 @@ export default function AppointmentPage() {
         {id === null && <p className="brief-message">This link doesn’t identify an appointment.</p>}
         {status === "loading" && <p className="brief-message">Loading appointment…</p>}
         {id !== null && status === "error" && (
-          <p className="brief-message">Couldn’t load this appointment from Zanda. {explainZandaFailure(failure)}</p>
+          <p className="brief-message">Couldn’t load this appointment from Zanda. {explanation}</p>
         )}
         {booking && <Briefing key={booking.id} booking={booking} hidden={hidden} />}
       </div>

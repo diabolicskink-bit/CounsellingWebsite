@@ -1,10 +1,8 @@
 # Zanda API Connectivity Architecture
 
-**Base client implemented · 16 December 2026 · Vive Counselling**
+**Vive Counselling · 16 December 2026**
 
-The [server-only TypeScript client](../../src/server/zanda/client.ts) checks connectivity for one Australian Zanda practice. Its first operation verifies that Vive can authenticate and recognise a valid response by requesting at most one practice location. It reads no client records.
-
-The [on-demand Node script](../../scripts/qa/check-zanda.mjs) checks connectivity. The [Overview handler](../../api/analytics/appointments.ts) reads appointments for today and the following seven calendar days in Perth. Opening a booking loads a private session briefing. These read-only features were verified with synthetic responses only.
+The [read-only server client](../../src/server/zanda/client.ts) supplies the practice schedule, review, session briefings and billing for one Australian practice. The separate [manual connection check](../../scripts/qa/check-zanda.mjs) requests at most one practice location and reads no client records.
 
 ## Where the connection belongs
 
@@ -22,7 +20,7 @@ scripts/qa/check-zanda.mjs    middleware.ts Basic Auth       scripts/dev/zandaPl
          +------------------+---------------------+
                             v
                   src/server/zanda/client.ts names the operations
-                  appointments.ts, briefing.ts and billing.ts
+                  appointments.ts, review.ts, briefing.ts and billing.ts
                   map records to dashboard contracts
                             |
                   src/server/zanda/transport.ts
@@ -32,9 +30,9 @@ scripts/qa/check-zanda.mjs    middleware.ts Basic Auth       scripts/dev/zandaPl
                   Zanda Australian API v1
 ```
 
-The caller supplies the key and `fetch` when it constructs the client. The [transport](../../src/server/zanda/transport.ts) handles request construction, authentication, the deadline, pagination, linked-record lookups and failure classification. The [client](../../src/server/zanda/client.ts) exposes named operations, implemented by [appointments](../../src/server/zanda/appointments.ts), [briefing](../../src/server/zanda/briefing.ts) and [billing](../../src/server/zanda/billing.ts). Each one owns its query, checks relationships between records and selects the fields it returns. All three read invoice numbers and totals through [invoices](../../src/server/zanda/invoices.ts).
+The caller supplies the key and `fetch` when it constructs the client. The [transport](../../src/server/zanda/transport.ts) handles request construction, authentication, the deadline, pagination, linked-record lookups and failure classification. The [agenda and practice review](../../src/server/zanda/appointments.ts) share the same date filtering and booking order. The [review](../../src/server/zanda/review.ts) also needs withdrawn sessions for attendance counts. Booking details and the [briefing](../../src/server/zanda/briefing.ts) share the active booking check. The briefing always repeats that check against Zanda before accessing the selected client. The [billing scan](../../src/server/zanda/billing.ts) uses the same [invoice calculations](../../src/server/zanda/invoices.ts) as the booking and briefing.
 
-Expose named methods only. Callers cannot supply a URL, path, HTTP method, headers or arbitrary query parameters. Keep the client and transport out of React, prerendering and middleware. The [appointments handler](../../api/analytics/appointments.ts) owns its query rules and response. The [contract](../../src/contracts/appointmentContract.ts) defines the request URLs and the shape the dashboard receives, along with the Perth session times and attendance states both sides use. The local Vite plugin hosts that same handler rather than reimplementing it. The practice key authenticates Vive to Zanda and says nothing about the visitor.
+Expose named methods only. Callers cannot supply a URL, path, HTTP method, headers or arbitrary query parameters. Keep the client and transport out of React, prerendering and middleware. The [appointments handler](../../api/analytics/appointments.ts) owns its query rules and response. The [shared request contract](../../src/contracts/zandaContract.ts) defines URLs, headers, IDs and failure categories. The [appointment contract](../../src/contracts/appointmentContract.ts) defines schedules, attendance, briefings and practice review results. The [billing contract](../../src/contracts/billingContract.ts) owns invoice amounts, payment status and validation for both appointment details and billing. The local Vite plugin hosts that same handler. The practice key authenticates Vive to Zanda and says nothing about the visitor.
 
 ## Request caching and limits
 
@@ -137,7 +135,7 @@ If the key is exposed, revoke it in Zanda immediately. For planned replacement, 
 Use the [client tests](../../tests/node/server/zanda.test.mjs), [briefing tests](../../tests/node/server/briefing.test.mjs), [review tests](../../tests/node/server/review.test.mjs) and [appointments handler tests](../../tests/node/analytics/appointments-handler.test.mjs) with synthetic responses. Keep the live script outside automated test and build commands.
 
 - Verify that missing configuration makes zero requests. Check the exact destination, GET method, required headers, redirect policy and deadline with a fake key.
-- Exercise empty and populated pages, including a page with a next cursor. Only the connection check stops after one page. The weekly list must follow valid cursors or fail if incomplete.
+- Exercise empty and populated pages, including a page with a next cursor. The connection check and bounded briefing queries read a single page each. The weekly list must follow valid cursors or fail if incomplete. Billing can resume after five pages.
 - Verify the private handler and local access checks, appointment identity, time boundaries, linked record failures and billing totals.
 - Simulate denied access, rate limiting with and without a delay, redirects, server failure and a stalled body. Assert the failure category and absence of retries.
 - Put distinct synthetic secrets and record values in headers, bodies and thrown errors. Confirm none appear in the result, console output or error stream.

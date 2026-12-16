@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { appointmentsApiUrls, type ZandaFailureReason } from "../../contracts/appointmentContract";
-import { billingCursorHeader, readBillingBatch, type BillingInvoice } from "../../contracts/billingContract";
+import { readBillingBatch, type BillingInvoice } from "../../contracts/billingContract";
+import { appointmentsApiUrls, billingCursorHeader, type ZandaFailureReason } from "../../contracts/zandaContract";
 import { fetchZandaResource } from "./useZandaResource";
 
 type BillingReport = {

@@ -4,11 +4,11 @@ import { createAppointmentsHandler } from "../../../api/analytics/appointments.t
 import { createLocalAppointmentsMiddleware } from "../../../scripts/dev/zandaPlugin.ts";
 import { createZandaClient } from "../../../src/server/zanda/client.ts";
 import {
-  appointmentsApiUrls,
   readAppointmentDetail,
   readPracticeReview,
   readUpcomingAppointments,
 } from "../../../src/contracts/appointmentContract.ts";
+import { appointmentsApiUrls } from "../../../src/contracts/zandaContract.ts";
 import { createResponse } from "../support/http-response.mjs";
 
 const summary = {
@@ -117,6 +117,17 @@ test("the dashboard refuses incomplete schedules and unreadable billing totals",
   assert.equal(readAppointmentDetail({ appointment: { id: 19 } }, 19), undefined);
   const incomplete = { ...appointment, invoices: [{ status: "Paid" }] };
   assert.equal(readAppointmentDetail({ appointment: incomplete }, 19), undefined);
+
+  const invoice = {
+    status: "Paid", number: "1", payer: null, items: [], issued: null, due: null, emailed: null,
+    charges: 5000, paid: 5000, balance: 1000,
+  };
+  const detail = { appointment: { ...appointment, invoices: [invoice] } };
+  assert.equal(readAppointmentDetail(detail, 19), undefined);
+  invoice.paid = 4000;
+  assert.equal(readAppointmentDetail(detail, 19), undefined);
+  invoice.status = "Part paid";
+  assert.equal(readAppointmentDetail(detail, 19), detail.appointment);
 });
 
 test("practice billing accepts only its fixed query and a bounded continuation header", async () => {

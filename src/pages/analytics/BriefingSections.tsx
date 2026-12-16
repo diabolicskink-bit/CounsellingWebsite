@@ -6,13 +6,13 @@ import {
   type AppointmentBriefing,
   type AppointmentClientDetail,
   type AppointmentDetail,
-  type AppointmentInvoice,
   type AppointmentSchedule,
   type SessionNote,
 } from "../../contracts/appointmentContract";
+import { isOverdue, type AppointmentInvoice } from "../../contracts/billingContract";
 import { formatCents, formatDate } from "./analyticsFormatters";
 import { formatNoteSections } from "./briefingNote";
-import { attendanceLabel, clientSessionTime, daysBetweenSessions } from "./briefingTime";
+import { clientSessionTime, daysBetweenSessions, sessionStatus } from "./briefingTime";
 import useNow from "./useNow";
 
 const shortDate = (date: string) => formatDate(date, true);
@@ -84,7 +84,7 @@ export function PreviousSession({ history, date }: Pick<AppointmentBriefing, "hi
 }
 
 function VisitRow({ visit, now }: { visit: AppointmentSchedule; now: number }) {
-  const status = attendanceLabel(visit, now);
+  const status = sessionStatus(visit, now).label;
   return (
     <li className="brief-visit">
       <span>{shortDate(visit.date)}</span>
@@ -166,7 +166,7 @@ export function ClientContact({ client, booking }: { client: AppointmentClientDe
 function Invoice({ invoice }: { invoice: AppointmentInvoice | null }) {
   if (!invoice) return <p className="brief-muted">A linked invoice is unavailable.</p>;
   if (invoice.status === "Deleted") return <p className="brief-muted">Linked invoice deleted.</p>;
-  const overdue = invoice.balance > 0 && invoice.due && invoice.due < getPerthDateKey();
+  const overdue = isOverdue(invoice, getPerthDateKey());
   return (
     <article className="brief-invoice">
       <div className="brief-pair">

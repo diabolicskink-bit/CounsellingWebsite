@@ -26,9 +26,15 @@ export function appointmentTiming(booking: AppointmentSchedule, now: number) {
  * Completed and does not use booking confirmation, so states awaiting an outcome show nothing
  * until the session ends, then show that the outcome is missing.
  */
-export function attendanceLabel(booking: AppointmentSchedule, now: number) {
-  if (!awaitingOutcomeStates.has(booking.attendanceState)) return booking.attendanceState;
-  return sessionTimes(booking).finish <= now ? "No outcome" : null;
+export function sessionStatus(booking: AppointmentSchedule, now: number) {
+  const times = sessionTimes(booking);
+  const past = times.finish <= now;
+  const closed = concludedAttendanceStates.has(booking.attendanceState);
+  const current = !past && !closed && times.start <= now;
+  const awaiting = awaitingOutcomeStates.has(booking.attendanceState);
+  const unrecorded = past && awaiting;
+  const label = unrecorded ? "No outcome" : awaiting ? null : booking.attendanceState;
+  return { ...times, past, closed, current, unrecorded, label };
 }
 
 /** The session in the client's zone, whose offset can depend on the date. */
