@@ -6,10 +6,12 @@ import {
   type ZandaFailureReason,
 } from "../../src/contracts/appointmentContract.ts";
 import type { AnalyticsRequest, AnalyticsResponse } from "../../src/server/reporting/request.ts";
+import { billingCursorHeader, isBillingCursor } from "../../src/contracts/billingContract.ts";
 import { createZandaClient, type ZandaClient } from "../../src/server/zanda/client.ts";
 
 type AppointmentsSelection =
   | { type: "upcoming"; includeRaw: boolean }
+  | { type: "billing" }
   | { type: "briefing"; id: number; clientId: number }
   | { type: "appointment"; id: number };
 
@@ -25,6 +27,7 @@ function getSelection(query: AnalyticsRequest["query"] = {}): AppointmentsSelect
   if (entries.length > 1) return null;
 
   const [[key, value]] = entries;
+  if (key === "billing" && value === "1") return { type: "billing" };
   if (key === "raw") return value === "1" ? { type: "upcoming", includeRaw: true } : null;
 
   const id = key === "id" ? parseZandaId(value) : null;
@@ -45,8 +48,10 @@ function createConfiguredClient() {
   return createZandaClient({ apiKey: process.env.ZANDA_API_KEY, fetch: globalThis.fetch });
 }
 
+type AppointmentsRequest = AnalyticsRequest & { headers?: Record<string, string | string[] | undefined> };
+
 export function createAppointmentsHandler(getClient: () => ZandaClient = createConfiguredClient) {
-  return async function handler(request: AnalyticsRequest, response: AnalyticsResponse) {
+  return async function handler(request: AppointmentsRequest, response: AnalyticsResponse) {
     response.setHeader("Cache-Control", "private, no-store");
     if (request.method !== "GET") {
       response.setHeader("Allow", "GET");
@@ -56,7 +61,16 @@ export function createAppointmentsHandler(getClient: () => ZandaClient = createC
     const selection = getSelection(request.query);
     if (!selection) return sendFailure(response, 400, { error: "Invalid appointment request." });
 
+    const cursor = request.headers?.[billingCursorHeader];
+    if (cursor !== undefined && (selection.type !== "billing" || !isBillingCursor(cursor))) {
+      return sendFailure(response, 400, { error: "Invalid billing request." });
+    }
     const client = getClient();
+    if (selection.type === "billing") {
+      const result = await client.getBillingStatus(cursor);
+      if (result.type === "failed") return sendZandaFailure(response, result.reason);
+      return response.status(200).json(result.batch);
+    }
     if (selection.type === "briefing") {
       const result = await client.getBriefing(selection.id, selection.clientId);
       if (result.type === "failed") return sendZandaFailure(response, result.reason);

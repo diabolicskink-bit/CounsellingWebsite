@@ -44,6 +44,12 @@ The [booking page](../../src/pages/analytics/AppointmentPage.tsx) first requests
 - Show the three most recent forms with status and dates. Count other overdue active invoices separately from the current booking. Withhold the overdue total if the page is incomplete or the amounts cannot be verified.
 - Keep these responses private and uncached. Neither clinical note text nor client details belong in the page title, tracking, diagnostics or persistent storage.
 
+## Practice billing
+
+The [billing operation](../../src/server/zanda/billing.ts) scans active invoices across all clients and practitioners in descending ID order. It checks the linked appointment time, email timestamp and remaining balance. The [invoice response](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json) gives the appointment start. For candidates that started within the last 24 hours or lack a usable start, the server checks the booking’s end time, allowing for midnight. It skips future sessions, sessions in progress and invoices without a linked appointment.
+
+Each request processes up to five pages of 100 invoices and returns the [billing fields](../../src/contracts/billingContract.ts) for eligible rows. The dashboard continues automatically using an opaque cursor in the `x-billing-cursor` header. It retains partial results on failure and allows manual continuation. No date range limits the scan. Opening Overview alone does not start it.
+
 ## Credential boundary
 
 [Zanda permits one active key per practice](https://zandahealth.com/support/integrations/zanda-api/). That key can read clinical material and change records. Restricting the client to GET limits what Vive's code does. Anyone who obtains the key retains its wider privileges.

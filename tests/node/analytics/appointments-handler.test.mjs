@@ -67,6 +67,30 @@ test("the dashboard refuses incomplete schedules and unreadable billing totals",
   assert.equal(readAppointmentDetail({ appointment: incomplete }, 19), undefined);
 });
 
+test("practice billing accepts only its fixed query and a bounded continuation header", async () => {
+  const requests = [];
+  const handler = createAppointmentsHandler(() => ({
+    async getBillingStatus(cursor) {
+      requests.push(cursor);
+      return { type: "loaded", batch: { invoices: [], scanned: 1, unverified: 0, nextCursor: null } };
+    },
+  }));
+  const query = { billing: "1" };
+  const headers = { "x-billing-cursor": "abc+123=" };
+  const first = await invoke(handler, { method: "GET", query });
+  assert.equal(first.statusCode, 200);
+  assert.equal(first.body.scanned, 1);
+  await invoke(handler, { method: "GET", query, headers });
+  for (const request of [
+    { query: { ...query, id: "3" } }, { query: { ...query, clientId: "3" } },
+    { query: { ...query, raw: "1" } }, { query: { billing: "0" } }, { query: {}, headers },
+    { query, headers: { "x-billing-cursor": "x".repeat(4097) } },
+  ]) {
+    assert.equal((await invoke(handler, { method: "GET", ...request })).statusCode, 400);
+  }
+  assert.deepEqual(requests, [undefined, "abc+123="]);
+});
+
 test("other methods and queries are refused before Zanda is contacted", async () => {
   let clientsCreated = 0;
   const handler = createAppointmentsHandler(() => {
@@ -132,6 +156,10 @@ test("the dev server answers appointments only for same-origin requests from thi
   const allowed = await serveLocally(localRequest({ url: "/api/analytics/appointments?id=19&id=20" }));
   assert.deepEqual(allowed.handled, [{ method: "GET", query: { id: ["19", "20"] } }]);
   assert.equal(allowed.response.body, JSON.stringify({ ok: true }));
+
+  const headers = { "x-billing-cursor": "abc+123=" };
+  const billing = await serveLocally(localRequest({ url: "/api/analytics/appointments?billing=1", headers }));
+  assert.deepEqual(billing.handled, [{ method: "GET", query: { billing: "1" }, headers }]);
 
   const unknown = await serveLocally(localRequest({ url: "/api/analytics/appointments?__proto__=1" }));
   assert.deepEqual(Object.keys(unknown.handled[0].query), ["__proto__"]);

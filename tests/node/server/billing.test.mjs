@@ -1,0 +1,113 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { readBillingBatch } from "../../../src/contracts/billingContract.ts";
+import { createZandaClient } from "../../../src/server/zanda/client.ts";
+
+const invoice = {
+  invoiceNumber: 101, isActive: true, totalCharges: "150.10", totalPayments: 0, emailedAt: null,
+  invoiceDueDate: "2026-12-20T00:00:00+08:00", appointment: { id: 7, appointmentStart: "2026-12-01T15:00:00+08:00" },
+  providedTo: { id: 21, name: "Alex Lee" }, payableBy: "Sponsor", invoiceItems: [{ name: "Private service" }],
+};
+const emailedAt = "2026-12-02T12:00:00+08:00";
+
+function response(data) {
+  return Response.json(data, { headers: { "Content-Type": "application/vnd.zandaapi+json" } });
+}
+
+function page(records, nextCursor) {
+  return response({ pageSize: 100, items: records.map(data => ({ data })), hasNextPage: nextCursor !== undefined, nextCursor });
+}
+
+function billingClient(context, fetch) {
+  context.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-16T10:30:00+08:00") });
+  return createZandaClient({ apiKey: "synthetic", fetch });
+}
+
+test("practice billing includes paid unsent invoices and positive balances irrespective of email or due date", async context => {
+  const requests = [];
+  const client = billingClient(context, async url => {
+    const { pathname, searchParams } = new URL(url);
+    requests.push({ pathname, ...Object.fromEntries(searchParams) });
+    return page([
+      invoice,
+      { ...invoice, invoiceNumber: 102, totalPayments: 150.1, emailedAt: undefined },
+      { ...invoice, invoiceNumber: 103, providedTo: { name: "Sam" }, totalPayments: "100.05", emailedAt },
+      { ...invoice, invoiceNumber: 104, totalPayments: 150.1, emailedAt },
+      { ...invoice, invoiceNumber: 105, emailedAt, totalPayments: 200 },
+      { ...invoice, invoiceNumber: 106, isActive: false },
+      { ...invoice, invoiceNumber: 107, appointment: null },
+      { ...invoice, invoiceNumber: 108, appointment: { id: 8, appointmentStart: "2026-12-16T03:00:00Z" } },
+    ]);
+  });
+  const { batch } = await client.getBillingStatus();
+  assert.deepEqual(requests, [{ pathname: "/api/v1/invoices", isActive: "true", sort: "id:desc", pageSize: "100" }]);
+  assert.deepEqual(readBillingBatch(batch), batch);
+  assert.equal(batch.unverified, 0);
+  assert.deepEqual(batch.invoices.map(row => [row.number, row.emailed, row.balance]), [
+    ["101", null, 15010], ["102", null, 0], ["103", "2026-12-02", 5005],
+  ]);
+  assert.deepEqual(batch.invoices[0], {
+    number: "101", appointmentId: 7, client: "Alex Lee", payer: "Sponsor", date: "2026-12-01", startAt: "15:00",
+    due: "2026-12-20", emailed: null, charges: 15010, paid: 0, balance: 15010,
+  });
+  assert.equal(batch.invoices[2].client, "Sam");
+  assert.equal(batch.invoices.filter(row => row.balance > 0).reduce((sum, row) => sum + row.balance, 0), 20015);
+});
+
+test("only ended sessions qualify, including earlier today and overnight bookings", async context => {
+  const visits = [
+    { id: 1, date: "2026-12-16", startAt: "09:30", endAt: "10:30" },
+    { id: 2, date: "2026-12-16", startAt: "10:00", endAt: "11:00" },
+    { id: 3, date: "2026-12-15", startAt: "23:45", endAt: "00:35" },
+  ];
+  const client = billingClient(context, async url => {
+    const path = new URL(url).pathname;
+    if (path.endsWith("/invoices")) {
+      return page(visits.map(visit => ({
+        ...invoice, invoiceNumber: visit.id,
+        appointment: { id: visit.id, appointmentStart: `${visit.date}T${visit.startAt}:00+08:00` },
+      })));
+    }
+    const visit = visits.find(item => path.endsWith(`/appointments/${item.id}`));
+    return response({ data: { ...visit, attendanceState: "Confirmed", notes: "Private note" } });
+  });
+  const { batch } = await client.getBillingStatus();
+  assert.deepEqual(batch.invoices.map(row => row.number), ["1", "3"]);
+  assert.doesNotMatch(JSON.stringify(batch), /Private/);
+});
+
+test("missing session times and invalid amounts flag incomplete results without inventing a debt", async context => {
+  const client = billingClient(context, async url => new URL(url).pathname.endsWith("/invoices")
+    ? page([{ ...invoice, appointment: { id: 8 } }, { ...invoice, totalCharges: null }, { ...invoice, emailedAt: "bad" }])
+    : new Response(null, { status: 404 }));
+  const { batch } = await client.getBillingStatus();
+  assert.equal(batch.unverified, 3);
+  assert.deepEqual(batch.invoices, []);
+});
+
+test("the practice scan can continue beyond 1,000 records and fails on a repeated cursor", async context => {
+  const cursors = [];
+  const client = billingClient(context, async url => {
+    const cursor = new URL(url).searchParams.get("cursor");
+    cursors.push(cursor);
+    if (cursor === "cycle") return page([], "cycle");
+    const offset = cursors.length - 1;
+    if (offset === 10) return page([invoice]);
+    return page(Array.from({ length: 100 }, (_, i) => ({
+      ...invoice, invoiceNumber: 2000 - offset * 100 - i, emailedAt, totalPayments: "150.10",
+    })), `offset+${offset + 1}=`);
+  });
+  let scanned = 0;
+  let cursor;
+  const rows = [];
+  do {
+    const { batch } = await client.getBillingStatus(cursor);
+    scanned += batch.scanned;
+    rows.push(...batch.invoices);
+    cursor = batch.nextCursor;
+  } while (cursor);
+  assert.equal(scanned, 1001);
+  assert.deepEqual(rows.map(row => row.number), ["101"]);
+  assert.deepEqual(cursors, [null, ...Array.from({ length: 10 }, (_, i) => `offset+${i + 1}=`)]);
+  assert.deepEqual(await client.getBillingStatus("cycle"), { type: "failed", reason: "invalid_response" });
+});

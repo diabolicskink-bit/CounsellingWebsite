@@ -18,7 +18,7 @@ export type ZandaDependencies = {
   fetch: typeof globalThis.fetch;
 };
 
-type LinkedResource = "client-profiles" | "invoices";
+type LinkedResource = "client-profiles" | "invoices" | "appointments";
 type Collection = "appointments" | "locations" | "forms" | "notes" | "invoices";
 type ZandaResource = Collection | LinkedResource;
 export type ZandaRecord = Record<string, unknown>;
@@ -124,7 +124,7 @@ export function createZandaTransport({ apiKey, fetch }: ZandaDependencies) {
   }
 
   async function getRecord(
-    resource: "appointments" | "notes" | LinkedResource,
+    resource: "notes" | LinkedResource,
     id: number,
   ): Promise<{ type: "loaded"; record: ZandaRecord } | ZandaFailure> {
     const result = await getJson(resourceUrl(resource, id));

@@ -12,6 +12,7 @@ import type { AnalyticsReportStatus } from "./useAnalyticsReport";
 import "./analytics.css";
 
 type AnalyticsDetailTitle =
+  | "Billing status"
   | "Session briefing"
   | "Daily activity"
   | "Excluded enquiries"

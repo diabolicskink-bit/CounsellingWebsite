@@ -39,6 +39,7 @@ export function getTrackedPagePath(pathname: string, state: unknown) {
 export const privateRoutePaths = {
   analytics: "/analytics",
   analyticsAppointment: "/analytics/overview/appointment",
+  analyticsBilling: "/analytics/overview/billing",
   analyticsEnquiries: "/analytics/enquiries",
   analyticsExcluded: "/analytics/excluded",
   analyticsJourney: "/analytics/journey",

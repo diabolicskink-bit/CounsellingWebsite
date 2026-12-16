@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ArrowRight, Receipt } from "lucide-react";
 import { Link } from "react-router-dom";
 import { getPerthDateKey } from "../../contracts/analyticsContract";
 import {
@@ -43,9 +44,14 @@ export default function OverviewPage() {
 
   return (
     <AnalyticsShell detailTitle="Overview" status={status} onRefresh={retry}>
-      <div className="signal-report__intro">
-        <p className="signal-kicker">{formatDate(getPerthDateKey())}</p>
-        <h1>Overview</h1>
+      <div className="overview-heading">
+        <div className="signal-report__intro">
+          <p className="signal-kicker">{formatDate(getPerthDateKey())}</p>
+          <h1>Overview</h1>
+        </div>
+        <Link className="overview-billing" to={privateRoutePaths.analyticsBilling}>
+          <Receipt size={22} /> Billing status <ArrowRight size={19} />
+        </Link>
       </div>
       <section>
         <h2>Appointments for the next 7 days (Perth time)</h2>

@@ -1,4 +1,5 @@
 import { loadBriefing } from "./briefing.ts";
+import { loadBillingBatch } from "./billing.ts";
 import {
   cents, dateOf, linkedId, linkedIds, nameOf, readSchedule, text, toZandaDateTime, withdrawnAttendanceStates,
 } from "./records.ts";
@@ -194,6 +195,10 @@ export function createZandaClient(dependencies: ZandaDependencies) {
 
     getBriefing(appointmentId: number, clientId: number) {
       return loadBriefing(createZandaTransport(dependencies), appointmentId, clientId);
+    },
+
+    getBillingStatus(cursor?: string) {
+      return loadBillingBatch(createZandaTransport(dependencies), cursor);
     },
   };
 }

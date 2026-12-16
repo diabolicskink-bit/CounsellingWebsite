@@ -93,6 +93,7 @@ The dashboard is an internal tool for the owner, outside the public navigation a
 | `/analytics` | Daily visits, sources, activity and visit journeys. |
 | `/analytics/overview` | Upcoming Zanda appointments for the next seven days, starting at load or refresh time in Perth. |
 | `/analytics/overview/appointment?id=…` | Read-only [session briefing](../../src/pages/analytics/AppointmentPage.tsx) with the previous session’s clinical note open by default. |
+| `/analytics/overview/billing` | [Billing status](../../src/pages/analytics/BillingPage.tsx) for past appointments across the whole practice. |
 | `/analytics/pages` | Page views, visits and active time by route. |
 | `/analytics/referrers` | Arrival hosts, traffic and enquiry visits. |
 | `/analytics/keywords` | Paid matched-keyword coverage, engagement and enquiry visits. |
@@ -246,6 +247,8 @@ The [Overview](../../src/pages/analytics/OverviewPage.tsx) reads `GET /api/analy
 
 **Show raw JSON** requests `?raw=1` and displays the original Zanda appointment record, which can include notes, client IDs and invoice IDs. Hiding the JSON discards the raw records locally and keeps the summaries without another request. The list bypasses Neon and uses no persistent cache.
 
+**Billing status** opens from Overview. The [practice-wide scan](../../src/server/zanda/billing.ts) uses `GET /api/analytics/appointments?billing=1` to check active invoices linked to past sessions. No recorded email qualifies even when paid. Unpaid includes any positive balance, including part payments and invoices due later. The [dashboard](../../src/pages/analytics/useBillingStatus.ts) counts each invoice number once and marks totals incomplete during loading or when records cannot be verified. It keeps results and pagination in memory. Each numeric invoice number links to Zanda’s staff editor at `/Invoice/Edit/{invoiceNumber}` in a new tab. The page neither emails invoices nor changes payment records.
+
 Opening an appointment requests `GET /api/analytics/appointments?id=…` with a single positive numeric ID. This lookup reads an active appointment independently of the seven-day list. The server follows the client and invoice IDs attached to that booking. The page shows scheduling and reminder details, client contact details, pronouns, profile alerts, age at the session and local session times. The date of birth stays on the server. The server calculates each invoice balance in cents from charges less payments. The page calculates overdue labels against the Perth date.
 
 The [briefing](../../src/server/zanda/briefing.ts) then requests `GET /api/analytics/appointments?id=…&brief=…` for the selected client. The server verifies membership against the current booking before reading client history, recent forms and other overdue invoices. The booking note and the previous completed session's clinical note are visible by default. A group booking has a client selector. Both the note listing and the individual note must identify that client and the previous appointment. The [briefing sections](../../src/pages/analytics/BriefingSections.tsx) render text directly, without interpreting HTML. Attachments, form answers and assessment scores stay out of the response. **Hide details** or Escape removes the briefing from view while retaining it in page memory. Only the clock updates automatically. Refresh reloads booking data.
@@ -259,7 +262,7 @@ Use the intended environment's configuration; do not place actual secret values 
 | Configuration | Role |
 | --- | --- |
 | `RESEND_API_KEY`, `ENQUIRY_FROM_EMAIL`, `ENQUIRY_TO_EMAIL` | Server-side email credentials and delivery destinations. The recipient has the fallback described in Enquiries. |
-| `ZANDA_API_KEY` | Server-only credential for Overview, private session briefings and the [manual check](#manual-zanda-connection-check). Local Vite reads `.env.development.local`. Deployed Overview requires separate server configuration. Without a key, only Zanda features are unavailable. Never use a `VITE_` prefix. |
+| `ZANDA_API_KEY` | Server-only credential for Overview, billing, private session briefings and the [manual check](#manual-zanda-connection-check). Local Vite reads `.env.development.local`. Deployed Overview requires separate server configuration. Without a key, only Zanda features are unavailable. Never use a `VITE_` prefix. |
 | `DATABASE_URL` | Server-only Neon connection used by collection, reporting, exclusions and retention. Never expose it through a `VITE_` variable or browser import. |
 | `ANALYTICS_USERNAME`, `ANALYTICS_PASSWORD` | Environment-specific private-report Basic Authentication. |
 | `CRON_SECRET` | Server-side retention-job authorization. |
