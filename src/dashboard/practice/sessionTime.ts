@@ -1,3 +1,4 @@
+import { getTimeZoneInfo, perthUtcOffsetMinutes } from "../../shared/zonedTime.ts";
 import {
   awaitingOutcomeStates,
   concludedAttendanceStates,
@@ -5,6 +6,7 @@ import {
   withdrawnAttendanceStates,
 } from "../../shared/zanda/session.ts";
 import type { AppointmentSchedule } from "../../shared/zanda/appointments.ts";
+import { plural } from "../format.ts";
 
 export function appointmentTiming(booking: AppointmentSchedule, now: number) {
   const { attendanceState } = booking;
@@ -35,6 +37,21 @@ export function sessionStatus(booking: AppointmentSchedule, now: number) {
   const unrecorded = past && awaiting;
   const label = unrecorded ? "No outcome" : awaiting ? null : booking.attendanceState;
   return { ...times, past, closed, current, unrecorded, label };
+}
+
+/** Use the start of the selected booking, including for past sessions across daylight saving. */
+export function clientTimeZoneLabel(booking: AppointmentSchedule, timeZone: string) {
+  const { start } = sessionTimes(booking);
+  try {
+    const { abbreviation, offsetMinutes } = getTimeZoneInfo(new Date(start), timeZone);
+    const hours = (offsetMinutes - perthUtcOffsetMinutes) / 60;
+    if (hours === 0) return abbreviation;
+    return `${abbreviation} ${hours > 0 ? "+" : "−"} ${plural(Math.abs(hours), "hour")}`;
+  } catch (error) {
+    // Keep Zanda's original value if the browser doesn't recognise the zone.
+    if (error instanceof RangeError) return timeZone;
+    throw error;
+  }
 }
 
 /** The session in the client's zone, whose offset can depend on the date. */

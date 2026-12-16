@@ -193,8 +193,6 @@
 .client-fact dt { align-self: start; gap: 7px; color: var(--report-muted); font-size: .82rem; font-weight: 680; line-height: 1.6; }
 .client-fact dt svg { color: var(--report-purple); }
 .client-fact dd { margin: 0; min-width: 0; }
-.client-since { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
-.client-since li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 
 /* Notes */
 .client-note-nav { gap: 6px; }

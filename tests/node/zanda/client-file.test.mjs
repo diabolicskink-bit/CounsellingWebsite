@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { sessionTimes } from "../../../src/shared/zanda/session.ts";
 import { readClientFile, readClientNote } from "../../../src/shared/zanda/client.ts";
 import { createZandaClient } from "../../../src/server/zanda/client.ts";
-import { appointmentTiming, clientSessionTime } from "../../../src/dashboard/practice/sessionTime.ts";
+import { appointmentTiming, clientSessionTime, clientTimeZoneLabel } from "../../../src/dashboard/practice/sessionTime.ts";
 
 const booking = {
   id: 19, date: "2027-01-10", startAt: "10:00", endAt: "10:50", isActive: true, attendanceState: "Pending",
@@ -42,6 +42,7 @@ const note = {
     { label: "Focus", type: "text", value: "Example\nsecond line" },
     { label: "Topics", type: "multiSelect", value: ["A", "B"] },
     { label: "Discussed", type: "checkbox", value: false },
+    { label: "Confidentiality Discussed", type: "checkbox", value: true },
     { type: "fileUpload", value: ["omit this file"] },
   ] }],
   attachments: ["omit this attachment"],
@@ -52,7 +53,11 @@ const profile = {
   streetAddress: "1 Main St", city: "Perth", state: "WA", postalCode: "6000", country: "AU",
   mobileTelephone: "0400 000 000", workTelephone: "08 9000 0000", marketingSource: { id: 3, name: "Google" },
   clientClassifications: [{ id: 1, name: "Self-referred" }], clientInsurers: [],
-  customProfileFields: [{ id: 1, name: "Emergency contact", value: "Sam" }, { id: 2, name: "Empty", value: null }],
+  customProfileFields: [
+    { id: 1, name: "Emergency contact", value: "Sam" },
+    { id: 2, name: "Empty", value: null },
+    { id: 3, name: "Confidentiallity Discussed", value: "Yes" },
+  ],
   isArchived: false, lastModified: "omit this timestamp",
 };
 const invoice = (id, extra) => ({
@@ -228,6 +233,16 @@ test("a note read on demand must belong to the client", async context => {
 
   const mismatched = fakeZanda(context, { "notes/74": { ...note, id: 74, client: { id: 43 } } });
   assert.deepEqual(await mismatched.client.getClientNote(19, 42, 74), { type: "failed", reason: "rejected" });
+});
+
+test("the client's time zone and difference from Perth follow the selected session", () => {
+  const winter = { ...booking, date: "2027-07-10" };
+  assert.equal(clientTimeZoneLabel(booking, "Australia/Sydney"), "AEDT + 3 hours");
+  assert.equal(clientTimeZoneLabel(winter, "Australia/Sydney"), "AEST + 2 hours");
+  assert.equal(clientTimeZoneLabel(booking, "Australia/Adelaide"), "ACDT + 2.5 hours");
+  assert.equal(clientTimeZoneLabel(booking, "Australia/Perth"), "AWST");
+  assert.match(clientTimeZoneLabel(booking, "America/New_York"), /− 13 hours$/);
+  assert.equal(clientTimeZoneLabel(booking, "Unknown/Zone"), "Unknown/Zone");
 });
 
 test("session time uses the client's seasonal offset and handles midnight in Perth", () => {

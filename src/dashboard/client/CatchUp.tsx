@@ -1,5 +1,4 @@
 import {
-  AlertTriangle,
   CalendarClock,
   CalendarDays,
   ExternalLink,
@@ -10,16 +9,15 @@ import {
   Wallet,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { getPerthDateKey } from "../../shared/dates";
-import { isOverdue, type AppointmentInvoice } from "../../shared/zanda/billing";
+import type { AppointmentInvoice } from "../../shared/zanda/billing";
 import { zandaNotesUrl } from "../practice/zandaLinks";
 import type { AppointmentDetail } from "../../shared/zanda/appointments";
 import type { ClientFile, ClientNote, ClientSession } from "../../shared/zanda/client";
 import { formatCents } from "../practice/appointmentFormat";
-import { formatDate, plural, relativeDay } from "../format";
+import { plural, relativeDay } from "../format";
 import { sessionStatus } from "../practice/sessionTime";
-import { catchUp, clinicalNote, courseSummary, daysBetween } from "./clientCourse";
-import useNow from "../useNow";
+import type { ClientAccount } from "./clientAccount";
+import { clinicalNote, courseSummary, daysBetween } from "./clientCourse";
 
 function Fact({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
   return (
@@ -38,11 +36,10 @@ function NoteLink({ note, onOpenNote }: { note: ClientNote; onOpenNote: (id: num
   );
 }
 
-function AccountFact({ unpaid, today }: { unpaid: ClientFile["unpaid"]; today: string }) {
+function AccountFact({ account }: { account: ClientAccount }) {
+  const { unpaid, total, overdue } = account;
   if (!unpaid) return <p className="client-muted">Unpaid invoices unavailable.</p>;
   if (!unpaid.length) return <p>Nothing owing.</p>;
-  const total = unpaid.reduce((sum, invoice) => sum + invoice.balance, 0);
-  const overdue = unpaid.filter(invoice => isOverdue(invoice, today)).length;
   return (
     <p data-tone={overdue ? "critical" : undefined}>
       {formatCents(total)} unpaid across {plural(unpaid.length, "invoice")}{overdue > 0 && ` · ${overdue} overdue`}
@@ -54,17 +51,13 @@ function NextFact({ next, today }: { next: ClientSession | null; today: string }
   return next ? <p>{relativeDay(next.date, today, "full")} · {next.startAt}</p> : <p data-tone="warning">Nothing booked.</p>;
 }
 
-/**
- * The quick read before a session: last session, anything that happened since, what follows and
- * money owed. Once the session has ended it becomes the session's own record instead.
- */
-export function CatchUp({ booking, file, onOpenNote }: {
-  booking: AppointmentDetail; file: ClientFile; onOpenNote: (noteId: number) => void;
+/** Once the session has ended, the catch-up becomes the session's own record. */
+export function CatchUp({ booking, file, account, now, onOpenNote }: {
+  booking: AppointmentDetail; file: ClientFile; account: ClientAccount; now: number; onOpenNote: (noteId: number) => void;
 }) {
-  const now = useNow();
-  const today = getPerthDateKey(new Date(now));
+  const { today } = account;
   const status = sessionStatus(booking, now);
-  const { sessions, notes, bookingNote, unpaid, profile } = file;
+  const { sessions, notes, bookingNote, profile } = file;
   const course = sessions && courseSummary(sessions, booking, now);
   const ended = status.past || status.closed;
   const bookingNoteBlock = bookingNote && (
@@ -95,65 +88,43 @@ export function CatchUp({ booking, file, onOpenNote }: {
                 )}
             </Fact>
           )}
-          <Fact icon={<Receipt size={15} />} label="Invoice">
-            {!booking.invoices ? <p className="client-muted">Invoice details unavailable.</p>
-              : !booking.invoices.length ? <p data-tone={completed ? "warning" : undefined}>Not invoiced.</p>
-              : <p>{booking.invoices.map(invoiceSummary).join(", ")}</p>}
-          </Fact>
+          {account.bookingPast && (
+            <Fact icon={<Receipt size={15} />} label="Invoice">
+              {!booking.invoices ? <p className="client-muted">Invoice details unavailable.</p>
+                : !booking.invoices.length ? <p data-tone={completed ? "warning" : undefined}>Not invoiced.</p>
+                : <p>{booking.invoices.map(invoiceSummary).join(", ")}</p>}
+            </Fact>
+          )}
           <Fact icon={<CalendarDays size={15} />} label="Next booked">
             {course ? <NextFact next={course.next} today={today} /> : <p className="client-muted">Bookings unavailable.</p>}
           </Fact>
-          <Fact icon={<Wallet size={15} />} label="Account"><AccountFact unpaid={unpaid} today={today} /></Fact>
+          <Fact icon={<Wallet size={15} />} label="Account"><AccountFact account={account} /></Fact>
         </dl>
         {bookingNoteBlock}
       </section>
     );
   }
 
-  const since = sessions && catchUp(sessions, notes, booking, now);
+  const last = course?.previous;
   return (
     <section className="client-panel client-catchup">
       <h2><History /> Catch up</h2>
       {bookingNoteBlock}
       <dl className="client-facts">
         <Fact icon={<CalendarClock size={15} />} label="Last session">
-          {!since ? <p className="client-muted">Session history unavailable.</p>
-            : !since.last ? <p>No earlier completed session. This is their first.</p>
+          {!course ? <p className="client-muted">Session history unavailable.</p>
+            : !last ? <p>No earlier completed session. This is their first.</p>
             : (
-              <p>{relativeDay(since.last.date, today, "full")} · {plural(daysBetween(since.last.date, booking.date), "day")} before</p>
+              <p>{relativeDay(last.date, today, "full")} · {plural(daysBetween(last.date, booking.date), "day")} before</p>
             )}
         </Fact>
-        {since?.last && (
-          <Fact icon={<AlertTriangle size={15} />} label="Since then">
-            {!since.missed.length && !since.notes.length ? <p>Nothing else recorded.</p> : (
-              <ul className="client-since">
-                {since.missed.map(session => {
-                  const label = sessionStatus(session, now).label ?? session.attendanceState;
-                  return (
-                    <li key={session.id}>
-                      <span className="client-status" data-state={label}>{label}</span>
-                      {formatDate(session.date, true)} · {session.startAt}{session.reason && ` · ${session.reason}`}
-                    </li>
-                  );
-                })}
-                {since.notes.map(note => (
-                  <li key={note.id}>
-                    <span className="client-status">{note.type} note</span>
-                    <button type="button" className="client-text-button" onClick={() => onOpenNote(note.id)}>{note.name}</button>
-                    {note.date && ` · ${formatDate(note.date, true)}`}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Fact>
-        )}
         <Fact icon={<CalendarDays size={15} />} label="After this">
           {course ? (course.next
             ? <p>{relativeDay(course.next.date, today, "full")} · {course.next.startAt} · {plural(daysBetween(booking.date, course.next.date), "day")} later</p>
             : <p data-tone="warning">Nothing booked after this session.</p>)
             : <p className="client-muted">Bookings unavailable.</p>}
         </Fact>
-        <Fact icon={<Wallet size={15} />} label="Account"><AccountFact unpaid={unpaid} today={today} /></Fact>
+        <Fact icon={<Wallet size={15} />} label="Account"><AccountFact account={account} /></Fact>
       </dl>
     </section>
   );

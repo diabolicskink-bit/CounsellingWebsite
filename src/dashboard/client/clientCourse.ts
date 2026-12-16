@@ -59,7 +59,7 @@ export function courseSummary(sessions: readonly ClientSession[], anchor: Anchor
 
   const anchorStart = sessionTimes(anchor).start;
   const anchorOutcome = sessionOutcome(anchor, now);
-  const before = completed.filter(session => session.id !== anchor.id && sessionTimes(session).start < anchorStart).length;
+  const before = completed.filter(session => session.id !== anchor.id && sessionTimes(session).start < anchorStart);
   const counted = anchorOutcome === "completed" || anchorOutcome === "upcoming" || anchorOutcome === "unrecorded";
 
   const gaps = completed.slice(1).map((session, i) => daysBetween(completed[i].date, session.date)).slice(-recentGaps);
@@ -71,34 +71,9 @@ export function courseSummary(sessions: readonly ClientSession[], anchor: Anchor
     attendance: attended ? counts.completed / attended : null,
     usualGap: gaps.length ? median(gaps) : null,
     first: completed[0] ?? null,
-    number: counted ? before + 1 : null,
+    number: counted ? before.length + 1 : null,
+    previous: before[before.length - 1] ?? null,
     next: sessions.find(session => session.id !== anchor.id && !withdrawnAttendanceStates.has(session.attendanceState)
       && sessionTimes(session).start > after) ?? null,
-  };
-}
-
-export type CatchUp = {
-  last: ClientSession | null;
-  /** Bookings between the last completed session and this one that did not go ahead or lack an outcome. */
-  missed: ClientSession[];
-  /** Notes recorded since the last completed session, other than its own. */
-  notes: ClientNote[];
-};
-
-/** What happened between the last completed session and this booking. */
-export function catchUp(sessions: readonly ClientSession[], notes: readonly ClientNote[] | null, anchor: Anchor, now: number): CatchUp {
-  const until = sessionTimes(anchor).start;
-  const completed = sessions.filter(session => session.attendanceState === "Completed" && sessionTimes(session).start < until);
-  const last = completed[completed.length - 1] ?? null;
-  const from = last ? sessionTimes(last).start : -Infinity;
-  return {
-    last,
-    missed: sessions.filter(session => {
-      const { start } = sessionTimes(session);
-      const outcome = sessionOutcome(session, now);
-      return session.id !== anchor.id && start > from && start < until && outcome !== "completed" && outcome !== "upcoming";
-    }),
-    notes: last && notes ? notes.filter(note => note.date !== null && note.date >= last.date
-      && note.appointmentId !== last.id && note.appointmentId !== anchor.id) : [],
   };
 }

@@ -9,6 +9,8 @@ import { privateRoutePaths } from "../../app/routes";
 import useDocumentMetadata from "../../app/useDocumentMetadata";
 import { formatTime } from "../format";
 import { AnalyticsShell } from "../AnalyticsShell";
+import useNow from "../useNow";
+import { clientAccount } from "./clientAccount";
 import { NoteReader } from "./ClientNotes";
 import { About, ClientHero } from "./ClientProfile";
 import { CatchUp } from "./CatchUp";
@@ -28,6 +30,7 @@ function ClientView({ booking, hidden, refresh }: {
   const { data: file, status, explanation, retry } = useZandaResource(
     clientId ? appointmentsApiUrls.client({ appointmentId: booking.id, clientId }) : null, read, refresh,
   );
+  const now = useNow();
   // Undefined until the owner picks a note: until then the reader follows the file's opening note.
   const [chosen, setChosen] = useState<number>();
   const notesPanel = useRef<HTMLElement>(null);
@@ -37,6 +40,7 @@ function ClientView({ booking, hidden, refresh }: {
   }, []);
   if (hidden) return <div className="client-message"><EyeOff size={20} /> Client details hidden</div>;
 
+  const account = clientAccount(booking, file, now);
   return (
     <>
       <ClientHero booking={booking} client={client} file={file} />
@@ -54,14 +58,14 @@ function ClientView({ booking, hidden, refresh }: {
       ) : (
         <div className="client-columns">
           <div className="client-main">
-            <CatchUp booking={booking} file={file} onOpenNote={openNote} />
+            <CatchUp booking={booking} file={file} account={account} now={now} onOpenNote={openNote} />
             <NoteReader booking={booking} file={file} selected={chosen ?? file.opening?.noteId ?? null}
               onSelect={setChosen} panelRef={notesPanel} />
           </div>
           <div className="client-side">
             <SessionHistory booking={booking} sessions={file.sessions} notes={file.notes} onOpenNote={openNote} />
-            <About client={client} profile={file.profile} />
-            <ClientBilling booking={booking} unpaid={file.unpaid} />
+            <About booking={booking} client={client} profile={file.profile} />
+            <ClientBilling booking={booking} account={account} />
           </div>
         </div>
       )}

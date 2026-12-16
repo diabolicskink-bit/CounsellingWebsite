@@ -1,4 +1,4 @@
-import { getPerthDateKey } from "../shared/dates";
+import { getPerthDateKey } from "../shared/dates.ts";
 
 const perthTimeFormatter = new Intl.DateTimeFormat("en-AU", {
   hour: "2-digit",

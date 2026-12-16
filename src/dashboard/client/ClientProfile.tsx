@@ -1,16 +1,15 @@
 import { CalendarDays, Check, Copy, ExternalLink, Globe2, Mail, MapPin, Phone, UserRound } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { getPerthDateKey } from "../../shared/dates";
+import { perthTimeZone } from "../../shared/zonedTime";
 import { zandaNotesUrl } from "../practice/zandaLinks";
 import type { AppointmentClientDetail, AppointmentDetail } from "../../shared/zanda/appointments";
 import type { ClientFile, ClientProfile } from "../../shared/zanda/client";
 import { formatDate, relativeDay } from "../format";
 import { formatMinutes } from "../practice/appointmentFormat";
-import { appointmentTiming, clientSessionTime, sessionStatus } from "../practice/sessionTime";
+import { appointmentTiming, clientSessionTime, clientTimeZoneLabel, sessionStatus } from "../practice/sessionTime";
 import { courseSummary } from "./clientCourse";
 import useNow from "../useNow";
-
-const perth = "Australia/Perth";
 
 function ContactValue({ value, type }: { value: string; type: "phone" | "email" }) {
   const [result, setResult] = useState<"copied" | "failed" | null>(null);
@@ -54,7 +53,7 @@ export function ClientHero({ booking, client, file }: {
     client?.pronouns, client && client.age !== null && `Age ${client.age}`, profile?.genderIdentity,
     client?.clientType, client?.status,
   ].filter(Boolean);
-  const elsewhere = client?.timeZone && client.timeZone !== perth ? client.timeZone : null;
+  const elsewhere = client?.timeZone && client.timeZone !== perthTimeZone ? client.timeZone : null;
   const elapsed = status.current ? (now - status.start) / (status.finish - status.start) : 0;
 
   return (
@@ -105,7 +104,9 @@ export function ClientHero({ booking, client, file }: {
 }
 
 /** Profile details beyond the header, as recorded in Zanda. */
-export function About({ client, profile }: { client: AppointmentClientDetail | null; profile: ClientProfile | null }) {
+export function About({ booking, client, profile }: {
+  booking: AppointmentDetail; client: AppointmentClientDetail | null; profile: ClientProfile | null;
+}) {
   const rows: [string, ReactNode][] = [];
   const add = (label: string, value: ReactNode) => { if (value) rows.push([label, value]); };
   add("Name", profile?.fullName);
@@ -117,7 +118,7 @@ export function About({ client, profile }: { client: AppointmentClientDetail | n
   for (const { label, number } of profile?.phones ?? []) add(`${label} phone`, number);
   add("Email", client?.email);
   add("Address", profile?.address);
-  add("Time zone", client?.timeZone);
+  if (client?.timeZone) add("Time zone", clientTimeZoneLabel(booking, client.timeZone));
   add("Found us via", profile?.source);
   add("Classification", profile?.classifications.join(", "));
   add("Insurance", profile?.insurers.join(", "));

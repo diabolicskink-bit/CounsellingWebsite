@@ -9,6 +9,9 @@ import type { Profile } from "../endpoints/profiles.ts";
 import { zandaFailure, type Result } from "../errors.ts";
 import { readActiveBooking } from "./agenda.ts";
 
+// Match both spellings of the Zanda field label, never the contents of a note.
+const confidentialityDiscussed = /^confidentiall?ity\s+discussed[?:]?$/i;
+
 /** Every client read starts by confirming, live, that the client belongs to the booking. */
 async function verifiedBooking(zanda: ZandaResources, { appointmentId, clientId }: ClientFileRequest) {
   if (!isZandaId(clientId)) return zandaFailure("rejected");
@@ -19,7 +22,8 @@ async function verifiedBooking(zanda: ZandaResources, { appointmentId, clientId 
 
 function toClientProfile(profile: Profile): ClientProfile {
   const { clientNumber, fullName, preferredName, birthDate, genderIdentity, identity, occupation, address,
-    phones, classifications, insurers, source, fields, archived } = profile;
+    phones, classifications, insurers, source, archived } = profile;
+  const fields = profile.fields.filter(field => !confidentialityDiscussed.test(field.name));
   return { clientNumber, fullName, preferredName, birthDate, genderIdentity, identity, occupation, address,
     phones, classifications, insurers, source, fields, archived };
 }
@@ -61,7 +65,11 @@ async function readNote(zanda: ZandaResources, clientId: number, noteId: number)
   const note = result.record;
   if (note.id !== noteId || note.clientId !== clientId) return zandaFailure("rejected");
   if (!supported(note)) return zandaFailure("invalid_response");
-  const { name, author, status, sections } = note;
+  const { name, author, status } = note;
+  const sections = note.sections.flatMap(section => {
+    const fields = section.fields.filter(field => !confidentialityDiscussed.test(field.label ?? section.label ?? ""));
+    return fields.length ? [{ label: section.label, fields }] : [];
+  });
   return { type: "loaded", note: { name, author, status, sections } };
 }
 
