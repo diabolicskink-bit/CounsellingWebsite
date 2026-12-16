@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { overviewDaysAhead } from "../../contracts/appointmentContract";
 import { formatDate, parseDateKey, shiftDateKey } from "./analyticsFormatters";
 import { clientSessionTime } from "./briefingTime";
-import { bookingName, briefingPath, formatDayLabel, formatMinutes, plural, weekdayFormat } from "./overviewFormat";
+import { bookingName, clientPath, formatDayLabel, formatMinutes, plural, weekdayFormat } from "./overviewFormat";
 import { bookedMinutes, dayEntries, type SessionSlot } from "./overviewSchedule";
 
 function AppointmentRow({ slot }: { slot: SessionSlot }) {
@@ -39,7 +39,7 @@ function AppointmentRow({ slot }: { slot: SessionSlot }) {
   );
   return (
     <li data-current={slot.current} data-past={slot.past}>
-      {slot.id ? <Link className="overview-row" to={briefingPath(slot.id)}>{details}</Link>
+      {slot.id ? <Link className="overview-row" to={clientPath(slot.id)}>{details}</Link>
         : <div className="overview-row">{details}</div>}
     </li>
   );

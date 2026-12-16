@@ -3,8 +3,6 @@ import { isAppointmentInvoice, type AppointmentInvoice } from "./billingContract
 import { isAppointmentTime, isCount, isNullableString, isRecord, isZandaId } from "./zandaContract.ts";
 
 export const overviewDaysAhead = 7;
-/** Earlier appointments a briefing checks for the previous completed session. */
-export const briefingHistoryLimit = 25;
 /** Past Perth days the practice review checks, and the days after today it searches for a client's next booking. */
 export const reviewDaysBack = 28;
 export const reviewDaysAhead = 42;
@@ -81,34 +79,6 @@ export type AppointmentDetail = AppointmentSchedule & {
   invoices: (AppointmentInvoice | null)[] | null;
 };
 
-export type SessionNote = {
-  name: string;
-  status: "Completed" | "Draft";
-  author: string | null;
-  sections: { label: string | null; fields: { label: string | null; text: string }[] }[];
-};
-
-export type BriefingForm = {
-  name: string;
-  status: "Completed" | "Draft";
-  date: string | null;
-  expiry: string | null;
-};
-
-/** Null collections mean unavailable. Empty collections are successful reads with no matches. */
-export type AppointmentBriefing = {
-  appointmentId: number;
-  clientId: number;
-  bookingNote: string | null;
-  history: {
-    recent: AppointmentSchedule[];
-    previous: (AppointmentSchedule & { note: SessionNote | "unavailable" | null }) | null;
-  } | null;
-  upcoming: AppointmentSchedule[] | null;
-  forms: BriefingForm[] | null;
-  otherOverdue: { count: number; balance: number } | null;
-};
-
 /**
  * Follow-up for an ended session: no attendance outcome, no completed clinical note (`draft` when
  * only a draft exists) or no linked invoice.
@@ -176,6 +146,10 @@ function hasSchedule(value: Record<string, unknown>) {
     && typeof value.attendanceState === "string" && isNullableString(value.flag);
 }
 
+export function isAppointmentSchedule(value: unknown): value is AppointmentSchedule {
+  return isRecord(value) && hasSchedule(value);
+}
+
 function isUpcomingAppointment(value: unknown): value is UpcomingAppointment {
   return isRecord(value) && hasSchedule(value)
     && (value.id === null || isZandaId(value.id))
@@ -201,42 +175,6 @@ export function readAppointmentDetail(body: unknown, expectedId: number | null):
   return expectedId !== null && isRecord(body) && isAppointmentDetail(body.appointment, expectedId)
     ? body.appointment
     : undefined;
-}
-
-function isSessionNote(value: unknown) {
-  return isRecord(value) && typeof value.name === "string" && isNullableString(value.author)
-    && (value.status === "Completed" || value.status === "Draft")
-    && Array.isArray(value.sections) && value.sections.every(section =>
-      isRecord(section) && isNullableString(section.label) && Array.isArray(section.fields)
-      && section.fields.every(field => isRecord(field) && isNullableString(field.label) && typeof field.text === "string"));
-}
-
-function isScheduleList(value: unknown) {
-  return Array.isArray(value) && value.every(item => isRecord(item) && hasSchedule(item));
-}
-
-function isBriefing(value: unknown, appointmentId: number, clientId: number): value is AppointmentBriefing {
-  if (!isRecord(value) || value.appointmentId !== appointmentId || value.clientId !== clientId) return false;
-  const { history, upcoming, forms, otherOverdue } = value;
-  if (history !== null) {
-    if (!isRecord(history) || !isScheduleList(history.recent)) return false;
-    const previous = history.previous;
-    if (previous !== null) {
-      if (!isRecord(previous) || !hasSchedule(previous) || previous.attendanceState !== "Completed") return false;
-      if (previous.note !== null && previous.note !== "unavailable" && !isSessionNote(previous.note)) return false;
-    }
-  }
-  return isNullableString(value.bookingNote)
-    && (upcoming === null || isScheduleList(upcoming))
-    && (otherOverdue === null || (isRecord(otherOverdue)
-      && isCount(otherOverdue.count) && isCount(otherOverdue.balance)))
-    && (forms === null || (Array.isArray(forms) && forms.every(form => isRecord(form)
-      && typeof form.name === "string" && (form.status === "Completed" || form.status === "Draft")
-      && (form.date === null || isAnalyticsDateKey(form.date)) && (form.expiry === null || isAnalyticsDateKey(form.expiry)))));
-}
-
-export function readAppointmentBriefing(body: unknown, appointmentId: number, clientId: number) {
-  return isRecord(body) && isBriefing(body.briefing, appointmentId, clientId) ? body.briefing : undefined;
 }
 
 function isReviewSession(value: unknown) {

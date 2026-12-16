@@ -9,7 +9,7 @@ import { privateRoutePaths } from "../../data/routes";
 import useDocumentMetadata from "../../hooks/useDocumentMetadata";
 import { AnalyticsShell } from "./AnalyticsShell";
 import { formatCents, formatDate } from "./analyticsFormatters";
-import { briefingPath } from "./overviewFormat";
+import { clientPath } from "./overviewFormat";
 import useBillingStatus from "./useBillingStatus";
 import { explainZandaFailure } from "./useZandaResource";
 import "./billing.css";
@@ -30,7 +30,7 @@ function InvoiceRow({ invoice, today }: { invoice: BillingInvoice; today: string
         {payer && payer !== client && <small>Payable by {payer}</small>}
         <small>
           {appointmentId ? (
-            <Link to={briefingPath(appointmentId)} title="Open session briefing">{session}</Link>
+            <Link to={clientPath(appointmentId)} title="Open client page">{session}</Link>
           ) : session}
         </small>
       </td>

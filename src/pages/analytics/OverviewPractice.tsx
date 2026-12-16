@@ -5,7 +5,7 @@ import { reviewDaysBack, type PracticeReview } from "../../contracts/appointment
 import type { OutstandingSummary } from "../../contracts/billingContract";
 import { privateRoutePaths } from "../../data/routes";
 import { formatCents } from "./analyticsFormatters";
-import { briefingPath, clientName, formatDayLabel, formatMinutes, relativeDay } from "./overviewFormat";
+import { clientPath, clientName, formatDayLabel, formatMinutes, relativeDay } from "./overviewFormat";
 import type { ZandaResource } from "./useZandaResource";
 
 function Unavailable({ status, explanation, retry, what }: Omit<ZandaResource<unknown>, "data"> & { what: string }) {
@@ -88,7 +88,7 @@ export function Caseload({ data: review, today, ...state }: ZandaResource<Practi
                 );
                 return (
                   <li key={`${last.id ?? "unknown"}-${index}`}>
-                    {last.id ? <Link className="overview-task-row" to={briefingPath(last.id)}>{content}</Link>
+                    {last.id ? <Link className="overview-task-row" to={clientPath(last.id)}>{content}</Link>
                       : <div className="overview-task-row">{content}</div>}
                   </li>
                 );

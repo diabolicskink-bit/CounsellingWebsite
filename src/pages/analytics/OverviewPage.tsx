@@ -9,7 +9,7 @@ import { formatDate, formatTime, shiftDateKey } from "./analyticsFormatters";
 import { AnalyticsShell } from "./AnalyticsShell";
 import { appointmentTiming, clientSessionTime } from "./briefingTime";
 import { Agenda } from "./OverviewAgenda";
-import { bookingName, briefingPath, formatDayLabel, formatMinutes, plural, relativeDay } from "./overviewFormat";
+import { bookingName, clientPath, formatDayLabel, formatMinutes, plural, relativeDay } from "./overviewFormat";
 import { Billing, Caseload } from "./OverviewPractice";
 import { daySummary, overviewSchedule, type SessionSlot } from "./overviewSchedule";
 import { Tasks, type OverviewCheck } from "./OverviewTasks";
@@ -62,7 +62,7 @@ function NextSession({ slot, following, today, now }: FocusProps) {
       )}
       {slot.current && <div className="overview-progress"><i style={{ width: `${elapsed * 100}%` }} /></div>}
       <div className="overview-focus-actions">
-        {slot.id && <Link to={briefingPath(slot.id)}>Open briefing <ArrowRight size={16} /></Link>}
+        {slot.id && <Link to={clientPath(slot.id)}>Open client <ArrowRight size={16} /></Link>}
         {following && (
           <span className="overview-then">
             Then {following.date === slot.date ? "" : `${relativeDay(following.date, today)} `}{following.startAt} · {bookingName(following)}

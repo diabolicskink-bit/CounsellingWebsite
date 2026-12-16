@@ -127,7 +127,7 @@ export async function loadPracticeReview(
   const until = getPerthDateKey(new Date(now + reviewDaysAhead * dayMs));
   const [appointments, notes] = await Promise.all([
     listBookings(zanda, since, until),
-    zanda.listRecords(zanda.endpoints.recentNotes, {
+    zanda.listRecords(zanda.endpoints.notes, {
       dateFrom: `${since}T00:00:00`, dateTo: `${today}T23:59:59`, type: "Clinical",
     }),
   ]);

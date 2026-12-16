@@ -125,18 +125,9 @@ export function isLocation(row: ZandaRecord): row is ZandaRecord & {
   return typeof row.name === "string" && typeof row.serviceModality === "string" && typeof row.isActive === "boolean";
 }
 
-export function isForm(row: ZandaRecord): row is ZandaRecord & { name: string; status: "Draft" | "Completed" } {
-  return !!text(row.name) && (row.status === "Draft" || row.status === "Completed") && linkedId(row.client) !== null;
-}
-
 export type Note = ZandaRecord & { type: string; status: string };
 
-export function isNote(row: ZandaRecord): row is Note {
-  return isListedNote(row) && linkedId(row) !== null
-    && linkedId(row.client) !== null && linkedId(row.appointment) !== null;
-}
-
-/** A practice-wide listing can include notes without an appointment, which simply match no session. */
+/** Listings can include notes without an appointment. Callers check the links they rely on. */
 export function isListedNote(row: ZandaRecord): row is Note {
   return typeof row.type === "string" && typeof row.status === "string";
 }
@@ -144,6 +135,7 @@ export function isListedNote(row: ZandaRecord): row is Note {
 type NoteSection = ZandaRecord & { fields: ZandaRecord[] };
 
 export function isNoteDetail(row: ZandaRecord): row is Note & { sections: NoteSection[] } {
-  return isNote(row) && Array.isArray(row.sections) && row.sections.every(section =>
-    isRecord(section) && Array.isArray(section.fields) && section.fields.every(isRecord));
+  return isListedNote(row) && linkedId(row) !== null && linkedId(row.client) !== null
+    && Array.isArray(row.sections) && row.sections.every(section =>
+      isRecord(section) && Array.isArray(section.fields) && section.fields.every(isRecord));
 }

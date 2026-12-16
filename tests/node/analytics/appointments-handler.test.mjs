@@ -45,9 +45,13 @@ function fakeClient(result = {}) {
         calls.push(["outstanding"]);
         return { type: "loaded", summary: { balance: 5000, count: 1, overdue: 0, unsent: [], incomplete: false } };
       },
-      async getBriefing(appointmentId, clientId) {
-        calls.push(["briefing", appointmentId, clientId]);
-        return { type: "loaded", briefing: { appointmentId, clientId } };
+      async getClientFile(appointmentId, clientId) {
+        calls.push(["client", appointmentId, clientId]);
+        return { type: "loaded", file: { appointmentId, clientId } };
+      },
+      async getClientNote(appointmentId, clientId, noteId) {
+        calls.push(["note", appointmentId, clientId, noteId]);
+        return { type: "loaded", note: { id: noteId } };
       },
       async getBillingStatus(cursor) {
         calls.push(["billing", cursor]);
@@ -70,16 +74,18 @@ test("each accepted query reaches one named Zanda operation", async () => {
 
   const list = await invoke(handler, { method: "GET", query: {} });
   const detail = await invoke(handler, { method: "GET", query: { id: "19" } });
-  const briefing = await invoke(handler, { method: "GET", query: { id: "19", brief: "42" } });
+  const clientFile = await invoke(handler, { method: "GET", query: { id: "19", client: "42" } });
+  const note = await invoke(handler, { method: "GET", query: { id: "19", client: "42", note: "70" } });
 
   const outstanding = await invoke(handler, { method: "GET", query: { outstanding: "1" } });
   const practiceReview = await invoke(handler, { method: "GET", query: { review: "1" } });
   assert.deepEqual(calls, [
-    ["list"], ["get", 19], ["briefing", 19, 42], ["outstanding"], ["review"],
+    ["list"], ["get", 19], ["client", 19, 42], ["note", 19, 42, 70], ["outstanding"], ["review"],
   ]);
   assert.deepEqual(readPracticeReview(practiceReview.body), review);
   assert.deepEqual(outstanding.body, { balance: 5000, count: 1, overdue: 0, unsent: [], incomplete: false });
-  assert.deepEqual(briefing.body, { briefing: { appointmentId: 19, clientId: 42 } });
+  assert.deepEqual(clientFile.body, { file: { appointmentId: 19, clientId: 42 } });
+  assert.deepEqual(note.body, { note: { id: 70 } });
   assert.deepEqual([list.statusCode, detail.statusCode], [200, 200]);
   assert.deepEqual(readUpcomingAppointments(list.body), [summary]);
   assert.deepEqual(readAppointmentDetail(detail.body, 19), appointment);
@@ -169,7 +175,8 @@ test("other methods and queries are refused before Zanda is contacted", async ()
   for (const query of [
     { raw: "1" }, { id: "0" }, { id: "019" }, { id: "../client-profiles/42" },
     { id: ["19", "20"] }, { id: "19", extra: "1" }, { visitor: "19" },
-    { brief: "42" }, { id: "19", brief: ["42", "43"] }, { id: "19", brief: "42", extra: "1" },
+    { brief: "42" }, { id: "19", brief: "42" }, { client: "42" }, { id: "19", client: ["42", "43"] },
+    { id: "19", client: "42", extra: "1" }, { id: "19", client: "42", note: "0" }, { client: "42", note: "70" },
     { review: "0" }, { review: "1", outstanding: "1" },
   ]) {
     assert.equal((await invoke(handler, { method: "GET", query })).statusCode, 400, JSON.stringify(query));
@@ -251,10 +258,12 @@ test("each dashboard request URL reaches its operation through the local server"
   const handler = createAppointmentsHandler(() => client);
   for (const url of [
     appointmentsApiUrls.upcoming, appointmentsApiUrls.review, appointmentsApiUrls.outstanding, appointmentsApiUrls.billing,
-    appointmentsApiUrls.appointment(19), appointmentsApiUrls.briefing(19, 42),
+    appointmentsApiUrls.appointment(19), appointmentsApiUrls.client(19, 42), appointmentsApiUrls.note(19, 42, 70),
   ]) {
     const { response } = await serveLocally(localRequest({ url }), handler);
     assert.equal(response.statusCode, 200, url);
   }
-  assert.deepEqual(calls, [["list"], ["review"], ["outstanding"], ["billing", undefined], ["get", 19], ["briefing", 19, 42]]);
+  assert.deepEqual(calls, [
+    ["list"], ["review"], ["outstanding"], ["billing", undefined], ["get", 19], ["client", 19, 42], ["note", 19, 42, 70],
+  ]);
 });

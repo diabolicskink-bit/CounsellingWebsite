@@ -10,7 +10,9 @@ export const appointmentsApiUrls = {
   outstanding: `${appointmentsApiPath}?outstanding=1`,
   billing: `${appointmentsApiPath}?billing=1`,
   appointment: (id: number) => `${appointmentsApiPath}?id=${id}`,
-  briefing: (id: number, clientId: number) => `${appointmentsApiPath}?id=${id}&brief=${clientId}`,
+  client: (id: number, clientId: number) => `${appointmentsApiPath}?id=${id}&client=${clientId}`,
+  note: (id: number, clientId: number, noteId: number) =>
+    `${appointmentsApiPath}?id=${id}&client=${clientId}&note=${noteId}`,
 };
 
 const zandaFailureReasons = [

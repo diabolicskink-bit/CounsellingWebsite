@@ -11,7 +11,7 @@ import { privateRoutePaths } from "../../data/routes";
 import { formatCents, formatDate, sourceLabel } from "./analyticsFormatters";
 import type { AnalyticsReportStatus } from "./useAnalyticsReport";
 import { journeyLink } from "./journeyNavigation";
-import { bookingName, briefingPath, plural, relativeDay, relativeTimestamp } from "./overviewFormat";
+import { bookingName, clientPath, plural, relativeDay, relativeTimestamp } from "./overviewFormat";
 
 const visibleRows = 3;
 
@@ -26,11 +26,11 @@ type Tone = "critical" | "warning" | "info";
 
 function SessionTask({ session, today }: { session: PracticeReview["sessions"][number]; today: string }) {
   const { id, issues, noteTarget } = session;
-  const briefing = briefingPath(id);
+  const client = clientPath(id);
   return (
     <li>
       <div className="overview-task-row">
-        <Link className="overview-session-link" to={briefing}>
+        <Link className="overview-session-link" to={client}>
           <strong>{bookingName(session)}</strong>
           <small>{relativeDay(session.date, today)} · {session.startAt}</small>
         </Link>
@@ -46,7 +46,7 @@ function SessionTask({ session, today }: { session: PracticeReview["sessions"][n
                 </a>
               );
             }
-            return <Link key={issue} data-issue={issue} to={briefing} title={detail}>{label}</Link>;
+            return <Link key={issue} data-issue={issue} to={client} title={detail}>{label}</Link>;
           })}
         </span>
       </div>

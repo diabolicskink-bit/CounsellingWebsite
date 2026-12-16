@@ -41,6 +41,7 @@ export function bookingName({ group, clients }: { group?: string | null; clients
   return group ?? (clients.map(clientName).join(", ") || "No client linked");
 }
 
-export function briefingPath(id: number) {
-  return `${privateRoutePaths.analyticsAppointment}?id=${id}`;
+/** The client page, opened at one of their bookings. */
+export function clientPath(sessionId: number) {
+  return `${privateRoutePaths.analyticsClient}?session=${sessionId}`;
 }

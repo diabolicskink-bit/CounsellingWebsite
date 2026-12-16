@@ -14,11 +14,12 @@ type AppointmentsSelection =
   | { type: "outstanding" }
   | { type: "billing"; cursor?: string }
   | { type: "appointment"; id: number }
-  | { type: "briefing"; id: number; clientId: number };
+  | { type: "client"; id: number; clientId: number }
+  | { type: "note"; id: number; clientId: number; noteId: number };
 
 /**
  * Each view has one exact query shape, matching `appointmentsApiUrls`. A billing continuation
- * carries its cursor in a header. Briefing membership is checked against Zanda, not here.
+ * carries its cursor in a header. Client membership is checked against Zanda, not here.
  */
 function getSelection(query: AnalyticsRequest["query"] = {}, cursor: unknown): AppointmentsSelection | null {
   const keys = Object.keys(query).sort().join("&");
@@ -39,10 +40,16 @@ function getSelection(query: AnalyticsRequest["query"] = {}, cursor: unknown): A
       const id = parseZandaId(query.id);
       return id ? { type: "appointment", id } : null;
     }
-    case "brief&id": {
+    case "client&id": {
       const id = parseZandaId(query.id);
-      const clientId = parseZandaId(query.brief);
-      return id && clientId ? { type: "briefing", id, clientId } : null;
+      const clientId = parseZandaId(query.client);
+      return id && clientId ? { type: "client", id, clientId } : null;
+    }
+    case "client&id&note": {
+      const id = parseZandaId(query.id);
+      const clientId = parseZandaId(query.client);
+      const noteId = parseZandaId(query.note);
+      return id && clientId && noteId ? { type: "note", id, clientId, noteId } : null;
     }
     default:
       return null;
@@ -101,8 +108,11 @@ export function createAppointmentsHandler(getClient: () => ZandaClient = configu
         return send(response, client.listUpcomingAppointments(options), ({ appointments }) => ({ appointments }));
       case "appointment":
         return send(response, client.getAppointment(selection.id, options), ({ appointment }) => ({ appointment }));
-      case "briefing":
-        return send(response, client.getBriefing(selection.id, selection.clientId), ({ briefing }) => ({ briefing }));
+      case "client":
+        return send(response, client.getClientFile(selection.id, selection.clientId), ({ file }) => ({ file }));
+      case "note":
+        return send(response, client.getClientNote(selection.id, selection.clientId, selection.noteId),
+          ({ note }) => ({ note }));
       case "billing":
         return send(response, client.getBillingStatus(selection.cursor, options), ({ batch }) => batch);
       case "outstanding":

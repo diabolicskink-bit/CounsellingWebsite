@@ -39,8 +39,8 @@ const analyticsRoutes: readonly LazyRoute[] = [
     Page: lazy(() => import("../pages/analytics/DailyAnalyticsPage")),
   },
   {
-    path: privateRoutePaths.analyticsAppointment,
-    Page: lazy(() => import("../pages/analytics/AppointmentPage")),
+    path: privateRoutePaths.analyticsClient,
+    Page: lazy(() => import("../pages/analytics/ClientPage")),
   },
   {
     path: privateRoutePaths.analyticsBilling,

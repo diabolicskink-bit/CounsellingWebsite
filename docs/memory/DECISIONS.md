@@ -22,11 +22,17 @@ Consequential decisions and milestones that help later work. Git retains detaile
 - When adding the first entry for a new month, move completed months to `archive/DECISIONS-YYYY-MM.md` and update the archive index. Preserve links to moved entries or update their incoming references.
 - Condense older history around decisions, outcomes and consequential transitions. Git preserves routine detail. Retain meaningful dates and tracker IDs; replace superseded pending statements with the recorded later outcome, and ensure unresolved work remains discoverable through its current owner. Routine log maintenance does not need its own milestone.
 
+## 2026-12-16 - Session Briefing Becomes A Client Page
+
+- The session briefing is now a [client page](../plans/ZANDA-API-CONNECTIVITY.md#client-page) at `/analytics/overview/client?session=…`, opened at one booking. It still leads with what a session needs: a catch-up on the last session, what happened since, the next booking and money owed, with the last session's note open. Around that it shows the whole course of sessions, every clinical and admin note one at a time, the full Zanda profile and unpaid invoices.
+- At the owner's request the page shows more client information, including the date of birth that previously stayed on the server. The owner does not use Zanda forms or referrals, so the page no longer reads forms and does not read referrals.
+- Every client read still verifies membership against the booking live and stays uncached. Verified with synthetic Zanda responses and a mocked browser render; no live Zanda check yet.
+
 ## 2026-12-16 - Overview Rebuilt Around Follow-Up
 
 - [Overview](../reference/SYSTEM.md#http-interfaces) now leads with the current or next session and a to-do list: ended sessions without an outcome, completed clinical note or invoice; unsent and overdue invoices; and failed form sends with no later enquiry. A read-only [practice review](../plans/ZANDA-API-CONNECTIVITY.md#practice-review) supplies the session checks, clients with nothing booked and four-week attendance.
 - A new [Overview summary report](../reference/SYSTEM.md#reporting-semantics) gives 56 days of daily visits, paid visits and enquiries with recent enquiry outcomes, so Overview shows website activity without loading monthly visit histories.
-- The owner has no booking-confirmation process and moves bookings from Pending straight to Completed. Overview and briefings therefore show no Pending or Confirmed status; an ended booking still awaiting an outcome shows **No outcome** and joins the to-do list.
+- The owner has no booking-confirmation process and moves bookings from Pending straight to Completed. Overview and client pages therefore show no Pending or Confirmed status; an ended booking still awaiting an outcome shows **No outcome** and joins the to-do list.
 - Bookings under 30 minutes, such as free consults, are checked for an outcome only, and group notes are not checked because Zanda links them to the group booking. These rules come from the API reference, not observed practice data, and may need tuning once live.
 - Verified with synthetic Zanda responses, a mocked browser render, and the new database fixture test run against embedded PostgreSQL in place of Preview. No live Zanda or Preview data check yet; Preview has no Zanda key, so only the website panel can be checked there.
 
@@ -36,7 +42,7 @@ Consequential decisions and milestones that help later work. Git retains detaile
 - [Overview](../reference/SYSTEM.md#http-interfaces) reads today's appointments and the following seven days independently of the website reports. The temporary record inspector was removed so the browser receives appointment summaries only. The key remains local and live appointment data has not been verified.
 - The client separates [transport and operations](../plans/ZANDA-API-CONNECTIVITY.md#where-the-connection-belongs), with the dashboard's response shape in a shared contract. The Vite plugin hosts the same appointments handler behind its loopback guard so local and deployed requests follow the same query rules.
 - To reduce repeated Zanda calls between views, the [request cache](../plans/ZANDA-API-CONNECTIVITY.md#request-caching-and-limits) retains selected validated raw responses in server memory for up to two minutes. This includes fields outside the dashboard contract. Clinical briefings always verify membership live. Each client limits outbound requests and honours rate-limit delays.
-- The owner chose to open the previous session’s clinical note by default in the [private session briefing](../plans/ZANDA-API-CONNECTIVITY.md#session-briefing). The server checks the selected participant and previous appointment before returning the note. The page has a quick hide control and keeps no persistent copy.
+- The owner chose to open the previous session’s clinical note by default in the [private session briefing](../plans/ZANDA-API-CONNECTIVITY.md#client-page). The server checks the selected participant and previous appointment before returning the note. The page has a quick hide control and keeps no persistent copy.
 - Verified with synthetic responses only. [Availability and booking](../plans/ZANDA-API-CONNECTIVITY.md#future-public-features) remain proposals.
 
 ## 2026-12-15 - Single Visitor Journey Page

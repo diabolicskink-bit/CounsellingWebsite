@@ -40,7 +40,7 @@ export function isAppointmentInvoice(row: unknown): row is AppointmentInvoice {
     && Array.isArray(row.items) && row.items.every(item => typeof item === "string"));
 }
 
-export function isOverdue(invoice: InvoiceDetails, today: string) {
+export function isOverdue(invoice: Pick<InvoiceDetails, "balance" | "due">, today: string) {
   return invoice.balance > 0 && invoice.due !== null && invoice.due < today;
 }
 

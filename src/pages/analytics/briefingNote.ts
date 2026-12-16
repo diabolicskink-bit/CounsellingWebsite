@@ -1,4 +1,4 @@
-import type { SessionNote } from "../../contracts/appointmentContract";
+import type { SessionNote } from "../../contracts/clientContract";
 
 // Some text fields arrive with no separator where a paragraph or heading ended.
 // Allow short words like "it" and acronyms, but avoid splitting "Dr.Jones", initials and decimals.

@@ -13,7 +13,7 @@ import "./analytics.css";
 
 type AnalyticsDetailTitle =
   | "Billing status"
-  | "Session briefing"
+  | "Client"
   | "Daily activity"
   | "Excluded enquiries"
   | "Excluded visitors"

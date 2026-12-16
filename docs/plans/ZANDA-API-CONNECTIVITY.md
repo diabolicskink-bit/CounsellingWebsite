@@ -2,7 +2,7 @@
 
 **Vive Counselling · 16 December 2026**
 
-The [read-only server client](../../src/server/zanda/client.ts) supplies the practice schedule, review, session briefings and billing for one Australian practice. The separate [manual connection check](../../scripts/qa/check-zanda.mjs) requests at most one practice location and reads no client records.
+The [read-only server client](../../src/server/zanda/client.ts) supplies the practice schedule, review, client pages and billing for one Australian practice. The separate [manual connection check](../../scripts/qa/check-zanda.mjs) requests at most one practice location and reads no client records.
 
 ## Where the connection belongs
 
@@ -20,7 +20,7 @@ scripts/qa/check-zanda.mjs    middleware.ts Basic Auth       scripts/dev/zandaPl
          +------------------+---------------------+
                             v
                   src/server/zanda/client.ts names the operations
-                  appointments.ts, review.ts, briefing.ts and billing.ts
+                  appointments.ts, review.ts, clientFile.ts and billing.ts
                   map records to dashboard contracts
                             |
                   src/server/zanda/transport.ts
@@ -30,9 +30,9 @@ scripts/qa/check-zanda.mjs    middleware.ts Basic Auth       scripts/dev/zandaPl
                   Zanda Australian API v1
 ```
 
-The caller supplies the key and `fetch` when it constructs the client. The [transport](../../src/server/zanda/transport.ts) handles request construction, authentication, the deadline, pagination, linked-record lookups and failure classification. The [agenda and practice review](../../src/server/zanda/appointments.ts) share the same date filtering and booking order. The [review](../../src/server/zanda/review.ts) also needs withdrawn sessions for attendance counts. Booking details and the [briefing](../../src/server/zanda/briefing.ts) share the active booking check. The briefing always repeats that check against Zanda before accessing the selected client. The [billing scan](../../src/server/zanda/billing.ts) uses the same [invoice calculations](../../src/server/zanda/invoices.ts) as the booking and briefing.
+The caller supplies the key and `fetch` when it constructs the client. The [transport](../../src/server/zanda/transport.ts) handles request construction, authentication, the deadline, pagination, linked-record lookups and failure classification. The [agenda and practice review](../../src/server/zanda/appointments.ts) share the same date filtering and booking order. The [review](../../src/server/zanda/review.ts) also needs withdrawn sessions for attendance counts. Booking details and the [client file](../../src/server/zanda/clientFile.ts) share the active booking check. Client reads always repeat that check against Zanda before accessing the selected client. The [billing scan](../../src/server/zanda/billing.ts) uses the same [invoice calculations](../../src/server/zanda/invoices.ts) as the booking and client file.
 
-Expose named methods only. Callers cannot supply a URL, path, HTTP method, headers or arbitrary query parameters. Keep the client and transport out of React, prerendering and middleware. The [appointments handler](../../api/analytics/appointments.ts) owns its query rules and response. The [shared request contract](../../src/contracts/zandaContract.ts) defines URLs, headers, IDs and failure categories. The [appointment contract](../../src/contracts/appointmentContract.ts) defines schedules, attendance, briefings and practice review results. The [billing contract](../../src/contracts/billingContract.ts) owns invoice amounts, payment status and validation for both appointment details and billing. The local Vite plugin hosts that same handler. The practice key authenticates Vive to Zanda and says nothing about the visitor.
+Expose named methods only. Callers cannot supply a URL, path, HTTP method, headers or arbitrary query parameters. Keep the client and transport out of React, prerendering and middleware. The [appointments handler](../../api/analytics/appointments.ts) owns its query rules and response. The [shared request contract](../../src/contracts/zandaContract.ts) defines URLs, headers, IDs and failure categories. The [appointment contract](../../src/contracts/appointmentContract.ts) defines schedules, attendance and practice review results. The [client contract](../../src/contracts/clientContract.ts) defines the client file and the rule for the note a client page opens on. The [billing contract](../../src/contracts/billingContract.ts) owns invoice amounts, payment status and validation for both appointment details and billing. The local Vite plugin hosts that same handler. The practice key authenticates Vive to Zanda and says nothing about the visitor.
 
 ## Request caching and limits
 
@@ -40,18 +40,19 @@ The [endpoint definitions](../../src/server/zanda/endpoints.ts) pair each path a
 
 One client serves the local Vite process or a warm deployment instance. The handler replaces the client when its credential changes. An access refusal clears its caches. Identical reads of cacheable endpoints share work in progress. The key includes the resource ID or sorted query parameters, including filters, page size and cursor. Failed reads and pages from cursor walks are discarded. Expiry is checked on access as well as by timer. At capacity the oldest entry is evicted.
 
-Dashboard **Refresh data** and retries send `x-zanda-refresh: 1`. This bypasses completed entries for the requested operation and its linked reads and replaces them on success. Briefing reads and the manual connection check skip the cache entirely. Both HTTP boundaries retain `no-store`.
+Dashboard **Refresh data** and retries send `x-zanda-refresh: 1`. This bypasses completed entries for the requested operation and its linked reads and replaces them on success. Client-file and note reads and the manual connection check skip the cache entirely. Both HTTP boundaries retain `no-store`.
 
 The client limits outbound calls to 100 starts in a rolling minute. A 429 pauses new calls for the provider's `Retry-After` delay, or one minute without a usable delay. Refresh cannot override the limit. There is no automatic retry. Other instances and integrations can consume the same allowance.
 
-## Session briefing
+## Client page
 
-The [booking page](../../src/pages/analytics/AppointmentPage.tsx) first requests the appointment, linked clients and booking invoices. A separate [client briefing](../../src/server/zanda/briefing.ts) rechecks the appointment and its client IDs before making any client-specific reads. The server derives all filters from the verified booking and selected participant. A failure here leaves the appointment visible.
+The [client page](../../src/pages/analytics/ClientPage.tsx) opens at one booking. It first requests the appointment, linked clients and booking invoices. The [client file](../../src/server/zanda/clientFile.ts) rechecks the appointment and its client IDs before making any client-specific reads. The server derives all filters from the verified booking and selected participant. A failure here leaves the booking visible.
 
-- Look back through up to 25 earlier active appointments, excluding future dates. Show the latest five and use the last one marked `Completed` for the clinical note. Look ahead through ten bookings and show up to two follow-ups.
-- Request up to ten [clinical notes](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json) for that session and client, newest first. Prefer a completed note and use a labelled draft when only drafts match. Check both links again on the selected note before returning its text. Never substitute another session’s note.
-- Show the three most recent forms with status and dates. Count other overdue active invoices separately from the current booking. Withhold the overdue total if the page is incomplete or the amounts cannot be verified.
-- Keep the participant-specific briefing uncached. Neither clinical note text nor client details belong in the page title, tracking, diagnostics or persistent storage.
+- Read the [client profile](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json) and walk the client's active appointments and their notes listing in full. An incomplete or unverifiable list is returned as unavailable, never as empty. Withdrawn bookings without a time are skipped. When Zanda returns both a group appointment and the client's own participant booking, the participant booking replaces it and takes over the group's notes.
+- The notes listing gives names, types, statuses, dates and links without text. The server reads one note's text with the file: the booking's own once it is `Completed`, otherwise that of the last completed session before it. It prefers a completed clinical note to a draft and checks the client and appointment links again on the detail. Never substitute another session's note. Other notes load one at a time through a separate request that rechecks membership and the note's client.
+- Read one page of up to 100 unpaid active invoices for the client. Withhold the list if another page exists or any invoice cannot be verified.
+- The practice uses neither forms nor referrals, so the page reads neither.
+- Keep client reads uncached. Neither clinical note text nor client details belong in the page title, tracking, diagnostics or persistent storage.
 
 ## Practice billing
 
@@ -65,12 +66,12 @@ Overview uses one batch with [Zanda’s unpaid filter](https://zandaapi.zandahea
 
 The [review operation](../../src/server/zanda/review.ts) supports the Overview to-do list and caseload. It reads one active appointments list from the start of the Perth day 28 days ago through the end of the day 42 days ahead, and in parallel lists `Clinical` notes by [activity date](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json) from the same start through today. Both are complete cursor walks; an incomplete appointments list fails the review. A failed notes read leaves the other checks and returns `notesChecked: false`.
 
-- An ended client booking still `Pending`, `Confirmed`, `Arrived` or `Undetermined` has no outcome. Briefings use the last `Completed` session, so this also keeps the next briefing accurate.
+- An ended client booking still `Pending`, `Confirmed`, `Arrived` or `Undetermined` has no outcome. Client pages prepare from the last `Completed` session, so this also keeps the next catch-up accurate.
 - A `Completed` booking of at least 30 minutes needs a completed clinical note linked to that appointment, and at least one linked invoice. Zanda's null invoice collection means none; a missing collection is unknown and not flagged. Shorter bookings, such as a free consult, are checked for an outcome only.
 - Group notes link to the group booking, so neither group nor participant bookings are checked for notes. Participant bookings carry their own outcome and invoices. Personal appointments are ignored.
 - A client is unbooked when their latest ended, non-withdrawn booking is in the review period and no later booking exists through the end of the period ahead.
 
-Profiles are read, through the shared profile cache, only for clients the result names. The review uses the uncached notes listing to match clinical notes to appointments. The API IDs match the booking and client. Staff links use the [profile’s `clientNumber` and the draft’s `noteNumber`](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json) in `/Profile/{clientNumber}/Notes#cp{noteNumber}`. Without a unique matching draft and a valid note number, Overview omits the fragment. Without a single identifiable client and a valid client number, it keeps the briefing link. This requires no note-detail request or note text.
+Profiles are read, through the shared profile cache, only for clients the result names. The review uses the uncached notes listing to match clinical notes to appointments. The API IDs match the booking and client. Staff links use the [profile’s `clientNumber` and the draft’s `noteNumber`](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json) in `/Profile/{clientNumber}/Notes#cp{noteNumber}`. Without a unique matching draft and a valid note number, Overview omits the fragment. Without a single identifiable client and a valid client number, it keeps the client page link. This requires no note-detail request or note text.
 
 ## Credential boundary
 
@@ -132,10 +133,10 @@ If the key is exposed, revoke it in Zanda immediately. For planned replacement, 
 
 ## How to verify the implementation
 
-Use the [client tests](../../tests/node/server/zanda.test.mjs), [briefing tests](../../tests/node/server/briefing.test.mjs), [review tests](../../tests/node/server/review.test.mjs) and [appointments handler tests](../../tests/node/analytics/appointments-handler.test.mjs) with synthetic responses. Keep the live script outside automated test and build commands.
+Use the [client tests](../../tests/node/server/zanda.test.mjs), [client file tests](../../tests/node/server/client-file.test.mjs), [review tests](../../tests/node/server/review.test.mjs) and [appointments handler tests](../../tests/node/analytics/appointments-handler.test.mjs) with synthetic responses. Keep the live script outside automated test and build commands.
 
 - Verify that missing configuration makes zero requests. Check the exact destination, GET method, required headers, redirect policy and deadline with a fake key.
-- Exercise empty and populated pages, including a page with a next cursor. The connection check and bounded briefing queries read a single page each. The weekly list must follow valid cursors or fail if incomplete. Billing can resume after five pages.
+- Exercise empty and populated pages, including a page with a next cursor. The connection check and a client's unpaid invoices read a single page each. The weekly list and a client's bookings and notes must follow valid cursors or fail if incomplete. Billing can resume after five pages.
 - Verify the private handler and local access checks, appointment identity, time boundaries, linked record failures and billing totals.
 - Simulate denied access, rate limiting with and without a delay, redirects, server failure and a stalled body. Assert the failure category and absence of retries.
 - Put distinct synthetic secrets and record values in headers, bodies and thrown errors. Confirm none appear in the result, console output or error stream.

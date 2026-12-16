@@ -1,6 +1,6 @@
 import { listUpcomingAppointments, loadAppointment } from "./appointments.ts";
 import { loadBillingBatch, loadOutstanding } from "./billing.ts";
-import { loadBriefing } from "./briefing.ts";
+import { loadClientFile, loadClientNote } from "./clientFile.ts";
 import type { ZandaFailure } from "./contracts.ts";
 import { loadPracticeReview } from "./review.ts";
 import { createZandaConnection, createZandaTransport, type ZandaDependencies } from "./transport.ts";
@@ -33,7 +33,10 @@ export function createZandaClient(dependencies: ZandaDependencies) {
     getAppointment: (id: number, options?: ReadOptions) => loadAppointment(read(options), id),
 
     /** Always live: membership must be verified before any client-specific read. */
-    getBriefing: (appointmentId: number, clientId: number) => loadBriefing(uncached(), appointmentId, clientId),
+    getClientFile: (appointmentId: number, clientId: number) => loadClientFile(uncached(), appointmentId, clientId),
+
+    getClientNote: (appointmentId: number, clientId: number, noteId: number) =>
+      loadClientNote(uncached(), appointmentId, clientId, noteId),
 
     getBillingStatus: (cursor?: string, options?: ReadOptions) => loadBillingBatch(read(options), { cursor }),
 
