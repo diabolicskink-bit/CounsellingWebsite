@@ -1,5 +1,5 @@
 import { CalendarClock, Check, ChevronDown, ClipboardList, Copy, FileText, Globe2, Mail, Phone, Receipt, UserRound } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { getPerthDateKey } from "../../contracts/analyticsContract";
 import {
   briefingHistoryLimit,
@@ -11,12 +11,17 @@ import {
   type SessionNote,
 } from "../../contracts/appointmentContract";
 import { formatCents, formatDate } from "./analyticsFormatters";
+import { formatNoteSections } from "./briefingNote";
 import { attendanceLabel, clientSessionTime, daysBetweenSessions } from "./briefingTime";
 import useNow from "./useNow";
 
 const shortDate = (date: string) => formatDate(date, true);
 
 function Note({ note }: { note: SessionNote }) {
+  const [original, setOriginal] = useState(false);
+  const sections = formatNoteSections(note.sections);
+  const hasInferredBreaks = sections.some(section => section.fields.some(field => field.paragraphs));
+
   return (
     <details className="brief-note" open>
       <summary>
@@ -25,15 +30,27 @@ function Note({ note }: { note: SessionNote }) {
         <span className="brief-status" data-state={note.status}>{note.status}</span>
         <ChevronDown size={17} />
       </summary>
-      {note.author && <p className="brief-muted">By {note.author}</p>}
-      {!note.sections.length && <p className="brief-muted">This note has no readable text.</p>}
-      {note.sections.map((section, i) => (
+      <div className="brief-note-meta">
+        {note.author && <p className="brief-muted">By {note.author}</p>}
+        {hasInferredBreaks && (
+          <button type="button" onClick={() => setOriginal(!original)}>
+            {original ? "Show formatted text" : "Show original text"}
+          </button>
+        )}
+      </div>
+      {!sections.length && <p className="brief-muted">This note has no readable text.</p>}
+      {sections.map((section, i) => (
         <div className="brief-section" key={i}>
           {section.label && <h3>{section.label}</h3>}
           {section.fields.map((field, j) => (
             <div key={j}>
               {field.label && field.label !== section.label && <h4>{field.label}</h4>}
-              <p>{field.text}</p>
+              {original || !field.paragraphs ? <p>{field.text}</p> : field.paragraphs.map((paragraph, index) => (
+                <Fragment key={index}>
+                  {paragraph.heading && <h4 className="brief-note-subheading">{paragraph.heading}</h4>}
+                  <p>{paragraph.text}</p>
+                </Fragment>
+              ))}
             </div>
           ))}
         </div>

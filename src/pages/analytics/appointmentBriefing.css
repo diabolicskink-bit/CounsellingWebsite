@@ -157,10 +157,28 @@
 .brief-note summary:hover { color: var(--report-purple-dark); }
 .brief-note summary svg:last-child { margin-left: auto; }
 .brief-note[open] summary svg:last-child { transform: rotate(180deg); }
+.brief-note-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+.brief-note-meta button {
+  margin-left: auto;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--report-purple-dark);
+  font-size: 0.81rem;
+  font-weight: 650;
+}
+.brief-note-meta button:hover { text-decoration: underline; }
 .brief-section { margin-top: 22px; }
 .brief-section h3 { color: var(--report-purple-dark); font-size: 1rem; font-weight: 720; }
 .brief-section h4 { margin: 14px 0 2px; font-size: 0.9rem; font-weight: 720; }
+.brief-section .brief-note-subheading {
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
 .brief-section p { max-width: 74ch; margin-top: 5px; line-height: 1.68; }
+.brief-section p + p { margin-top: 0.9em; }
+.brief-section p + h4 { margin-top: 1.35em; }
 .brief-section > div + div { margin-top: 12px; }
 .brief-subhead { margin: 18px 0 4px; color: var(--report-muted); font-size: 0.84rem; font-weight: 680; }
 .brief-panel ul { list-style: none; margin: 0; padding: 0; }
