@@ -23,7 +23,7 @@
 .overview button:disabled { opacity: .6; cursor: default; }
 .overview h2, .overview-heading, .overview-heading p, .overview-heading span, .overview button,
 .overview-eyebrow, .overview-place, .overview-focus a, .overview-balance div, .overview-billing-link,
-.overview-agenda-head, .overview-day-heading, .overview-day-heading span, .overview-check,
+.overview-agenda-head, .overview-day-heading, .overview-day-heading span, .overview-invoice, .overview-owing,
 .overview-clear, .overview-tags, .overview-tags span {
   display: flex;
   align-items: center;
@@ -40,7 +40,7 @@
 .overview-heading p { color: var(--report-purple-dark); font-weight: 660; flex-wrap: wrap; gap: 2px 15px; }
 .overview-heading span { color: var(--report-muted); font-weight: 550; gap: 5px; }
 .overview-heading button { flex: none; }
-.overview-focus, .overview-balance, .overview-agenda, .overview-checks, .overview-message {
+.overview-focus, .overview-balance, .overview-agenda, .overview-unsent, .overview-message {
   background: white;
   border-radius: 20px;
   box-shadow: var(--report-shadow);
@@ -107,7 +107,7 @@
 .overview-balance p { margin: 20px 0 3px; font-size: .81rem; }
 .overview-balance strong { font-size: clamp(1.9rem, 3vw, 2.35rem); line-height: 1.18; letter-spacing: -.04em; }
 .overview-balance div { margin-top: 10px; flex-wrap: wrap; }
-.overview-balance div span, .overview-state, .overview-checks h2 span {
+.overview-balance div span, .overview-state, .overview-unsent h2 span {
   border-radius: 7px;
   font-size: .75rem;
   font-weight: 680;
@@ -122,7 +122,7 @@
 .overview-balance small { margin-top: 8px; color: #92581d; }
 .overview-billing-link { margin-top: auto; padding-top: 18px; font-size: .81rem; font-weight: 670; color: var(--report-purple-dark); }
 
-.overview-agenda, .overview-checks { align-self: start; }
+.overview-agenda, .overview-unsent { align-self: start; }
 .overview-agenda { padding: 0; }
 .overview-agenda-head { margin: 20px var(--inset) 16px; flex-wrap: wrap; gap: 4px 12px; }
 .overview-agenda-head > span, .overview-day-heading > span { color: var(--report-muted); font-size: .8rem; }
@@ -179,7 +179,7 @@
   border-left: 4px solid transparent;
 }
 .overview-agenda li:last-child .overview-row { border-radius: 0 0 18px 18px; }
-.overview-time, .overview-client, .overview-check > span { display: grid; gap: 3px; min-width: 0; }
+.overview-time, .overview-client, .overview-invoice > span:first-child { display: grid; gap: 3px; min-width: 0; }
 .overview-time strong { font-size: .98rem; }
 .overview-time span, .overview-client small, .overview-tags { font-size: .79rem; color: var(--report-muted); }
 .overview-client { border-left: 1px solid var(--report-line); padding-left: 18px; }
@@ -187,52 +187,34 @@
 .overview-tags { flex-wrap: wrap; gap: 3px 14px; }
 .overview-tags span { gap: 5px; }
 .overview-tags span:has(.lucide-flag) { color: var(--report-purple-dark); }
-.overview-arrow, .overview-check > svg { color: var(--report-faint); }
+.overview-arrow { color: var(--report-faint); }
 .overview-state:is([data-state="Confirmed"], [data-state="Completed"], [data-state="Arrived"]) {
   background: var(--report-mint);
   color: #12604e;
 }
-.overview-state[data-state="Pending"], .overview-checks h2 span { background: #fff2d6; color: #91540c; }
+.overview-state[data-state="Pending"], .overview-unsent h2 span { background: #fff2d6; color: #91540c; }
 .overview [data-past="true"] .overview-row { color: var(--report-muted); }
 .overview [data-current="true"] .overview-row { border-left-color: var(--report-purple); background: #f6f5ff; }
 .overview a.overview-row:hover { background: #f3f2ff; }
-.overview a.overview-row:hover strong, .overview a.overview-check:hover strong { color: var(--report-purple-dark); }
-.overview-checks h2 svg { color: #cb7921; }
-.overview-checks h2 span { margin-left: auto; }
-.overview-checks p { margin: 10px 0 15px; }
-.overview-check {
+.overview a.overview-row:hover strong, .overview a.overview-invoice:hover strong { color: var(--report-purple-dark); }
+.overview-unsent { grid-column: -2 / -1; }
+.overview-unsent h2 svg { color: #cb7921; }
+.overview-unsent h2 span { margin-left: auto; }
+.overview-unsent p { margin: 10px 0 15px; }
+.overview-unsent p a { color: var(--report-purple-dark); text-decoration: underline; }
+.overview-invoice {
   font-size: .79rem;
   color: var(--report-muted);
   border-top: 1px solid var(--report-line);
   justify-content: space-between;
   padding: 15px 0;
 }
-.overview-check:last-child { padding-bottom: 0; }
-.overview-check small { color: #965a17; font-size: .77rem; font-weight: 650; }
-.overview-check strong { color: var(--report-ink); font-size: .93rem; }
+.overview-invoice:last-child { padding-bottom: 0; }
+.overview-invoice strong { color: var(--report-ink); font-size: .93rem; }
+.overview-owing { font-weight: 680; font-size: .88rem; color: var(--report-purple-dark); }
 .overview-clear { color: #12604e; background: #edf9f3; border-radius: 9px; padding: 12px; font-size: .86rem; }
 .overview-message { gap: 14px; }
 .overview-free { padding: 28px var(--inset); }
-.overview .overview-raw {
-  justify-self: start;
-  grid-column: 1 / -1;
-  padding: 6px 0;
-  background: transparent;
-  border: 0;
-  color: var(--report-muted);
-}
-.overview .overview-raw:hover { color: var(--report-purple-dark); }
-.overview-agenda pre {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  max-height: 360px;
-  overflow: auto;
-  padding: 18px;
-  margin: 0 var(--inset) 14px;
-  background: #f6f6fc;
-  font-size: .78rem;
-  border-radius: 10px;
-}
 
 @media (max-width: 990px) {
   .overview { gap: 14px; grid-template-columns: minmax(0, 1fr) 300px; }

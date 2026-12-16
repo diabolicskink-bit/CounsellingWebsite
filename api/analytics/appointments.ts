@@ -10,7 +10,7 @@ import { billingCursorHeader, isBillingCursor } from "../../src/contracts/billin
 import { createZandaClient, type ZandaClient } from "../../src/server/zanda/client.ts";
 
 type AppointmentsSelection =
-  | { type: "upcoming"; includeRaw: boolean }
+  | { type: "upcoming" }
   | { type: "billing" }
   | { type: "outstanding" }
   | { type: "briefing"; id: number; clientId: number }
@@ -19,7 +19,7 @@ type AppointmentsSelection =
 /** Briefings always need both a booking and a client. Membership is checked against Zanda. */
 function getSelection(query: AnalyticsRequest["query"] = {}): AppointmentsSelection | null {
   const entries = Object.entries(query);
-  if (entries.length === 0) return { type: "upcoming", includeRaw: false };
+  if (entries.length === 0) return { type: "upcoming" };
   if (entries.length === 2) {
     const id = parseZandaId(query.id);
     const clientId = parseZandaId(query.brief);
@@ -30,7 +30,6 @@ function getSelection(query: AnalyticsRequest["query"] = {}): AppointmentsSelect
   const [[key, value]] = entries;
   if (key === "billing" && value === "1") return { type: "billing" };
   if (key === "outstanding" && value === "1") return { type: "outstanding" };
-  if (key === "raw") return value === "1" ? { type: "upcoming", includeRaw: true } : null;
 
   const id = key === "id" ? parseZandaId(value) : null;
   return id ? { type: "appointment", id } : null;
@@ -90,7 +89,7 @@ export function createAppointmentsHandler(getClient: () => ZandaClient = createC
       return response.status(200).json(body);
     }
 
-    const result = await client.listUpcomingAppointments({ includeRaw: selection.includeRaw });
+    const result = await client.listUpcomingAppointments();
     if (result.type === "failed") return sendZandaFailure(response, result.reason);
     const body: UpcomingAppointmentsApiResponse = { appointments: result.appointments };
     return response.status(200).json(body);

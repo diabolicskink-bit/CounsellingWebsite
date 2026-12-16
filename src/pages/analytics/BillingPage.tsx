@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, CircleDollarSign, ExternalLink, Mail, Receipt, Search } from "lucide-react";
 import { Link } from "react-router-dom";
 import { getPerthDateKey } from "../../contracts/analyticsContract";
-import type { BillingInvoice } from "../../contracts/billingContract";
+import { zandaInvoiceUrl, type BillingInvoice } from "../../contracts/billingContract";
 import { privateRoutePaths } from "../../data/routes";
 import useDocumentMetadata from "../../hooks/useDocumentMetadata";
 import { AnalyticsShell } from "./AnalyticsShell";
@@ -19,6 +19,7 @@ type Filter = "all" | "email" | "unpaid";
 function InvoiceRow({ invoice, today }: { invoice: BillingInvoice; today: string }) {
   const { number, client, payer, appointmentId, date, startAt, due, charges, paid, balance, emailed } = invoice;
   const overdue = balance > 0 && due && due < today;
+  const url = zandaInvoiceUrl(number);
   const session = `${formatDate(date, true)} · ${startAt}`;
   return (
     <tr>
@@ -33,8 +34,8 @@ function InvoiceRow({ invoice, today }: { invoice: BillingInvoice; today: string
       </td>
       <td>
         <strong>
-          {/^\d+$/.test(number) ? (
-            <a href={`https://my.zandahealth.com/Invoice/Edit/${number}`} target="_blank" rel="noopener noreferrer"
+          {url ? (
+            <a href={url} target="_blank" rel="noopener noreferrer"
               title="Open invoice in Zanda" aria-label={`Open invoice #${number} in Zanda (new tab)`}>
               #{number} <ExternalLink size={14} aria-hidden="true" />
             </a>

@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import {
-  ArrowRight, Braces, CalendarDays, CheckCheck, ChevronRight, Clock3, Eye, EyeOff,
-  Flag, ListChecks, MapPin, Receipt, Timer,
+  ArrowRight, CalendarDays, CheckCheck, ChevronRight, Clock3, ExternalLink, Eye, EyeOff,
+  Flag, Mail, MapPin, Receipt, Timer,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { getPerthDateKey } from "../../contracts/analyticsContract";
 import { appointmentsApiPath, overviewDaysAhead, readUpcomingAppointments } from "../../contracts/appointmentContract";
-import { readOutstanding, type OutstandingSummary } from "../../contracts/billingContract";
+import { readOutstanding, zandaInvoiceUrl, type OutstandingSummary } from "../../contracts/billingContract";
 import { privateRoutePaths } from "../../data/routes";
 import useDocumentMetadata from "../../hooks/useDocumentMetadata";
 import { formatDate, formatTime, parseDateKey, shiftDateKey } from "./analyticsFormatters";
@@ -69,7 +69,9 @@ function NextSession({ slot, today, now, hidden }: ScheduleContext & { slot?: Se
   );
 }
 
-function Balance({ summary, loading }: { summary?: OutstandingSummary; loading: boolean }) {
+type BillingProps = { summary?: OutstandingSummary; loading: boolean };
+
+function Balance({ summary, loading }: BillingProps) {
   return (
     <Link className="overview-balance" to={privateRoutePaths.analyticsBilling}>
       <h2><Receipt size={20} /> Billing status <ArrowRight size={19} /></h2>
@@ -89,36 +91,42 @@ function Balance({ summary, loading }: { summary?: OutstandingSummary; loading: 
   );
 }
 
-function Checks({ slots, today, hidden }: ScheduleContext & { slots: SessionSlot[] }) {
+function UnsentInvoices({ summary, loading, hidden }: BillingProps & { hidden: boolean }) {
   const [expanded, setExpanded] = useState(false);
+  const invoices = summary?.unsent ?? [];
   return (
-    <aside className="overview-checks">
-      <h2><ListChecks size={21} /> To check <span>{slots.length}</span></h2>
-      <p>Attendance today and reminders or confirmations in the next 48 hours.</p>
-      {!slots.length && <div className="overview-clear"><CheckCheck size={18} /> Nothing to check</div>}
-      {slots.slice(0, expanded ? slots.length : 4).map((slot, index) => {
+    <aside className="overview-unsent">
+      <h2><Mail size={20} /> Unsent invoices {summary && <span>{invoices.length}</span>}</h2>
+      {!summary ? <p>{loading ? "Checking invoices…" : "Invoice status unavailable."}</p> : (
+        <p>Past appointments with a balance owing and no email recorded in Zanda.</p>
+      )}
+      {summary?.incomplete && <p>Partial results. <Link to={privateRoutePaths.analyticsBilling}>Review billing</Link></p>}
+      {summary && !summary.incomplete && !invoices.length &&
+        <div className="overview-clear"><CheckCheck size={18} /> No invoices awaiting email</div>}
+      {invoices.slice(0, expanded ? invoices.length : 4).map(({ number, client, date, balance }) => {
+        const url = zandaInvoiceUrl(number);
         const label = (
           <>
             <span>
-              <small>{slot.check}</small>
-              <strong>{sessionName(slot, hidden)}</strong>
-              <span>{dayName(slot.date, today)} · {slot.startAt} · {slot.attendanceState}</span>
+              <strong>{hidden ? "Private client" : client ?? "Client unavailable"}</strong>
+              <span>#{number} · {formatDate(date, true)}</span>
             </span>
-            {slot.id && <ChevronRight size={17} />}
+            <span className="overview-owing">{currency.format(balance / 100)} {url && <ExternalLink size={14} />}</span>
           </>
         );
-        return slot.id
-          ? <Link className="overview-check" to={briefingPath(slot.id)} key={slot.id}>{label}</Link>
-          : <div className="overview-check" key={`missing-${index}`}>{label}</div>;
+        return url ? (
+          <a key={number} className="overview-invoice" href={url} target="_blank" rel="noopener noreferrer"
+            title="Open invoice in Zanda">{label}</a>
+        ) : <div className="overview-invoice" key={number}>{label}</div>;
       })}
-      {slots.length > 4 && <button type="button" onClick={() => setExpanded(!expanded)}>
-        {expanded ? "Show fewer" : `Show all ${slots.length}`}
+      {invoices.length > 4 && <button type="button" onClick={() => setExpanded(!expanded)}>
+        {expanded ? "Show fewer" : `Show all ${invoices.length}`}
       </button>}
     </aside>
   );
 }
 
-function AppointmentRow({ slot, hidden, raw }: { slot: SessionSlot; hidden: boolean; raw: boolean }) {
+function AppointmentRow({ slot, hidden }: { slot: SessionSlot; hidden: boolean }) {
   const details = (
     <>
       <span className="overview-time">
@@ -147,19 +155,17 @@ function AppointmentRow({ slot, hidden, raw }: { slot: SessionSlot; hidden: bool
     <li data-current={slot.current} data-past={slot.past}>
       {slot.id ? <Link className="overview-row" to={briefingPath(slot.id)}>{details}</Link>
         : <div className="overview-row">{details}</div>}
-      {raw && !hidden && slot.raw && <pre>{JSON.stringify(slot.raw, null, 2)}</pre>}
     </li>
   );
 }
 
 type AgendaProps = ScheduleContext & {
   slots: SessionSlot[];
-  raw: boolean;
   selection?: string;
   setSelection: (day?: string) => void;
 };
 
-function Agenda({ slots, today, hidden, raw, selection, setSelection }: AgendaProps) {
+function Agenda({ slots, today, hidden, selection, setSelection }: AgendaProps) {
   const days = Array.from({ length: overviewDaysAhead + 1 }, (_, index) => {
     const date = shiftDateKey(today, index);
     return { date, bookings: slots.filter(slot => slot.date === date) };
@@ -195,7 +201,7 @@ function Agenda({ slots, today, hidden, raw, selection, setSelection }: AgendaPr
           {bookings.length ? (
             <ul>
               {bookings.map((slot, index) =>
-                <AppointmentRow key={slot.id ?? `missing-${index}`} slot={slot} hidden={hidden} raw={raw} />)}
+                <AppointmentRow key={slot.id ?? `missing-${index}`} slot={slot} hidden={hidden} />)}
             </ul>
           ) : <p className="overview-free">No appointments scheduled for this day.</p>}
         </div>
@@ -205,21 +211,10 @@ function Agenda({ slots, today, hidden, raw, selection, setSelection }: AgendaPr
 }
 
 function PracticeOverview({ now, today, hidden, setHidden }: ScheduleContext & { now: number; setHidden: (hide: boolean) => void }) {
-  const [showRaw, setShowRaw] = useState(false);
   const [selection, setSelection] = useState<string>();
-  const { data: appointments, failure, retry, replaceData, status } = useZandaResource(
-    showRaw ? `${appointmentsApiPath}?raw=1` : appointmentsApiPath, readUpcomingAppointments,
-  );
+  const { data: appointments, failure, retry, status } = useZandaResource(appointmentsApiPath, readUpcomingAppointments);
   const billing = useZandaResource(`${appointmentsApiPath}?outstanding=1`, readOutstanding);
-  const { slots, focus, checks } = overviewSchedule(appointments ?? [], now);
-
-  function hideRaw() {
-    if (appointments) {
-      // Discard sensitive fields locally without repeating the profile lookups.
-      replaceData(appointmentsApiPath, appointments.map(({ raw, ...summary }) => summary));
-    }
-    setShowRaw(false);
-  }
+  const { slots, focus } = overviewSchedule(appointments ?? [], now);
 
   return (
     <AnalyticsShell detailTitle="Overview" status={status} onRefresh={() => { retry(); billing.retry(); }}>
@@ -229,10 +224,7 @@ function PracticeOverview({ now, today, hidden, setHidden }: ScheduleContext & {
             <p>{formatDate(today)} <span><Clock3 size={14} /> {formatTime(new Date(now).toISOString())} Perth</span></p>
             <h1>Overview</h1>
           </div>
-          <button type="button" onClick={() => {
-            if (showRaw) hideRaw();
-            setHidden(!hidden);
-          }}>
+          <button type="button" onClick={() => setHidden(!hidden)}>
             {hidden ? <><Eye size={16} /> Show names</> : <><EyeOff size={16} /> Hide names</>}
           </button>
         </div>
@@ -245,16 +237,8 @@ function PracticeOverview({ now, today, hidden, setHidden }: ScheduleContext & {
           </div>
         )}
         <Balance summary={billing.data} loading={billing.status === "loading"} />
-        {appointments && (
-          <>
-            <Agenda slots={slots} today={today} hidden={hidden} raw={showRaw} selection={selection} setSelection={setSelection} />
-            <Checks slots={checks} today={today} hidden={hidden} />
-          </>
-        )}
-        {!hidden && <button className="overview-raw" type="button" disabled={status === "loading"}
-          onClick={showRaw ? hideRaw : () => setShowRaw(true)}>
-          <Braces size={15} /> {showRaw ? "Hide" : "Show"} raw JSON
-        </button>}
+        {appointments && <Agenda slots={slots} today={today} hidden={hidden} selection={selection} setSelection={setSelection} />}
+        <UnsentInvoices summary={billing.data} loading={billing.status === "loading"} hidden={hidden} />
       </div>
     </AnalyticsShell>
   );

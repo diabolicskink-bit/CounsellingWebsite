@@ -50,7 +50,7 @@ The [billing operation](../../src/server/zanda/billing.ts) scans active invoices
 
 Each request processes up to five pages of 100 invoices and returns the [billing fields](../../src/contracts/billingContract.ts) for eligible rows. The dashboard continues automatically using an opaque cursor in the `x-billing-cursor` header. It retains partial results on failure and allows manual continuation. No date range limits the scan.
 
-Overview requests a separate balance summary. It uses one batch with [Zanda’s unpaid filter](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json) (`isPaid=false`), deduplicates by invoice number and returns aggregate amounts and counts only. If another page exists or any record could not be verified, the summary is labelled partial. The full scan starts only when Billing status opens.
+Overview uses one batch with [Zanda’s unpaid filter](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json) (`isPaid=false`) for both the balance and the unsent invoice list. It deduplicates by invoice number. For unpaid invoices with no recorded email it also returns the client name, session date, invoice number and balance. If another page exists or any record could not be verified, the summary is labelled partial. The full scan starts only when Billing status opens.
 
 ## Credential boundary
 
@@ -60,7 +60,7 @@ Overview requests a separate balance summary. It uses one batch with [Zanda’s 
 | --- | --- |
 | Automated tests | Inject a fake key and a substitute for `fetch`. Never read the developer's environment. |
 | Manual local check | Supply the secret to the Node process for that run only. Keep it out of command arguments, source, documentation, shell history and Vite. |
-| Local Overview | The server can read `ZANDA_API_KEY` from `.env.development.local`. Overview can request [full appointment records](../reference/SYSTEM.md#http-interfaces) on demand. |
+| Local Overview | The server can read `ZANDA_API_KEY` from `.env.development.local`. |
 | Builds and Vercel Preview | Require no credential or live calls. Leave the practice key out of Vercel Development and Preview, including `staging`. |
 | Vercel Production | Leave unset until a deployed feature needs it. Then use a Production-scoped [Secret](https://vercel.com/docs/environment-variables/sensitive-environment-variables), with no `VITE_` prefix. Read it only when the server operation runs. |
 
@@ -104,7 +104,7 @@ Return a failure with `type` set to `"failed"` and one of the following `reason`
 
 The appointments API passes only the failure category to the dashboard, without `retryAfterSeconds`. If an individual profile or invoice lookup fails, the page keeps the booking and shows the missing entry as unavailable. Each operation has its own transport. A rate limit or access refusal stops new batches across both linked resources for that operation. Batches already in flight can finish.
 
-Keep raw errors, response bodies, headers, URLs, identifiers and cursors out of diagnostics. Discard error bodies without parsing them. If operational logging becomes necessary, allow only the operation name, result category, numeric HTTP status and elapsed time. Keep raw Zanda data out of tracking, email and persistent storage. Only the explicit raw JSON view on private Overview requests full appointment records.
+Keep raw errors, response bodies, headers, URLs, identifiers and cursors out of diagnostics. Discard error bodies without parsing them. If operational logging becomes necessary, allow only the operation name, result category, numeric HTTP status and elapsed time. Keep raw Zanda data out of tracking, email and persistent storage. Return only the fields defined by each dashboard operation.
 
 [Zanda's rolling limits](https://zandaapi.zandahealth.com/docs/#rate-limiting) are 100 requests per key per 60 seconds and 1,000 per IP per five minutes. Other consumers may share that allowance. The base client never retries automatically. A future recurring caller must honour `Retry-After`, use bounded backoff with jitter when it is absent, and account for concurrent function instances.
 

@@ -10,10 +10,10 @@ import { createResponse } from "../support/http-response.mjs";
 
 const summary = {
   id: 19, date: "2027-01-01", startAt: "09:00", endAt: "09:50",
-  attendanceState: "Confirmed", flag: null, clients: [], location: null, group: null, reminder: null,
+  attendanceState: "Confirmed", flag: null, clients: [], location: null, group: null,
 };
 const appointment = {
-  ...summary, practitioner: null, recurring: false, invoices: [],
+  ...summary, practitioner: null, recurring: false, reminder: null, invoices: [],
 };
 
 function fakeClient(result = {}) {
@@ -21,8 +21,8 @@ function fakeClient(result = {}) {
   return {
     calls,
     client: {
-      async listUpcomingAppointments(options) {
-        calls.push(["list", options]);
+      async listUpcomingAppointments() {
+        calls.push(["list"]);
         return result.list ?? { type: "loaded", appointments: [summary] };
       },
       async getAppointment(id) {
@@ -31,7 +31,7 @@ function fakeClient(result = {}) {
       },
       async getOutstanding() {
         calls.push(["outstanding"]);
-        return { type: "loaded", summary: { balance: 5000, count: 1, overdue: 0, incomplete: false } };
+        return { type: "loaded", summary: { balance: 5000, count: 1, overdue: 0, unsent: [], incomplete: false } };
       },
       async getBriefing(appointmentId, clientId) {
         calls.push(["briefing", appointmentId, clientId]);
@@ -53,17 +53,16 @@ test("each accepted query reaches one named Zanda operation", async () => {
   const handler = createAppointmentsHandler(() => client);
 
   const list = await invoke(handler, { method: "GET", query: {} });
-  const raw = await invoke(handler, { method: "GET", query: { raw: "1" } });
   const detail = await invoke(handler, { method: "GET", query: { id: "19" } });
   const briefing = await invoke(handler, { method: "GET", query: { id: "19", brief: "42" } });
 
   const outstanding = await invoke(handler, { method: "GET", query: { outstanding: "1" } });
   assert.deepEqual(calls, [
-    ["list", { includeRaw: false }], ["list", { includeRaw: true }], ["get", 19], ["briefing", 19, 42], ["outstanding"],
+    ["list"], ["get", 19], ["briefing", 19, 42], ["outstanding"],
   ]);
-  assert.deepEqual(outstanding.body, { balance: 5000, count: 1, overdue: 0, incomplete: false });
+  assert.deepEqual(outstanding.body, { balance: 5000, count: 1, overdue: 0, unsent: [], incomplete: false });
   assert.deepEqual(briefing.body, { briefing: { appointmentId: 19, clientId: 42 } });
-  assert.deepEqual([list.statusCode, raw.statusCode, detail.statusCode], [200, 200, 200]);
+  assert.deepEqual([list.statusCode, detail.statusCode], [200, 200]);
   assert.deepEqual(readUpcomingAppointments(list.body), [summary]);
   assert.deepEqual(readAppointmentDetail(detail.body, 19), appointment);
 });
@@ -91,9 +90,9 @@ test("practice billing accepts only its fixed query and a bounded continuation h
   await invoke(handler, { method: "GET", query, headers });
   for (const request of [
     { query: { ...query, id: "3" } }, { query: { ...query, clientId: "3" } },
-    { query: { ...query, raw: "1" } }, { query: { billing: "0" } }, { query: {}, headers },
+    { query: { billing: "0" } }, { query: {}, headers },
     { query, headers: { "x-billing-cursor": "x".repeat(4097) } },
-    { query: { outstanding: "1" }, headers }, { query: { outstanding: "1", raw: "1" } },
+    { query: { outstanding: "1" }, headers }, { query: { outstanding: "1", billing: "1" } },
   ]) {
     assert.equal((await invoke(handler, { method: "GET", ...request })).statusCode, 400);
   }
@@ -112,9 +111,9 @@ test("other methods and queries are refused before Zanda is contacted", async ()
   assert.equal(post.headers.allow, "GET");
 
   for (const query of [
-    { raw: "true" }, { id: "0" }, { id: "019" }, { id: "../client-profiles/42" },
-    { id: ["19", "20"] }, { id: "19", raw: "1" }, { visitor: "19" },
-    { brief: "42" }, { id: "19", brief: ["42", "43"] }, { id: "19", brief: "42", raw: "1" },
+    { raw: "1" }, { id: "0" }, { id: "019" }, { id: "../client-profiles/42" },
+    { id: ["19", "20"] }, { id: "19", extra: "1" }, { visitor: "19" },
+    { brief: "42" }, { id: "19", brief: ["42", "43"] }, { id: "19", brief: "42", extra: "1" },
   ]) {
     assert.equal((await invoke(handler, { method: "GET", query })).statusCode, 400, JSON.stringify(query));
   }

@@ -39,7 +39,7 @@ export default function useZandaResource<Data>(
 
   useEffect(() => {
     if (current) return;
-    // Drop the previous request's data, including any raw records, even if the next URL is invalid.
+    // Drop the previous request's data even if the next URL is invalid.
     setLoaded(undefined);
     if (requestUrl === null) return;
     const controller = new AbortController();
@@ -74,7 +74,6 @@ export default function useZandaResource<Data>(
     data: current?.status === "ready" ? current.data : undefined,
     failure: current?.status === "error" ? current.reason : null,
     retry: () => setLoaded(undefined),
-    replaceData: (url: string, data: Data) => setLoaded({ requestUrl: url, result: { status: "ready", data } }),
     status,
   };
 }

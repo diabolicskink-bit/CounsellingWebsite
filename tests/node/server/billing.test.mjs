@@ -54,7 +54,7 @@ test("practice billing includes paid unsent invoices and positive balances irres
   assert.equal(batch.invoices.filter(row => row.balance > 0).reduce((sum, row) => sum + row.balance, 0), 20015);
 });
 
-test("Overview only returns unpaid totals for past appointments, counting overdue balances once", async context => {
+test("Overview counts unpaid balances once and only lists unsent invoices with money owing", async context => {
   const client = billingClient(context, async url => {
     assert.equal(new URL(url).searchParams.get("isPaid"), "false");
     const partPaid = { ...invoice, invoiceNumber: 102, totalPayments: 100, invoiceDueDate: "2026-12-15", emailedAt };
@@ -62,10 +62,17 @@ test("Overview only returns unpaid totals for past appointments, counting overdu
       invoice, partPaid, partPaid,
       { ...invoice, invoiceNumber: 103, totalPayments: 150.1 },
       { ...invoice, invoiceNumber: 104, appointment: { appointmentStart: "2026-12-17T09:00:00+08:00" } },
+      { ...invoice, invoiceNumber: 105, totalPayments: 140, appointment: { appointmentStart: "2026-12-14T09:00:00+08:00" } },
     ]);
   });
   const { summary } = await client.getOutstanding();
-  assert.deepEqual(summary, { balance: 20020, count: 2, overdue: 1, incomplete: false });
+  assert.deepEqual(summary, {
+    balance: 21030, count: 3, overdue: 1, incomplete: false,
+    unsent: [
+      { number: "105", client: "Alex Lee", date: "2026-12-14", balance: 1010 },
+      { number: "101", client: "Alex Lee", date: "2026-12-01", balance: 15010 },
+    ],
+  });
   assert.deepEqual(readOutstanding(summary), summary);
 });
 

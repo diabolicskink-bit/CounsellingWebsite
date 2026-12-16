@@ -67,7 +67,7 @@ test("upcoming appointments look up each client once and return only their name,
   assert.deepEqual(queries, [query, { ...query, cursor: "next+page" }]);
   assert.deepEqual(profiles, ["/api/v1/client-profiles/42"]);
   const clients = [{ name: "Alex Lee", clientType: "Individual", timeZone: "Australia/Sydney" }];
-  const contextFields = { location: "Telehealth", reminder: false, group: null };
+  const contextFields = { location: "Telehealth", group: null };
   assert.deepEqual(result, {
     type: "loaded",
     appointments: [
@@ -75,14 +75,6 @@ test("upcoming appointments look up each client once and return only their name,
       { ...contextFields, id: 20, date: "2027-01-07", startAt: "01:30", endAt: "02:20", clients, attendanceState: "Confirmed", flag: null },
     ],
   });
-
-  queries.length = 0;
-  const detailed = await client.listUpcomingAppointments({ includeRaw: true });
-  assert.deepEqual(detailed.appointments[0].clients, clients);
-  assert.deepEqual(detailed.appointments.map(({ raw }) => raw), [
-    appointment,
-    { ...appointment, id: 20, date: "2027-01-07", flag: null },
-  ]);
 });
 
 test("group appointments preserve client order and stay visible when a profile cannot be resolved", async (context) => {

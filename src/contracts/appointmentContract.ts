@@ -40,11 +40,8 @@ export type UpcomingAppointment = AppointmentSchedule & {
   id: number | null;
   location: string | null;
   group: string | null;
-  reminder: boolean | null;
   /** One entry per linked client, null where the profile could not be read. */
   clients: (AppointmentClientSummary | null)[];
-  /** The unfiltered Zanda record, present only when requested with `?raw=1`. */
-  raw?: Record<string, unknown>;
 };
 
 export type AppointmentClientDetail = AppointmentClientSummary & {
@@ -173,9 +170,7 @@ function isUpcomingAppointment(value: unknown): value is UpcomingAppointment {
   return isRecord(value) && hasSchedule(value)
     && (value.id === null || parseZandaId(value.id) === value.id)
     && isNullableString(value.location) && isNullableString(value.group)
-    && (value.reminder === null || typeof value.reminder === "boolean")
-    && isLinkedList(value.clients, isClientSummary)
-    && (value.raw === undefined || isRecord(value.raw));
+    && isLinkedList(value.clients, isClientSummary);
 }
 
 function isAppointmentDetail(value: unknown, expectedId: number): value is AppointmentDetail {

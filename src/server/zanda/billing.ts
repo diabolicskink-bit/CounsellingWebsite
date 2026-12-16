@@ -98,7 +98,7 @@ export async function loadBillingBatch(
   return { type: "loaded" as const, batch };
 }
 
-/** One bounded scan of outstanding invoices. Keep individual billing records off Overview. */
+/** The balance and unsent invoices on Overview share one bounded scan. */
 export async function loadOutstanding(zanda: ZandaTransport) {
   const result = await loadBillingBatch(zanda, { unpaidOnly: true });
   if (result.type === "failed") return result;
@@ -111,8 +111,12 @@ export async function loadOutstanding(zanda: ZandaTransport) {
     balance += invoice.balance;
     if (invoice.due && invoice.due < today) overdue++;
   }
+  const unsent = [...unique.values()]
+    .filter(invoice => !invoice.emailed)
+    .sort((a, b) => b.date.localeCompare(a.date) || b.startAt.localeCompare(a.startAt))
+    .map(({ number, client, date, balance }) => ({ number, client, date, balance }));
   return {
     type: "loaded" as const,
-    summary: { balance, count: unique.size, overdue, incomplete: unverified > 0 || nextCursor !== null },
+    summary: { balance, count: unique.size, overdue, unsent, incomplete: unverified > 0 || nextCursor !== null },
   };
 }

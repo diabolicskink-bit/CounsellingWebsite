@@ -42,7 +42,6 @@ function bookingContext(record: ZandaRecord) {
   return {
     location: nameOf(record.location),
     group: nameOf(record.group),
-    reminder: typeof record.scheduleReminder === "boolean" ? record.scheduleReminder : null,
   };
 }
 
@@ -117,9 +116,7 @@ export function createZandaClient(dependencies: ZandaDependencies) {
     },
 
     /** Full Perth calendar days, including earlier today and the next seven days. */
-    async listUpcomingAppointments(
-      { includeRaw = false } = {},
-    ): Promise<{ type: "loaded"; appointments: UpcomingAppointment[] } | ZandaFailure> {
+    async listUpcomingAppointments(): Promise<{ type: "loaded"; appointments: UpcomingAppointment[] } | ZandaFailure> {
       const zanda = createZandaTransport(dependencies);
       const now = Date.now();
       const dateFrom = toZandaDateTime(now).slice(0, 10) + "T00:00:00";
@@ -144,9 +141,7 @@ export function createZandaClient(dependencies: ZandaDependencies) {
         scheduled.push({
           start: schedule.start,
           clientIds: linkedIds(record.clients) ?? [],
-          appointment: {
-            id: parseZandaId(record.id), ...schedule.fields, ...bookingContext(record), ...(includeRaw ? { raw: record } : {}),
-          },
+          appointment: { id: parseZandaId(record.id), ...schedule.fields, ...bookingContext(record) },
         });
       }
       scheduled.sort((a, b) => a.start.localeCompare(b.start));
@@ -192,6 +187,7 @@ export function createZandaClient(dependencies: ZandaDependencies) {
           ...schedule.fields,
           practitioner: nameOf(record.practitioner),
           ...bookingContext(record),
+          reminder: typeof record.scheduleReminder === "boolean" ? record.scheduleReminder : null,
           recurring: isRecord(record.series),
           clients: resolveLinked(clientIds, profiles),
           invoices: invoiceIds && resolveLinked(invoiceIds, invoices),

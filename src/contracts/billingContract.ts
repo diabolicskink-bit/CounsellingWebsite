@@ -24,21 +24,30 @@ export type BillingBatch = {
   nextCursor: string | null;
 };
 
-/** Overview only needs totals for past appointments with money still owing. */
+/** The staff editor uses the displayed invoice number. */
+export function zandaInvoiceUrl(number: string) {
+  return /^\d+$/.test(number) ? `https://my.zandahealth.com/Invoice/Edit/${number}` : null;
+}
+
 export type OutstandingSummary = {
   balance: number;
   count: number;
   overdue: number;
+  unsent: Pick<BillingInvoice, "number" | "client" | "date" | "balance">[];
   incomplete: boolean;
 };
 
 export function readOutstanding(body: unknown): OutstandingSummary | undefined {
   if (!isRecord(body)) return;
-  const { balance, count, overdue, incomplete } = body;
+  const { balance, count, overdue, unsent, incomplete } = body;
   if (typeof balance !== "number" || typeof count !== "number" || typeof overdue !== "number"
     || ![balance, count, overdue].every(Number.isSafeInteger) || balance < 0 || count < 0
     || overdue < 0 || overdue > count || typeof incomplete !== "boolean") return;
-  return { balance, count, overdue, incomplete };
+  if (!Array.isArray(unsent) || unsent.length > count || !unsent.every(row => isRecord(row)
+    && typeof row.number === "string" && (row.client === null || typeof row.client === "string")
+    && isAnalyticsDateKey(row.date) && typeof row.balance === "number" && Number.isSafeInteger(row.balance)
+    && row.balance > 0)) return;
+  return { balance, count, overdue, unsent, incomplete };
 }
 
 export function isBillingCursor(value: unknown): value is string {
