@@ -12,11 +12,13 @@ import type { AnalyticsReportStatus } from "./useAnalyticsReport";
 import "./analytics.css";
 
 type AnalyticsDetailTitle =
+  | "Appointment"
   | "Daily activity"
   | "Excluded enquiries"
   | "Excluded visitors"
   | "Keywords"
   | "Monthly enquiries"
+  | "Overview"
   | "Page views"
   | "Referrers"
   | "Visitor journey";
@@ -50,6 +52,7 @@ function SignalHeader({
           <strong>{detailTitle}</strong>
         </div>
         <nav aria-label="Analytics views" className="signal-views signal-header__views">
+          <NavLink to={privateRoutePaths.analyticsOverview}>Overview</NavLink>
           <NavLink end to={privateRoutePaths.analytics}>Daily</NavLink>
           <NavLink to={privateRoutePaths.analyticsPageViews}>Pages</NavLink>
           <NavLink to={privateRoutePaths.analyticsReferrers}>Referrers</NavLink>

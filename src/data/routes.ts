@@ -38,10 +38,12 @@ export function getTrackedPagePath(pathname: string, state: unknown) {
 
 export const privateRoutePaths = {
   analytics: "/analytics",
+  analyticsAppointment: "/analytics/overview/appointment",
   analyticsEnquiries: "/analytics/enquiries",
   analyticsExcluded: "/analytics/excluded",
   analyticsJourney: "/analytics/journey",
   analyticsKeywords: "/analytics/keywords",
+  analyticsOverview: "/analytics/overview",
   analyticsPageViews: "/analytics/pages",
   analyticsReferrers: "/analytics/referrers",
 } as const;
@@ -50,9 +52,7 @@ export function isPrivateRoutePath(pathname: string) {
   const normalizedPath = normalizeRoutePath(pathname);
   const analyticsRoot = privateRoutePaths.analytics;
 
-  return normalizedPath === analyticsRoot
-    || normalizedPath.startsWith(`${analyticsRoot}/`)
-    || Boolean(import.meta.env?.DEV && normalizedPath === devRoutePaths.zandaAppointmentFlags);
+  return normalizedPath === analyticsRoot || normalizedPath.startsWith(`${analyticsRoot}/`);
 }
 
 export const devRoutePaths = {
@@ -64,7 +64,6 @@ export const devRoutePaths = {
   designSystemPatterns: "/design-system/patterns",
   documents: "/documents",
   opusTestBed: "/opus-tb",
-  zandaAppointmentFlags: "/zanda/appointment-flags",
 } as const;
 
 const sharedChromePaths = new Set<string>([

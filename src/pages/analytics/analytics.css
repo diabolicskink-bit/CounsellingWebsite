@@ -212,6 +212,24 @@ body:has(.visit-dashboard) {
   font-weight: 750;
 }
 
+.appointment-link {
+  color: var(--report-purple-dark);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  line-height: 1.8;
+}
+
+.appointment-detail {
+  display: grid;
+  gap: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.appointment-detail h1 { font-size: 2rem; }
+.appointment-detail h2 { font-size: 1.4rem; margin-bottom: 0.4rem; }
+.appointment-detail h3 { font-size: 1.1rem; font-weight: 700; }
+.appointment-detail article + article { margin-top: 1rem; }
+
 .signal-report__overview {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -2589,6 +2607,10 @@ body:has(.visit-dashboard) {
 
   .signal-header__views a {
     width: 100%;
+  }
+
+  .signal-header__views a:first-child {
+    grid-column: 1 / -1;
   }
 
   .signal-header__brand strong {

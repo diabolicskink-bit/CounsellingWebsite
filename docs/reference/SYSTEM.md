@@ -34,7 +34,7 @@ Local article editor -> Vite-only write endpoint -> article source file -> next 
 Useful boundaries to know before starting:
 
 - Public content and the native enquiry form are present in generated HTML before JavaScript runs. The server render happens during the build; this is not a request-time React rendering server.
-- `npm.cmd run dev` serves the UI and the local article editor and Zanda test endpoints. `npm.cmd run preview` serves built output. Neither command runs the Vercel `api/` handlers, routing middleware, production redirects, or cron jobs.
+- `npm.cmd run dev` serves the UI and the local article editor and Zanda appointment endpoints. `npm.cmd run preview` serves built output. Neither command runs the Vercel `api/` handlers, routing middleware, production redirects, or cron jobs.
 - There is no local analytics database. Preview and Production use separate databases, and database migrations are a separate operation from builds and deployments.
 - Enquiry delivery does not depend on successful analytics recording. A working UI, a successful local test, or a ready deployment alone does not verify email delivery or live database behaviour.
 - Public page content lives in source. The local article editor changes existing article bodies and references; it is not a deployed CMS or a draft-publishing system.
@@ -50,7 +50,7 @@ These are investigation entry points, not an exhaustive file inventory. Paths in
 | Public pages and navigation | [src/pages/](../../src/pages), [Layout.tsx](../../src/components/Layout.tsx), [src/data/site.ts](../../src/data/site.ts) | Page content, shared header/footer, navigation data and social destinations. |
 | Metadata and discoverability | [routeMetadata.json](../../src/data/routeMetadata.json), [routeMetadata.ts](../../src/data/routeMetadata.ts), [structured-data generator](../../scripts/build/route-structured-data.mjs) | Core page and business metadata, article metadata composition, canonical/social tags, JSON-LD and sitemap inputs. |
 | Contact and email | [Contact.tsx](../../src/pages/contact/Contact.tsx), [EnquiryForm.tsx](../../src/pages/contact/EnquiryForm.tsx), [enquiryContract.ts](../../src/contracts/enquiryContract.ts), [api/enquiry.ts](../../api/enquiry.ts), [src/server/enquiry/](../../src/server/enquiry) | UI, shared options/limits, request validation, native/JSON responses, email construction and delivery. |
-| Zanda connectivity | [Connection check](../../scripts/qa/check-zanda.mjs), [server client](../../src/server/zanda/client.ts), [Vite plugin](../../scripts/dev/zandaPlugin.ts) | Manual check and temporary appointment flag list. No deployed handler calls Zanda. |
+| Zanda connectivity | [Server client](../../src/server/zanda/client.ts), [appointments API](../../api/analytics/appointments.ts), [Vite plugin](../../scripts/dev/zandaPlugin.ts) | Upcoming appointments, booking and billing details, and manual connectivity check. |
 | Articles | [manifest.ts](../../src/content/articles/manifest.ts), [articles.ts](../../src/content/articles/articles.ts), [article templates](../../src/content/articles/articleTemplates), [ARTICLES.md](../guidance/ARTICLES.md#implementing-and-publishing) | Publication metadata, typed content pairing, Markdown bodies/references, and publishing procedure. |
 | First-party collection | [VisitRecorder.tsx](../../src/tracking/VisitRecorder.tsx), [visitSession.ts](../../src/tracking/visitSession.ts), [visitEventContract.ts](../../src/contracts/visitEventContract.ts) | Page observation, browser identity/session lifecycle, attribution and allowed events; follow their imports into the write APIs and repositories. |
 | Private reporting | [src/pages/analytics/](../../src/pages/analytics), [analyticsContract.ts](../../src/contracts/analyticsContract.ts), [src/server/reporting/](../../src/server/reporting) | Report controls and summaries, runtime response contracts, request selection, SQL and exclusions. |
@@ -91,6 +91,8 @@ The dashboard is an internal tool for the owner, outside the public navigation a
 | Route | Function |
 | --- | --- |
 | `/analytics` | Daily visits, sources, activity and visit journeys. |
+| `/analytics/overview` | Upcoming Zanda appointments for the next seven days, starting at load or refresh time in Perth. |
+| `/analytics/overview/appointment?id=…` | Read-only [appointment details](../../src/pages/analytics/AppointmentPage.tsx), linked clients and invoices. |
 | `/analytics/pages` | Page views, visits and active time by route. |
 | `/analytics/referrers` | Arrival hosts, traffic and enquiry visits. |
 | `/analytics/keywords` | Paid matched-keyword coverage, engagement and enquiry visits. |
@@ -102,7 +104,6 @@ Daily visits, monthly enquiries and both Excluded lists open the journey page. I
 
 ### Development tools
 
-- Dev → Appointment flags opens [the temporary Zanda test](../../src/pages/dev/zanda/AppointmentFlags.tsx) at `/zanda/appointment-flags`. Its localhost-only `GET /__dev/zanda/appointment-flags` reads up to ten pages of flag names, IDs, colours and active states. No appointments or clients are queried.
 - `/article-editor` edits existing article Markdown and structured references. Saving sends `PUT /__dev/article-editor/:slug` to the Vite plugin, which validates an allowlisted slug and rewrites that article's source template. The write endpoint rejects non-localhost Host values and exists only on the Vite development server. Metadata and article registration remain source edits.
 - `/documents` renders the Markdown library under `docs/` plus the root, testing and database entry guides. It groups guidance, references, project memory, supported and legacy design-system records, research and working documents. Its import globs in `src/pages/dev/documents/Documents.tsx` own discovery; skill packages and source files are outside this reader, and it does not edit documents.
 - `/codex-tb` and `/opus-tb` are development-only places for page experiments. Their current contents are not public routes or approved future page implementations.
@@ -241,6 +242,12 @@ Vercel middleware protects `/analytics` and `/api/analytics` (including descenda
 
 The public collection endpoints validate bounded payloads, reject explicit cross-site signals and return generic errors; successful collection writes return no report data. Their browser IDs and relationship checks support data consistency, not authenticated visitor accounts. The local article-editor endpoint is separate from these deployed APIs and exists only in the Vite plugin described above.
 
+The [Overview](../../src/pages/analytics/OverviewPage.tsx) reads `GET /api/analytics/appointments` through the same protected route prefix. In local development the Vite plugin answers this path only for same-origin loopback requests. The server removes inactive, cancelled, late-cancelled and rescheduled entries. Each load looks up each remaining client ID once. The server returns only the display name (preferred or first name and surname), [Client Type](https://zandahealth.com/support/practice-administration/setting-up-and-allocating-client-types/) (`customCategory.name`) and time zone (`timeZone`) from each profile. The page omits missing types and time zones and keeps appointments visible when names are unavailable. Appointment times stay in Perth time.
+
+**Show raw JSON** requests `?raw=1` and displays the original Zanda appointment record, which can include notes, client IDs and invoice IDs. Hiding the JSON drops those records from page state. The list bypasses Neon and uses no persistent cache.
+
+Opening an appointment requests `GET /api/analytics/appointments?id=…` with a single positive numeric ID. This lookup reads an active appointment independently of the seven-day list. The server follows only the client and invoice IDs attached to that booking. The page shows scheduling and reminder details, client contact details, profile status and start time in each client's time zone when available. It receives selected invoice fields and calculates overdue labels against the Perth date. The server calculates each invoice balance in cents from charges less payments. Missing invoice data and failed lookups remain distinct from a paid invoice. The detail response excludes notes and raw records and uses no persistent cache.
+
 ### Configuration ownership
 
 Use the intended environment's configuration; do not place actual secret values in documentation. The relevant names are:
@@ -248,7 +255,7 @@ Use the intended environment's configuration; do not place actual secret values 
 | Configuration | Role |
 | --- | --- |
 | `RESEND_API_KEY`, `ENQUIRY_FROM_EMAIL`, `ENQUIRY_TO_EMAIL` | Server-side email credentials and delivery destinations. The recipient has the fallback described in Enquiries. |
-| `ZANDA_API_KEY` | Supply to the [manual check](#manual-zanda-connection-check) via its process environment. For the local flags page, the Vite server also reads the ignored `.env.development.local` on startup. Keep the key out of `VITE_` variables and deployments. |
+| `ZANDA_API_KEY` | Server-only credential for Overview and the [manual check](#manual-zanda-connection-check). Local Vite reads `.env.development.local` for appointments and their linked profiles and invoices. Deployed Overview requires separate server configuration. Without a key, only Zanda features are unavailable. Never use a `VITE_` prefix. |
 | `DATABASE_URL` | Server-only Neon connection used by collection, reporting, exclusions and retention. Never expose it through a `VITE_` variable or browser import. |
 | `ANALYTICS_USERNAME`, `ANALYTICS_PASSWORD` | Environment-specific private-report Basic Authentication. |
 | `CRON_SECRET` | Server-side retention-job authorization. |
@@ -263,7 +270,7 @@ Both browser allowlists include the canonical apex and `www` by default. Extra h
 
 ### Manual Zanda connection check
 
-The [Node script](../../scripts/qa/check-zanda.mjs) calls the [Zanda client](../../src/server/zanda/client.ts) independently of the flags page. It makes one authenticated GET to the Australian locations endpoint, requests at most one practice location, validates the response and discards the data. It never follows redirects or pagination and stops after five seconds. A valid empty page counts as success.
+The [Node script](../../scripts/qa/check-zanda.mjs) calls the [Zanda client](../../src/server/zanda/client.ts). It makes one authenticated GET to the Australian locations endpoint, requests at most one practice location, validates the response and discards the data. It never follows redirects or pagination and stops after five seconds. A valid empty page counts as success.
 
 The key has wider permissions than this check. Keep it out of browser code, Vite variables, logs and command arguments. No client records are requested, and no Zanda data is stored or sent through the enquiry or analytics systems. The [test guide](../../tests/README.md#manual-zanda-check) covers execution and the [architecture](../plans/ZANDA-API-CONNECTIVITY.md) explains the failure categories and boundaries for future features.
 

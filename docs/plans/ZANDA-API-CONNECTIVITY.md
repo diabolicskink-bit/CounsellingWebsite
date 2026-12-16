@@ -4,15 +4,15 @@
 
 The [server-only TypeScript client](../../src/server/zanda/client.ts) checks connectivity for one Australian Zanda practice. Its first operation verifies that Vive can authenticate and recognise a valid response by requesting at most one practice location. It reads no client records.
 
-The [on-demand Node script](../../scripts/qa/check-zanda.mjs) checks connectivity. A [temporary development page](../reference/SYSTEM.md#development-tools) also lists appointment flags through the local Vite server. Both were verified with synthetic responses only. There is no deployed Zanda endpoint or write operation.
+The [on-demand Node script](../../scripts/qa/check-zanda.mjs) checks connectivity. The [Overview handler](../../api/analytics/appointments.ts) reads the next seven days of appointments for the private dashboard. Opening a booking loads the appointment and selected fields from its linked client profiles and invoices. These read-only features were verified with synthetic responses only.
 
 ## Where the connection belongs
 
 Today, [the enquiry handler](../../api/enquiry.ts) delivers appointment and consultation requests through Resend. [Website analytics](../reference/SYSTEM.md#analytics-and-data-meaning) uses a separate Neon database. Neither flow needs Zanda. Keep both working with the key absent, revoked or rate limited.
 
 ```text
-Owner runs the connection check             Future feature, separately designed
-scripts/qa/check-zanda.mjs                  api/<feature>.ts
+Owner runs the connection check             Private Overview
+scripts/qa/check-zanda.mjs                  api/analytics/appointments.ts
          |                                  | authorise caller and validate input
          | checkConnection()                | named operation
          +------------------+---------------+
@@ -36,7 +36,7 @@ Expose named methods only. Callers cannot supply a URL, path, HTTP method, heade
 | --- | --- |
 | Automated tests | Inject a fake key and a substitute for `fetch`. Never read the developer's environment. |
 | Manual local check | Supply the secret to the Node process for that run only. Keep it out of command arguments, source, documentation, shell history and Vite. |
-| Local flags test | The server can read `ZANDA_API_KEY` from `.env.development.local`. Only the four display fields go to the local page. |
+| Local Overview | The server can read `ZANDA_API_KEY` from `.env.development.local`. Overview can request [full appointment records](../reference/SYSTEM.md#http-interfaces) on demand. |
 | Builds and Vercel Preview | Require no credential or live calls. Leave the practice key out of Vercel Development and Preview, including `staging`. |
 | Vercel Production | Leave unset until a deployed feature needs it. Then use a Production-scoped [Secret](https://vercel.com/docs/environment-variables/sensitive-environment-variables), with no `VITE_` prefix. Read it only when the server operation runs. |
 
@@ -77,7 +77,7 @@ Return a failure with `type` set to `"failed"` and one of the following `reason`
 | `rejected` | Redirect or other unexpected HTTP status | Review the request against the current reference. |
 | `invalid_response` | Unexpected media type, malformed JSON or incompatible structure | Check for provider changes before using the result. |
 
-Keep raw errors, response bodies, headers, URLs, identifiers and cursors out of diagnostics. Discard error bodies without parsing them. If operational logging becomes necessary, allow only the operation name, result category, numeric HTTP status and elapsed time. No raw Zanda payload goes to analytics, email, persistent storage or browser responses.
+Keep raw errors, response bodies, headers, URLs, identifiers and cursors out of diagnostics. Discard error bodies without parsing them. If operational logging becomes necessary, allow only the operation name, result category, numeric HTTP status and elapsed time. Keep raw Zanda data out of tracking, email and persistent storage. Only the explicit raw JSON view on private Overview requests full appointment records.
 
 [Zanda's rolling limits](https://zandaapi.zandahealth.com/docs/#rate-limiting) are 100 requests per key per 60 seconds and 1,000 per IP per five minutes. Other consumers may share that allowance. The base client never retries automatically. A future recurring caller must honour `Retry-After`, use bounded backoff with jitter when it is absent, and account for concurrent function instances.
 

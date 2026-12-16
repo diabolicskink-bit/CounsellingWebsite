@@ -1,5 +1,5 @@
 import { loadEnv, type Plugin } from "vite";
-import { createZandaClient } from "../../src/server/zanda/client.ts";
+import { createZandaClient, zandaId } from "../../src/server/zanda/client.ts";
 
 export function zandaPlugin(): Plugin {
   return {
@@ -9,7 +9,9 @@ export function zandaPlugin(): Plugin {
       const client = createZandaClient({ apiKey: ZANDA_API_KEY, fetch: globalThis.fetch });
 
       server.middlewares.use(async (request, response, next) => {
-        if (request.url !== "/__dev/zanda/appointment-flags") return next();
+        const includeRaw = request.url === "/api/analytics/appointments?raw=1";
+        const id = zandaId(request.url?.match(/^\/api\/analytics\/appointments\?id=(\d+)$/)?.[1]);
+        if (!id && !includeRaw && request.url !== "/api/analytics/appointments") return next();
         response.setHeader("Cache-Control", "no-store");
         response.setHeader("Content-Type", "application/json");
         const { headers, socket } = request;
@@ -24,15 +26,16 @@ export function zandaPlugin(): Plugin {
           return response.end(JSON.stringify({ error: "Open this page on localhost." }));
         }
 
-        const result = await client.listAppointmentFlags();
+        const result = id ? await client.getAppointment(id) : await client.listUpcomingAppointments({ includeRaw });
         if (result.type === "failed") {
           response.statusCode = 502;
           const error = result.reason === "configuration"
             ? "Set ZANDA_API_KEY in .env.development.local and restart the dev server."
-            : `Could not load flags (${result.reason}).`;
+            : `Could not load appointments (${result.reason}).`;
           return response.end(JSON.stringify({ error }));
         }
-        response.end(JSON.stringify({ flags: result.flags }));
+        const { type, ...payload } = result;
+        response.end(JSON.stringify(payload));
       });
     },
   };

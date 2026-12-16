@@ -3,7 +3,7 @@ import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 import ScrollToTop from "./ScrollToTop";
 import Layout from "../components/Layout";
 import { articleRedirects, getArticlePath } from "../content/articles/manifest";
-import { devRoutePaths, isPrivateRoutePath, privateRoutePaths, publicRedirectRoutes, publicRoutePaths } from "../data/routes";
+import { devRoutePaths, privateRoutePaths, publicRedirectRoutes, publicRoutePaths } from "../data/routes";
 import Contact from "../pages/contact/Contact";
 import CrisisSupport from "../pages/crisis-support/CrisisSupport";
 import EnmPolyamoryCounselling from "../pages/inclusion/EnmPolyamoryCounselling";
@@ -39,6 +39,10 @@ const analyticsRoutes: readonly LazyRoute[] = [
     Page: lazy(() => import("../pages/analytics/DailyAnalyticsPage")),
   },
   {
+    path: privateRoutePaths.analyticsAppointment,
+    Page: lazy(() => import("../pages/analytics/AppointmentPage")),
+  },
+  {
     path: privateRoutePaths.analyticsEnquiries,
     Page: lazy(() => import("../pages/analytics/EnquiriesAnalyticsPage")),
   },
@@ -53,6 +57,10 @@ const analyticsRoutes: readonly LazyRoute[] = [
   {
     path: privateRoutePaths.analyticsKeywords,
     Page: lazy(() => import("../pages/analytics/KeywordsAnalyticsPage")),
+  },
+  {
+    path: privateRoutePaths.analyticsOverview,
+    Page: lazy(() => import("../pages/analytics/OverviewPage")),
   },
   {
     path: privateRoutePaths.analyticsPageViews,
@@ -98,10 +106,6 @@ const devRoutes: readonly LazyRoute[] = import.meta.env.DEV
         path: devRoutePaths.opusTestBed,
         Page: lazy(() => import("../pages/dev/test-beds/OpusTB")),
       },
-      {
-        path: devRoutePaths.zandaAppointmentFlags,
-        Page: lazy(() => import("../pages/dev/zanda/AppointmentFlags")),
-      },
     ]
   : [];
 
@@ -115,7 +119,7 @@ function LazyPage({ Page }: { Page: ComponentType }) {
 
 // Private pages must never share a document with third-party trackers, so arriving here by
 // client-side navigation from a tracked public page forces a full load of a clean document.
-function PrivateRoute({ Page }: { Page?: ComponentType }) {
+function AnalyticsRoute() {
   const requiresCleanDocument = hasThirdPartyAnalyticsLoaded();
 
   useLayoutEffect(() => {
@@ -130,7 +134,7 @@ function PrivateRoute({ Page }: { Page?: ComponentType }) {
 
   return (
     <Suspense fallback={null}>
-      {Page ? <Page /> : <Outlet />}
+      <Outlet />
     </Suspense>
   );
 }
@@ -140,7 +144,7 @@ export default function App({ articlePages, initialRenderAt }: AppProps) {
     <>
       <ScrollToTop />
       <Routes>
-        <Route element={<PrivateRoute />}>
+        <Route element={<AnalyticsRoute />}>
           {analyticsRoutes.map(({ path, Page }) => (
             <Route key={path} path={path} element={<Page />} />
           ))}
@@ -168,11 +172,7 @@ export default function App({ articlePages, initialRenderAt }: AppProps) {
             />
           ))}
           {devRoutes.map(({ path, Page }) => (
-            <Route
-              key={path}
-              path={path}
-              element={isPrivateRoutePath(path) ? <PrivateRoute Page={Page} /> : <LazyPage Page={Page} />}
-            />
+            <Route key={path} path={path} element={<LazyPage Page={Page} />} />
           ))}
           <Route path="*" element={<NotFound />} />
         </Route>

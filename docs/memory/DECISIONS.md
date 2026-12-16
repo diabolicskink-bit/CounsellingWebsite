@@ -24,7 +24,8 @@ Consequential decisions and milestones that help later work. Git retains detaile
 
 ## 2026-12-16 - Zanda Connection Boundary
 
-- Introduced a [server-only Zanda client](../reference/SYSTEM.md#manual-zanda-connection-check) with one manual, read-only check. The practice key can also change records, so the client exposes a fixed locations request and returns only a status. The website has no Zanda route or credential dependency.
+- Introduced a [server-only Zanda client](../reference/SYSTEM.md#manual-zanda-connection-check) with a manual connection check. The practice key can also change records, so the client exposes only specific read operations.
+- [Overview](../reference/SYSTEM.md#http-interfaces) reads the next seven days of appointments independently of the website reports. Schedule fields, client names, types and time zones load by default. The owner can request the full appointment JSON for inspection. The key remains local and live appointment data has not been verified.
 - Verified with synthetic responses only. [Availability and booking](../plans/ZANDA-API-CONNECTIVITY.md#adding-the-first-feature) remain proposals.
 
 ## 2026-12-15 - Single Visitor Journey Page
