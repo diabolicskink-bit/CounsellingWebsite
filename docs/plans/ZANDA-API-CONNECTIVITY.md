@@ -4,7 +4,7 @@
 
 The [server-only TypeScript client](../../src/server/zanda/client.ts) checks connectivity for one Australian Zanda practice. Its first operation verifies that Vive can authenticate and recognise a valid response by requesting at most one practice location. It reads no client records.
 
-The [on-demand Node script](../../scripts/qa/check-zanda.mjs) checks connectivity. The [Overview handler](../../api/analytics/appointments.ts) reads the next seven days of appointments for the private dashboard. Opening a booking loads the appointment and selected fields from its linked client profiles and invoices. These read-only features were verified with synthetic responses only.
+The [on-demand Node script](../../scripts/qa/check-zanda.mjs) checks connectivity. The [Overview handler](../../api/analytics/appointments.ts) reads the next seven days of appointments for the private dashboard. Opening a booking loads a private session briefing. These read-only features were verified with synthetic responses only.
 
 ## Where the connection belongs
 
@@ -21,8 +21,8 @@ scripts/qa/check-zanda.mjs    middleware.ts Basic Auth       scripts/dev/zandaPl
          | checkConnection()                      | named operation
          +------------------+---------------------+
                             v
-                  src/server/zanda/client.ts
-                  operations; maps records to src/contracts/appointmentContract.ts
+                  src/server/zanda/client.ts and briefing.ts
+                  map records to src/contracts/appointmentContract.ts
                             |
                   src/server/zanda/transport.ts
                   key, headers, deadline, pagination and failure categories
@@ -34,6 +34,15 @@ scripts/qa/check-zanda.mjs    middleware.ts Basic Auth       scripts/dev/zandaPl
 The caller supplies the key and `fetch` when it constructs the client, following the dependency injection used by [enquiry delivery](../../src/server/enquiry/delivery.ts). The [transport](../../src/server/zanda/transport.ts) keeps request construction, authentication, the deadline, pagination, linked-record lookups and failure classification private. The [client](../../src/server/zanda/client.ts) holds the operations. Each one owns its query, its response checks and the fields it returns. Split operations into their own files only when the client grows hard to read.
 
 Expose named methods only. Callers cannot supply a URL, path, HTTP method, headers or arbitrary query parameters. Keep the client and transport out of React, prerendering and middleware. The [appointments handler](../../api/analytics/appointments.ts) owns its query rules and response, and the [contract](../../src/contracts/appointmentContract.ts) defines the shape the dashboard receives. The local Vite plugin hosts that same handler rather than reimplementing it. The practice key authenticates Vive to Zanda and says nothing about the visitor.
+
+## Session briefing
+
+The [booking page](../../src/pages/analytics/AppointmentPage.tsx) first requests the appointment, linked clients and booking invoices. A separate [client briefing](../../src/server/zanda/briefing.ts) rechecks the appointment and its client IDs before making any client-specific reads. The server derives all filters from the verified booking and selected participant. A failure here leaves the appointment visible.
+
+- Look back through up to 25 earlier active appointments, excluding future dates. Show the latest five and use the last one marked `Completed` for the clinical note. Look ahead through ten bookings and show up to two follow-ups.
+- Request up to ten [clinical notes](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json) for that session and client, newest first. Prefer a completed note and use a labelled draft when only drafts match. Check both links again on the selected note before returning its text. Never substitute another session’s note.
+- Show the three most recent forms with status and dates. Count other overdue active invoices separately from the current booking. Withhold the overdue total if the page is incomplete or the amounts cannot be verified.
+- Keep these responses private and uncached. Neither clinical note text nor client details belong in the page title, tracking, diagnostics or persistent storage.
 
 ## Credential boundary
 
@@ -95,7 +104,7 @@ If the key is exposed, revoke it in Zanda immediately. For planned replacement, 
 
 ## How to verify the implementation
 
-Use the [client tests](../../tests/node/server/zanda.test.mjs) and [appointments handler tests](../../tests/node/analytics/appointments-handler.test.mjs) with synthetic responses. Keep the live script outside automated test and build commands.
+Use the [client tests](../../tests/node/server/zanda.test.mjs), [briefing tests](../../tests/node/server/briefing.test.mjs) and [appointments handler tests](../../tests/node/analytics/appointments-handler.test.mjs) with synthetic responses. Keep the live script outside automated test and build commands.
 
 - Verify that missing configuration makes zero requests. Check the exact destination, GET method, required headers, redirect policy and deadline with a fake key.
 - Exercise empty and populated pages, including a page with a next cursor. Only the connection check stops after one page. The weekly list must follow valid cursors or fail if incomplete.

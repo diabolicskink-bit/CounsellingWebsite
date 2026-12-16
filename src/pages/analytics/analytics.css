@@ -224,17 +224,6 @@ body:has(.visit-dashboard) {
   overflow-wrap: anywhere;
 }
 
-.appointment-detail {
-  display: grid;
-  gap: 1.25rem;
-  overflow-wrap: anywhere;
-}
-
-.appointment-detail h1 { font-size: 2rem; }
-.appointment-detail h2 { font-size: 1.4rem; margin-bottom: 0.4rem; }
-.appointment-detail h3 { font-size: 1.1rem; font-weight: 700; }
-.appointment-detail article + article { margin-top: 1rem; }
-
 .signal-report__overview {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

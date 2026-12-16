@@ -29,6 +29,10 @@ function fakeClient(result = {}) {
         calls.push(["get", id]);
         return result.get ?? { type: "loaded", appointment };
       },
+      async getBriefing(appointmentId, clientId) {
+        calls.push(["briefing", appointmentId, clientId]);
+        return { type: "loaded", briefing: { appointmentId, clientId } };
+      },
     },
   };
 }
@@ -47,8 +51,10 @@ test("each accepted query reaches one named Zanda operation", async () => {
   const list = await invoke(handler, { method: "GET", query: {} });
   const raw = await invoke(handler, { method: "GET", query: { raw: "1" } });
   const detail = await invoke(handler, { method: "GET", query: { id: "19" } });
+  const briefing = await invoke(handler, { method: "GET", query: { id: "19", brief: "42" } });
 
-  assert.deepEqual(calls, [["list", { includeRaw: false }], ["list", { includeRaw: true }], ["get", 19]]);
+  assert.deepEqual(calls, [["list", { includeRaw: false }], ["list", { includeRaw: true }], ["get", 19], ["briefing", 19, 42]]);
+  assert.deepEqual(briefing.body, { briefing: { appointmentId: 19, clientId: 42 } });
   assert.deepEqual([list.statusCode, raw.statusCode, detail.statusCode], [200, 200, 200]);
   assert.deepEqual(readUpcomingAppointments(list.body), [summary]);
   assert.deepEqual(readAppointmentDetail(detail.body, 19), appointment);
@@ -75,6 +81,7 @@ test("other methods and queries are refused before Zanda is contacted", async ()
   for (const query of [
     { raw: "true" }, { id: "0" }, { id: "019" }, { id: "../client-profiles/42" },
     { id: ["19", "20"] }, { id: "19", raw: "1" }, { visitor: "19" },
+    { brief: "42" }, { id: "19", brief: ["42", "43"] }, { id: "19", brief: "42", raw: "1" },
   ]) {
     assert.equal((await invoke(handler, { method: "GET", query })).statusCode, 400, JSON.stringify(query));
   }

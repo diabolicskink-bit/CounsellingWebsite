@@ -27,6 +27,7 @@ Consequential decisions and milestones that help later work. Git retains detaile
 - Introduced a [server-only Zanda client](../reference/SYSTEM.md#manual-zanda-connection-check) with a manual connection check. The practice key can also change records, so the client exposes only specific read operations.
 - [Overview](../reference/SYSTEM.md#http-interfaces) reads the next seven days of appointments independently of the website reports. Schedule fields, client names, types and time zones load by default. The owner can request the full appointment JSON for inspection. The key remains local and live appointment data has not been verified.
 - The client separates [transport and operations](../plans/ZANDA-API-CONNECTIVITY.md#where-the-connection-belongs), with the dashboard's response shape in a shared contract. The Vite plugin hosts the same appointments handler behind its loopback guard so local and deployed requests follow the same query rules.
+- The owner chose to open the previous session’s clinical note by default in the [private session briefing](../plans/ZANDA-API-CONNECTIVITY.md#session-briefing). The server checks the selected participant and previous appointment before returning the note. The page has a quick hide control and keeps no persistent copy.
 - Verified with synthetic responses only. [Availability and booking](../plans/ZANDA-API-CONNECTIVITY.md#future-public-features) remain proposals.
 
 ## 2026-12-15 - Single Visitor Journey Page

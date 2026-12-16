@@ -19,7 +19,8 @@ export type ZandaDependencies = {
 };
 
 type LinkedResource = "client-profiles" | "invoices";
-type ZandaResource = "appointments" | LinkedResource | "locations";
+type Collection = "appointments" | "locations" | "forms" | "notes" | "invoices";
+type ZandaResource = Collection | LinkedResource;
 export type ZandaRecord = Record<string, unknown>;
 
 export type ZandaFailure =
@@ -80,9 +81,10 @@ function parsePage(body: unknown, requestedSize: number): ZandaPage | null {
  * carried over to the next dashboard request. Provider errors stay inside the transport.
  */
 export function createZandaTransport({ apiKey, fetch }: ZandaDependencies) {
-  let stopLinkedReads = false;
+  let blocked: ZandaFailure | undefined;
 
   async function getJson(url: URL): Promise<{ type: "loaded"; body: unknown } | ZandaFailure> {
+    if (blocked) return blocked;
     if (!isUsableKey(apiKey)) return zandaFailure("configuration");
 
     const controller = new AbortController();
@@ -100,7 +102,11 @@ export function createZandaTransport({ apiKey, fetch }: ZandaDependencies) {
         signal: controller.signal,
       });
 
-      if (response.status !== 200) return classifyHttpFailure(response);
+      if (response.status !== 200) {
+        const failure = classifyHttpFailure(response);
+        if (failure.reason === "access" || failure.reason === "rate_limited") blocked = failure;
+        return failure;
+      }
       if (getMediaType(response.headers.get("content-type") ?? "") !== mediaType) {
         return zandaFailure("invalid_response");
       }
@@ -118,7 +124,7 @@ export function createZandaTransport({ apiKey, fetch }: ZandaDependencies) {
   }
 
   async function getRecord(
-    resource: "appointments" | LinkedResource,
+    resource: "appointments" | "notes" | LinkedResource,
     id: number,
   ): Promise<{ type: "loaded"; record: ZandaRecord } | ZandaFailure> {
     const result = await getJson(resourceUrl(resource, id));
@@ -133,7 +139,7 @@ export function createZandaTransport({ apiKey, fetch }: ZandaDependencies) {
   }
 
   async function getPage(
-    resource: "locations" | "appointments",
+    resource: Collection,
     pageSize: number,
     { cursor, filters = {} }: { cursor?: string; filters?: Record<string, string> } = {},
   ): Promise<{ type: "loaded"; page: ZandaPage } | ZandaFailure> {
@@ -190,12 +196,11 @@ export function createZandaTransport({ apiKey, fetch }: ZandaDependencies) {
     const uniqueIds = [...new Set(ids.filter(id => id !== null))];
     const records = new Map<number, Item>();
 
-    for (let start = 0; start < uniqueIds.length && !stopLinkedReads; start += linkedRecordConcurrency) {
+    for (let start = 0; start < uniqueIds.length && !blocked; start += linkedRecordConcurrency) {
       const batch = uniqueIds.slice(start, start + linkedRecordConcurrency);
       await Promise.all(batch.map(async (id) => {
         const result = await getRecord(resource, id);
         if (result.type === "loaded") records.set(id, project(result.record));
-        else if (result.reason === "access" || result.reason === "rate_limited") stopLinkedReads = true;
       }));
     }
     return records;
@@ -203,3 +208,5 @@ export function createZandaTransport({ apiKey, fetch }: ZandaDependencies) {
 
   return { getLinkedRecords, getPage, getRecord, listRecords };
 }
+
+export type ZandaTransport = ReturnType<typeof createZandaTransport>;

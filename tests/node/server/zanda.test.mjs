@@ -133,7 +133,8 @@ test("details read only the selected booking and its linked records, with separa
     "/client-profiles/42": {
       id: 42, preferredName: "Alex", lastName: "Lee", timeZone: "Australia/Sydney", customCategory: { name: "Individual" },
       customStatus: { name: "Active" }, dateAdded: "2025-05-01T12:00:00", mobileTelephone: "0400000000",
-      emailAddress: "alex@example.test", alertNote: "private", dateOfBirth: "1990-05-01",
+      emailAddress: "alex@example.test", alertNote: "Check contact preference", dateOfBirth: "1990-05-01",
+      pronouns: { id: 2, name: "they/them" },
     },
     "/client-profiles/43": null,
     "/invoices/9": {
@@ -156,6 +157,7 @@ test("details read only the selected booking and its linked records, with separa
     id: 19, date: booking.date, startAt: "10:00", endAt: "10:50", attendanceState: "Confirmed", flag: "Online",
     practitioner: "Pat", location: "Video", group: null, reminder: false, recurring: true,
     clients: [{
+      id: 42, age: 36, pronouns: "they/them", alert: "Check contact preference",
       name: "Alex Lee", clientType: "Individual", timeZone: "Australia/Sydney", status: "Active",
       since: "2025-05-01", phone: "0400000000", email: "alex@example.test",
     }, null],

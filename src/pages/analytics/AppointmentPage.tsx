@@ -1,128 +1,161 @@
-import { useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { ArrowLeft, Bell, CalendarDays, Clock3, Eye, EyeOff, MapPin, ShieldAlert, UserRound } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
-import { getPerthDateKey } from "../../contracts/analyticsContract";
 import {
   appointmentsApiPath,
   parseZandaId,
+  readAppointmentBriefing,
   readAppointmentDetail,
+  type AppointmentClientDetail,
   type AppointmentDetail,
-  type AppointmentInvoice,
 } from "../../contracts/appointmentContract";
 import { privateRoutePaths } from "../../data/routes";
 import useDocumentMetadata from "../../hooks/useDocumentMetadata";
-import { formatDate } from "./analyticsFormatters";
+import { formatDate, formatTime } from "./analyticsFormatters";
 import { AnalyticsShell } from "./AnalyticsShell";
+import { Attendance, Billing, ClientContact, Forms, PreviousSession } from "./BriefingSections";
+import { appointmentTiming, sessionTimes } from "./briefingTime";
 import useZandaResource, { explainZandaFailure } from "./useZandaResource";
+import "./appointmentBriefing.css";
 
-// Western Australia does not observe daylight saving, so Perth times are always UTC+8.
-const perthUtcOffset = "+08:00";
-const currency = new Intl.NumberFormat("en-AU", { style: "currency", currency: "AUD" });
-
-function formatCents(cents: number) {
-  return currency.format(cents / 100);
-}
-
-function joinPresent(values: (string | false | null | undefined)[]) {
-  return values.filter(Boolean).join(" · ");
-}
-
-function localStart({ date, startAt }: AppointmentDetail, timeZone: string) {
-  try {
-    return new Date(`${date}T${startAt}:00${perthUtcOffset}`).toLocaleString("en-AU", {
-      timeZone, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
-    });
-  } catch {
-    // Zanda's time zone name is not one this browser recognises.
-    return "Local time unavailable";
-  }
-}
-
-function Invoice({ invoice }: { invoice: AppointmentInvoice | null }) {
-  if (!invoice) return <p>Couldn’t load a linked invoice.</p>;
-  if (invoice.status === "Deleted") return <p>Linked invoice deleted.</p>;
-
-  const overdue = invoice.balance > 0 && invoice.due !== null && invoice.due < getPerthDateKey();
-  const dates = joinPresent([
-    invoice.issued && `Issued ${formatDate(invoice.issued, true)}`,
-    invoice.emailed && `Emailed ${formatDate(invoice.emailed, true)}`,
-    invoice.due && `Due ${formatDate(invoice.due, true)}`,
-  ]);
+function SessionTime({ booking }: { booking: AppointmentDetail }) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 15_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const { minutes, overnight } = sessionTimes(booking);
   return (
-    <article>
-      <h3>{joinPresent([invoice.number ? `Invoice #${invoice.number}` : "Invoice", invoice.status, overdue && "Overdue"])}</h3>
-      <p>
-        Charged {formatCents(invoice.charges)} · Paid {formatCents(invoice.paid)} · {" "}
-        <strong>{invoice.balance < 0 ? "Credit" : "Balance"} {formatCents(Math.abs(invoice.balance))}</strong>
-      </p>
-      {invoice.items.length > 0 && <p>{invoice.items.join(", ")}</p>}
-      {invoice.payer && <p>Payable by {invoice.payer}</p>}
-      {dates && <p>{dates}</p>}
-    </article>
+    <div className="brief-time">
+      <span><Clock3 size={15} /> {appointmentTiming(booking, now)}</span>
+      <strong>{booking.startAt}–{booking.endAt}{overnight && <small> +1 day</small>}</strong>
+      <span>Perth time · {minutes} min</span>
+    </div>
   );
 }
 
-function Billing({ invoices }: Pick<AppointmentDetail, "invoices">) {
-  if (!invoices) return <p>Billing information unavailable.</p>;
-  if (!invoices.length) return <p>No invoices linked to this appointment.</p>;
-  return <>{invoices.map((invoice, index) => <Invoice key={index} invoice={invoice} />)}</>;
+function SessionHeader({ booking, client }: { booking: AppointmentDetail; client: AppointmentClientDetail | null }) {
+  const { group, recurring, flag, practitioner, location, reminder, attendanceState } = booking;
+  const profile = [
+    client?.pronouns, client && client.age !== null && `Age ${client.age}`, client?.clientType, client?.status,
+  ].filter(Boolean);
+  return (
+    <header className="brief-hero">
+      <div className="brief-who">
+        <div className="brief-date"><CalendarDays size={16} /> {formatDate(booking.date)}</div>
+        <h1>{client?.name ?? group ?? (booking.clients.length ? "Name unavailable" : "No client linked")}</h1>
+        {profile.length > 0 && <p>{profile.join(" · ")}</p>}
+        <div className="brief-tags">
+          <span className="brief-status" data-state={attendanceState}>{attendanceState}</span>
+          {flag && <span>{flag}</span>}
+          {group && client?.name && <span>{group}</span>}
+          {recurring && <span>Recurring</span>}
+        </div>
+      </div>
+      <SessionTime booking={booking} />
+      <div className="brief-logistics">
+        <span><MapPin size={16} /> {location ?? "Location unavailable"}</span>
+        <span><UserRound size={16} /> {practitioner ?? "Practitioner unavailable"}</span>
+        <span><Bell size={16} /> {reminder === null ? "Reminder status unavailable" : reminder ? "Reminder scheduled" : "No reminder scheduled"}</span>
+      </div>
+    </header>
+  );
 }
 
-function Details({ appointment }: { appointment: AppointmentDetail }) {
-  const { date, startAt, endAt, attendanceState, clients, reminder } = appointment;
-  const labels = joinPresent([appointment.flag, appointment.group, appointment.recurring && "Recurring appointment"]);
+function Briefing({ booking, hidden }: { booking: AppointmentDetail; hidden: boolean }) {
+  const [index, setIndex] = useState(0);
+  const client = booking.clients[index] ?? null;
+  const clientId = client?.id;
+  const read = useCallback((body: unknown) => clientId ? readAppointmentBriefing(body, booking.id, clientId) : undefined,
+    [booking.id, clientId]);
+  const { data, status, failure, retry } = useZandaResource(
+    clientId ? `${appointmentsApiPath}?id=${booking.id}&brief=${clientId}` : null, read,
+  );
+  if (hidden) return <div className="brief-message"><EyeOff size={20} /> Briefing hidden</div>;
+
   return (
     <>
-      <section>
-        <h2>{formatDate(date)}</h2>
-        <p><strong>{startAt}–{endAt} Perth time</strong> · {attendanceState}</p>
-        {labels && <p>{labels}</p>}
-        {appointment.practitioner && <p>Practitioner · {appointment.practitioner}</p>}
-        {appointment.location && <p>Location · {appointment.location}</p>}
-        {reminder !== null && <p>Reminder · {reminder ? "Scheduled" : "Not scheduled"}</p>}
-      </section>
-      <section>
-        <h2>{clients.length === 1 ? "Client" : "Clients"}</h2>
-        {!clients.length && <p>No clients linked to this appointment.</p>}
-        {clients.map((client, index) => client ? (
-          <article key={index}>
-            <h3>{client.name ?? "Name unavailable"}</h3>
-            <p>{joinPresent([client.clientType, client.status, client.since && `Client since ${formatDate(client.since, true)}`])}</p>
-            {client.timeZone && <p>{client.timeZone} · {localStart(appointment, client.timeZone)}</p>}
-            {client.phone && <p>{client.phone}</p>}
-            {client.email && <p>{client.email}</p>}
-          </article>
-        ) : <p key={index}>Couldn’t load a client profile.</p>)}
-      </section>
-      <section>
-        <h2>Billing</h2>
-        <Billing invoices={appointment.invoices} />
-      </section>
+      {booking.clients.length > 1 && (
+        <label className="brief-context">Briefing for
+          <select value={index} onChange={event => setIndex(Number(event.target.value))}>
+            {booking.clients.map((person, i) => (
+              <option key={i} value={i}>{i + 1}. {person?.name ?? "Name unavailable"}</option>
+            ))}
+          </select>
+        </label>
+      )}
+      <SessionHeader booking={booking} client={client} />
+      {client?.alert && (
+        <section className="brief-alert"><ShieldAlert size={21} /><div><h2>Client alert</h2><p>{client.alert}</p></div></section>
+      )}
+      {data?.bookingNote && <section className="brief-booking"><h2>Booking note</h2><p>{data.bookingNote}</p></section>}
+      <div className="brief-columns" key={index}>
+        <div className="brief-stack">
+          {!clientId ? (
+            <p className="brief-message">A linked client profile is needed to load session history.</p>
+          ) : status === "loading" ? (
+            <p className="brief-message">Loading previous session, forms and follow-up bookings…</p>
+          ) : !data ? (
+            <div className="brief-message">Couldn’t load the client briefing. {explainZandaFailure(failure)}
+              <button type="button" onClick={retry}>Try again</button>
+            </div>
+          ) : (
+            <>
+              <PreviousSession history={data.history} date={booking.date} />
+              <Attendance briefing={data} date={booking.date} />
+            </>
+          )}
+        </div>
+        <div className="brief-stack">
+          {client && <ClientContact client={client} booking={booking} />}
+          <Billing invoices={booking.invoices} overdue={data?.otherOverdue} group={booking.clients.length > 1} />
+          {data && <Forms forms={data.forms} />}
+        </div>
+      </div>
     </>
   );
 }
 
+function LoadedTime() {
+  const [loadedAt] = useState(() => new Date().toISOString());
+  return <span className="brief-loaded">Booking loaded at {formatTime(loadedAt)} Perth time</span>;
+}
+
 export default function AppointmentPage() {
-  useDocumentMetadata("Appointment | Vive Analytics", "Private appointment details.", "noindex, nofollow");
+  useDocumentMetadata("Session briefing | Vive", "Private session briefing.", "noindex, nofollow");
   const [params] = useSearchParams();
   const ids = params.getAll("id");
   const id = ids.length === 1 ? parseZandaId(ids[0]) : null;
   const readDetail = useCallback((body: unknown) => readAppointmentDetail(body, id), [id]);
-  const { data: appointment, failure, retry, status } = useZandaResource(
-    id === null ? null : `${appointmentsApiPath}?id=${id}`,
-    readDetail,
+  const { data: booking, failure, retry, status } = useZandaResource(
+    id === null ? null : `${appointmentsApiPath}?id=${id}`, readDetail,
   );
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    function hide(event: KeyboardEvent) {
+      if (event.key === "Escape") setHidden(true);
+    }
+    window.addEventListener("keydown", hide);
+    return () => window.removeEventListener("keydown", hide);
+  }, []);
 
   return (
-    <AnalyticsShell detailTitle="Appointment" status={status} onRefresh={id === null ? undefined : retry}>
-      <div className="appointment-detail">
-        <Link className="appointment-link" to={privateRoutePaths.analyticsOverview}>← Back to Overview</Link>
-        <h1>Appointment</h1>
-        {id === null && <p>This link doesn’t identify an appointment.</p>}
-        {status === "loading" && <p>Loading appointment…</p>}
+    <AnalyticsShell detailTitle="Session briefing" status={status} onRefresh={id === null ? undefined : retry}>
+      <div className="brief">
+        <div className="brief-tools">
+          <Link to={privateRoutePaths.analyticsOverview}><ArrowLeft size={16} /> Overview</Link>
+          <strong>Session briefing</strong>
+          {booking && <LoadedTime key={booking.id} />}
+          {booking && <button type="button" onClick={() => setHidden(!hidden)}>
+            {hidden ? <><Eye size={16} /> Show details</> : <><EyeOff size={16} /> Hide details <kbd>Esc</kbd></>}
+          </button>}
+        </div>
+        {id === null && <p className="brief-message">This link doesn’t identify an appointment.</p>}
+        {status === "loading" && <p className="brief-message">Loading appointment…</p>}
         {id !== null && status === "error" && (
-          <p>Couldn’t load this appointment from Zanda. {explainZandaFailure(failure)}</p>
+          <p className="brief-message">Couldn’t load this appointment from Zanda. {explainZandaFailure(failure)}</p>
         )}
-        {appointment && <Details appointment={appointment} />}
+        {booking && <Briefing key={booking.id} booking={booking} hidden={hidden} />}
       </div>
     </AnalyticsShell>
   );

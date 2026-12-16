@@ -20,7 +20,7 @@ export const zandaFailureReasons = [
 
 export type ZandaFailureReason = (typeof zandaFailureReasons)[number];
 
-type AppointmentSchedule = {
+export type AppointmentSchedule = {
   date: string;
   startAt: string;
   endAt: string;
@@ -44,6 +44,10 @@ export type UpcomingAppointment = AppointmentSchedule & {
 };
 
 export type AppointmentClientDetail = AppointmentClientSummary & {
+  id: number | null;
+  pronouns: string | null;
+  age: number | null;
+  alert: string | null;
   status: string | null;
   since: string | null;
   email: string | null;
@@ -85,6 +89,34 @@ export type UpcomingAppointmentsApiResponse = { appointments: UpcomingAppointmen
 export type AppointmentDetailApiResponse = { appointment: AppointmentDetail };
 export type AppointmentsApiFailure = { error: string; reason?: ZandaFailureReason };
 
+export type SessionNote = {
+  name: string;
+  status: "Completed" | "Draft";
+  author: string | null;
+  sections: { label: string | null; fields: { label: string | null; text: string }[] }[];
+};
+
+export type BriefingForm = {
+  name: string;
+  status: "Completed" | "Draft";
+  date: string | null;
+  expiry: string | null;
+};
+
+/** Null collections mean unavailable. Empty collections are successful reads with no matches. */
+export type AppointmentBriefing = {
+  appointmentId: number;
+  clientId: number;
+  bookingNote: string | null;
+  history: {
+    recent: AppointmentSchedule[];
+    previous: (AppointmentSchedule & { note: SessionNote | "unavailable" | null }) | null;
+  } | null;
+  upcoming: AppointmentSchedule[] | null;
+  forms: BriefingForm[] | null;
+  otherOverdue: { count: number; balance: number } | null;
+};
+
 /** Zanda IDs are positive 32-bit integers, given as numbers or as digit strings. */
 export function parseZandaId(value: unknown): number | null {
   const id = typeof value === "string" && /^[1-9]\d{0,9}$/.test(value) ? Number(value) : value;
@@ -110,6 +142,9 @@ function isClientSummary(value: unknown) {
 
 function isClientDetail(value: unknown) {
   return isRecord(value) && isClientSummary(value)
+    && (value.id === null || parseZandaId(value.id) === value.id)
+    && (value.age === null || Number.isInteger(value.age))
+    && isNullableString(value.pronouns) && isNullableString(value.alert)
     && isNullableString(value.status) && isNullableString(value.email) && isNullableString(value.phone)
     && (value.since === null || isAnalyticsDateKey(value.since));
 }
@@ -155,6 +190,42 @@ export function readAppointmentDetail(body: unknown, expectedId: number | null):
   return expectedId !== null && isRecord(body) && isAppointmentDetail(body.appointment, expectedId)
     ? body.appointment
     : undefined;
+}
+
+function isSessionNote(value: unknown) {
+  return isRecord(value) && typeof value.name === "string" && isNullableString(value.author)
+    && (value.status === "Completed" || value.status === "Draft")
+    && Array.isArray(value.sections) && value.sections.every(section =>
+      isRecord(section) && isNullableString(section.label) && Array.isArray(section.fields)
+      && section.fields.every(field => isRecord(field) && isNullableString(field.label) && typeof field.text === "string"));
+}
+
+function isScheduleList(value: unknown) {
+  return Array.isArray(value) && value.every(item => isRecord(item) && hasSchedule(item));
+}
+
+function isBriefing(value: unknown, appointmentId: number, clientId: number): value is AppointmentBriefing {
+  if (!isRecord(value) || value.appointmentId !== appointmentId || value.clientId !== clientId) return false;
+  const { history, upcoming, forms, otherOverdue } = value;
+  if (history !== null) {
+    if (!isRecord(history) || !isScheduleList(history.recent)) return false;
+    const previous = history.previous;
+    if (previous !== null) {
+      if (!isRecord(previous) || !hasSchedule(previous) || previous.attendanceState !== "Completed") return false;
+      if (previous.note !== null && previous.note !== "unavailable" && !isSessionNote(previous.note)) return false;
+    }
+  }
+  return isNullableString(value.bookingNote)
+    && (upcoming === null || isScheduleList(upcoming))
+    && (otherOverdue === null || (isRecord(otherOverdue)
+      && Number.isSafeInteger(otherOverdue.count) && Number.isSafeInteger(otherOverdue.balance)))
+    && (forms === null || (Array.isArray(forms) && forms.every(form => isRecord(form)
+      && typeof form.name === "string" && (form.status === "Completed" || form.status === "Draft")
+      && (form.date === null || isAnalyticsDateKey(form.date)) && (form.expiry === null || isAnalyticsDateKey(form.expiry)))));
+}
+
+export function readAppointmentBriefing(body: unknown, appointmentId: number, clientId: number) {
+  return isRecord(body) && isBriefing(body.briefing, appointmentId, clientId) ? body.briefing : undefined;
 }
 
 export function readAppointmentsFailureReason(body: unknown): ZandaFailureReason | null {

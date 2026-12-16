@@ -10,12 +10,18 @@ import { createZandaClient, type ZandaClient } from "../../src/server/zanda/clie
 
 type AppointmentsSelection =
   | { type: "upcoming"; includeRaw: boolean }
+  | { type: "briefing"; id: number; clientId: number }
   | { type: "appointment"; id: number };
 
-/** Accepts no query (the next seven days), `raw=1` (with Zanda's records) or a single `id`. */
+/** Briefings always need both a booking and a client. Membership is checked against Zanda. */
 function getSelection(query: AnalyticsRequest["query"] = {}): AppointmentsSelection | null {
   const entries = Object.entries(query);
   if (entries.length === 0) return { type: "upcoming", includeRaw: false };
+  if (entries.length === 2) {
+    const id = parseZandaId(query.id);
+    const clientId = parseZandaId(query.brief);
+    return id && clientId ? { type: "briefing", id, clientId } : null;
+  }
   if (entries.length > 1) return null;
 
   const [[key, value]] = entries;
@@ -51,6 +57,11 @@ export function createAppointmentsHandler(getClient: () => ZandaClient = createC
     if (!selection) return sendFailure(response, 400, { error: "Invalid appointment request." });
 
     const client = getClient();
+    if (selection.type === "briefing") {
+      const result = await client.getBriefing(selection.id, selection.clientId);
+      if (result.type === "failed") return sendZandaFailure(response, result.reason);
+      return response.status(200).json({ briefing: result.briefing });
+    }
     if (selection.type === "appointment") {
       const result = await client.getAppointment(selection.id);
       if (result.type === "failed") return sendZandaFailure(response, result.reason);
