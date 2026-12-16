@@ -37,7 +37,7 @@
 .client-page button:disabled { opacity: .45; cursor: default; }
 .client-page a { color: var(--report-purple-dark); }
 .client-page a:hover { text-decoration: underline; }
-.client-tools, .client-tools a, .client-tools button, .client-picker, .client-page h2, .client-eyebrow, .client-contact,
+.client-tools, .client-tools a, .client-tools button, .client-page h2, .client-eyebrow, .client-contact,
 .client-session-eyebrow, .client-session-tags span, .client-chips, .client-chips > *, .client-fact dt, .client-booking-note h3,
 .client-message, .client-panel-head, .client-note-nav, .client-subhead, .client-legend li, .client-invoice > div {
   display: flex;
@@ -58,8 +58,6 @@
 /* Tools */
 .client-tools { flex-wrap: wrap; gap: 10px 18px; font-size: .86rem; font-weight: 650; }
 .client-tools > a { color: var(--report-purple-dark); }
-.client-picker { color: var(--report-muted); font-size: .8rem; font-weight: 700; }
-.client-picker select { max-width: 260px; }
 .client-loaded { margin-left: auto; font-weight: 500; font-size: .79rem; color: var(--report-muted); }
 .client-tools kbd { color: var(--report-muted); font: 500 .72rem var(--font-sans); }
 

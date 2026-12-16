@@ -14,8 +14,8 @@ import useZandaResource from "./useZandaResource";
 import "./clientPage.css";
 
 /** Hiding keeps the loaded file in memory, so showing it again needs no new Zanda reads. */
-function ClientView({ booking, index, hidden }: { booking: AppointmentDetail; index: number; hidden: boolean }) {
-  const client = booking.clients[index] ?? null;
+function ClientView({ booking, hidden }: { booking: AppointmentDetail; hidden: boolean }) {
+  const client = booking.clients[0] ?? null;
   const clientId = client?.id ?? null;
   const read = useCallback((body: unknown) => clientId ? readClientFile(body, booking.id, clientId) : undefined,
     [booking.id, clientId]);
@@ -68,13 +68,10 @@ function LoadedTime() {
   return <span className="client-loaded">Loaded {formatTime(loadedAt)} Perth time</span>;
 }
 
-/**
- * One client, opened at one of their bookings. `session` is the booking; `client` selects a
- * participant in a group booking and defaults to the first.
- */
+/** One client, opened at one of their bookings, given by `session`. */
 export default function ClientPage() {
   useDocumentMetadata("Client | Vive", "Private client page.", "noindex, nofollow");
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const sessions = params.getAll("session");
   const id = sessions.length === 1 ? parseZandaId(sessions[0]) : null;
   const readDetail = useCallback((body: unknown) => readAppointmentDetail(body, id), [id]);
@@ -90,26 +87,11 @@ export default function ClientPage() {
     return () => window.removeEventListener("keydown", hide);
   }, []);
 
-  const wanted = parseZandaId(params.get("client"));
-  const index = booking ? Math.max(0, booking.clients.findIndex(client => wanted !== null && client?.id === wanted)) : 0;
-
   return (
     <AnalyticsShell detailTitle="Client" status={status} onRefresh={id === null ? undefined : retry}>
       <div className="client-page">
         <div className="client-tools">
           <Link to={privateRoutePaths.analyticsOverview}><ArrowLeft size={16} /> Overview</Link>
-          {booking && booking.clients.length > 1 && (
-            <label className="client-picker">Client
-              <select value={index} onChange={event => {
-                const person = booking.clients[Number(event.target.value)];
-                if (person?.id) setParams({ session: String(booking.id), client: String(person.id) }, { replace: true });
-              }}>
-                {booking.clients.map((person, i) => (
-                  <option key={i} value={i} disabled={!person?.id}>{person?.name ?? "Name unavailable"}</option>
-                ))}
-              </select>
-            </label>
-          )}
           {booking && <LoadedTime key={booking.id} />}
           {booking && (
             <button type="button" onClick={() => setHidden(!hidden)}>
@@ -122,7 +104,7 @@ export default function ClientPage() {
         {id !== null && status === "error" && (
           <p className="client-message">Couldn’t load this booking from Zanda. {explanation}</p>
         )}
-        {booking && <ClientView key={`${booking.id}:${index}`} booking={booking} index={index} hidden={hidden} />}
+        {booking && <ClientView key={booking.id} booking={booking} hidden={hidden} />}
       </div>
     </AnalyticsShell>
   );

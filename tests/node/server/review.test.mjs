@@ -134,23 +134,6 @@ test("the review lists recent clients with nothing booked, ignoring withdrawn bo
   assert.deepEqual(review.attendance, { completed: 3, minutes: 150, noShow: 1, lateCancellation: 0, cancelled: 0 });
 });
 
-test("group sessions are checked through each participant's booking, never for notes", async context => {
-  const { client } = reviewClient(context, {
-    appointments: [
-      {
-        ...session, id: 40, attendanceState: "Group", clientCapacity: "Group Appointment", group: { name: "Group" },
-        clients: [{ id: 1, appointment: { id: 41 } }, { id: 2, appointment: { id: 42 } }], invoices: null,
-      },
-      { ...session, id: 41, clients: [{ id: 1 }] },
-      { ...session, id: 42, clients: [{ id: 2 }], attendanceState: "Arrived" },
-    ],
-    notes: [],
-  });
-  const { review } = await client.getPracticeReview();
-  assert.deepEqual(review.sessions.map(({ id, issues }) => [id, issues]), [[42, ["outcome"]]]);
-  assert.equal(review.attendance.completed, 1);
-});
-
 test("an unreadable notes list leaves the other checks and says notes were not checked", async context => {
   const { client } = reviewClient(context, {
     appointments: [{ ...session, id: 1, invoices: [] }, { ...session, id: 2, attendanceState: "Pending" }],

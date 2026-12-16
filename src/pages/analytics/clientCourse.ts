@@ -4,7 +4,7 @@ import {
   withdrawnAttendanceStates,
   type AppointmentSchedule,
 } from "../../contracts/appointmentContract.ts";
-import { referenceSession, type ClientNote, type ClientSession } from "../../contracts/clientContract.ts";
+import type { ClientNote, ClientSession } from "../../contracts/clientContract.ts";
 
 const dayMs = 86_400_000;
 /** Recent gaps describe the current rhythm better than the whole history. */
@@ -22,8 +22,13 @@ export function sessionOutcome(session: AppointmentSchedule, now: number): Sessi
   if (attendanceState === "Late Cancellation") return "late";
   if (withdrawnAttendanceStates.has(attendanceState)) return "withdrawn";
   if (sessionTimes(session).finish > now) return "upcoming";
-  // A group appointment carries no outcome of its own.
+  // Any other state, such as Reserved, carries no outcome.
   return awaitingOutcomeStates.has(attendanceState) ? "unrecorded" : "other";
+}
+
+/** The newest clinical note linked to the booking. */
+export function clinicalNote(notes: readonly ClientNote[], sessionId: number) {
+  return notes.find(note => note.type === "Clinical" && note.appointmentId === sessionId) ?? null;
 }
 
 export function daysBetween(earlier: string, later: string) {
@@ -82,10 +87,10 @@ export type CatchUp = {
 
 /** What happened between the last completed session and this booking. */
 export function catchUp(sessions: readonly ClientSession[], notes: readonly ClientNote[] | null, anchor: Anchor, now: number): CatchUp {
-  const found = referenceSession(sessions, anchor);
-  const last = found && found.id !== anchor.id ? sessions.find(({ id }) => id === found.id) ?? null : null;
-  const from = last ? sessionTimes(last).start : -Infinity;
   const until = sessionTimes(anchor).start;
+  const completed = sessions.filter(session => session.attendanceState === "Completed" && sessionTimes(session).start < until);
+  const last = completed[completed.length - 1] ?? null;
+  const from = last ? sessionTimes(last).start : -Infinity;
   return {
     last,
     missed: sessions.filter(session => {

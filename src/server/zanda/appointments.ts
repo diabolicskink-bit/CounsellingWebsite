@@ -44,13 +44,6 @@ function toClientDetail(profile: Profile, date: string): AppointmentClientDetail
   };
 }
 
-function bookingContext(record: Appointment | AppointmentRow) {
-  return {
-    location: nameOf(record.location),
-    group: nameOf(record.group),
-  };
-}
-
 /** Keep the provider's order and leave a placeholder for each unreadable link. */
 export function resolveLinked<Item>(ids: readonly (number | null)[], records: ReadonlyMap<number, Item>) {
   return ids.map((id) => id === null ? null : records.get(id) ?? null);
@@ -104,7 +97,7 @@ export async function listUpcomingAppointments(
   return {
     type: "loaded",
     appointments: scheduled.map(({ id, fields, record, clientIds }) => ({
-      id, ...fields, ...bookingContext(record), clients: resolveLinked(clientIds, profiles),
+      id, ...fields, location: nameOf(record.location), clients: resolveLinked(clientIds, profiles),
     })),
   };
 }
@@ -144,7 +137,7 @@ export async function loadAppointment(
       id,
       ...schedule.fields,
       practitioner: nameOf(record.practitioner),
-      ...bookingContext(record),
+      location: nameOf(record.location),
       reminder: typeof record.scheduleReminder === "boolean" ? record.scheduleReminder : null,
       recurring: isRecord(record.series),
       clients: resolveLinked(clientIds, profiles),

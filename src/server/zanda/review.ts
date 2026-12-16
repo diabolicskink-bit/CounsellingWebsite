@@ -10,34 +10,13 @@ import {
   type ReviewIssue,
   type ReviewNoteTarget,
 } from "../../contracts/appointmentContract.ts";
-import { isRecord, parseZandaId } from "../../contracts/zandaContract.ts";
+import { parseZandaId } from "../../contracts/zandaContract.ts";
 import { listBookings, resolveLinked, toClientSummary, type ScheduledBooking } from "./appointments.ts";
 import type { Note, ZandaFailure } from "./contracts.ts";
 import { linkedId, linkedIds, text } from "./records.ts";
 import type { ZandaTransport } from "./transport.ts";
 
 const dayMs = 86_400_000;
-
-/** A group owns the notes, but each participant has a separate booking for attendance and billing. */
-function individualBookings(bookings: ScheduledBooking[]) {
-  const participants = new Set<number>();
-  const individual: ScheduledBooking[] = [];
-  for (const booking of bookings) {
-    const { record } = booking;
-    const capacity = text(record.clientCapacity);
-    if (capacity === "Personal Appointment") continue;
-    const group = capacity === "Group Appointment" || isRecord(record.group) || record.attendanceState === "Group";
-    if (!group) {
-      individual.push(booking);
-    } else if (Array.isArray(record.clients)) {
-      for (const client of record.clients) {
-        const id = isRecord(client) && linkedId(client.appointment);
-        if (id) participants.add(id);
-      }
-    }
-  }
-  return { individual, participants };
-}
 
 function clinicalNotesByAppointment(notes: Note[]) {
   const byAppointment = new Map<number, Note[]>();
@@ -61,13 +40,13 @@ function noteTargetFor(clientId: number | null, clientNumber: number | null, dra
 /** A failed notes read disables only the checks for missing or draft notes. */
 function reviewBookings(bookings: ScheduledBooking[], notes: Note[] | null, now: number) {
   const byAppointment = notes && clinicalNotesByAppointment(notes);
-  const { individual, participants } = individualBookings(bookings);
+  const clientBookings = bookings.filter(({ record }) => text(record.clientCapacity) !== "Personal Appointment");
   const attendance = { completed: 0, minutes: 0, noShow: 0, lateCancellation: 0, cancelled: 0 };
   const sessions: { id: number; booking: ScheduledBooking; issues: ReviewIssue[]; drafts: Note[] | null }[] = [];
   const latest = new Map<number, ScheduledBooking>();
   const booked = new Set<number>();
 
-  for (const booking of individual) {
+  for (const booking of clientBookings) {
     const { attendanceState } = booking.fields;
     const { finish, minutes } = sessionTimes(booking.fields);
     const ended = finish <= now;
@@ -94,7 +73,7 @@ function reviewBookings(bookings: ScheduledBooking[], notes: Note[] | null, now:
     let drafts: Note[] | null = null;
     if (awaitingOutcomeStates.has(attendanceState)) issues.push("outcome");
     if (attendanceState === "Completed" && minutes >= reviewMinimumMinutes) {
-      if (byAppointment && !participants.has(booking.id)) {
+      if (byAppointment) {
         const clinical = byAppointment.get(booking.id) ?? [];
         if (!clinical.some(note => note.status === "Completed")) {
           drafts = clinical.filter(note => note.status === "Draft");

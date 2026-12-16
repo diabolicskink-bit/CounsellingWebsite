@@ -37,8 +37,8 @@ export function clientName(client: AppointmentClientSummary | null) {
   return client?.name ?? "Name unavailable";
 }
 
-export function bookingName({ group, clients }: { group?: string | null; clients: (AppointmentClientSummary | null)[] }) {
-  return group ?? (clients.map(clientName).join(", ") || "No client linked");
+export function bookingName({ clients }: { clients: (AppointmentClientSummary | null)[] }) {
+  return clients.map(clientName).join(", ") || "No client linked";
 }
 
 /** The client page, opened at one of their bookings. */

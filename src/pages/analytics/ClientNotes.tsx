@@ -3,7 +3,6 @@ import { Fragment, useCallback, useState, type Ref } from "react";
 import { zandaNotesUrl, type AppointmentDetail } from "../../contracts/appointmentContract";
 import {
   readClientNote,
-  referenceSession,
   type ClientFile,
   type ClientNote,
   type SessionNote,
@@ -82,8 +81,8 @@ function noteContext(note: ClientNote, file: ClientFile, booking: AppointmentDet
 }
 
 /**
- * Every note for the client, newest first, read one at a time. Opens on the last completed
- * session's note, or this session's once it is completed.
+ * Every note for the client, newest first, read one at a time. Opens on the newest clinical note
+ * dated up to this booking.
  */
 export function NoteReader({ booking, file, selected, onSelect, panelRef }: {
   booking: AppointmentDetail;
@@ -92,10 +91,9 @@ export function NoteReader({ booking, file, selected, onSelect, panelRef }: {
   onSelect: (noteId: number) => void;
   panelRef: Ref<HTMLElement>;
 }) {
-  const { notes, sessions, opening, profile, clientId } = file;
+  const { notes, opening, profile, clientId } = file;
   const index = notes ? notes.findIndex(note => note.id === selected) : -1;
   const current = notes && index >= 0 ? notes[index] : null;
-  const reference = sessions && referenceSession(sessions, booking);
   const clientNumber = profile?.clientNumber ?? null;
 
   return (
@@ -119,9 +117,7 @@ export function NoteReader({ booking, file, selected, onSelect, panelRef }: {
       {!notes ? <p className="client-muted">Notes unavailable.</p>
         : !current ? (
           <p className="client-muted">
-            {!notes.length ? "No notes recorded for this client yet."
-              : reference ? `No clinical note is linked to the session on ${formatDate(reference.date, true)}. Choose another note above.`
-              : "Choose a note above."}
+            {notes.length ? "No clinical notes yet. Choose a note above." : "No notes recorded for this client yet."}
           </p>
         ) : (
           <article className="client-note">

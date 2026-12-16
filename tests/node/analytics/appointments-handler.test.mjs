@@ -13,7 +13,7 @@ import { createResponse } from "../support/http-response.mjs";
 
 const summary = {
   id: 19, date: "2027-01-01", startAt: "09:00", endAt: "09:50",
-  attendanceState: "Confirmed", flag: null, clients: [], location: null, group: null,
+  attendanceState: "Confirmed", flag: null, clients: [], location: null,
 };
 const appointment = {
   ...summary, practitioner: null, recurring: false, reminder: null, invoices: [],

@@ -67,7 +67,7 @@ test("upcoming appointments look up each client once and return only their name,
   assert.deepEqual(queries, [query, { ...query, cursor: "next+page" }]);
   assert.deepEqual(profiles, ["/api/v1/client-profiles/42"]);
   const clients = [{ name: "Alex Lee", clientType: "Individual", timeZone: "Australia/Sydney" }];
-  const contextFields = { location: "Telehealth", group: null };
+  const contextFields = { location: "Telehealth" };
   assert.deepEqual(result, {
     type: "loaded",
     appointments: [
@@ -77,14 +77,14 @@ test("upcoming appointments look up each client once and return only their name,
   });
 });
 
-test("group appointments preserve client order and stay visible when a profile cannot be resolved", async (context) => {
+test("a booking with several clients keeps their order and stays visible when a profile cannot be resolved", async (context) => {
   context.mock.timers.enable({ apis: ["Date"], now: Date.parse("2027-01-01T00:00:00Z") });
   const requests = [];
   const client = createZandaClient({ apiKey, fetch: async (url) => {
     const { pathname } = new URL(url);
     if (pathname === "/api/v1/appointments") {
       return pageResponse({ ...emptyPage, items: [{ data: {
-        date: "2027-01-01", startAt: "09:00", endAt: "10:00", isActive: true, attendanceState: "Group",
+        date: "2027-01-01", startAt: "09:00", endAt: "10:00", isActive: true, attendanceState: "Pending",
         clients: [{ id: "7" }, { id: 8 }, { id: 9 }, { id: "../notes" }],
       } }] });
     }
@@ -149,7 +149,7 @@ test("details read only the selected booking and its linked records, with separa
   assert.equal(readAppointmentDetail(result, 20), undefined);
   assert.deepEqual(result.appointment, {
     id: 19, date: booking.date, startAt: "10:00", endAt: "10:50", attendanceState: "Confirmed", flag: "Online",
-    practitioner: "Pat", location: "Video", group: null, reminder: false, recurring: true,
+    practitioner: "Pat", location: "Video", reminder: false, recurring: true,
     clients: [{
       id: 42, age: 36, pronouns: "they/them", alert: "Check contact preference",
       name: "Alex Lee", clientType: "Individual", timeZone: "Australia/Sydney", status: "Active",

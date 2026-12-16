@@ -1,6 +1,5 @@
 import { withdrawnAttendanceStates } from "../../contracts/appointmentContract.ts";
 import {
-  openingNote,
   type ClientFile,
   type ClientInvoice,
   type ClientNote,
@@ -68,14 +67,7 @@ function toClientProfile(profile: Profile): ClientProfile {
   };
 }
 
-function isGroupContainer(record: ZandaRecord) {
-  return text(record.clientCapacity) === "Group Appointment" || isRecord(record.group) || record.attendanceState === "Group";
-}
-
-/**
- * Every active booking for the client. A group appointment is replaced by the client's own
- * participant booking when Zanda returns it; group notes link to the group appointment instead.
- */
+/** Every active booking for the client, oldest first. */
 async function clientSessions(zanda: ZandaTransport, clientId: number) {
   const result = await zanda.listRecords(zanda.endpoints.appointments, {
     clientId: String(clientId), isActive: "true", sort: "dateFrom:asc",
@@ -83,7 +75,6 @@ async function clientSessions(zanda: ZandaTransport, clientId: number) {
   if (result.type === "failed") return null;
 
   const sessions = new Map<number, ClientSession>();
-  const groups: [number, number | null, ClientSession][] = [];
   for (const record of result.records) {
     if (!record.isActive || text(record.clientCapacity) === "Personal Appointment") continue;
     const id = linkedId(record);
@@ -92,25 +83,9 @@ async function clientSessions(zanda: ZandaTransport, clientId: number) {
     if (!schedule && withdrawnAttendanceStates.has(record.attendanceState)) continue;
     if (!id || !schedule || !linkedIds(record.clients)?.includes(clientId)) return null;
 
-    const session = {
-      id, ...schedule.fields, location: nameOf(record.location), reason: nameOf(record.cancellationReason),
-    };
-    if (!isGroupContainer(record)) {
-      sessions.set(id, session);
-      continue;
-    }
-    const own = Array.isArray(record.clients) ? record.clients.find(client => linkedId(client) === clientId) : null;
-    groups.push([id, isRecord(own) ? linkedId(own.appointment) : null, session]);
+    sessions.set(id, { id, ...schedule.fields, location: nameOf(record.location), reason: nameOf(record.cancellationReason) });
   }
-
-  const noteBookings = new Map<number, number>();
-  for (const [groupId, participantId, session] of groups) {
-    if (participantId && sessions.has(participantId)) noteBookings.set(groupId, participantId);
-    else sessions.set(groupId, session);
-  }
-  const ordered = [...sessions.values()]
-    .sort((a, b) => `${a.date}T${a.startAt}`.localeCompare(`${b.date}T${b.startAt}`));
-  return { sessions: ordered, noteBookings };
+  return [...sessions.values()].sort((a, b) => `${a.date}T${a.startAt}`.localeCompare(`${b.date}T${b.startAt}`));
 }
 
 /** Both note types, as listed. The listing omits note text. */
@@ -145,7 +120,7 @@ function noteFieldText(field: ZandaRecord) {
 /** One note's text, verified to belong to the client. */
 async function readNote(
   zanda: ZandaTransport, clientId: number, noteId: number,
-): Promise<{ type: "loaded"; note: SessionNote; appointmentId: number | null } | ZandaFailure> {
+): Promise<{ type: "loaded"; note: SessionNote } | ZandaFailure> {
   const result = await zanda.getRecord(zanda.endpoints.note, noteId);
   if (result.type === "failed") return result;
   const note = result.record;
@@ -164,11 +139,7 @@ async function readNote(
     }
     if (fields.length) sections.push({ label: text(section.label), fields });
   }
-  return {
-    type: "loaded",
-    note: { name: text(note.name) ?? `${type} note`, author: text(note.createdBy), status, sections },
-    appointmentId: linkedId(note.appointment),
-  };
+  return { type: "loaded", note: { name: text(note.name) ?? `${type} note`, author: text(note.createdBy), status, sections } };
 }
 
 /** Only complete, verified results are returned. */
@@ -208,28 +179,20 @@ export async function loadClientFile(
   const booking = await verifiedBooking(zanda, appointmentId, clientId);
   if (booking.type === "failed") return booking;
 
-  const [profile, history, listed, unpaid] = await Promise.all([
+  const [profile, sessions, notes, unpaid] = await Promise.all([
     zanda.getRecord(zanda.endpoints.profile, clientId),
     clientSessions(zanda, clientId),
     clientNotes(zanda, clientId),
     unpaidInvoices(zanda, clientId),
   ]);
-  const sessions = history?.sessions ?? null;
-  const notes = listed && listed.map(note => {
-    const booked = note.appointmentId && history?.noteBookings.get(note.appointmentId);
-    return booked ? { ...note, appointmentId: booked } : note;
-  });
 
+  // Open on the newest clinical note up to this booking: the last session's before it, its own after.
+  const { date } = booking.schedule.fields;
+  const target = notes?.find(note => note.type === "Clinical" && (note.date ?? "") <= date);
   let opening: ClientFile["opening"] = null;
-  const target = sessions && notes && openingNote(sessions, notes, { id: appointmentId, ...booking.schedule.fields })?.note;
   if (target) {
     const result = await readNote(zanda, clientId, target.id);
-    // The note must still link to the booking it was listed under.
-    const listedUnder = listed?.find(note => note.id === target.id)?.appointmentId;
-    opening = {
-      noteId: target.id,
-      note: result.type === "loaded" && result.appointmentId === listedUnder ? result.note : "unavailable",
-    };
+    opening = { noteId: target.id, note: result.type === "loaded" ? result.note : "unavailable" };
   }
 
   return {

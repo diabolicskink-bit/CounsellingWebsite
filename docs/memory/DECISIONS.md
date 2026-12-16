@@ -24,8 +24,9 @@ Consequential decisions and milestones that help later work. Git retains detaile
 
 ## 2026-12-16 - Session Briefing Becomes A Client Page
 
-- The session briefing is now a [client page](../plans/ZANDA-API-CONNECTIVITY.md#client-page) at `/analytics/overview/client?session=…`, opened at one booking. It still leads with what a session needs: a catch-up on the last session, what happened since, the next booking and money owed, with the last session's note open. Around that it shows the whole course of sessions, every clinical and admin note one at a time, the full Zanda profile and unpaid invoices.
+- The session briefing is now a [client page](../plans/ZANDA-API-CONNECTIVITY.md#client-page) at `/analytics/overview/client?session=…`, opened at one booking. It still leads with what a session needs: a catch-up on the last session, what happened since, the next booking and money owed, with the newest clinical note open. Around that it shows the whole course of sessions, every clinical and admin note one at a time, the full Zanda profile and unpaid invoices.
 - At the owner's request the page shows more client information, including the date of birth that previously stayed on the server. The owner does not use Zanda forms or referrals, so the page no longer reads forms and does not read referrals.
+- The owner runs no group or multi-client sessions, so group handling was removed from Overview, the practice review and the client page, along with the client picker. The page uses the booking's first client.
 - Every client read still verifies membership against the booking live and stays uncached. Verified with synthetic Zanda responses and a mocked browser render; no live Zanda check yet.
 
 ## 2026-12-16 - Overview Rebuilt Around Follow-Up
@@ -33,7 +34,7 @@ Consequential decisions and milestones that help later work. Git retains detaile
 - [Overview](../reference/SYSTEM.md#http-interfaces) now leads with the current or next session and a to-do list: ended sessions without an outcome, completed clinical note or invoice; unsent and overdue invoices; and failed form sends with no later enquiry. A read-only [practice review](../plans/ZANDA-API-CONNECTIVITY.md#practice-review) supplies the session checks, clients with nothing booked and four-week attendance.
 - A new [Overview summary report](../reference/SYSTEM.md#reporting-semantics) gives 56 days of daily visits, paid visits and enquiries with recent enquiry outcomes, so Overview shows website activity without loading monthly visit histories.
 - The owner has no booking-confirmation process and moves bookings from Pending straight to Completed. Overview and client pages therefore show no Pending or Confirmed status; an ended booking still awaiting an outcome shows **No outcome** and joins the to-do list.
-- Bookings under 30 minutes, such as free consults, are checked for an outcome only, and group notes are not checked because Zanda links them to the group booking. These rules come from the API reference, not observed practice data, and may need tuning once live.
+- Bookings under 30 minutes, such as free consults, are checked for an outcome only. This rule comes from the API reference, not observed practice data, and may need tuning once live.
 - Verified with synthetic Zanda responses, a mocked browser render, and the new database fixture test run against embedded PostgreSQL in place of Preview. No live Zanda or Preview data check yet; Preview has no Zanda key, so only the website panel can be checked there.
 
 ## 2026-12-16 - Zanda Connection Boundary

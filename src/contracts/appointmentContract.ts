@@ -51,7 +51,6 @@ export type UpcomingAppointment = AppointmentSchedule & {
   /** Null when Zanda gives no usable ID: the appointment is listed but cannot be opened. */
   id: number | null;
   location: string | null;
-  group: string | null;
   /** One entry per linked client, null where the profile could not be read. */
   clients: (AppointmentClientSummary | null)[];
 };
@@ -71,7 +70,6 @@ export type AppointmentDetail = AppointmentSchedule & {
   id: number;
   practitioner: string | null;
   location: string | null;
-  group: string | null;
   recurring: boolean;
   reminder: boolean | null;
   clients: (AppointmentClientDetail | null)[];
@@ -153,13 +151,13 @@ export function isAppointmentSchedule(value: unknown): value is AppointmentSched
 function isUpcomingAppointment(value: unknown): value is UpcomingAppointment {
   return isRecord(value) && hasSchedule(value)
     && (value.id === null || isZandaId(value.id))
-    && isNullableString(value.location) && isNullableString(value.group)
+    && isNullableString(value.location)
     && isLinkedList(value.clients, isClientSummary);
 }
 
 function isAppointmentDetail(value: unknown, expectedId: number): value is AppointmentDetail {
   return isRecord(value) && value.id === expectedId && hasSchedule(value)
-    && isNullableString(value.practitioner) && isNullableString(value.location) && isNullableString(value.group)
+    && isNullableString(value.practitioner) && isNullableString(value.location)
     && typeof value.recurring === "boolean" && (value.reminder === null || typeof value.reminder === "boolean")
     && isLinkedList(value.clients, isClientDetail)
     && (value.invoices === null || isLinkedList(value.invoices, isAppointmentInvoice));

@@ -36,9 +36,8 @@ function NextSession({ slot, following, today, now }: FocusProps) {
   }
 
   const elapsed = slot.current ? Math.min(1, (now - slot.start) / (slot.finish - slot.start)) : 0;
-  const clients = slot.clients.filter(client => client !== null);
-  const types = [...new Set(clients.map(client => client.clientType).filter(Boolean))];
-  const elsewhere = clients.filter(client => client.timeZone && client.timeZone !== "Australia/Perth");
+  const client = slot.clients[0];
+  const zone = client?.timeZone && client.timeZone !== "Australia/Perth" ? client.timeZone : null;
 
   return (
     <section className="overview-focus" data-current={slot.current}>
@@ -49,15 +48,15 @@ function NextSession({ slot, following, today, now }: FocusProps) {
       </div>
       <h2>{bookingName(slot)}</h2>
       <p>{relativeDay(slot.date, today, true)} · {slot.startAt}–{slot.endAt}{slot.overnight && " (+1 day)"} · {slot.minutes} min</p>
-      {(types.length > 0 || slot.location || elsewhere.length > 0) && (
+      {(client?.clientType || slot.location || zone) && (
         <div className="overview-focus-tags">
-          {types.map(type => <span key={type}><Tag size={13} /> {type}</span>)}
+          {client?.clientType && <span><Tag size={13} /> {client.clientType}</span>}
           {slot.location && <span><MapPin size={13} /> {slot.location}</span>}
-          {elsewhere.map(({ name, timeZone }, index) => timeZone && (
-            <span key={index} title={timeZone}>
-              <Globe2 size={13} /> {clients.length > 1 && `${name} · `}{timeZone.split("/").pop()?.replace(/_/g, " ")} time {clientSessionTime(slot, timeZone)}
+          {zone && (
+            <span title={zone}>
+              <Globe2 size={13} /> {zone.split("/").pop()?.replace(/_/g, " ")} time {clientSessionTime(slot, zone)}
             </span>
-          ))}
+          )}
         </div>
       )}
       {slot.current && <div className="overview-progress"><i style={{ width: `${elapsed * 100}%` }} /></div>}

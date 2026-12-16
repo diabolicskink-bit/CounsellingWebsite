@@ -15,8 +15,6 @@ const visit = (id, date, attendanceState, extra = {}) => ({
 });
 const sessions = [
   visit(11, "2026-12-06", "Completed"),
-  // Zanda can return a group appointment as well as the client's own participant booking.
-  visit(30, "2026-12-13", "Group", { group: { name: "Group" }, clients: [{ id: 42, appointment: { id: 31 } }, { id: 50 }] }),
   visit(31, "2026-12-13", "Completed"),
   visit(14, "2026-12-20", "Completed"),
   visit(15, "2026-12-28", "Late Cancellation", { cancellationReason: { name: "Illness" } }),
@@ -35,7 +33,7 @@ const notes = [
   listed(74, null, { type: "Admin", name: "Phone call", activityDate: "2026-12-29" }),
   listed(70, 14),
   listed(72, 14, { status: "Draft" }),
-  listed(73, 30, { activityDate: "2026-12-13" }),
+  listed(73, 31, { activityDate: "2026-12-13" }),
   listed(76, 11, { type: "Other" }),
 ];
 const note = {
@@ -114,12 +112,12 @@ test("the client file gathers profile, every booking, every note, unpaid invoice
     fields: [{ name: "Emergency contact", value: "Sam" }], archived: false,
   });
 
-  // The group appointment gives way to the participant booking, which takes over its note.
   assert.deepEqual(file.sessions.map(session => session.id), [11, 31, 14, 15, 19, 20, 21]);
   assert.equal(file.sessions.find(session => session.id === 15).reason, "Illness");
   assert.deepEqual(file.notes.map(({ id, appointmentId }) => [id, appointmentId]), [[74, null], [70, 14], [72, 14], [73, 31]]);
   assert.equal(file.notes[0].type, "Admin");
 
+  // The newest clinical note opens, not the newer admin note.
   assert.equal(file.opening.noteId, 70);
   assert.deepEqual(file.opening.note.sections[0].fields.map(field => field.text), ["Example\nsecond line", "A, B", "No"]);
   assert.deepEqual(file.unpaid, [
@@ -166,9 +164,11 @@ test("unverifiable notes and invoices are unavailable rather than leaked or show
   assert.equal(partial.file.opening, null);
 });
 
-test("a completed booking opens its own note, and a first session opens none", async context => {
+test("a past booking opens the newest clinical note up to its date, and a first session opens none", async context => {
   const completed = fakeZanda(context);
   assert.equal((await completed.client.getClientFile(14, 42)).file.opening.noteId, 70);
+  const earlier = fakeZanda(context, { "appointments/19": { ...booking, date: "2026-12-14" }, "notes/73": { ...note, ...listed(73, 31) } });
+  assert.equal((await earlier.client.getClientFile(19, 42)).file.opening.noteId, 73);
 
   const first = fakeZanda(context, { appointments: [visit(19, "2027-01-10", "Pending")], notes: [] });
   const { file } = await first.client.getClientFile(19, 42);

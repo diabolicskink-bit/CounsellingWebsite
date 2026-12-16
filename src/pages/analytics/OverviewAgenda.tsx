@@ -8,6 +8,9 @@ import { bookingName, clientPath, formatDayLabel, formatMinutes, plural, weekday
 import { bookedMinutes, dayEntries, type SessionSlot } from "./overviewSchedule";
 
 function AppointmentRow({ slot }: { slot: SessionSlot }) {
+  const client = slot.clients[0];
+  const zone = client?.timeZone && client.timeZone !== "Australia/Perth" ? client.timeZone : null;
+  const fields = [client?.clientType, zone, zone && clientSessionTime(slot, zone)].filter(Boolean);
   const details = (
     <>
       <span className="overview-time">
@@ -16,13 +19,7 @@ function AppointmentRow({ slot }: { slot: SessionSlot }) {
       </span>
       <span className="overview-client">
         <strong>{bookingName(slot)}</strong>
-        {slot.clients.map((client, index) => {
-          if (!client) return null;
-          const zone = client.timeZone;
-          const local = zone && zone !== "Australia/Perth" ? clientSessionTime(slot, zone) : null;
-          const fields = [slot.group || slot.clients.length > 1 ? client.name : null, client.clientType, local && zone, local].filter(Boolean);
-          return fields.length > 0 && <small key={index}>{fields.join(" · ")}</small>;
-        })}
+        {fields.length > 0 && <small>{fields.join(" · ")}</small>}
         {(slot.flag || slot.location) && <span className="overview-tags">
           {slot.flag && <span><Flag size={12} /> {slot.flag}</span>}
           {slot.location && slot.location !== slot.flag && <span><MapPin size={13} /> {slot.location}</span>}

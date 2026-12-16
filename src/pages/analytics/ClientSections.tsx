@@ -10,10 +10,10 @@ import {
   type AppointmentDetail,
 } from "../../contracts/appointmentContract";
 import { isOverdue, zandaInvoiceUrl, type AppointmentInvoice } from "../../contracts/billingContract";
-import { sessionNote, type ClientFile, type ClientNote, type ClientProfile, type ClientSession } from "../../contracts/clientContract";
+import type { ClientFile, ClientNote, ClientProfile, ClientSession } from "../../contracts/clientContract";
 import { formatCents, formatDate } from "./analyticsFormatters";
 import { appointmentTiming, clientSessionTime, sessionStatus } from "./briefingTime";
-import { catchUp, courseSummary, daysBetween, sessionOutcome, type SessionOutcome } from "./clientCourse";
+import { catchUp, clinicalNote, courseSummary, daysBetween, sessionOutcome, type SessionOutcome } from "./clientCourse";
 import { formatMinutes, plural, relativeDay } from "./overviewFormat";
 import useNow from "./useNow";
 
@@ -74,7 +74,7 @@ export function ClientHero({ booking, client, file }: {
   const status = sessionStatus(booking, now);
   const profile = file?.profile ?? null;
   const number = file?.sessions ? courseSummary(file.sessions, booking, now).number : null;
-  const name = client?.name ?? booking.group ?? (booking.clients.length ? "Name unavailable" : "No client linked");
+  const name = client?.name ?? (booking.clients.length ? "Name unavailable" : "No client linked");
   const facts = [
     client?.pronouns, client && client.age !== null && `Age ${client.age}`, profile?.genderIdentity,
     client?.clientType, client?.status,
@@ -103,7 +103,6 @@ export function ClientHero({ booking, client, file }: {
         </div>
         <div className="client-chips">
           {profile?.archived && <span data-tone="warning">Archived in Zanda</span>}
-          {booking.group && client?.name && <span>{booking.group}</span>}
           {profile?.clientNumber && (
             <a href={zandaNotesUrl({ clientNumber: profile.clientNumber, noteNumber: null })} target="_blank" rel="noopener noreferrer">
               Notes in Zanda <ExternalLink size={12} />
@@ -181,7 +180,7 @@ export function CatchUp({ booking, file, onOpenNote }: {
   );
 
   if (ended) {
-    const own = notes && sessionNote(notes, booking.id);
+    const own = notes && clinicalNote(notes, booking.id);
     const completed = booking.attendanceState === "Completed" || status.unrecorded;
     return (
       <section className="client-panel">
@@ -220,7 +219,6 @@ export function CatchUp({ booking, file, onOpenNote }: {
   }
 
   const since = sessions && catchUp(sessions, notes, booking, now);
-  const lastNote = since?.last && notes && sessionNote(notes, since.last.id);
   return (
     <section className="client-panel client-catchup">
       <h2><History /> Catch up</h2>
@@ -230,10 +228,7 @@ export function CatchUp({ booking, file, onOpenNote }: {
           {!since ? <p className="client-muted">Session history unavailable.</p>
             : !since.last ? <p>No earlier completed session. This is their first.</p>
             : (
-              <p>
-                {sessionDay(since.last.date, today)} · {plural(daysBetween(since.last.date, booking.date), "day")} before
-                {lastNote ? <> · <NoteLink note={lastNote} onOpenNote={onOpenNote} /></> : notes && " · no clinical note"}
-              </p>
+              <p>{sessionDay(since.last.date, today)} · {plural(daysBetween(since.last.date, booking.date), "day")} before</p>
             )}
         </Fact>
         {since?.last && (
@@ -345,7 +340,7 @@ export function Course({ booking, sessions, notes, onOpenNote }: {
           {listed.map(session => {
             const outcome = sessionOutcome(session, now);
             const label = sessionStatus(session, now).label ?? outcomeLabels[outcome];
-            const note = notes && sessionNote(notes, session.id);
+            const note = notes && clinicalNote(notes, session.id);
             return (
               <li key={session.id} data-anchor={session.id === booking.id || undefined}>
                 <span>{shortDate(session.date)}</span>
@@ -434,13 +429,12 @@ function Invoice({ invoice, today }: { invoice: AppointmentInvoice | null; today
 /** This booking's invoices, then everything the client still owes. */
 export function Billing({ booking, unpaid }: { booking: AppointmentDetail; unpaid: ClientFile["unpaid"] }) {
   const today = getPerthDateKey(new Date(useNow()));
-  const group = booking.clients.length > 1;
   const total = unpaid?.reduce((sum, invoice) => sum + invoice.balance, 0) ?? 0;
 
   return (
     <section className="client-panel">
       <h2><Receipt /> Billing</h2>
-      <h3 className="client-subhead">{group ? "Group booking" : "This booking"}</h3>
+      <h3 className="client-subhead">This booking</h3>
       {!booking.invoices ? <p className="client-muted">Invoice details unavailable.</p>
         : !booking.invoices.length ? <p className="client-muted">No invoice linked.</p>
         : booking.invoices.map((invoice, i) => <Invoice key={i} invoice={invoice} today={today} />)}

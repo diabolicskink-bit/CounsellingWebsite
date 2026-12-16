@@ -1,5 +1,5 @@
 import { isAnalyticsDateKey } from "./analyticsContract.ts";
-import { isAppointmentSchedule, sessionTimes, type AppointmentSchedule } from "./appointmentContract.ts";
+import { isAppointmentSchedule, type AppointmentSchedule } from "./appointmentContract.ts";
 import { isCount, isNullableString, isRecord, isZandaId } from "./zandaContract.ts";
 
 /** A note's text fields as received, rendered as plain text. Attachments and drawings are omitted. */
@@ -26,7 +26,7 @@ export type ClientNote = {
   status: "Completed" | "Draft";
   /** The note's activity date. */
   date: string | null;
-  /** The client's booking. A group note is matched to the client's own booking where Zanda links it. */
+  /** The booking the note is linked to. */
   appointmentId: number | null;
   author: string | null;
 };
@@ -66,7 +66,7 @@ export type ClientInvoice = {
 };
 
 /**
- * Everything the client page shows beyond the booking itself, for one participant. Null
+ * Everything the client page shows beyond the booking itself, for one client. Null
  * collections mean unavailable. Empty collections are successful reads with no matches.
  */
 export type ClientFile = {
@@ -78,42 +78,11 @@ export type ClientFile = {
   sessions: ClientSession[] | null;
   /** Clinical and admin notes, latest activity first. */
   notes: ClientNote[] | null;
-  /** The note the page opens on, read with the file. See `openingNote`. */
+  /** The newest clinical note dated up to the booking, read with the file. */
   opening: { noteId: number; note: SessionNote | "unavailable" } | null;
   /** Unpaid invoices, oldest first. */
   unpaid: ClientInvoice[] | null;
 };
-
-type SessionRef = AppointmentSchedule & { id: number };
-
-/**
- * The session to prepare from: the given session once completed, otherwise the client's last
- * completed session that started before it.
- */
-export function referenceSession<Session extends SessionRef>(sessions: readonly Session[], anchor: SessionRef) {
-  if (anchor.attendanceState === "Completed") return sessions.find(({ id }) => id === anchor.id) ?? anchor;
-  const before = sessionTimes(anchor).start;
-  let latest: Session | null = null;
-  for (const session of sessions) {
-    const { start } = sessionTimes(session);
-    if (session.attendanceState === "Completed" && start < before && (!latest || start > sessionTimes(latest).start)) {
-      latest = session;
-    }
-  }
-  return latest;
-}
-
-/** The session's completed clinical note, else its draft. Never another session's note. */
-export function sessionNote(notes: readonly ClientNote[], sessionId: number) {
-  const clinical = notes.filter(note => note.type === "Clinical" && note.appointmentId === sessionId);
-  return clinical.find(note => note.status === "Completed") ?? clinical.find(note => note.status === "Draft") ?? null;
-}
-
-/** The server preloads this note and the page opens on it. */
-export function openingNote(sessions: readonly ClientSession[], notes: readonly ClientNote[], anchor: SessionRef) {
-  const session = referenceSession(sessions, anchor);
-  return session ? { session, note: sessionNote(notes, session.id) } : null;
-}
 
 const isNullableDate = (value: unknown) => value === null || isAnalyticsDateKey(value);
 const isNullableId = (value: unknown) => value === null || isZandaId(value);
