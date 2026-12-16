@@ -1,6 +1,6 @@
-import { isAnalyticsDateKey } from "../../../contracts/analyticsContract.ts";
-import { isRecord, isZandaId } from "../../../contracts/zandaContract.ts";
-import { withdrawnAttendanceStates } from "../../../utils/session.ts";
+import { isDateKey } from "../../../shared/dates.ts";
+import { isRecord, isZandaId } from "../../../shared/zanda/validation.ts";
+import { withdrawnAttendanceStates } from "../../../shared/zanda/session.ts";
 import { zandaFailure } from "../errors.ts";
 import type { DateRange } from "../models.ts";
 import { listPages } from "../pagination.ts";
@@ -34,7 +34,7 @@ function isClockTime(value: unknown): value is string {
 }
 
 function isAppointment(row: Record<string, unknown>): row is RawAppointment {
-  return typeof row.attendanceState === "string" && isAnalyticsDateKey(row.date)
+  return typeof row.attendanceState === "string" && isDateKey(row.date)
     && isClockTime(row.startAt) && isClockTime(row.endAt)
     && (row.isActive === undefined || typeof row.isActive === "boolean")
     && (row.scheduleReminder == null || typeof row.scheduleReminder === "boolean")

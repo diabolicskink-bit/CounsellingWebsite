@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { AnalyticsDataUnavailableError } from "../../../src/server/reporting/database.ts";
-import { isAnalyticsReport } from "../../../src/contracts/analyticsContract.ts";
+import { isAnalyticsReport } from "../../../src/shared/reporting/validation.ts";
 import { getAnalyticsSelection } from "../../../src/server/reporting/request.ts";
 import {
   dailyAnalyticsSql,

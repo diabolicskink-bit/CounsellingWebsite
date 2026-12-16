@@ -6,8 +6,8 @@ import ArticleReferences from "./ArticleReferences";
 import ArticleHero from "./ArticleHero";
 import { getArticleBySlug, type Article } from "../../content/articles/articles";
 import { getArticleDocumentMetadata } from "../../content/articles/manifest";
-import { publicRoutePaths } from "../../data/routes";
-import useDocumentMetadata from "../../hooks/useDocumentMetadata";
+import { publicRoutePaths } from "../../app/routes";
+import useDocumentMetadata from "../../app/useDocumentMetadata";
 import "./articles.css";
 import NotFound from "../not-found/NotFound";
 

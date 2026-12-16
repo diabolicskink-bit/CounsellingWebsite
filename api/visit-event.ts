@@ -1,18 +1,18 @@
-import { getJsonPayloadBody } from "../src/server/request-body.ts";
+import { getJsonPayloadBody } from "../src/server/http/request-body.ts";
 import {
   VisitEventIdentityConflictError,
   VisitEventPageViewConflictError,
   VisitEventVisitConflictError,
   recordVisitEvent,
   type VisitEventObservation,
-} from "../src/server/visit-events/repository.ts";
+} from "../src/server/visits/events/repository.ts";
 import {
   getVisitEventRequestShapeBlock,
   logBlockedVisitEventRequest,
   type VisitEventRequest,
   type VisitEventResponse,
-} from "../src/server/visit-events/request.ts";
-import { validateClientVisitEventPayload } from "../src/server/visit-events/validation.ts";
+} from "../src/server/visits/events/request.ts";
+import { validateClientVisitEventPayload } from "../src/server/visits/events/validation.ts";
 import { VisitDatabaseConfigurationError } from "../src/server/visit-database.ts";
 
 type RecordVisitEvent = (observation: VisitEventObservation) => Promise<unknown>;

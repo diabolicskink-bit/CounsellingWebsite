@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { getMonthlyEnquiries } from "../../../src/pages/analytics/monthlyEnquiries.ts";
+import { getMonthlyEnquiries } from "../../../src/dashboard/reports/monthlyEnquiries.ts";
 
 function event(id, eventType, overrides = {}) {
   return {

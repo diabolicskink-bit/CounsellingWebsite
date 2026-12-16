@@ -1,12 +1,12 @@
-import { getJsonPayloadBody } from "../src/server/request-body.ts";
+import { getJsonPayloadBody } from "../src/server/http/request-body.ts";
 import {
   PageEngagementIdentityConflictError,
   recordPageEngagement,
-} from "../src/server/page-engagement/repository.ts";
+} from "../src/server/visits/engagement/repository.ts";
 import {
   validatePageEngagementPayload,
   type PageEngagementObservation,
-} from "../src/server/page-engagement/validation.ts";
+} from "../src/server/visits/engagement/validation.ts";
 import {
   getVisitRequestShapeBlock,
   logBlockedVisitRequest,

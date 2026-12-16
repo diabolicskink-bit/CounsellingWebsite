@@ -3,9 +3,9 @@ import { Link } from "react-router-dom";
 import BroadTabPanel from "./BroadTabPanel";
 import ContactInvitation from "../../components/ContactInvitation";
 import Container from "../../components/Container";
-import { getRouteMetadata } from "../../data/routeMetadata";
-import { publicRoutePaths } from "../../data/routes";
-import useDocumentMetadata from "../../hooks/useDocumentMetadata";
+import { getRouteMetadata } from "../../app/routeMetadata";
+import { publicRoutePaths } from "../../app/routes";
+import useDocumentMetadata from "../../app/useDocumentMetadata";
 import "./working-with-joel.css";
 
 const portraitSrc = "/joel-griffiths-working-with-joel-portrait.jpg";

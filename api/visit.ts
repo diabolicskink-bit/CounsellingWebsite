@@ -1,4 +1,4 @@
-import { getJsonPayloadBody } from "../src/server/request-body.ts";
+import { getJsonPayloadBody } from "../src/server/http/request-body.ts";
 import {
   PageViewIdentityConflictError,
   recordVisitObservation,

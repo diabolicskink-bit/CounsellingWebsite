@@ -1,0 +1,20 @@
+import DevPageHero from "./DevPageHero";
+import useDocumentMetadata from "../../app/useDocumentMetadata";
+import "./test-beds.css";
+
+export default function OpusTB() {
+  useDocumentMetadata(
+    "Opus TB | Vive Counselling",
+    "Clean test bed route for future Vive Counselling design explorations.",
+  );
+
+  return (
+    <main className="site-page test-bed-page opus-tb-page">
+      <DevPageHero
+        badge="Opus TB"
+        title="Opus test bed."
+        description="Clean slate for the next design exploration."
+      />
+    </main>
+  );
+}

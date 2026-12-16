@@ -1,10 +1,9 @@
-import { getPerthDateKey } from "../../../contracts/analyticsContract.ts";
+import { getPerthDateKey } from "../../../shared/dates.ts";
+import { type AppointmentInvoice, invoiceStatus } from "../../../shared/zanda/billing.ts";
 import type {
   AppointmentClientDetail, AppointmentClientSummary, AppointmentResponse, UpcomingResponse,
-} from "../../../contracts/appointmentContract.ts";
-import type { AppointmentInvoice } from "../../../contracts/billingContract.ts";
-import { invoiceStatus } from "../../../utils/invoice.ts";
-import { overviewDaysAhead, withdrawnAttendanceStates } from "../../../utils/session.ts";
+} from "../../../shared/zanda/appointments.ts";
+import { overviewDaysAhead, withdrawnAttendanceStates } from "../../../shared/zanda/session.ts";
 import type { ZandaResources } from "../endpoints/index.ts";
 import type { Invoice } from "../endpoints/invoices.ts";
 import type { Profile } from "../endpoints/profiles.ts";

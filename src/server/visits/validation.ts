@@ -1,5 +1,5 @@
 import type { VisitObservationPayload } from "./repository.ts";
-import { isPrivateRoutePath } from "../../data/routes.ts";
+import { isPrivateRoutePath } from "../../app/routes.ts";
 
 type ValidationIssue = {
   code: "invalid_format" | "invalid_type" | "required" | "too_long";

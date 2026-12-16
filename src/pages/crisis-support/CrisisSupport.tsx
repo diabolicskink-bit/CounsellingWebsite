@@ -1,8 +1,8 @@
 import { ArrowUpRight, MessageSquareText, Phone } from "lucide-react";
 import Container from "../../components/Container";
-import { getRouteMetadata } from "../../data/routeMetadata";
-import { publicRoutePaths } from "../../data/routes";
-import useDocumentMetadata from "../../hooks/useDocumentMetadata";
+import { getRouteMetadata } from "../../app/routeMetadata";
+import { publicRoutePaths } from "../../app/routes";
+import useDocumentMetadata from "../../app/useDocumentMetadata";
 import "./crisis-support.css";
 
 type ContactAction = {

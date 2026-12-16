@@ -1,8 +1,8 @@
-import { getPerthDateKey } from "../../../contracts/analyticsContract.ts";
-import type { ReviewIssue, ReviewNoteTarget, ReviewResponse } from "../../../contracts/appointmentContract.ts";
+import { getPerthDateKey } from "../../../shared/dates.ts";
+import type { ReviewIssue, ReviewNoteTarget, ReviewResponse } from "../../../shared/zanda/appointments.ts";
 import {
   awaitingOutcomeStates, reviewDaysAhead, reviewDaysBack, reviewMinimumMinutes, sessionTimes, withdrawnAttendanceStates,
-} from "../../../utils/session.ts";
+} from "../../../shared/zanda/session.ts";
 import type { Appointment } from "../endpoints/appointments.ts";
 import type { ZandaResources } from "../endpoints/index.ts";
 import type { Note } from "../endpoints/notes.ts";

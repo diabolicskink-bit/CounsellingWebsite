@@ -1,6 +1,6 @@
 import { validateHeaderValue } from "node:http";
-import { getMediaType } from "../request-body.ts";
-import { isZandaId } from "../../contracts/zandaContract.ts";
+import { getMediaType } from "../http/request-body.ts";
+import { isZandaId } from "../../shared/zanda/validation.ts";
 import { createRequestCache, type CachePolicy } from "./cache.ts";
 import { zandaFailure, type Result, type ZandaFailure } from "./errors.ts";
 import { isPage, isResource, type Page, type RecordGuard, type Resource } from "./models.ts";

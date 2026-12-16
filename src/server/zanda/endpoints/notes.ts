@@ -1,4 +1,4 @@
-import { isRecord, isZandaId, parseZandaId } from "../../../contracts/zandaContract.ts";
+import { isRecord, isZandaId, parseZandaId } from "../../../shared/zanda/validation.ts";
 import { zandaFailure } from "../errors.ts";
 import type { DateRange } from "../models.ts";
 import { listPages } from "../pagination.ts";

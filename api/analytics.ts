@@ -1,10 +1,6 @@
-import type { AnalyticsApiResponse, AnalyticsReport } from "../src/contracts/analyticsContract.ts";
-import {
-  getAnalyticsSelection,
-  type AnalyticsRequest,
-  type AnalyticsResponse,
-  type AnalyticsSelection,
-} from "../src/server/reporting/request.ts";
+import type { AnalyticsApiResponse, AnalyticsReport } from "../src/shared/reporting/reports.ts";
+import { getAnalyticsSelection, type AnalyticsSelection } from "../src/server/reporting/request.ts";
+import type { AnalyticsRequest, AnalyticsResponse } from "../src/server/http/analytics.ts";
 import { AnalyticsDataUnavailableError } from "../src/server/reporting/database.ts";
 import { readAnalytics } from "../src/server/reporting/reader.ts";
 

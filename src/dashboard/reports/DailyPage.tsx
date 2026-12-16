@@ -1,0 +1,526 @@
+import type { CSSProperties } from "react";
+import { useMemo, useState } from "react";
+import {
+  ChevronDown,
+  CircleCheck,
+  CircleX,
+  Clock3,
+  EyeOff,
+  type LucideIcon,
+  Mail,
+  MapPin,
+  MousePointerClick,
+  PhoneCall,
+  Radio,
+  RefreshCw,
+  TextCursorInput,
+} from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import {
+  enquiryEventTypes,
+  type AnalyticsTrafficSource,
+  type AnalyticsVisit,
+  type EnquiryEventType,
+} from "../../shared/reporting/reports";
+import { getPerthDateKey, isDateKey } from "../../shared/dates";
+import type {
+  AustralianVisitRegionCode,
+  VisitDeviceType,
+} from "../../shared/visits/clientEnvironment";
+import { privateRoutePaths } from "../../app/routes";
+import useDocumentMetadata from "../../app/useDocumentMetadata";
+import { DateControls } from "./AnalyticsControls";
+import {
+  contactSelectionLabel,
+  formatActiveTime,
+  sourceDetail,
+  visitActiveSeconds,
+  visitorLabel,
+} from "../visits/visitFormat";
+import { formatDate, formatTime } from "../format";
+import { AnalyticsShell, ReportState } from "../AnalyticsShell";
+import {
+  BotMark,
+  DeviceIcon,
+  DeviceMark,
+  deviceLabels,
+  LocationMark,
+  SocialActionMark,
+  SourceMark,
+  VisitDetailPanel,
+  WebDriverMark,
+} from "../visits/VisitDetails";
+import useAnalyticsReport from "./useAnalyticsReport";
+
+type VisitContactProgress = {
+  Icon: LucideIcon;
+  label: string;
+  outcome?: "email" | "failed" | "phone" | "sent";
+};
+
+const enquiryProgress = {
+  enquiry_sent: { Icon: CircleCheck, label: "Enquiry sent", outcome: "sent" },
+  phone_link_clicked: { Icon: PhoneCall, label: "Phone enquiry", outcome: "phone" },
+  email_link_clicked: { Icon: Mail, label: "Email enquiry", outcome: "email" },
+} satisfies Record<EnquiryEventType, VisitContactProgress>;
+
+const australianRegionOrder = [
+  "NSW",
+  "VIC",
+  "QLD",
+  "WA",
+  "SA",
+  "TAS",
+  "ACT",
+  "NT",
+] as const satisfies readonly AustralianVisitRegionCode[];
+
+function TrafficDiagnostics({ visits }: { visits: AnalyticsVisit[] }) {
+  const deviceCounts = visits.reduce<Record<VisitDeviceType, number>>(
+    (counts, visit) => ({
+      ...counts,
+      [visit.deviceType]: counts[visit.deviceType] + 1,
+    }),
+    { desktop: 0, mobile: 0, tablet: 0, unknown: 0 },
+  );
+  const denominator = Math.max(visits.length, 1);
+  const deviceTypes = Object.keys(deviceLabels) as VisitDeviceType[];
+  const locationCounts = visits.reduce<Record<AustralianVisitRegionCode, number>>(
+    (counts, visit) => {
+      if (visit.locationCountryCode === "AU" && visit.locationRegionCode) {
+        counts[visit.locationRegionCode] += 1;
+      }
+      return counts;
+    },
+    { ACT: 0, NSW: 0, NT: 0, QLD: 0, SA: 0, TAS: 0, VIC: 0, WA: 0 },
+  );
+
+  return (
+    <section className="signal-diagnostics" aria-label="Location and device mix">
+      <div className="signal-diagnostics__body">
+        <div className="signal-location-mix">
+          <h3><MapPin aria-hidden="true" size={15} /> Location mix</h3>
+          <dl>
+            {australianRegionOrder.map((regionCode) => (
+              <div key={regionCode}>
+                <dt>{regionCode}</dt>
+                <dd>{locationCounts[regionCode]}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+
+        <div className="signal-device-mix">
+          <h3>Device mix</h3>
+          <dl>
+            {deviceTypes.map((deviceType) => (
+              <div key={deviceType}>
+                <dt><DeviceIcon deviceType={deviceType} size={15} /> {deviceLabels[deviceType]}</dt>
+                <dd>
+                  <strong>{deviceCounts[deviceType]}</strong>
+                  <small>{Math.round((deviceCounts[deviceType] / denominator) * 100)}%</small>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+
+      </div>
+    </section>
+  );
+}
+
+function visitContactProgress(events: AnalyticsVisit["events"]): VisitContactProgress | null {
+  const enquiryType = enquiryEventTypes.find((type) =>
+    events.some((event) => event.eventType === type && !event.isEnquiryExcluded)
+  );
+  if (enquiryType) return enquiryProgress[enquiryType];
+
+  if (events.some((event) => event.isEnquiryExcluded)) {
+    return { Icon: EyeOff, label: "Enquiry excluded" };
+  }
+
+  if (events.some((event) => event.eventType === "enquiry_failed")) {
+    return { Icon: CircleX, label: "Send failed", outcome: "failed" };
+  }
+
+  if (events.some((event) => event.eventType === "enquiry_submit_attempted")) {
+    return { Icon: Clock3, label: "Submission attempted" };
+  }
+
+  const selectedContactEvent = events
+    .filter((event) => event.eventType === "contact_option_selected")
+    .sort((left, right) => Date.parse(right.occurredAt) - Date.parse(left.occurredAt))[0];
+  const selectedContact = selectedContactEvent
+    ? contactSelectionLabel(selectedContactEvent)
+    : null;
+
+  if (selectedContact) {
+    return { Icon: MousePointerClick, label: selectedContact };
+  }
+
+  if (events.some((event) => event.eventType === "enquiry_started")) {
+    return { Icon: TextCursorInput, label: "Enquiry started" };
+  }
+
+  return null;
+}
+
+function ContactProgressSignal({ progress }: { progress: VisitContactProgress | null }) {
+  if (!progress) return null;
+
+  const { Icon, label, outcome } = progress;
+  const className = outcome
+    ? `signal-enquiry-signal signal-enquiry-signal--${outcome}`
+    : "signal-contact-signal";
+
+  return <span className={className}><Icon aria-hidden="true" size={outcome ? 15 : 14} /> {label}</span>;
+}
+
+function summariseVisits(visits: AnalyticsVisit[]) {
+  const sources: Record<AnalyticsTrafficSource, number> = {
+    direct: 0, internal: 0, paid: 0, repeat_paid: 0, referral: 0,
+  };
+  const pageCounts = new Map<string, number>();
+  let pages = 0;
+  let returning = 0;
+
+  for (const visit of visits) {
+    sources[visit.trafficSource] += 1;
+    if (visit.visitNumber > 1) returning += 1;
+    pages += visit.pageViews.length;
+    for (const { path } of visit.pageViews) {
+      pageCounts.set(path, (pageCounts.get(path) ?? 0) + 1);
+    }
+  }
+
+  const topPages = [...pageCounts]
+    .map(([path, count]) => ({ count, path }))
+    .sort((left, right) => right.count - left.count || left.path.localeCompare(right.path))
+    .slice(0, 4);
+
+  return { ...sources, pages, returning, topPages, visits: visits.length };
+}
+
+function DailyObservatory({
+  dateKey,
+  expandedVisitId,
+  includeBots,
+  onDateChange,
+  onToggleVisit,
+  todayKey,
+  visits,
+}: {
+  dateKey: string;
+  expandedVisitId: string | null;
+  includeBots: boolean;
+  onDateChange: (date: string) => void;
+  onToggleVisit: (visitId: string) => void;
+  todayKey: string;
+  visits: AnalyticsVisit[];
+}) {
+  const includedVisits = useMemo(
+    () => includeBots ? visits : visits.filter((visit) => visit.isBot !== true),
+    [includeBots, visits],
+  );
+  const summary = useMemo(() => summariseVisits(includedVisits), [includedVisits]);
+  const { topPages } = summary;
+  const pagePeak = topPages[0]?.count ?? 1;
+  const isToday = dateKey === todayKey;
+  const denominator = Math.max(summary.visits, 1);
+  const paidEnd = (summary.paid / denominator) * 360;
+  const repeatPaidEnd = paidEnd + (summary.repeat_paid / denominator) * 360;
+  const referralEnd = repeatPaidEnd + (summary.referral / denominator) * 360;
+  const internalEnd = referralEnd + (summary.internal / denominator) * 360;
+  const spectrumStyle = {
+    "--signal-internal-end": `${internalEnd}deg`,
+    "--signal-paid-end": `${paidEnd}deg`,
+    "--signal-repeat-paid-end": `${repeatPaidEnd}deg`,
+    "--signal-referral-end": `${referralEnd}deg`,
+  } as CSSProperties;
+  const returningPercentage = summary.visits
+    ? Math.round((summary.returning / summary.visits) * 100)
+    : 0;
+  const returningStyle = {
+    "--signal-returning-end": `${returningPercentage * 3.6}deg`,
+  } as CSSProperties;
+  const pageViewParams = new URLSearchParams({ end: dateKey, start: dateKey });
+  if (includeBots) pageViewParams.set("bots", "include");
+  const referrerReportPath = `${privateRoutePaths.analyticsReferrers}?${pageViewParams.toString()}`;
+  const pageViewReportPath = `${privateRoutePaths.analyticsPageViews}?${pageViewParams.toString()}`;
+
+  return (
+    <>
+      <section className="signal-overview" aria-labelledby="daily-signal-title">
+        <div className="signal-overview__intro">
+          <p className="signal-kicker">Daily activity · {isToday ? "Today" : "Past date"}</p>
+          <h1 id="daily-signal-title">{isToday ? "Today" : formatDate(dateKey, true)}</h1>
+          <p>{formatDate(dateKey)} <span>·</span> Australia/Perth</p>
+          <DateControls dateKey={dateKey} isToday={isToday} onDateChange={onDateChange} todayKey={todayKey} />
+        </div>
+
+        <div className="signal-visits">
+          <div
+            aria-label={`${summary.visits} visits: ${summary.paid} paid, ${summary.repeat_paid} repeat paid, ${summary.referral} referral, ${summary.internal} internal and ${summary.direct} direct`}
+            className={summary.visits ? "signal-spectrum__orbit" : "signal-spectrum__orbit signal-spectrum__orbit--empty"}
+            role="img"
+            style={spectrumStyle}
+          >
+            <div>
+              <strong>{String(summary.visits).padStart(2, "0")}</strong>
+              <span>Visits</span>
+            </div>
+          </div>
+          <div className="signal-spectrum__legend">
+            <span className="signal-spectrum__paid"><i />{summary.paid} paid</span>
+            <span className="signal-spectrum__repeat-paid"><i />{summary.repeat_paid} repeat paid</span>
+            <span className="signal-spectrum__referral"><i />{summary.referral} referral</span>
+            <span className="signal-spectrum__internal"><i />{summary.internal} internal</span>
+            <span className="signal-spectrum__direct"><i />{summary.direct} direct</span>
+            <Link className="referrer-report__daily-link" to={referrerReportPath}>
+              View referrers
+            </Link>
+          </div>
+        </div>
+
+        <div
+          className="signal-returning"
+          aria-label={`${summary.returning} returning visits, ${returningPercentage}% of visits`}
+          style={returningStyle}
+        >
+          <div className="signal-returning__summary">
+            <span>Returning</span>
+            <strong>{String(summary.returning).padStart(2, "0")}</strong>
+            <small>{returningPercentage}% of visits</small>
+          </div>
+          <span className={summary.visits
+            ? "signal-returning__orbit"
+            : "signal-returning__orbit signal-returning__orbit--empty"}
+            aria-hidden="true"
+          >
+            <RefreshCw size={19} strokeWidth={2.2} />
+          </span>
+        </div>
+
+        <div className="signal-pages" aria-label={`${summary.pages} page views, ${summary.visits ? (summary.pages / summary.visits).toFixed(1) : "0.0"} average pages per visit`}>
+          <div className="signal-pages__summary">
+            <span>Page views</span>
+            <Link
+              aria-label={`View full page-view breakdown for ${formatDate(dateKey, true)}`}
+              className="signal-pages__count"
+              to={pageViewReportPath}
+            >
+              <strong>{String(summary.pages).padStart(2, "0")}</strong>
+            </Link>
+            <small>{summary.visits ? (summary.pages / summary.visits).toFixed(1) : "0.0"} avg per visit</small>
+          </div>
+          <div className="signal-pages__ranking" aria-label="Most-viewed routes">
+            {topPages.length ? topPages.map((page) => (
+              <div className="signal-pages__route" key={page.path}>
+                <span title={page.path}>{page.path}</span>
+                <i aria-hidden="true">
+                  <b style={{ "--signal-page-width": `${(page.count / pagePeak) * 100}%` } as CSSProperties} />
+                </i>
+                <strong>{page.count}</strong>
+              </div>
+            )) : <p>No routes viewed</p>}
+          </div>
+        </div>
+      </section>
+
+      <TrafficDiagnostics visits={includedVisits} />
+
+      <section className="signal-report__section" aria-labelledby="signal-stream-title">
+        <header className="signal-report__section-header">
+          <div>
+            <p className="signal-kicker">Newest first</p>
+            <h2 id="signal-stream-title">Visits on this day</h2>
+          </div>
+          <span>{includedVisits.length} {includedVisits.length === 1 ? "record" : "records"}</span>
+        </header>
+
+        {includedVisits.length ? (
+          <ol className="signal-stream__list">
+            {includedVisits.map((visit) => {
+              const isExpanded = visit.id === expandedVisitId;
+              const detailId = `visit-detail-${visit.id}`;
+              const previewPages = visit.pageViews.slice(0, 2);
+              const contactProgress = visitContactProgress(visit.events);
+              const activeSeconds = visitActiveSeconds(visit);
+              const cardClassName = [
+                "signal-visit-card",
+                isExpanded ? "signal-visit-card--expanded" : null,
+                contactProgress?.outcome ? `signal-visit-card--enquiry-${contactProgress.outcome}` : null,
+              ].filter(Boolean).join(" ");
+
+              return (
+                <li className={cardClassName} key={visit.id}>
+                  <button
+                    aria-controls={detailId}
+                    aria-expanded={isExpanded}
+                    className="signal-event"
+                    onClick={() => onToggleVisit(visit.id)}
+                    type="button"
+                  >
+                    <time className="signal-event__time" dateTime={visit.startedAt}>
+                      {formatTime(visit.startedAt)}
+                    </time>
+
+                    <div className="signal-event__identity">
+                      <span
+                        className={visit.visitNumber > 1
+                          ? "signal-event__beacon signal-event__beacon--returning"
+                          : "signal-event__beacon"}
+                      >
+                        <i aria-hidden="true" />
+                      </span>
+                      <div>
+                        <strong>{visitorLabel(visit.visitorId)}</strong>
+                        <span>
+                          {visit.visitNumber > 1 ? "Returning" : "New visitor"}
+                          {` · Visit ${visit.visitNumber} of ${visit.totalVisits}`}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="signal-event__trace">
+                      <div className="signal-event__trace-meta">
+                        <SourceMark source={visit.trafficSource} />
+                        <BotMark visit={visit} />
+                        <span>{sourceDetail(visit)}</span>
+                      </div>
+                      <div className="signal-event__signals">
+                        <DeviceMark visit={visit} />
+                        <LocationMark visit={visit} />
+                        <WebDriverMark visit={visit} />
+                        <SocialActionMark visit={visit} />
+                        <ContactProgressSignal progress={contactProgress} />
+                      </div>
+                      <div className="signal-event__path" aria-label={`Journey preview from ${visit.landingPath}`}>
+                        {previewPages.map((pageView, index) => (
+                          <span key={pageView.id}>
+                            <b>{pageView.path}</b>
+                            {index < previewPages.length - 1 ? <em aria-hidden="true" /> : null}
+                          </span>
+                        ))}
+                        {visit.pageViews.length > previewPages.length ? (
+                          <span className="signal-event__more">+{visit.pageViews.length - previewPages.length} more</span>
+                        ) : null}
+                      </div>
+                    </div>
+
+                    <div className="signal-event__readout">
+                      <span>
+                        <strong>{visit.pageViews.length}</strong>
+                        <small>{visit.pageViews.length === 1 ? "page" : "pages"}</small>
+                      </span>
+                      <span>
+                        <strong>{activeSeconds ? formatActiveTime(activeSeconds) : "–"}</strong>
+                        <small>active</small>
+                      </span>
+                    </div>
+                    <span className="signal-event__toggle">
+                      {isExpanded ? "Hide" : "Details"}
+                      <ChevronDown aria-hidden="true" size={17} />
+                    </span>
+                  </button>
+
+                  {isExpanded ? (
+                    <VisitDetailPanel
+                      detailId={detailId}
+                      journeyReturnLabel={isToday ? "today" : formatDate(dateKey, true)}
+                      visit={visit}
+                    />
+                  ) : null}
+                </li>
+              );
+            })}
+          </ol>
+        ) : (
+          <div className="signal-stream__empty">
+            <Radio aria-hidden="true" size={30} />
+            <h3>No visits recorded</h3>
+            <p>No page loads were recorded on this date.</p>
+          </div>
+        )}
+      </section>
+
+      <p className="signal-footnote">
+        Repeat paid means an earlier retained visit has the same GCLID, ad code, network, matched keyword and match type. It remains a separate visit but adds no new paid count.{" "}
+        Records page loads, visible active time, outbound link clicks and enquiry lifecycle events shown here. {includeBots ? "Bot visits are included in this view." : "Identified bot visits are excluded; unclassified records are treated as visits."} Bot names are best-effort identifications. Form contents are not included in this report.
+      </p>
+    </>
+  );
+}
+
+export default function DailyPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [todayKey, setTodayKey] = useState(getPerthDateKey);
+  const requestedDate = searchParams.get("date");
+  const dateKey = isDateKey(requestedDate) && requestedDate <= todayKey
+    ? requestedDate
+    : todayKey;
+  const expandedVisitId = searchParams.get("expanded");
+  const includeBots = searchParams.get("bots") === "include";
+  const { report, retry, status } = useAnalyticsReport(
+    `/api/analytics?date=${encodeURIComponent(dateKey)}`,
+    "daily",
+  );
+
+  useDocumentMetadata(
+    "Analytics | Vive Counselling",
+    "Private first-party visit analytics for Vive Counselling.",
+  );
+
+  function refreshReport() {
+    setTodayKey(getPerthDateKey());
+    retry();
+  }
+
+  function updateIncludeBots(nextIncludeBots: boolean) {
+    const nextParams = new URLSearchParams(searchParams);
+    if (nextIncludeBots) nextParams.set("bots", "include");
+    else nextParams.delete("bots");
+    setSearchParams(nextParams);
+  }
+
+  function updateDate(nextDate: string) {
+    if (!isDateKey(nextDate) || nextDate > todayKey) return;
+    const nextParams = new URLSearchParams();
+    if (includeBots) nextParams.set("bots", "include");
+    if (nextDate !== todayKey) nextParams.set("date", nextDate);
+    setSearchParams(nextParams);
+  }
+
+  function toggleVisit(visitId: string) {
+    const nextParams = new URLSearchParams(searchParams);
+    if (dateKey !== todayKey) nextParams.set("date", dateKey);
+    if (expandedVisitId === visitId) nextParams.delete("expanded");
+    else nextParams.set("expanded", visitId);
+    setSearchParams(nextParams);
+  }
+
+  return (
+    <AnalyticsShell
+      detailTitle="Daily activity"
+      includeBots={includeBots}
+      onIncludeBotsChange={updateIncludeBots}
+      onRefresh={refreshReport}
+      status={status}
+    >
+      {status !== "ready" ? (
+        <ReportState onRetry={refreshReport} status={status} />
+      ) : report ? (
+        <DailyObservatory
+          dateKey={report.date}
+          expandedVisitId={expandedVisitId}
+          includeBots={includeBots}
+          onDateChange={updateDate}
+          onToggleVisit={toggleVisit}
+          todayKey={todayKey}
+          visits={report.visits}
+        />
+      ) : null}
+    </AnalyticsShell>
+  );
+}

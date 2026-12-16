@@ -1,6 +1,6 @@
 import type { DateRange } from "./models.ts";
-import { isAnalyticsDateKey } from "../../contracts/analyticsContract.ts";
-import { isRecord, parseZandaId } from "../../contracts/zandaContract.ts";
+import { isDateKey } from "../../shared/dates.ts";
+import { isRecord, parseZandaId } from "../../shared/zanda/validation.ts";
 
 /** Zanda interprets and returns local dates and times in this zone. */
 export const zandaTimeZone = "Australia/Perth";
@@ -35,7 +35,7 @@ export function nameOf(value: unknown) {
 /** The date part of a Zanda date or date-time. */
 export function dateOf(value: unknown) {
   const date = text(value)?.slice(0, 10);
-  return isAnalyticsDateKey(date) ? date : null;
+  return isDateKey(date) ? date : null;
 }
 
 export function linkedId(value: unknown) {
@@ -69,6 +69,6 @@ export function validLinks(value: unknown) {
 }
 
 export function dayRange({ since, until }: DateRange) {
-  if (!isAnalyticsDateKey(since) || !isAnalyticsDateKey(until) || since > until) return null;
+  if (!isDateKey(since) || !isDateKey(until) || since > until) return null;
   return { dateFrom: `${since}T00:00:00`, dateTo: `${until}T23:59:59` };
 }

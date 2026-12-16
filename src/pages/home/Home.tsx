@@ -2,9 +2,9 @@ import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import ContactInvitation from "../../components/ContactInvitation";
 import Container from "../../components/Container";
-import { getRouteMetadata } from "../../data/routeMetadata";
-import { publicRoutePaths } from "../../data/routes";
-import useDocumentMetadata from "../../hooks/useDocumentMetadata";
+import { getRouteMetadata } from "../../app/routeMetadata";
+import { publicRoutePaths } from "../../app/routes";
+import useDocumentMetadata from "../../app/useDocumentMetadata";
 import "./home.css";
 
 /* React 18 does not recognise `fetchPriority`, so it is spread in lowercase to

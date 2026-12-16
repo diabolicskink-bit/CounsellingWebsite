@@ -1,4 +1,5 @@
-import { isAnalyticsReport, overviewTrendDays, type AnalyticsReport } from "../../contracts/analyticsContract.ts";
+import { isAnalyticsReport } from "../../shared/reporting/validation.ts";
+import { overviewTrendDays, type AnalyticsReport } from "../../shared/reporting/reports.ts";
 import type { VisitDatabase } from "../visit-database.ts";
 import { resolveAnalyticsDatabase } from "./database.ts";
 import type { AnalyticsSelection } from "./request.ts";

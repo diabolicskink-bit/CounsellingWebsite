@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createVisitEventHandler } from "../../../api/visit-event.ts";
-import { visitSections } from "../../../src/contracts/visitEventContract.ts";
+import { visitSections } from "../../../src/shared/visits/events.ts";
 import {
   VisitEventIdentityConflictError,
   VisitEventPageViewConflictError,
   VisitEventVisitConflictError,
-} from "../../../src/server/visit-events/repository.ts";
+} from "../../../src/server/visits/events/repository.ts";
 import { VisitDatabaseConfigurationError } from "../../../src/server/visit-database.ts";
 import { createResponse } from "../support/http-response.mjs";
 

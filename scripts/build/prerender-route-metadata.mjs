@@ -12,7 +12,7 @@ import {
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const distDir = path.join(rootDir, "dist");
 const indexPath = path.join(distDir, "index.html");
-const metadataPath = path.join(rootDir, "src", "data", "routeMetadata.json");
+const metadataPath = path.join(rootDir, "src", "app", "routeMetadata.json");
 const serverEntryPath = path.join(rootDir, ".prerender", "server", "entry-server.js");
 const metadataBlockStart = "<!-- Document metadata -->";
 const metadataBlockEnd = "<!-- /Document metadata -->";

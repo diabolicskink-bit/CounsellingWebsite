@@ -3,7 +3,7 @@ import { test } from "node:test";
 import {
   PageEngagementIdentityConflictError,
   recordPageEngagement,
-} from "../../../src/server/page-engagement/repository.ts";
+} from "../../../src/server/visits/engagement/repository.ts";
 
 const observation = {
   activeSeconds: 47,

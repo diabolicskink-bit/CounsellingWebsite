@@ -18,6 +18,7 @@
 
 | Owner | Purpose |
 | --- | --- |
+| [Project map](../README.md) | Source directories and local startup |
 | [System](reference/SYSTEM.md) | Application behaviour, data flows, environments and source ownership |
 | [Practice](reference/PRACTICE.md) | Background facts about Vive and Joel |
 | [Design-system map](design-system/README.md) | Supported foundations, components and patterns |

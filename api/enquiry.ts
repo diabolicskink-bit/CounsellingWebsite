@@ -19,10 +19,10 @@ import type {
   VisitEventProperties,
   VisitEventSource,
   VisitEventType,
-} from "../src/contracts/visitEventContract.ts";
+} from "../src/shared/visits/events.ts";
 import {
   recordVisitEvent as persistVisitEvent,
-} from "../src/server/visit-events/repository.ts";
+} from "../src/server/visits/events/repository.ts";
 
 declare const process: {
   env: Record<string, string | undefined>;

@@ -1,5 +1,5 @@
-import { isBillingCursor, isRecord, isZandaId } from "../../../contracts/zandaContract.ts";
-import { perthTimestamp } from "../../../utils/session.ts";
+import { isBillingCursor, isRecord, isZandaId } from "../../../shared/zanda/validation.ts";
+import { perthTimestamp } from "../../../shared/dates.ts";
 import { zandaFailure } from "../errors.ts";
 import { listPages } from "../pagination.ts";
 import type { ReadContext, ZandaTransport } from "../transport.ts";

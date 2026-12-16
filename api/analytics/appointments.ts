@@ -1,7 +1,7 @@
 import {
   billingCursorHeader, readAppointmentsRequest, zandaRefreshHeader, type AppointmentsApiFailure, type AppointmentsApiResponse,
-} from "../../src/contracts/zandaContract.ts";
-import type { AnalyticsRequest, AnalyticsResponse } from "../../src/server/reporting/request.ts";
+} from "../../src/shared/zanda/api.ts";
+import type { AnalyticsRequest, AnalyticsResponse } from "../../src/server/http/analytics.ts";
 import { createZandaClient, type ZandaClient } from "../../src/server/zanda/client.ts";
 import type { ZandaFailure } from "../../src/server/zanda/errors.ts";
 

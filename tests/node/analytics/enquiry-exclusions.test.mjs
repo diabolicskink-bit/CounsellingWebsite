@@ -1,10 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createAnalyticsEnquiryExclusionsHandler } from "../../../api/analytics/enquiry-exclusions.ts";
-import {
-  isAnalyticsApiResponseOfType,
-  matchesExclusionUpdate,
-} from "../../../src/contracts/analyticsContract.ts";
+import { isAnalyticsApiResponseOfType, matchesExclusionUpdate } from "../../../src/shared/reporting/validation.ts";
 import { AnalyticsDataUnavailableError } from "../../../src/server/reporting/database.ts";
 import {
   readExcludedEnquiries,

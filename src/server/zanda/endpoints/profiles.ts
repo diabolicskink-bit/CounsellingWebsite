@@ -1,4 +1,4 @@
-import { isRecord, parseZandaId } from "../../../contracts/zandaContract.ts";
+import { isRecord, parseZandaId } from "../../../shared/zanda/validation.ts";
 import type { ReadContext, ZandaTransport } from "../transport.ts";
 import { dateOf, linkedId, nameOf, optionalNumberOrText, optionalString, text } from "../values.ts";
 

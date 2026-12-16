@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createAnalyticsExclusionsHandler } from "../../../api/analytics/exclusions.ts";
-import { matchesExclusionUpdate } from "../../../src/contracts/analyticsContract.ts";
+import { matchesExclusionUpdate } from "../../../src/shared/reporting/validation.ts";
 import { AnalyticsDataUnavailableError } from "../../../src/server/reporting/database.ts";
 import { UnknownAnalyticsVisitorError } from "../../../src/server/reporting/exclusions.ts";
 import { createResponse } from "../support/http-response.mjs";

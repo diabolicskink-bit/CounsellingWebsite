@@ -1,8 +1,8 @@
 import type {
   ClientFile, ClientFileRequest, ClientFileResponse, ClientInvoice, ClientNote, ClientNoteRequest, ClientNoteResponse,
   ClientProfile, ClientSession, SessionNote,
-} from "../../../contracts/clientContract.ts";
-import { isZandaId } from "../../../contracts/zandaContract.ts";
+} from "../../../shared/zanda/client.ts";
+import { isZandaId } from "../../../shared/zanda/validation.ts";
 import type { ZandaResources } from "../endpoints/index.ts";
 import type { Note } from "../endpoints/notes.ts";
 import type { Profile } from "../endpoints/profiles.ts";

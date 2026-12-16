@@ -1,4 +1,4 @@
-import type { ZandaFailureReason } from "../../contracts/zandaContract.ts";
+import type { ZandaFailureReason } from "../../shared/zanda/api.ts";
 
 export type ZandaFailure =
   | { type: "failed"; reason: "rate_limited"; retryAfterSeconds?: number }

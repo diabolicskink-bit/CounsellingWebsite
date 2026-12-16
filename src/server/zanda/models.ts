@@ -1,4 +1,4 @@
-import { isRecord, parseZandaId } from "../../contracts/zandaContract.ts";
+import { isRecord, parseZandaId } from "../../shared/zanda/validation.ts";
 
 // These guards narrow the original JSON. Only fields used by the integration are described.
 export type RecordGuard<T extends Record<string, unknown>> = (record: Record<string, unknown>) => record is T;

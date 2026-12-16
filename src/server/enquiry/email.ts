@@ -2,7 +2,7 @@ import {
   bookingTypes,
   enquiryTypes,
   type BookingType,
-} from "../../contracts/enquiryContract.ts";
+} from "../../shared/enquiry/contract.ts";
 import { escapeHtml } from "./html.ts";
 import type { ValidatedEnquiry } from "./validation.ts";
 

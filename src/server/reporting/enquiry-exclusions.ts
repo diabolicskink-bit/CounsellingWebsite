@@ -1,9 +1,9 @@
 import {
   enquiryEventTypes,
-  isExcludedEnquirySummary,
   type ExcludedEnquiriesReport,
   type ExcludedEnquirySummary,
-} from "../../contracts/analyticsContract.ts";
+} from "../../shared/reporting/reports.ts";
+import { isExcludedEnquirySummary } from "../../shared/reporting/validation.ts";
 import type { VisitDatabase } from "../visit-database.ts";
 import { resolveAnalyticsDatabase } from "./database.ts";
 import { timestampString } from "./row-values.ts";

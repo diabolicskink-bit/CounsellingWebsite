@@ -1,8 +1,8 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { loadEnv, type Connect, type Plugin } from "vite";
 import { createAppointmentsHandler } from "../../api/analytics/appointments.ts";
-import { appointmentsApiPath, billingCursorHeader, zandaRefreshHeader } from "../../src/contracts/zandaContract.ts";
-import type { AnalyticsRequest, AnalyticsResponse } from "../../src/server/reporting/request.ts";
+import { appointmentsApiPath, billingCursorHeader, zandaRefreshHeader } from "../../src/shared/zanda/api.ts";
+import type { AnalyticsRequest, AnalyticsResponse } from "../../src/server/http/analytics.ts";
 import { createZandaClient } from "../../src/server/zanda/client.ts";
 
 type AppointmentsHandler = ReturnType<typeof createAppointmentsHandler>;

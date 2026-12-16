@@ -16,7 +16,7 @@ This directory defines the site's shared visual implementation. The active catal
 
 Supported CSS lives under `src/design-system/`, imported through `index.css`. [Governance](../guidance/DESIGN.md#production-css-organisation) owns its organisation and boundaries.
 
-The development-only `/design-system` workspace renders the catalogues; it does not approve API. Its presentation lives in `src/pages/dev/design-system/design-system-workspace.css`. Follow the [rendered-workspace rules](../guidance/DESIGN.md#rendered-workspace) when maintaining it.
+The development-only `/design-system` workspace renders the catalogues; it does not approve API. Its presentation lives in `src/dev/design-system/design-system-workspace.css`. Follow the [rendered-workspace rules](../guidance/DESIGN.md#rendered-workspace) when maintaining it.
 
 ## Working Rule
 

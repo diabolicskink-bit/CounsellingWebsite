@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { getVisitRequestShapeBlock } from "../../../src/server/visits/request.ts";
-import { getVisitEventRequestShapeBlock } from "../../../src/server/visit-events/request.ts";
+import { getVisitEventRequestShapeBlock } from "../../../src/server/visits/events/request.ts";
 
 for (const [name, getBlock, limit] of [
   ["visit and engagement", getVisitRequestShapeBlock, 16 * 1024],

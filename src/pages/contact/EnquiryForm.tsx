@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import Button from "../../components/Button";
-import { enquiryFailureContent, enquirySuccessContent } from "../../data/enquiry";
+import { enquiryFailureContent, enquirySuccessContent } from "../../shared/enquiry/contact";
 import {
   contactPaths,
   enquiryFieldLimits,
@@ -10,16 +10,16 @@ import {
   type BookingType,
   type ContactPath,
   type EnquiryType,
-} from "../../contracts/enquiryContract";
-import { publicRoutePaths } from "../../data/routes";
+} from "../../shared/enquiry/contract";
+import { publicRoutePaths } from "../../app/routes";
 import {
   trackContactOptionSelected,
   trackEnquiryStarted,
   trackSuccessfulEnquirySubmission,
-} from "../../tracking/analytics";
-import { recordVisitEvent } from "../../tracking/visitEvents";
-import { getCurrentVisitEventContext } from "../../tracking/visitSession";
-import { getActiveAustralianTimeZoneOptions } from "../../utils/timeZones";
+} from "../../tracking/third-party/analytics";
+import { recordVisitEvent } from "../../tracking/visits/visitEvents";
+import { getCurrentVisitEventContext } from "../../tracking/visits/visitSession";
+import { getActiveAustralianTimeZoneOptions } from "../../shared/enquiry/timeZones";
 
 type SubmitStatus = "idle" | "sending" | "success" | "error";
 

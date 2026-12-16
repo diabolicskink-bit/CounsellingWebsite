@@ -6,8 +6,8 @@ import {
   findContactPath,
   findEnquiryType,
   type BookingTypeOption,
-} from "../../contracts/enquiryContract.ts";
-import { getAustralianTimeZoneLabel } from "../../utils/timeZones.ts";
+} from "../../shared/enquiry/contract.ts";
+import { getAustralianTimeZoneLabel } from "../../shared/enquiry/timeZones.ts";
 
 type ValidationIssue = {
   code: "invalid_format" | "invalid_value" | "required" | "too_long";

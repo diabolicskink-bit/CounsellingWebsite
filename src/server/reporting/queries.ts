@@ -1,4 +1,4 @@
-import { enquiryEventTypes } from "../../contracts/analyticsContract.ts";
+import { enquiryEventTypes } from "../../shared/reporting/reports.ts";
 import { paidAttributionCtes } from "./paid-attribution.ts";
 
 // These literals come only from the shared reporting contract, never request input.

@@ -124,7 +124,7 @@ Until executable selection is corrected, the documentation should explicitly ide
 
 **Evidence.** The [system guide's route table](../reference/SYSTEM.md#private-reporting) says `/analytics/enquiries` includes successful sends and phone- and email-click signals. Its [reporting semantics](../reference/SYSTEM.md#reporting-semantics), line 195, then describes successful form sends and phone clicks as enquiry signals and says email/social clicks remain separate outbound actions.
 
-The [monthly report implementation](../../src/pages/analytics/EnquiriesAnalyticsPage.tsx), lines 53–67, includes email-link clicks in its event selection and total enquiry count. The [monthly reporting query](../../src/server/reporting/queries.ts) also selects `email_link_clicked`. By contrast, the referrer and keyword enquiry-visit queries use successful sends and phone clicks.
+The [monthly report implementation](../../src/dashboard/reports/EnquiriesPage.tsx), lines 53–67, includes email-link clicks in its event selection and total enquiry count. The [monthly reporting query](../../src/server/reporting/queries.ts) also selects `email_link_clicked`. By contrast, the referrer and keyword enquiry-visit queries use successful sends and phone clicks.
 
 **Consequence.** An incoming agent could “correct” the monthly report to match the detailed guide, or extend email attribution into reports that intentionally use a narrower definition. The same term currently describes different calculations, making precise documentation important.
 

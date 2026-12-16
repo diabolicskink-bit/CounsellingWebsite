@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { dayEntries, overviewSchedule } from "../../../src/pages/analytics/overviewSchedule.ts";
-import { unansweredFailures } from "../../../src/pages/analytics/websiteTrend.ts";
+import { dayEntries, overviewSchedule } from "../../../src/dashboard/overview/overviewSchedule.ts";
+import { unansweredFailures } from "../../../src/dashboard/overview/websiteTrend.ts";
 
 const now = Date.parse("2027-01-01T10:00:00+08:00");
 const session = {

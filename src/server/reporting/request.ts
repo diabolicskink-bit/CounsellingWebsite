@@ -1,11 +1,7 @@
-import {
-  getPerthDateKey,
-  isAnalyticsDateKey,
-  isAnalyticsId,
-  isAnalyticsMonthKey,
-  isAnalyticsVisitorId,
-} from "../../contracts/analyticsContract.ts";
-import { getJsonPayloadBody, getJsonRequestBodyBlock, type BodyRequest } from "../request-body.ts";
+import type { AnalyticsRequest } from "../http/analytics.ts";
+import { getPerthDateKey, isDateKey, isMonthKey } from "../../shared/dates.ts";
+import { isAnalyticsId, isAnalyticsVisitorId } from "../../shared/reporting/validation.ts";
+import { getJsonPayloadBody, getJsonRequestBodyBlock, type BodyRequest } from "../http/request-body.ts";
 
 export type AnalyticsSelection =
   | { date: string; type: "daily" }
@@ -16,18 +12,7 @@ export type AnalyticsSelection =
   | { endDate: string; includeBots: boolean; startDate: string; type: "referrers" }
   | { type: "visitor"; visitorId: string };
 
-export type AnalyticsRequest = {
-  method?: string;
-  query?: Record<string, string | string[] | undefined>;
-};
-
 export type AnalyticsExclusionRequest = AnalyticsRequest & BodyRequest;
-
-export type AnalyticsResponse = {
-  json(body: unknown): unknown;
-  setHeader(name: string, value: string): void;
-  status(statusCode: number): AnalyticsResponse;
-};
 
 export type AnalyticsSelectionResult =
   | { selection: AnalyticsSelection; type: "valid" }
@@ -83,7 +68,7 @@ export function getAnalyticsSelection(
   }
 
   if (startDate || endDate) {
-    if (date || month || visitorId || !isAnalyticsDateKey(startDate) || !isAnalyticsDateKey(endDate)) {
+    if (date || month || visitorId || !isDateKey(startDate) || !isDateKey(endDate)) {
       return { type: "invalid" };
     }
 
@@ -118,14 +103,14 @@ export function getAnalyticsSelection(
   }
 
   if (month) {
-    return isAnalyticsMonthKey(month)
+    return isMonthKey(month)
       ? { type: "valid", selection: { type: "monthly", month, includeBots: bots === "include" } }
       : { type: "invalid" };
   }
 
   const selectedDate = date || getPerthDateKey(now);
 
-  return isAnalyticsDateKey(selectedDate)
+  return isDateKey(selectedDate)
     ? { type: "valid", selection: { type: "daily", date: selectedDate } }
     : { type: "invalid" };
 }
