@@ -11,22 +11,29 @@ The [on-demand Node script](../../scripts/qa/check-zanda.mjs) checks connectivit
 Today, [the enquiry handler](../../api/enquiry.ts) delivers appointment and consultation requests through Resend. [Website analytics](../reference/SYSTEM.md#analytics-and-data-meaning) uses a separate Neon database. Neither flow needs Zanda. Keep both working with the key absent, revoked or rate limited.
 
 ```text
-Owner runs the connection check             Private Overview
-scripts/qa/check-zanda.mjs                  api/analytics/appointments.ts
-         |                                  | authorise caller and validate input
-         | checkConnection()                | named operation
-         +------------------+---------------+
+Owner runs the check          Deployed Overview              Local Overview
+scripts/qa/check-zanda.mjs    middleware.ts Basic Auth       scripts/dev/zandaPlugin.ts
+         |                             |                     same-origin loopback only
+         |                             +----------+----------+
+         |                                        v
+         |                     api/analytics/appointments.ts
+         |                     validates the query, returns the contract or a failure category
+         | checkConnection()                      | named operation
+         +------------------+---------------------+
                             v
                   src/server/zanda/client.ts
-                  builds requests and validates responses
+                  operations; maps records to src/contracts/appointmentContract.ts
+                            |
+                  src/server/zanda/transport.ts
+                  key, headers, deadline, pagination and failure categories
                             | GET over HTTPS
                             v
                   Zanda Australian API v1
 ```
 
-The caller supplies the key and `fetch` when it constructs the client, following the dependency injection used by [enquiry delivery](../../src/server/enquiry/delivery.ts). Keep request construction, authentication, timeout and error handling private to the client. Each operation owns its query, response checks and the fields it returns. Start in one module and extract operation files as the surface grows.
+The caller supplies the key and `fetch` when it constructs the client, following the dependency injection used by [enquiry delivery](../../src/server/enquiry/delivery.ts). The [transport](../../src/server/zanda/transport.ts) keeps request construction, authentication, the deadline, pagination, linked-record lookups and failure classification private. The [client](../../src/server/zanda/client.ts) holds the operations. Each one owns its query, its response checks and the fields it returns. Split operations into their own files only when the client grows hard to read.
 
-Expose named methods only. Callers cannot supply a URL, path, HTTP method, headers or arbitrary query parameters. Keep the client out of React, shared browser contracts, prerendering and middleware. A future handler owns visitor access rules and the shape of its public response. The practice key authenticates Vive to Zanda and says nothing about the visitor.
+Expose named methods only. Callers cannot supply a URL, path, HTTP method, headers or arbitrary query parameters. Keep the client and transport out of React, prerendering and middleware. The [appointments handler](../../api/analytics/appointments.ts) owns its query rules and response, and the [contract](../../src/contracts/appointmentContract.ts) defines the shape the dashboard receives. The local Vite plugin hosts that same handler rather than reimplementing it. The practice key authenticates Vive to Zanda and says nothing about the visitor.
 
 ## Credential boundary
 
@@ -74,8 +81,11 @@ Return a failure with `type` set to `"failed"` and one of the following `reason`
 | `rate_limited` | 429 | Defer further requests. Use the delay if the client parsed a non-negative integer from `Retry-After`. |
 | `timeout` | Request deadline expired | End the attempt and report the timeout. |
 | `unavailable` | Network failure or 5xx | Report temporary unavailability. A 503 can also mean an operation is disabled. |
-| `rejected` | Redirect or other unexpected HTTP status | Review the request against the current reference. |
-| `invalid_response` | Unexpected media type, malformed JSON or incompatible structure | Check for provider changes before using the result. |
+| `rejected` | Redirect, other unexpected HTTP status (including 404) or an invalid appointment ID refused before sending | Review the request against the current reference. |
+| `invalid_response` | Unexpected media type, malformed JSON, incompatible structure or an unusable list cursor | Check for provider changes before using the result. |
+| `page_limit` | A list still had more pages after ten pages of 100 | Narrow the query rather than reading further. |
+
+The appointments API passes only the failure category to the dashboard, without `retryAfterSeconds`. If an individual profile or invoice lookup fails, the page keeps the booking and shows the missing entry as unavailable. Each operation has its own transport. A rate limit or access refusal stops new batches across both linked resources for that operation. Batches already in flight can finish.
 
 Keep raw errors, response bodies, headers, URLs, identifiers and cursors out of diagnostics. Discard error bodies without parsing them. If operational logging becomes necessary, allow only the operation name, result category, numeric HTTP status and elapsed time. Keep raw Zanda data out of tracking, email and persistent storage. Only the explicit raw JSON view on private Overview requests full appointment records.
 
@@ -85,19 +95,20 @@ If the key is exposed, revoke it in Zanda immediately. For planned replacement, 
 
 ## How to verify the implementation
 
-Use the [focused Node tests](../../tests/node/server/zanda.test.mjs) with synthetic responses. Keep the live script outside automated test and build commands.
+Use the [client tests](../../tests/node/server/zanda.test.mjs) and [appointments handler tests](../../tests/node/analytics/appointments-handler.test.mjs) with synthetic responses. Keep the live script outside automated test and build commands.
 
 - Verify that missing configuration makes zero requests. Check the exact destination, GET method, required headers, redirect policy and deadline with a fake key.
-- Exercise empty and populated pages, including a page with a next cursor. Assert a single request and identical success output. Reject malformed data even when the status is 200.
+- Exercise empty and populated pages, including a page with a next cursor. Only the connection check stops after one page. The weekly list must follow valid cursors or fail if incomplete.
+- Verify the private handler and local access checks, appointment identity, time boundaries, linked record failures and billing totals.
 - Simulate denied access, rate limiting with and without a delay, redirects, server failure and a stalled body. Assert the failure category and absence of retries.
 - Put distinct synthetic secrets and record values in headers, bodies and thrown errors. Confirm none appear in the result, console output or error stream.
 
 An optional owner-run live check verifies only the [local process](../reference/SYSTEM.md#manual-zanda-connection-check) against Zanda. A later deployed feature needs its own verification of access control, secret configuration and fallback behaviour.
 
-## Adding the first feature
+## Future public features
 
-[Practitioner availability](https://zandaapi.zandahealth.com/docs/api/get-practitioner-availability/) is a possible first consumer. Its dedicated endpoint avoids reading appointment or client lists. A future operation could take a bounded time range, use server-selected practitioner and location IDs and return only start and end times. Zanda accepts up to 31 days, includes past time if requested and ignores online booking settings. Service duration, buffers and which times Vive offers remain feature decisions. A failed lookup must leave the existing enquiry form usable.
+[Practitioner availability](https://zandaapi.zandahealth.com/docs/api/get-practitioner-availability/) is a possible public use. Its dedicated endpoint avoids reading appointment or client lists. A future operation could take a bounded time range, use server-selected practitioner and location IDs and return only start and end times. Zanda accepts up to 31 days, includes past time if requested and ignores online booking settings. Service duration, buffers and which times Vive offers remain feature decisions. A failed lookup must leave the existing enquiry form usable.
 
-For time filters, [Zanda expects](https://zandaapi.zandahealth.com/docs/#date--time-handling) local `YYYY-MM-DDTHH:mm:ss` values without an offset and returns timestamps with offsets. For future list operations, preserve filters and sorting, use the opaque `nextCursor` on the same fixed endpoint and bound the number of pages. Add these behaviours only when an operation needs them.
+For time filters, [Zanda expects](https://zandaapi.zandahealth.com/docs/#date--time-handling) local `YYYY-MM-DDTHH:mm:ss` values without an offset and returns timestamps with offsets. The transport preserves filters and sorting, uses the opaque `nextCursor` on the same fixed endpoint and bounds the number of pages.
 
 Treat booking as a separate design. [Creating an appointment](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json) schedules a reminder by default. Supplying billable items can raise an invoice. Resolve client matching, concurrent bookings, duplicate submissions and uncertain write outcomes before enabling any write. Recheck the [beta release notes](https://zandaapi.zandahealth.com/docs/changelog/) when extending the client.

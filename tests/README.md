@@ -11,7 +11,7 @@ Follow [Verification](../docs/guidance/VERIFICATION.md#test-scope-and-maintenanc
 | Folder | What belongs here |
 | --- | --- |
 | `node/analytics/`, `node/enquiry/`, `node/visits/` | Domain behaviour with external services substituted. |
-| `node/server/` | Shared server origin and header rules, and the Zanda connection check with a substitute for `fetch`. |
+| `node/server/` | Shared server origin and header rules, and the Zanda client with a substitute for `fetch`. |
 | `node/site/` | Route/privacy rules, canonical origins and article integrity. |
 | `node/tooling/` | Migration handling, read-only queries, article editing and essential deployment/tool boundaries. |
 | `browser/public-site/` | Focused enquiry, navigation and hydration/accessibility checks. |

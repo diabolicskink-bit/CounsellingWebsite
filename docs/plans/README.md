@@ -9,4 +9,4 @@ This folder is for plans of action and thinking documents. Completed plans may r
 
 ## Implementation Records
 
-- [Zanda API connectivity architecture](ZANDA-API-CONNECTIVITY.md) covers the server client and manual check. Website features remain proposals.
+- [Zanda API connectivity architecture](ZANDA-API-CONNECTIVITY.md) covers the server client, the manual check and the private Overview. Availability and booking remain proposals.

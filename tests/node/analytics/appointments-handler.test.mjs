@@ -1,0 +1,147 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { createAppointmentsHandler } from "../../../api/analytics/appointments.ts";
+import { createLocalAppointmentsMiddleware } from "../../../scripts/dev/zandaPlugin.ts";
+import {
+  readAppointmentDetail,
+  readUpcomingAppointments,
+} from "../../../src/contracts/appointmentContract.ts";
+import { createResponse } from "../support/http-response.mjs";
+
+const summary = {
+  id: 19, date: "2027-01-01", startAt: "09:00", endAt: "09:50",
+  attendanceState: "Confirmed", flag: null, clients: [],
+};
+const appointment = {
+  ...summary, practitioner: null, location: null, group: null, recurring: false, reminder: null, invoices: [],
+};
+
+function fakeClient(result = {}) {
+  const calls = [];
+  return {
+    calls,
+    client: {
+      async listUpcomingAppointments(options) {
+        calls.push(["list", options]);
+        return result.list ?? { type: "loaded", appointments: [summary] };
+      },
+      async getAppointment(id) {
+        calls.push(["get", id]);
+        return result.get ?? { type: "loaded", appointment };
+      },
+    },
+  };
+}
+
+async function invoke(handler, request) {
+  const { response, result } = createResponse();
+  await handler(request, response);
+  assert.equal(result.headers["cache-control"], "private, no-store");
+  return result;
+}
+
+test("each accepted query reaches one named Zanda operation", async () => {
+  const { calls, client } = fakeClient();
+  const handler = createAppointmentsHandler(() => client);
+
+  const list = await invoke(handler, { method: "GET", query: {} });
+  const raw = await invoke(handler, { method: "GET", query: { raw: "1" } });
+  const detail = await invoke(handler, { method: "GET", query: { id: "19" } });
+
+  assert.deepEqual(calls, [["list", { includeRaw: false }], ["list", { includeRaw: true }], ["get", 19]]);
+  assert.deepEqual([list.statusCode, raw.statusCode, detail.statusCode], [200, 200, 200]);
+  assert.deepEqual(readUpcomingAppointments(list.body), [summary]);
+  assert.deepEqual(readAppointmentDetail(detail.body, 19), appointment);
+});
+
+test("the dashboard refuses incomplete schedules and unreadable billing totals", () => {
+  assert.equal(readUpcomingAppointments({ appointments: [{ ...summary, clients: null }] }), undefined);
+  assert.equal(readAppointmentDetail({ appointment: { id: 19 } }, 19), undefined);
+  const incomplete = { ...appointment, invoices: [{ status: "Paid" }] };
+  assert.equal(readAppointmentDetail({ appointment: incomplete }, 19), undefined);
+});
+
+test("other methods and queries are refused before Zanda is contacted", async () => {
+  let clientsCreated = 0;
+  const handler = createAppointmentsHandler(() => {
+    clientsCreated += 1;
+    return fakeClient().client;
+  });
+
+  const post = await invoke(handler, { method: "POST", query: {} });
+  assert.equal(post.statusCode, 405);
+  assert.equal(post.headers.allow, "GET");
+
+  for (const query of [
+    { raw: "true" }, { id: "0" }, { id: "019" }, { id: "../client-profiles/42" },
+    { id: ["19", "20"] }, { id: "19", raw: "1" }, { visitor: "19" },
+  ]) {
+    assert.equal((await invoke(handler, { method: "GET", query })).statusCode, 400, JSON.stringify(query));
+  }
+  assert.equal(clientsCreated, 0);
+});
+
+test("a Zanda failure returns its category without provider detail", async () => {
+  const unconfigured = fakeClient({ list: { type: "failed", reason: "configuration" } });
+  const missingKey = await invoke(createAppointmentsHandler(() => unconfigured.client), { method: "GET" });
+  assert.equal(missingKey.statusCode, 503);
+  assert.deepEqual(missingKey.body, { error: "Appointments are unavailable.", reason: "configuration" });
+
+  const limited = fakeClient({ get: { type: "failed", reason: "rate_limited", retryAfterSeconds: 30 } });
+  const rateLimited = await invoke(createAppointmentsHandler(() => limited.client), { method: "GET", query: { id: "19" } });
+  assert.equal(rateLimited.statusCode, 502);
+  assert.deepEqual(rateLimited.body, { error: "Appointments are unavailable.", reason: "rate_limited" });
+});
+
+function localRequest({ url = "/api/analytics/appointments?id=19", headers = {}, remoteAddress = "127.0.0.1" } = {}) {
+  return {
+    method: "GET",
+    url,
+    headers: { host: "127.0.0.1:5173", "sec-fetch-site": "same-origin", ...headers },
+    socket: { remoteAddress },
+  };
+}
+
+async function serveLocally(request) {
+  const handled = [];
+  const middleware = createLocalAppointmentsMiddleware(async (analyticsRequest, analyticsResponse) => {
+    handled.push(analyticsRequest);
+    analyticsResponse.status(200).json({ ok: true });
+  });
+  const response = {
+    statusCode: 200,
+    body: undefined,
+    headers: {},
+    setHeader(name, value) { this.headers[name.toLowerCase()] = value; },
+    end(body) { this.body = body; },
+  };
+  let passedOn = false;
+  middleware(request, response, () => { passedOn = true; });
+  await new Promise((resolve) => setImmediate(resolve));
+  return { handled, passedOn, response };
+}
+
+test("the dev server answers appointments only for same-origin requests from this machine", async () => {
+  const allowed = await serveLocally(localRequest({ url: "/api/analytics/appointments?id=19&id=20" }));
+  assert.deepEqual(allowed.handled, [{ method: "GET", query: { id: ["19", "20"] } }]);
+  assert.equal(allowed.response.body, JSON.stringify({ ok: true }));
+
+  const unknown = await serveLocally(localRequest({ url: "/api/analytics/appointments?__proto__=1" }));
+  assert.deepEqual(Object.keys(unknown.handled[0].query), ["__proto__"]);
+
+  for (const request of [
+    localRequest({ remoteAddress: "192.168.1.20" }),
+    localRequest({ headers: { host: "attacker.example:5173" } }),
+    localRequest({ headers: { "sec-fetch-site": "cross-site" } }),
+    localRequest({ headers: { "sec-fetch-site": undefined } }),
+    localRequest({ headers: { "x-forwarded-for": "203.0.113.5" } }),
+  ]) {
+    const refused = await serveLocally(request);
+    assert.equal(refused.response.statusCode, 403);
+    assert.deepEqual(refused.handled, []);
+  }
+
+  const elsewhere = await serveLocally(localRequest({ url: "/api/analytics?date=2027-01-01" }));
+  assert.equal(elsewhere.passedOn, true);
+  assert.deepEqual(elsewhere.handled, []);
+});

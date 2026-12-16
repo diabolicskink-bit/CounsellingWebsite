@@ -219,6 +219,11 @@ body:has(.visit-dashboard) {
   line-height: 1.8;
 }
 
+.appointment-raw {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .appointment-detail {
   display: grid;
   gap: 1.25rem;

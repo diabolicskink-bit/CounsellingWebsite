@@ -1,58 +1,48 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { getPerthDateKey } from "../../contracts/analyticsContract";
+import {
+  appointmentsApiPath,
+  readUpcomingAppointments,
+  type AppointmentClientSummary,
+  type UpcomingAppointment,
+} from "../../contracts/appointmentContract";
 import { privateRoutePaths } from "../../data/routes";
 import useDocumentMetadata from "../../hooks/useDocumentMetadata";
-import type { UpcomingAppointment } from "../../server/zanda/client";
 import { formatDate } from "./analyticsFormatters";
 import { AnalyticsShell } from "./AnalyticsShell";
-import type { AnalyticsReportStatus } from "./useAnalyticsReport";
+import useZandaResource, { explainZandaFailure } from "./useZandaResource";
 
-function clientLabel(client: UpcomingAppointment["clients"][number]) {
+function clientLabel(client: AppointmentClientSummary | null) {
   const name = client?.name ?? "Name unavailable";
   const details = [client?.clientType, client?.timeZone].filter(Boolean).join(", ");
   return details ? `${name} (${details})` : name;
 }
 
+function appointmentLabel({ date, startAt, endAt, clients, attendanceState, flag }: UpcomingAppointment) {
+  return [formatDate(date), `${startAt}–${endAt}`, clients.map(clientLabel).join(", "), attendanceState, flag]
+    .filter(Boolean)
+    .join(" · ");
+}
+
 export default function OverviewPage() {
   useDocumentMetadata("Overview | Vive Analytics", "Private overview for Vive Counselling.", "noindex, nofollow");
-  const [appointments, setAppointments] = useState<UpcomingAppointment[]>([]);
-  const [status, setStatus] = useState<AnalyticsReportStatus>("loading");
   const [showRaw, setShowRaw] = useState(false);
-
-  useEffect(() => {
-    if (status !== "loading") return;
-    const controller = new AbortController();
-    const { signal } = controller;
-    async function load() {
-      try {
-        const url = showRaw ? "/api/analytics/appointments?raw=1" : "/api/analytics/appointments";
-        const response = await fetch(url, { signal, cache: "no-store" });
-        if (!response.ok) throw new Error();
-        const body = await response.json();
-        if (!Array.isArray(body?.appointments)) throw new Error();
-        if (signal.aborted) return;
-        setAppointments(body.appointments);
-        setStatus("ready");
-      } catch {
-        if (!signal.aborted) setStatus("error");
-      }
-    }
-    void load();
-    return () => controller.abort();
-  }, [status, showRaw]);
+  const { data: appointments, failure, retry, replaceData, status } = useZandaResource(
+    showRaw ? `${appointmentsApiPath}?raw=1` : appointmentsApiPath,
+    readUpcomingAppointments,
+  );
 
   function toggleRaw() {
-    if (showRaw && status === "ready") {
-      setAppointments(appointments.map(({ raw, ...summary }) => summary));
-    } else {
-      setStatus("loading");
+    if (showRaw && appointments) {
+      // The raw response already includes the summaries. Hiding it needs no new profile lookups.
+      replaceData(appointmentsApiPath, appointments.map(({ raw, ...summary }) => summary));
     }
     setShowRaw(!showRaw);
   }
 
   return (
-    <AnalyticsShell detailTitle="Overview" status={status} onRefresh={() => setStatus("loading")}>
+    <AnalyticsShell detailTitle="Overview" status={status} onRefresh={retry}>
       <div className="signal-report__intro">
         <p className="signal-kicker">{formatDate(getPerthDateKey())}</p>
         <h1>Overview</h1>
@@ -63,23 +53,20 @@ export default function OverviewPage() {
           {showRaw ? "Hide raw JSON" : "Show raw JSON"}
         </button>
         {status === "loading" && <p>Loading appointments…</p>}
-        {status === "error" && <p>Couldn’t load appointments from Zanda.</p>}
-        {status === "ready" && (appointments.length === 0 ? (
+        {status === "error" && <p>Couldn’t load appointments from Zanda. {explainZandaFailure(failure)}</p>}
+        {appointments && (appointments.length === 0 ? (
           <p>No upcoming appointments in the next 7 days.</p>
         ) : (
           <ul>
-            {appointments.map(({ id, date, startAt, endAt, clients, attendanceState, flag, raw }, index) => {
-              const label = [
-                formatDate(date), `${startAt}–${endAt}`, clients.map(clientLabel).join(", "), attendanceState, flag,
-              ].filter(Boolean).join(" · ");
+            {appointments.map((appointment, index) => {
+              const { id, raw } = appointment;
+              const label = appointmentLabel(appointment);
               return (
-                <li key={id ?? `missing-${index}`}>
-                  {id ? <Link className="appointment-link" to={`${privateRoutePaths.analyticsAppointment}?id=${id}`}>{label}</Link> : label}
-                  {showRaw && raw && (
-                    <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-                      {JSON.stringify(raw, null, 2)}
-                    </pre>
-                  )}
+                <li key={id ?? `unlinked-${index}`}>
+                  {id ? (
+                    <Link className="appointment-link" to={`${privateRoutePaths.analyticsAppointment}?id=${id}`}>{label}</Link>
+                  ) : label}
+                  {showRaw && raw && <pre className="appointment-raw">{JSON.stringify(raw, null, 2)}</pre>}
                 </li>
               );
             })}
