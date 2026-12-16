@@ -24,6 +24,23 @@ export type BillingBatch = {
   nextCursor: string | null;
 };
 
+/** Overview only needs totals for past appointments with money still owing. */
+export type OutstandingSummary = {
+  balance: number;
+  count: number;
+  overdue: number;
+  incomplete: boolean;
+};
+
+export function readOutstanding(body: unknown): OutstandingSummary | undefined {
+  if (!isRecord(body)) return;
+  const { balance, count, overdue, incomplete } = body;
+  if (typeof balance !== "number" || typeof count !== "number" || typeof overdue !== "number"
+    || ![balance, count, overdue].every(Number.isSafeInteger) || balance < 0 || count < 0
+    || overdue < 0 || overdue > count || typeof incomplete !== "boolean") return;
+  return { balance, count, overdue, incomplete };
+}
+
 export function isBillingCursor(value: unknown): value is string {
   return typeof value === "string" && /^[!-~]{1,4096}$/.test(value);
 }

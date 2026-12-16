@@ -23,6 +23,7 @@ test("upcoming appointments look up each client once and return only their name,
   const appointment = {
     id: "19", date: "2027-01-01", startAt: "01:30:00", endAt: "02:20:00", isActive: true,
     attendanceState: "Confirmed", flag: "Online", notes: "private", clients: [{ id: 42 }],
+    location: { name: "Telehealth" }, scheduleReminder: false,
   };
   const queries = [];
   const profiles = [];
@@ -47,8 +48,8 @@ test("upcoming appointments look up each client once and return only their name,
       pageSize: 100, hasNextPage: false,
       items: [
         { data: appointment },
-        { data: { ...appointment, startAt: "01:29:59" } },
-        { data: { ...appointment, date: "2027-01-08" } },
+        { data: { ...appointment, date: "2026-12-31", startAt: "23:59:59" } },
+        { data: { ...appointment, date: "2027-01-09" } },
         { data: { ...appointment, isActive: false, clients: [{ id: 8 }] } },
         ...["Cancelled", "Late Cancellation", "Rescheduled"].map(attendanceState => ({
           data: { ...appointment, attendanceState },
@@ -61,16 +62,17 @@ test("upcoming appointments look up each client once and return only their name,
   assert.equal(readUpcomingAppointments(result), result.appointments);
   const query = {
     pathname: "/api/v1/appointments", pageSize: "100", isActive: "true", sort: "dateFrom:asc",
-    dateFrom: "2027-01-01T01:30:00", dateTo: "2027-01-08T01:29:59",
+    dateFrom: "2027-01-01T00:00:00", dateTo: "2027-01-08T23:59:59",
   };
   assert.deepEqual(queries, [query, { ...query, cursor: "next+page" }]);
   assert.deepEqual(profiles, ["/api/v1/client-profiles/42"]);
   const clients = [{ name: "Alex Lee", clientType: "Individual", timeZone: "Australia/Sydney" }];
+  const contextFields = { location: "Telehealth", reminder: false, group: null };
   assert.deepEqual(result, {
     type: "loaded",
     appointments: [
-      { id: 19, date: "2027-01-01", startAt: "01:30", endAt: "02:20", clients, attendanceState: "Confirmed", flag: "Online" },
-      { id: 20, date: "2027-01-07", startAt: "01:30", endAt: "02:20", clients, attendanceState: "Confirmed", flag: null },
+      { ...contextFields, id: 19, date: "2027-01-01", startAt: "01:30", endAt: "02:20", clients, attendanceState: "Confirmed", flag: "Online" },
+      { ...contextFields, id: 20, date: "2027-01-07", startAt: "01:30", endAt: "02:20", clients, attendanceState: "Confirmed", flag: null },
     ],
   });
 
@@ -109,20 +111,20 @@ const booking = {
   scheduleReminder: false, series: { id: 7 }, notes: "private", clients: [], invoices: [],
 };
 
-test("the seven-day window filters and sorts at second precision before shortening display times", async (context) => {
+test("Overview keeps earlier bookings today and seven full Perth days ahead, ordered to the second", async (context) => {
   context.mock.timers.enable({ apis: ["Date"], now: Date.parse("2027-01-01T02:00:30Z") });
   const items = [
     { id: 1, startAt: "10:00:45" },
     { id: 2, startAt: "10:00:29" },
     { id: 3, startAt: "10:00:30" },
-    { id: 4, date: "2027-01-08", startAt: "10:00:29" },
-    { id: 5, date: "2027-01-08", startAt: "10:00:30" },
+    { id: 4, date: "2027-01-08", startAt: "23:59:59" },
+    { id: 5, date: "2027-01-09", startAt: "00:00:00" },
     { id: 6, startAt: "10:01" },
   ].map(fields => ({ data: { ...booking, ...fields } }));
   const client = createZandaClient({ apiKey, fetch: async () => pageResponse({ pageSize: 100, hasNextPage: false, items }) });
   const { appointments } = await client.listUpcomingAppointments();
   assert.deepEqual(appointments.map(({ id, startAt }) => [id, startAt]), [
-    [3, "10:00"], [1, "10:00"], [6, "10:01"], [4, "10:00"],
+    [2, "10:00"], [3, "10:00"], [1, "10:00"], [6, "10:01"], [4, "23:59"],
   ]);
 });
 

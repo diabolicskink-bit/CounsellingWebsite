@@ -212,42 +212,6 @@ body:has(.visit-dashboard) {
   font-weight: 750;
 }
 
-.overview-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 16px;
-  margin-bottom: 24px;
-}
-
-.overview-billing {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  padding: 16px 22px;
-  border-radius: 12px;
-  background: var(--report-purple-dark);
-  color: white;
-  font-size: 1.06rem;
-  font-weight: 700;
-  box-shadow: var(--report-shadow);
-}
-
-.overview-billing:hover { background: var(--report-purple); }
-
-.appointment-link {
-  color: var(--report-purple-dark);
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
-  line-height: 1.8;
-}
-
-.appointment-raw {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
 .signal-report__overview {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

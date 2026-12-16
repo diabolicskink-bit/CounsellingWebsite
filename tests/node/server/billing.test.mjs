@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readBillingBatch } from "../../../src/contracts/billingContract.ts";
+import { readBillingBatch, readOutstanding } from "../../../src/contracts/billingContract.ts";
 import { createZandaClient } from "../../../src/server/zanda/client.ts";
 
 const invoice = {
@@ -52,6 +52,29 @@ test("practice billing includes paid unsent invoices and positive balances irres
   });
   assert.equal(batch.invoices[2].client, "Sam");
   assert.equal(batch.invoices.filter(row => row.balance > 0).reduce((sum, row) => sum + row.balance, 0), 20015);
+});
+
+test("Overview only returns unpaid totals for past appointments, counting overdue balances once", async context => {
+  const client = billingClient(context, async url => {
+    assert.equal(new URL(url).searchParams.get("isPaid"), "false");
+    const partPaid = { ...invoice, invoiceNumber: 102, totalPayments: 100, invoiceDueDate: "2026-12-15", emailedAt };
+    return page([
+      invoice, partPaid, partPaid,
+      { ...invoice, invoiceNumber: 103, totalPayments: 150.1 },
+      { ...invoice, invoiceNumber: 104, appointment: { appointmentStart: "2026-12-17T09:00:00+08:00" } },
+    ]);
+  });
+  const { summary } = await client.getOutstanding();
+  assert.deepEqual(summary, { balance: 20020, count: 2, overdue: 1, incomplete: false });
+  assert.deepEqual(readOutstanding(summary), summary);
+});
+
+test("Overview flags an incomplete balance when the bounded scan ends early", async context => {
+  let pages = 0;
+  const client = billingClient(context, async () => page([invoice], String(++pages)));
+  const { summary } = await client.getOutstanding();
+  assert.equal(pages, 5);
+  assert.equal(summary.incomplete, true);
 });
 
 test("only ended sessions qualify, including earlier today and overnight bookings", async context => {

@@ -4,7 +4,7 @@
 
 The [server-only TypeScript client](../../src/server/zanda/client.ts) checks connectivity for one Australian Zanda practice. Its first operation verifies that Vive can authenticate and recognise a valid response by requesting at most one practice location. It reads no client records.
 
-The [on-demand Node script](../../scripts/qa/check-zanda.mjs) checks connectivity. The [Overview handler](../../api/analytics/appointments.ts) reads the next seven days of appointments for the private dashboard. Opening a booking loads a private session briefing. These read-only features were verified with synthetic responses only.
+The [on-demand Node script](../../scripts/qa/check-zanda.mjs) checks connectivity. The [Overview handler](../../api/analytics/appointments.ts) reads appointments for today and the following seven calendar days in Perth. Opening a booking loads a private session briefing. These read-only features were verified with synthetic responses only.
 
 ## Where the connection belongs
 
@@ -48,7 +48,9 @@ The [booking page](../../src/pages/analytics/AppointmentPage.tsx) first requests
 
 The [billing operation](../../src/server/zanda/billing.ts) scans active invoices across all clients and practitioners in descending ID order. It checks the linked appointment time, email timestamp and remaining balance. The [invoice response](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json) gives the appointment start. For candidates that started within the last 24 hours or lack a usable start, the server checks the booking’s end time, allowing for midnight. It skips future sessions, sessions in progress and invoices without a linked appointment.
 
-Each request processes up to five pages of 100 invoices and returns the [billing fields](../../src/contracts/billingContract.ts) for eligible rows. The dashboard continues automatically using an opaque cursor in the `x-billing-cursor` header. It retains partial results on failure and allows manual continuation. No date range limits the scan. Opening Overview alone does not start it.
+Each request processes up to five pages of 100 invoices and returns the [billing fields](../../src/contracts/billingContract.ts) for eligible rows. The dashboard continues automatically using an opaque cursor in the `x-billing-cursor` header. It retains partial results on failure and allows manual continuation. No date range limits the scan.
+
+Overview requests a separate balance summary. It uses one batch with [Zanda’s unpaid filter](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json) (`isPaid=false`), deduplicates by invoice number and returns aggregate amounts and counts only. If another page exists or any record could not be verified, the summary is labelled partial. The full scan starts only when Billing status opens.
 
 ## Credential boundary
 

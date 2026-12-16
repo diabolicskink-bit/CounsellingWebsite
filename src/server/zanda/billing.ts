@@ -24,7 +24,10 @@ function endedSession(record: ZandaRecord, now: number) {
 }
 
 /** A single pass covers both queues, including paid invoices that have never been emailed. */
-export async function loadBillingBatch(zanda: ZandaTransport, cursor?: string) {
+export async function loadBillingBatch(
+  zanda: ZandaTransport,
+  { cursor, unpaidOnly = false }: { cursor?: string; unpaidOnly?: boolean },
+) {
   if (cursor !== undefined && !isBillingCursor(cursor)) return zandaFailure("rejected");
   const now = Date.now();
   const batch: BillingBatch = { invoices: [], scanned: 0, unverified: 0, nextCursor: null };
@@ -38,7 +41,9 @@ export async function loadBillingBatch(zanda: ZandaTransport, cursor?: string) {
   }
 
   for (let pageNumber = 0; pageNumber < pagesPerBatch; pageNumber++) {
-    const result = await zanda.getPage("invoices", 100, { cursor, filters: { isActive: "true", sort: "id:desc" } });
+    const result = await zanda.getPage("invoices", 100, {
+      cursor, filters: { isActive: "true", sort: "id:desc", ...(unpaidOnly ? { isPaid: "false" } : {}) },
+    });
     if (result.type === "failed") return result;
     const { items, hasNextPage, nextCursor } = result.page;
     batch.scanned += items.length;
@@ -63,7 +68,7 @@ export async function loadBillingBatch(zanda: ZandaTransport, cursor?: string) {
         continue;
       }
       const balance = charges - paid;
-      if (balance <= 0 && emailed) continue;
+      if (balance <= 0 && (unpaidOnly || emailed)) continue;
 
       const appointmentId = linkedId(invoice.appointment);
       const row = {
@@ -91,4 +96,23 @@ export async function loadBillingBatch(zanda: ZandaTransport, cursor?: string) {
     else if (session.ended) add(invoice, session.start);
   }
   return { type: "loaded" as const, batch };
+}
+
+/** One bounded scan of outstanding invoices. Keep individual billing records off Overview. */
+export async function loadOutstanding(zanda: ZandaTransport) {
+  const result = await loadBillingBatch(zanda, { unpaidOnly: true });
+  if (result.type === "failed") return result;
+  const { invoices, unverified, nextCursor } = result.batch;
+  const today = toZandaDateTime(Date.now()).slice(0, 10);
+  const unique = new Map(invoices.map(invoice => [invoice.number, invoice]));
+  let balance = 0;
+  let overdue = 0;
+  for (const invoice of unique.values()) {
+    balance += invoice.balance;
+    if (invoice.due && invoice.due < today) overdue++;
+  }
+  return {
+    type: "loaded" as const,
+    summary: { balance, count: unique.size, overdue, incomplete: unverified > 0 || nextCursor !== null },
+  };
 }

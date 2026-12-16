@@ -1,9 +1,10 @@
 import { loadBriefing } from "./briefing.ts";
-import { loadBillingBatch } from "./billing.ts";
+import { loadBillingBatch, loadOutstanding } from "./billing.ts";
 import {
   cents, dateOf, linkedId, linkedIds, nameOf, readSchedule, text, toZandaDateTime, withdrawnAttendanceStates,
 } from "./records.ts";
 import {
+  overviewDaysAhead,
   parseZandaId,
   type AppointmentClientDetail,
   type AppointmentClientSummary,
@@ -21,8 +22,6 @@ import {
   type ZandaRecord,
 } from "./transport.ts";
 
-const upcomingWindowMs = 7 * 86_400_000;
-
 function isLocation(item: unknown) {
   return isRecord(item) && isRecord(item.data)
     && typeof item.data.name === "string"
@@ -36,6 +35,14 @@ function toClientSummary(profile: ZandaRecord): AppointmentClientSummary {
     name: [givenName, text(profile.lastName)].filter(Boolean).join(" ") || null,
     clientType: nameOf(profile.customCategory),
     timeZone: text(profile.timeZone),
+  };
+}
+
+function bookingContext(record: ZandaRecord) {
+  return {
+    location: nameOf(record.location),
+    group: nameOf(record.group),
+    reminder: typeof record.scheduleReminder === "boolean" ? record.scheduleReminder : null,
   };
 }
 
@@ -109,15 +116,14 @@ export function createZandaClient(dependencies: ZandaDependencies) {
       return result.page.items.every(isLocation) ? { type: "connected" } : zandaFailure("invalid_response");
     },
 
-    /** Active appointments starting in the next seven days, with each client's display summary. */
+    /** Full Perth calendar days, including earlier today and the next seven days. */
     async listUpcomingAppointments(
       { includeRaw = false } = {},
     ): Promise<{ type: "loaded"; appointments: UpcomingAppointment[] } | ZandaFailure> {
       const zanda = createZandaTransport(dependencies);
       const now = Date.now();
-      const dateFrom = toZandaDateTime(now);
-      // Zanda includes both endpoints and accepts whole seconds in the requested time zone.
-      const dateTo = toZandaDateTime(now + upcomingWindowMs - 1_000);
+      const dateFrom = toZandaDateTime(now).slice(0, 10) + "T00:00:00";
+      const dateTo = toZandaDateTime(now + overviewDaysAhead * 86_400_000).slice(0, 10) + "T23:59:59";
       const result = await zanda.listRecords("appointments", {
         dateFrom, dateTo, isActive: "true", sort: "dateFrom:asc",
       });
@@ -138,7 +144,9 @@ export function createZandaClient(dependencies: ZandaDependencies) {
         scheduled.push({
           start: schedule.start,
           clientIds: linkedIds(record.clients) ?? [],
-          appointment: { id: parseZandaId(record.id), ...schedule.fields, ...(includeRaw ? { raw: record } : {}) },
+          appointment: {
+            id: parseZandaId(record.id), ...schedule.fields, ...bookingContext(record), ...(includeRaw ? { raw: record } : {}),
+          },
         });
       }
       scheduled.sort((a, b) => a.start.localeCompare(b.start));
@@ -183,10 +191,8 @@ export function createZandaClient(dependencies: ZandaDependencies) {
           id,
           ...schedule.fields,
           practitioner: nameOf(record.practitioner),
-          location: nameOf(record.location),
-          group: nameOf(record.group),
+          ...bookingContext(record),
           recurring: isRecord(record.series),
-          reminder: typeof record.scheduleReminder === "boolean" ? record.scheduleReminder : null,
           clients: resolveLinked(clientIds, profiles),
           invoices: invoiceIds && resolveLinked(invoiceIds, invoices),
         },
@@ -198,7 +204,11 @@ export function createZandaClient(dependencies: ZandaDependencies) {
     },
 
     getBillingStatus(cursor?: string) {
-      return loadBillingBatch(createZandaTransport(dependencies), cursor);
+      return loadBillingBatch(createZandaTransport(dependencies), { cursor });
+    },
+
+    getOutstanding() {
+      return loadOutstanding(createZandaTransport(dependencies));
     },
   };
 }

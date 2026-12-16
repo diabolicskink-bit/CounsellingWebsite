@@ -6,6 +6,7 @@ import { isAnalyticsDateKey } from "./analyticsContract.ts";
  */
 
 export const appointmentsApiPath = "/api/analytics/appointments";
+export const overviewDaysAhead = 7;
 
 export const zandaFailureReasons = [
   "configuration",
@@ -37,6 +38,9 @@ export type AppointmentClientSummary = {
 export type UpcomingAppointment = AppointmentSchedule & {
   /** Null when Zanda gives no usable ID: the appointment is listed but cannot be opened. */
   id: number | null;
+  location: string | null;
+  group: string | null;
+  reminder: boolean | null;
   /** One entry per linked client, null where the profile could not be read. */
   clients: (AppointmentClientSummary | null)[];
   /** The unfiltered Zanda record, present only when requested with `?raw=1`. */
@@ -168,6 +172,8 @@ function hasSchedule(value: Record<string, unknown>) {
 function isUpcomingAppointment(value: unknown): value is UpcomingAppointment {
   return isRecord(value) && hasSchedule(value)
     && (value.id === null || parseZandaId(value.id) === value.id)
+    && isNullableString(value.location) && isNullableString(value.group)
+    && (value.reminder === null || typeof value.reminder === "boolean")
     && isLinkedList(value.clients, isClientSummary)
     && (value.raw === undefined || isRecord(value.raw));
 }

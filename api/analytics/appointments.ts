@@ -12,6 +12,7 @@ import { createZandaClient, type ZandaClient } from "../../src/server/zanda/clie
 type AppointmentsSelection =
   | { type: "upcoming"; includeRaw: boolean }
   | { type: "billing" }
+  | { type: "outstanding" }
   | { type: "briefing"; id: number; clientId: number }
   | { type: "appointment"; id: number };
 
@@ -28,6 +29,7 @@ function getSelection(query: AnalyticsRequest["query"] = {}): AppointmentsSelect
 
   const [[key, value]] = entries;
   if (key === "billing" && value === "1") return { type: "billing" };
+  if (key === "outstanding" && value === "1") return { type: "outstanding" };
   if (key === "raw") return value === "1" ? { type: "upcoming", includeRaw: true } : null;
 
   const id = key === "id" ? parseZandaId(value) : null;
@@ -66,6 +68,11 @@ export function createAppointmentsHandler(getClient: () => ZandaClient = createC
       return sendFailure(response, 400, { error: "Invalid billing request." });
     }
     const client = getClient();
+    if (selection.type === "outstanding") {
+      const result = await client.getOutstanding();
+      if (result.type === "failed") return sendZandaFailure(response, result.reason);
+      return response.status(200).json(result.summary);
+    }
     if (selection.type === "billing") {
       const result = await client.getBillingStatus(cursor);
       if (result.type === "failed") return sendZandaFailure(response, result.reason);

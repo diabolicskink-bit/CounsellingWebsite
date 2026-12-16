@@ -10,10 +10,10 @@ import { createResponse } from "../support/http-response.mjs";
 
 const summary = {
   id: 19, date: "2027-01-01", startAt: "09:00", endAt: "09:50",
-  attendanceState: "Confirmed", flag: null, clients: [],
+  attendanceState: "Confirmed", flag: null, clients: [], location: null, group: null, reminder: null,
 };
 const appointment = {
-  ...summary, practitioner: null, location: null, group: null, recurring: false, reminder: null, invoices: [],
+  ...summary, practitioner: null, recurring: false, invoices: [],
 };
 
 function fakeClient(result = {}) {
@@ -28,6 +28,10 @@ function fakeClient(result = {}) {
       async getAppointment(id) {
         calls.push(["get", id]);
         return result.get ?? { type: "loaded", appointment };
+      },
+      async getOutstanding() {
+        calls.push(["outstanding"]);
+        return { type: "loaded", summary: { balance: 5000, count: 1, overdue: 0, incomplete: false } };
       },
       async getBriefing(appointmentId, clientId) {
         calls.push(["briefing", appointmentId, clientId]);
@@ -53,7 +57,11 @@ test("each accepted query reaches one named Zanda operation", async () => {
   const detail = await invoke(handler, { method: "GET", query: { id: "19" } });
   const briefing = await invoke(handler, { method: "GET", query: { id: "19", brief: "42" } });
 
-  assert.deepEqual(calls, [["list", { includeRaw: false }], ["list", { includeRaw: true }], ["get", 19], ["briefing", 19, 42]]);
+  const outstanding = await invoke(handler, { method: "GET", query: { outstanding: "1" } });
+  assert.deepEqual(calls, [
+    ["list", { includeRaw: false }], ["list", { includeRaw: true }], ["get", 19], ["briefing", 19, 42], ["outstanding"],
+  ]);
+  assert.deepEqual(outstanding.body, { balance: 5000, count: 1, overdue: 0, incomplete: false });
   assert.deepEqual(briefing.body, { briefing: { appointmentId: 19, clientId: 42 } });
   assert.deepEqual([list.statusCode, raw.statusCode, detail.statusCode], [200, 200, 200]);
   assert.deepEqual(readUpcomingAppointments(list.body), [summary]);
@@ -85,6 +93,7 @@ test("practice billing accepts only its fixed query and a bounded continuation h
     { query: { ...query, id: "3" } }, { query: { ...query, clientId: "3" } },
     { query: { ...query, raw: "1" } }, { query: { billing: "0" } }, { query: {}, headers },
     { query, headers: { "x-billing-cursor": "x".repeat(4097) } },
+    { query: { outstanding: "1" }, headers }, { query: { outstanding: "1", raw: "1" } },
   ]) {
     assert.equal((await invoke(handler, { method: "GET", ...request })).statusCode, 400);
   }
