@@ -252,7 +252,9 @@ Overview separately requests `GET /api/analytics/appointments?outstanding=1`. Th
 
 Overview also requests `GET /api/analytics/appointments?review=1`. The [practice review](../plans/ZANDA-API-CONNECTIVITY.md#practice-review) flags ended client sessions from the past 28 days with no recorded outcome, no completed clinical note or no linked invoice. It lists clients whose latest session in that period has nothing booked in the following 42 days, and counts completed sessions, no-shows and cancellations. It returns the same client summary fields as the schedule, only for clients it names.
 
-The [to-do list](../../src/pages/analytics/OverviewTasks.tsx) combines those sessions, unsent and overdue invoices, and unanswered failed form sends. It identifies failed or pending sources, unavailable note checks and partial billing results even when the task list is empty.
+The [to-do list](../../src/pages/analytics/OverviewTasks.tsx) combines those sessions, unsent and overdue invoices, and unanswered failed form sends. Under **Sessions to close off**, the client name opens the briefing. **No note** opens the client’s Zanda notes in a new tab using the profile’s `clientNumber`. **Draft note** adds the `noteNumber` of a single draft matched to the booking and client, falling back to the notes list. When a single client number cannot be established, the badges open the briefing.
+
+The to-do list identifies failed or pending sources, unavailable note checks and partial billing results even when the task list is empty.
 
 The [Zanda contracts](../../src/server/zanda/contracts.ts) validate responses before the [server cache](../../src/server/zanda/cache.ts) can retain them. Each client keeps selected raw responses in memory for up to two minutes, including profile alerts, contact details, booking notes and invoice data. The [endpoint policies](../../src/server/zanda/endpoints.ts) own the lifetimes and entry limits. Briefing reads, including the membership check, and the manual connection check always bypass the cache. Dashboard responses remain `private, no-store` and the integration bypasses Neon.
 

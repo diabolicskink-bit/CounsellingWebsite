@@ -116,10 +116,19 @@ export type AppointmentBriefing = {
 const reviewIssues = ["outcome", "note", "draft", "invoice"] as const;
 export type ReviewIssue = (typeof reviewIssues)[number];
 
+export type ReviewNoteTarget = { clientNumber: number; noteNumber: number | null };
+
+/** The staff site uses the practice's client and note numbers. API IDs are only for matching. */
+export function zandaNotesUrl({ clientNumber, noteNumber }: ReviewNoteTarget) {
+  const url = `https://my.zandahealth.com/Profile/${clientNumber}/Notes`;
+  return noteNumber === null ? url : `${url}#cp${noteNumber}`;
+}
+
 type ReviewSession = AppointmentSchedule & {
   id: number;
   clients: (AppointmentClientSummary | null)[];
   issues: ReviewIssue[];
+  noteTarget: ReviewNoteTarget | null;
 };
 
 /** A client seen in the review period with nothing booked in the following weeks. */
@@ -233,6 +242,8 @@ export function readAppointmentBriefing(body: unknown, appointmentId: number, cl
 function isReviewSession(value: unknown) {
   return isRecord(value) && hasSchedule(value) && isZandaId(value.id)
     && isLinkedList(value.clients, isClientSummary)
+    && (value.noteTarget === null || (isRecord(value.noteTarget) && isZandaId(value.noteTarget.clientNumber)
+      && (value.noteTarget.noteNumber === null || isZandaId(value.noteTarget.noteNumber))))
     && Array.isArray(value.issues) && value.issues.length > 0
     && value.issues.every(issue => reviewIssues.some(known => known === issue));
 }

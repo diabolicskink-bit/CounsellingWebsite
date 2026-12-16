@@ -8,8 +8,9 @@ import {
   withdrawnAttendanceStates,
   type PracticeReview,
   type ReviewIssue,
+  type ReviewNoteTarget,
 } from "../../contracts/appointmentContract.ts";
-import { isRecord } from "../../contracts/zandaContract.ts";
+import { isRecord, parseZandaId } from "../../contracts/zandaContract.ts";
 import { listBookings, resolveLinked, toClientSummary, type ScheduledBooking } from "./appointments.ts";
 import type { Note, ZandaFailure } from "./contracts.ts";
 import { linkedId, linkedIds, text } from "./records.ts";
@@ -38,21 +39,31 @@ function individualBookings(bookings: ScheduledBooking[]) {
   return { individual, participants };
 }
 
-function clinicalNoteStatuses(notes: Note[]) {
-  const statuses = new Map<number, string>();
+function clinicalNotesByAppointment(notes: Note[]) {
+  const byAppointment = new Map<number, Note[]>();
   for (const note of notes) {
     const id = linkedId(note.appointment);
-    if (note.type === "Clinical" && id && statuses.get(id) !== "Completed") statuses.set(id, note.status);
+    if (note.type !== "Clinical" || !id) continue;
+    const existing = byAppointment.get(id);
+    if (existing) existing.push(note);
+    else byAppointment.set(id, [note]);
   }
-  return statuses;
+  return byAppointment;
+}
+
+/** Only deep-link a unique draft for this booking's sole client. Otherwise open their notes list. */
+function noteTargetFor(clientId: number | null, clientNumber: number | null, drafts: Note[] | null): ReviewNoteTarget | null {
+  if (!clientId || !clientNumber || !drafts) return null;
+  const matches = drafts.filter(note => linkedId(note.client) === clientId);
+  return { clientNumber, noteNumber: matches.length === 1 ? parseZandaId(matches[0].noteNumber) : null };
 }
 
 /** A failed notes read disables only the checks for missing or draft notes. */
 function reviewBookings(bookings: ScheduledBooking[], notes: Note[] | null, now: number) {
-  const noteStatus = notes && clinicalNoteStatuses(notes);
+  const byAppointment = notes && clinicalNotesByAppointment(notes);
   const { individual, participants } = individualBookings(bookings);
   const attendance = { completed: 0, minutes: 0, noShow: 0, lateCancellation: 0, cancelled: 0 };
-  const sessions: { id: number; booking: ScheduledBooking; issues: ReviewIssue[] }[] = [];
+  const sessions: { id: number; booking: ScheduledBooking; issues: ReviewIssue[]; drafts: Note[] | null }[] = [];
   const latest = new Map<number, ScheduledBooking>();
   const booked = new Set<number>();
 
@@ -80,15 +91,19 @@ function reviewBookings(bookings: ScheduledBooking[], notes: Note[] | null, now:
 
     if (!ended || booking.id === null) continue;
     const issues: ReviewIssue[] = [];
+    let drafts: Note[] | null = null;
     if (awaitingOutcomeStates.has(attendanceState)) issues.push("outcome");
     if (attendanceState === "Completed" && minutes >= reviewMinimumMinutes) {
-      if (noteStatus && !participants.has(booking.id)) {
-        const status = noteStatus.get(booking.id);
-        if (status !== "Completed") issues.push(status === "Draft" ? "draft" : "note");
+      if (byAppointment && !participants.has(booking.id)) {
+        const clinical = byAppointment.get(booking.id) ?? [];
+        if (!clinical.some(note => note.status === "Completed")) {
+          drafts = clinical.filter(note => note.status === "Draft");
+          issues.push(drafts.length ? "draft" : "note");
+        }
       }
       if (linkedIds(booking.record.invoices)?.length === 0) issues.push("invoice");
     }
-    if (issues.length) sessions.push({ id: booking.id, booking, issues });
+    if (issues.length) sessions.push({ id: booking.id, booking, issues, drafts });
   }
 
   const unbooked = [...latest].filter(([clientId]) => !booked.has(clientId))
@@ -123,7 +138,7 @@ export async function loadPracticeReview(
   );
   const profiles = await zanda.getLinkedRecords(zanda.endpoints.profile,
     [...sessions.flatMap(({ booking }) => booking.clientIds), ...unbooked.map(({ clientId }) => clientId)],
-    toClientSummary);
+    profile => ({ summary: toClientSummary(profile), clientNumber: parseZandaId(profile.clientNumber) }));
 
   return {
     type: "loaded",
@@ -131,14 +146,17 @@ export async function loadPracticeReview(
       since,
       until,
       notesChecked: notes.type === "loaded",
-      sessions: sessions.map(({ id, booking, issues }) => ({
-        id,
-        ...booking.fields,
-        clients: resolveLinked(booking.clientIds, profiles),
-        issues,
-      })),
+      sessions: sessions.map(({ id, booking, issues, drafts }) => {
+        const clients = resolveLinked(booking.clientIds, profiles);
+        const clientNumber = clients.length === 1 ? clients[0]?.clientNumber : null;
+        return {
+          id, ...booking.fields, issues,
+          clients: clients.map(client => client?.summary ?? null),
+          noteTarget: noteTargetFor(booking.clientIds[0], clientNumber ?? null, drafts),
+        };
+      }),
       unbooked: unbooked.map(({ clientId, booking }) => ({
-        client: profiles.get(clientId) ?? null,
+        client: profiles.get(clientId)?.summary ?? null,
         last: { id: booking.id, ...booking.fields },
       })),
       attendance,

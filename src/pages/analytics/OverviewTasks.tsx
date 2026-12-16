@@ -5,7 +5,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { OverviewEnquiryEvent } from "../../contracts/analyticsContract";
-import type { PracticeReview, ReviewIssue } from "../../contracts/appointmentContract";
+import { zandaNotesUrl, type PracticeReview, type ReviewIssue } from "../../contracts/appointmentContract";
 import { zandaInvoiceUrl, type OutstandingSummary } from "../../contracts/billingContract";
 import { privateRoutePaths } from "../../data/routes";
 import { formatCents, formatDate, sourceLabel } from "./analyticsFormatters";
@@ -23,6 +23,36 @@ const issueLabels: Record<ReviewIssue, { label: string; detail: string }> = {
 };
 
 type Tone = "critical" | "warning" | "info";
+
+function SessionTask({ session, today }: { session: PracticeReview["sessions"][number]; today: string }) {
+  const { id, issues, noteTarget } = session;
+  const briefing = briefingPath(id);
+  return (
+    <li>
+      <div className="overview-task-row">
+        <Link className="overview-session-link" to={briefing}>
+          <strong>{bookingName(session)}</strong>
+          <small>{relativeDay(session.date, today)} · {session.startAt}</small>
+        </Link>
+        <span className="overview-issues">
+          {issues.map(issue => {
+            const { label, detail } = issueLabels[issue];
+            if (noteTarget && (issue === "note" || issue === "draft")) {
+              const title = noteTarget.noteNumber ? "Open draft note in Zanda" : "Open client notes in Zanda";
+              return (
+                <a key={issue} data-issue={issue} href={zandaNotesUrl(noteTarget)} title={title}
+                  target="_blank" rel="noopener noreferrer">
+                  {label} <ExternalLink size={12} />
+                </a>
+              );
+            }
+            return <Link key={issue} data-issue={issue} to={briefing} title={detail}>{label}</Link>;
+          })}
+        </span>
+      </div>
+    </li>
+  );
+}
 
 function TaskGroup({ icon, title, summary, tone, hint, rows }: {
   icon: ReactNode; title: string; summary?: ReactNode; tone: Tone; hint?: ReactNode; rows: ReactNode[];
@@ -80,17 +110,8 @@ export function Tasks({ today, review, billing, failedSends, checks }: TasksProp
 
   if (review?.sessions.length) add(
     <TaskGroup key="sessions" tone="warning" icon={<ClipboardPen size={17} />} title="Sessions to close off"
-      rows={review.sessions.map(session => (
-        <li key={session.id}>
-          <Link className="overview-task-row" to={briefingPath(session.id)}>
-            <span><strong>{bookingName(session)}</strong>
-              <small>{relativeDay(session.date, today)} · {session.startAt}</small></span>
-            <span className="overview-issues">
-              {session.issues.map(issue => <i key={issue} data-issue={issue} title={issueLabels[issue].detail}>{issueLabels[issue].label}</i>)}
-            </span>
-          </Link>
-        </li>
-      ))} />, review.sessions.length,
+      rows={review.sessions.map(session => <SessionTask key={session.id} session={session} today={today} />)} />,
+    review.sessions.length,
   );
 
   const unsent = billing?.unsent ?? [];

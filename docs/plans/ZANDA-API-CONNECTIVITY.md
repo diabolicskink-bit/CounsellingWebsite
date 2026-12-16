@@ -70,7 +70,7 @@ The [review operation](../../src/server/zanda/review.ts) supports the Overview t
 - Group notes link to the group booking, so neither group nor participant bookings are checked for notes. Participant bookings carry their own outcome and invoices. Personal appointments are ignored.
 - A client is unbooked when their latest ended, non-withdrawn booking is in the review period and no later booking exists through the end of the period ahead.
 
-Profiles are read, through the shared profile cache, only for clients the result names. The notes listing is uncached and returns only link, type and status fields to the operation; note text is never read here.
+Profiles are read, through the shared profile cache, only for clients the result names. The review uses the uncached notes listing to match clinical notes to appointments. The API IDs match the booking and client. Staff links use the [profile’s `clientNumber` and the draft’s `noteNumber`](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json) in `/Profile/{clientNumber}/Notes#cp{noteNumber}`. Without a unique matching draft and a valid note number, Overview omits the fragment. Without a single identifiable client and a valid client number, it keeps the briefing link. This requires no note-detail request or note text.
 
 ## Credential boundary
 

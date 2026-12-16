@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readPracticeReview } from "../../../src/contracts/appointmentContract.ts";
+import { readPracticeReview, zandaNotesUrl } from "../../../src/contracts/appointmentContract.ts";
 import { createZandaClient } from "../../../src/server/zanda/client.ts";
 
 const mediaType = "application/vnd.zandaapi+json";
@@ -23,7 +23,7 @@ const note = (appointmentId, status = "Completed") => ({
   id: appointmentId + 5000, type: "Clinical", status, client: { id: 1 }, appointment: { id: appointmentId },
 });
 
-function reviewClient(context, { appointments, notes }) {
+function reviewClient(context, { appointments, notes, clientNumber = id => String(id + 100) }) {
   context.mock.timers.enable({ apis: ["Date"], now });
   const requests = [];
   const client = createZandaClient({ apiKey: "synthetic", fetch: async url => {
@@ -32,7 +32,7 @@ function reviewClient(context, { appointments, notes }) {
     if (pathname === "/api/v1/appointments") return page(appointments);
     if (pathname === "/api/v1/notes") return notes ? page(notes) : new Response(null, { status: 500 });
     const id = Number(pathname.split("/").pop());
-    return response({ data: { id, firstName: `Client ${id}`, lastName: "Test" } });
+    return response({ data: { id, clientNumber: clientNumber(id), firstName: `Client ${id}`, lastName: "Test" } });
   } });
   return { client, requests };
 }
@@ -50,7 +50,10 @@ test("the review flags ended sessions missing an outcome, a completed note or an
       { ...session, id: 8, clients: [{ id: 8 }], attendanceState: "Late Cancellation", invoices: [] },
       { ...session, id: 9, clientCapacity: "Personal Appointment", attendanceState: "Confirmed", clients: null },
     ],
-    notes: [note(1), note(2, "Draft"), note(3), note(5), { ...note(6), appointment: null }, { ...note(7), type: "Admin" }],
+    notes: [
+      note(1), { ...note(2, "Draft"), client: { id: 2 }, noteNumber: "37" }, note(3), note(5),
+      { ...note(6), appointment: null }, { ...note(7), type: "Admin" },
+    ],
   });
 
   const result = await client.getPracticeReview();
@@ -77,11 +80,37 @@ test("the review flags ended sessions missing an outcome, a completed note or an
     [6, ["note"]],
   ]);
   assert.deepEqual(review.sessions[0].clients, [{ name: "Client 4 Test", clientType: null, timeZone: null }]);
+  // The staff site uses client and note numbers even though the API links use IDs 2 and 5002.
+  assert.equal(zandaNotesUrl(review.sessions[1].noteTarget), "https://my.zandahealth.com/Profile/102/Notes#cp37");
+  assert.equal(zandaNotesUrl(review.sessions[3].noteTarget), "https://my.zandahealth.com/Profile/106/Notes");
+  assert.equal(requests.some(({ pathname }) => pathname.startsWith("/api/v1/notes/")), false);
   assert.deepEqual(review.attendance, { completed: 5, minutes: 215, noShow: 0, lateCancellation: 1, cancelled: 0 });
   // Profiles are read only for clients the result names.
   assert.deepEqual(requests.map(({ pathname }) => pathname).filter(path => path.includes("profiles")).sort(), [
     "/api/v1/client-profiles/1", "/api/v1/client-profiles/2", "/api/v1/client-profiles/3",
     "/api/v1/client-profiles/4", "/api/v1/client-profiles/5", "/api/v1/client-profiles/6",
+  ]);
+});
+
+test("ambiguous or missing staff numbers never fall back to API IDs", async context => {
+  const { client } = reviewClient(context, {
+    appointments: [
+      { ...session, id: 1 },
+      { ...session, id: 2, clients: [{ id: 2 }] },
+      { ...session, id: 3, clients: [{ id: 1 }, { id: 2 }] },
+      { ...session, id: 4 },
+      { ...session, id: 5, clients: [{ id: 5 }] },
+    ],
+    clientNumber: id => id === 5 ? undefined : id + 100,
+    notes: [
+      { ...note(1, "Draft"), noteNumber: 12 }, { ...note(1, "Draft"), id: 6001, noteNumber: 13 },
+      { ...note(2, "Draft"), noteNumber: 14 }, note(4, "Draft"),
+    ],
+  });
+  const { review } = await client.getPracticeReview();
+  assert.deepEqual(review.sessions.map(row => row.noteTarget), [
+    { clientNumber: 101, noteNumber: null }, { clientNumber: 102, noteNumber: null }, null,
+    { clientNumber: 101, noteNumber: null }, null,
   ]);
 });
 
