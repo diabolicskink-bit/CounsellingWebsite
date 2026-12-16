@@ -3,8 +3,8 @@ import {
   concludedAttendanceStates,
   sessionTimes,
   withdrawnAttendanceStates,
-  type AppointmentSchedule,
-} from "../../contracts/appointmentContract.ts";
+} from "../../utils/session.ts";
+import type { AppointmentSchedule } from "../../contracts/appointmentContract.ts";
 
 export function appointmentTiming(booking: AppointmentSchedule, now: number) {
   const { attendanceState } = booking;

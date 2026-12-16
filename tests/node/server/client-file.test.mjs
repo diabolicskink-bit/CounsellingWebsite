@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { sessionTimes } from "../../../src/contracts/appointmentContract.ts";
+import { sessionTimes } from "../../../src/utils/session.ts";
 import { readClientFile, readClientNote } from "../../../src/contracts/clientContract.ts";
 import { createZandaClient } from "../../../src/server/zanda/client.ts";
 import { appointmentTiming, clientSessionTime } from "../../../src/pages/analytics/briefingTime.ts";
@@ -75,7 +75,8 @@ function fakeZanda(context, overrides = {}) {
     "notes/70": note,
     "notes/74": { ...note, ...listed(74, null, { type: "Admin", name: "Phone call" }) },
     invoices: [
-      invoice(15, { appointment: { id: 14, appointmentStart: "2026-12-20T10:00:00+08:00" } }),
+      // The session is on the 20th in Perth, even when Zanda gives us a UTC timestamp.
+      invoice(15, { appointment: { id: 14, appointmentStart: "2026-12-19T23:00:00Z" } }),
       invoice(16, { totalPayments: "150.15" }),
       invoice(17, { invoiceDueDate: "2027-01-20", emailedAt: "2027-01-02T09:00:00+08:00" }),
     ],
@@ -133,6 +134,49 @@ test("the client file gathers profile, every booking, every note, unpaid invoice
   }
   assert.equal(calls.find(call => call.path === "notes").query.appointmentId, undefined);
   assert.equal(calls.find(call => call.path === "invoices").query.isPaid, "false");
+});
+
+test("client files share eligible reads while membership and notes stay live", async context => {
+  const { client, calls } = fakeZanda(context, {
+    "appointments/19": { ...booking, clients: [{ id: 42 }], invoices: [] },
+    appointments: [sessions[0]],
+  });
+  const count = path => calls.filter(call => call.path === path).length;
+  await client.getAppointment(19);
+  const files = await Promise.all([client.getClientFile(19, 42), client.getClientFile(19, 42)]);
+  assert.ok(files.every(result => result.file.profile.occupation === "Teacher"));
+  assert.equal(count("client-profiles/42"), 1);
+  assert.equal(count("appointments/19"), 3);
+  assert.equal(count("appointments"), 1);
+  assert.equal(count("invoices"), 1);
+  assert.equal(count("notes"), 2);
+  assert.equal(count("notes/70"), 2);
+
+  await client.getClientFile(19, 42, { refresh: true });
+  assert.equal(count("client-profiles/42"), 2);
+  assert.equal(count("appointments"), 2);
+  assert.equal(count("invoices"), 2);
+});
+
+test("a malformed profile and another client's records cannot poison subsequent reads", async context => {
+  const current = { ...profile, workTelephone: {} };
+  const visitRow = { ...sessions[0], clients: [{ id: 43 }] };
+  const bill = invoice(15, { providedTo: { id: 43 } });
+  const { client } = fakeZanda(context, {
+    "client-profiles/42": current, appointments: [visitRow], invoices: [bill], notes: [],
+  });
+  const { file } = await client.getClientFile(19, 42);
+  assert.equal(file.profile, null);
+  assert.equal(file.sessions, null);
+  assert.equal(file.unpaid, null);
+
+  current.workTelephone = profile.workTelephone;
+  visitRow.clients = [{ id: 42 }];
+  bill.providedTo = { id: 42 };
+  const retry = await client.getClientFile(19, 42);
+  assert.equal(retry.file.profile.phones.at(-1).number, profile.workTelephone);
+  assert.equal(retry.file.sessions.length, 1);
+  assert.equal(retry.file.unpaid[0].balance, 10015);
 });
 
 test("every client read rechecks membership even when the cached booking includes the client", async context => {

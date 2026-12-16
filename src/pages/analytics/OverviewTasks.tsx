@@ -5,8 +5,9 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { OverviewEnquiryEvent } from "../../contracts/analyticsContract";
-import { zandaNotesUrl, type PracticeReview, type ReviewIssue } from "../../contracts/appointmentContract";
-import { zandaInvoiceUrl, type OutstandingSummary } from "../../contracts/billingContract";
+import { zandaInvoiceUrl, zandaNotesUrl } from "./zandaLinks";
+import type { PracticeReview, ReviewIssue } from "../../contracts/appointmentContract";
+import type { OutstandingSummary } from "../../contracts/billingContract";
 import { privateRoutePaths } from "../../data/routes";
 import { formatCents, formatDate, sourceLabel } from "./analyticsFormatters";
 import type { AnalyticsReportStatus } from "./useAnalyticsReport";

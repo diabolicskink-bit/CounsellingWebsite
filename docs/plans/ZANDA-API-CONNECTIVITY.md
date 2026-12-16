@@ -20,43 +20,55 @@ scripts/qa/check-zanda.mjs    middleware.ts Basic Auth       scripts/dev/zandaPl
          +------------------+---------------------+
                             v
                   src/server/zanda/client.ts names the operations
-                  appointments.ts, review.ts, clientFile.ts and billing.ts
-                  map records to dashboard contracts
+                  services/ assembles the agenda, review, client file and billing
+                  endpoints/ builds typed requests and normalises validated records
                             |
                   src/server/zanda/transport.ts
-                  validate responses and apply endpoint cache policies
+                  checks envelopes and applies each endpoint’s raw cache policy
                             | GET over HTTPS
                             v
                   Zanda Australian API v1
 ```
 
-The caller supplies the key and `fetch` when it constructs the client. The [transport](../../src/server/zanda/transport.ts) handles request construction, authentication, the deadline, pagination, linked-record lookups and failure classification. The [agenda and practice review](../../src/server/zanda/appointments.ts) share the same date filtering and booking order. The [review](../../src/server/zanda/review.ts) also needs withdrawn sessions for attendance counts. Booking details and the [client file](../../src/server/zanda/clientFile.ts) share the active booking check. Client reads always repeat that check against Zanda before accessing the selected client. The [billing scan](../../src/server/zanda/billing.ts) uses the same [invoice calculations](../../src/server/zanda/invoices.ts) as the booking and client file.
+The caller supplies the key and `fetch` once per [client](../../src/server/zanda/client.ts). The [transport](../../src/server/zanda/transport.ts) shares authentication, deadlines, rate limits, linked lookups and raw caches across operations. The [envelope guards](../../src/server/zanda/models.ts) validate resources and pages. [Pagination](../../src/server/zanda/pagination.ts) handles complete lists and resumable batches.
 
-Expose named methods only. Callers cannot supply a URL, path, HTTP method, headers or arbitrary query parameters. Keep the client and transport out of React, prerendering and middleware. The [appointments handler](../../api/analytics/appointments.ts) owns its query rules and response. The [shared request contract](../../src/contracts/zandaContract.ts) defines URLs, headers, IDs and failure categories. The [appointment contract](../../src/contracts/appointmentContract.ts) defines schedules, attendance and practice review results. The [client contract](../../src/contracts/clientContract.ts) defines the client file. The [billing contract](../../src/contracts/billingContract.ts) owns invoice amounts, payment status and validation for both appointment details and billing. The local Vite plugin hosts that same handler. The practice key authenticates Vive to Zanda and says nothing about the visitor.
+Each [endpoint module](../../src/server/zanda/endpoints/index.ts) owns its request inputs, query construction, raw response fields, validation, normalisation and cache policy. Change provider field names here. Services receive closed TypeScript models and select only the fields needed for the dashboard.
+
+| Resource | Operations and interpretation |
+| --- | --- |
+| [Appointments](../../src/server/zanda/endpoints/appointments.ts) | Read one booking, linked bookings, a Perth date range or a client’s history. Keep seconds for ordering and preserve unavailable links. |
+| [Profiles](../../src/server/zanda/endpoints/profiles.ts) | Read one or more client profiles. Separate the API ID from the number staff use and interpret names, contact details and custom fields. |
+| [Invoices](../../src/server/zanda/endpoints/invoices.ts) | Read linked invoices, a practice batch or a client’s unpaid invoices. Calculate totals in cents and convert session timestamps to Perth time. |
+| [Notes](../../src/server/zanda/endpoints/notes.ts) | List client or practice notes and read one note’s text fields. Leave attachments and drawings out. |
+| [Locations](../../src/server/zanda/endpoints/locations.ts) | Validate a single page for the connection check and discard its contents. |
+
+The [agenda](../../src/server/zanda/services/agenda.ts), [practice review](../../src/server/zanda/services/practiceReview.ts), [client file](../../src/server/zanda/services/clientFile.ts) and [billing](../../src/server/zanda/services/billing.ts) own the practice rules and dashboard projections. Shared [session rules](../../src/utils/session.ts) and [invoice rules](../../src/utils/invoice.ts) also run in the browser.
+
+Expose named methods only. Keep the client and transport out of React, prerendering and middleware. The [shared request contract](../../src/contracts/zandaContract.ts) builds URLs and parses the allowed queries for the [appointments handler](../../api/analytics/appointments.ts). The [appointment](../../src/contracts/appointmentContract.ts), [client](../../src/contracts/clientContract.ts) and [billing](../../src/contracts/billingContract.ts) contracts define dashboard requests, response models and response checks. The local Vite plugin hosts the same handler. The practice key authenticates Vive to Zanda and says nothing about the visitor.
 
 ## Request caching and limits
 
-The [endpoint definitions](../../src/server/zanda/endpoints.ts) pair each path and [response contract](../../src/server/zanda/contracts.ts) with an optional lifetime and entry limit. Omit the policy to keep a new endpoint uncached. The [cache](../../src/server/zanda/cache.ts) keeps the original parsed JSON, including fields omitted from the dashboard. This can include contact information, alerts, dates of birth, booking notes and billing details. Nothing is written to disk, Neon or browser storage.
+Each endpoint pairs its response guard with an optional lifetime and entry limit. Omit the policy to keep a new endpoint uncached. The [cache](../../src/server/zanda/cache.ts) keeps the original parsed JSON, including fields omitted from the dashboard. This can include contact information, alerts, dates of birth, booking notes and billing details. Nothing is written to disk, Neon or browser storage.
 
 One client serves the local Vite process or a warm deployment instance. The handler replaces the client when its credential changes. An access refusal clears its caches. Identical reads of cacheable endpoints share work in progress. The key includes the resource ID or sorted query parameters, including filters, page size and cursor. Failed reads and pages from cursor walks are discarded. Expiry is checked on access as well as by timer. At capacity the oldest entry is evicted.
 
-Dashboard **Refresh data** and retries send `x-zanda-refresh: 1`. This bypasses completed entries for the requested operation and its linked reads and replaces them on success. Client-file and note reads and the manual connection check skip the cache entirely. Both HTTP boundaries retain `no-store`.
+Dashboard **Refresh data** and retries send `x-zanda-refresh: 1`. A refresh bypasses completed entries for the operation and its linked reads and replaces them on success. The client page passes the refresh through to its subsequent file request. Booking membership checks, note lists, note details and the manual connection check always go directly to Zanda. Both HTTP boundaries retain `no-store`.
 
 The client limits outbound calls to 100 starts in a rolling minute. A 429 pauses new calls for the provider's `Retry-After` delay, or one minute without a usable delay. Refresh cannot override the limit. There is no automatic retry. Other instances and integrations can consume the same allowance.
 
 ## Client page
 
-The [client page](../../src/pages/analytics/ClientPage.tsx) opens at one booking. It first requests the appointment, linked clients and booking invoices. The [client file](../../src/server/zanda/clientFile.ts) rechecks the appointment and its client IDs before making any client-specific reads. The server derives all filters from the verified booking and its client. A failure here leaves the booking visible.
+The [client page](../../src/pages/analytics/ClientPage.tsx) opens at one booking. It first requests the appointment, linked clients and booking invoices. The [client file](../../src/server/zanda/services/clientFile.ts) rechecks the appointment and its client IDs before making any client-specific reads. The server derives all filters from the verified booking and its client. A failure here leaves the booking visible.
 
 - Read the [client profile](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json) and walk the client's active appointments and their notes listing in full. An incomplete or unverifiable list is returned as unavailable, never as empty. Withdrawn bookings without a time are skipped.
 - The notes listing gives names, types, statuses, dates and links without text, newest activity first. The server reads the text of the newest clinical note dated up to the booking, so a page opened before a session shows the latest note and one opened at a past session shows that session's note if written. It checks the note's client again on the detail. Other notes load one at a time through a separate request that rechecks membership and the note's client.
 - Read one page of up to 100 unpaid active invoices for the client. Withhold the list if another page exists or any invoice cannot be verified.
 - The practice uses neither forms nor referrals, so the page reads neither.
-- Keep client reads uncached. Neither clinical note text nor client details belong in the page title, tracking, diagnostics or persistent storage.
+- After live verification, reuse eligible profile, session and unpaid invoice responses. Client-specific lists have separate cache keys and must match the requested client before retention. Keep clinical note text and client details out of page titles, tracking, diagnostics and persistent storage.
 
 ## Practice billing
 
-The [billing operation](../../src/server/zanda/billing.ts) scans active invoices across all clients and practitioners in descending ID order. It checks the linked appointment time, email timestamp and remaining balance. The [invoice response](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json) gives the appointment start. For candidates that started within the last 24 hours or lack a usable start, the server checks the booking’s end time, allowing for midnight. It skips future sessions, sessions in progress and invoices without a linked appointment.
+The [billing operation](../../src/server/zanda/services/billing.ts) scans active invoices across all clients and practitioners in descending ID order. It checks the linked appointment time, email timestamp and remaining balance. The [invoice response](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json) gives the appointment start. For candidates that started within the last 24 hours or lack a usable start, the server checks the booking’s end time, allowing for midnight. It skips future sessions, sessions in progress and invoices without a linked appointment.
 
 Each request processes up to five pages of 100 invoices and returns the [billing fields](../../src/contracts/billingContract.ts) for eligible rows. The dashboard continues automatically using an opaque cursor in the `x-billing-cursor` header. It retains partial results on failure and allows manual continuation. No date range limits the scan.
 
@@ -64,7 +76,7 @@ Overview uses one batch with [Zanda’s unpaid filter](https://zandaapi.zandahea
 
 ## Practice review
 
-The [review operation](../../src/server/zanda/review.ts) supports the Overview to-do list and caseload. It reads one active appointments list from the start of the Perth day 28 days ago through the end of the day 42 days ahead, and in parallel lists `Clinical` notes by [activity date](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json) from the same start through today. Both are complete cursor walks; an incomplete appointments list fails the review. A failed notes read leaves the other checks and returns `notesChecked: false`.
+The [review operation](../../src/server/zanda/services/practiceReview.ts) supports the Overview to-do list and caseload. It reads one active appointments list from the start of the Perth day 28 days ago through the end of the day 42 days ahead, and in parallel lists `Clinical` notes by [activity date](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json) from the same start through today. Both are complete cursor walks; an incomplete appointments list fails the review. A failed notes read leaves the other checks and returns `notesChecked: false`.
 
 - An ended client booking still `Pending`, `Confirmed`, `Arrived` or `Undetermined` has no outcome. Client pages prepare from the last `Completed` session, so this also keeps the next catch-up accurate.
 - A `Completed` booking of at least 30 minutes needs a completed clinical note linked to that appointment, and at least one linked invoice. Zanda's null invoice collection means none; a missing collection is unknown and not flagged. Shorter bookings, such as a free consult, are checked for an outcome only.
@@ -121,9 +133,9 @@ Return a failure with `type` set to `"failed"` and one of the following `reason`
 | `unavailable` | Network failure or 5xx | Report temporary unavailability. A 503 can also mean an operation is disabled. |
 | `rejected` | Redirect, other unexpected HTTP status (including 404) or an invalid appointment ID refused before sending | Review the request against the current reference. |
 | `invalid_response` | Unexpected media type, malformed JSON, incompatible structure or an unusable list cursor | Check for provider changes before using the result. |
-| `page_limit` | A list still had more pages after ten pages of 100 | Narrow the query rather than reading further. |
+| `page_limit` | A list exceeds its page limit, including the one-page client invoice limit | Treat the result as unavailable. |
 
-The appointments API passes only the failure category to the dashboard, without `retryAfterSeconds`. If an individual profile or invoice lookup fails, the page keeps the booking and shows the missing entry as unavailable. Each operation has its own transport. A rate limit or access refusal stops new batches across both linked resources for that operation. Batches already in flight can finish.
+The appointments API passes only the failure category to the dashboard, without `retryAfterSeconds`. If an individual profile or invoice lookup fails, the page keeps the booking and shows the missing entry as unavailable. Each operation has its own stop signal. A rate limit or access refusal stops new batches across both linked resources for that operation. Batches already in flight can finish.
 
 Keep raw errors, response bodies, headers, URLs, identifiers and cursors out of diagnostics. Discard error bodies without parsing them. If operational logging becomes necessary, allow only the operation name, result category, numeric HTTP status and elapsed time. Keep raw Zanda data out of tracking, email and persistent storage. Return only the fields defined by each dashboard operation.
 
@@ -147,6 +159,6 @@ An optional owner-run live check verifies only the [local process](../reference/
 
 [Practitioner availability](https://zandaapi.zandahealth.com/docs/api/get-practitioner-availability/) is a possible public use. Its dedicated endpoint avoids reading appointment or client lists. A future operation could take a bounded time range, use server-selected practitioner and location IDs and return only start and end times. Zanda accepts up to 31 days, includes past time if requested and ignores online booking settings. Service duration, buffers and which times Vive offers remain feature decisions. A failed lookup must leave the existing enquiry form usable.
 
-For time filters, [Zanda expects](https://zandaapi.zandahealth.com/docs/#date--time-handling) local `YYYY-MM-DDTHH:mm:ss` values without an offset and returns timestamps with offsets. The transport preserves filters and sorting, uses the opaque `nextCursor` on the same fixed endpoint and bounds the number of pages.
+For time filters, [Zanda expects](https://zandaapi.zandahealth.com/docs/#date--time-handling) local `YYYY-MM-DDTHH:mm:ss` values without an offset and returns timestamps with offsets. The endpoint keeps its filters and sort order when following the opaque `nextCursor` through a bounded number of pages.
 
 Treat booking as a separate design. [Creating an appointment](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json) schedules a reminder by default. Supplying billable items can raise an invoice. Resolve client matching, concurrent bookings, duplicate submissions and uncertain write outcomes before enabling any write. Recheck the [beta release notes](https://zandaapi.zandahealth.com/docs/changelog/) when extending the client.

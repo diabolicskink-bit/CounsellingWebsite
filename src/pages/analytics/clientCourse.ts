@@ -2,8 +2,8 @@ import {
   awaitingOutcomeStates,
   sessionTimes,
   withdrawnAttendanceStates,
-  type AppointmentSchedule,
-} from "../../contracts/appointmentContract.ts";
+} from "../../utils/session.ts";
+import type { AppointmentSchedule } from "../../contracts/appointmentContract.ts";
 import type { ClientNote, ClientSession } from "../../contracts/clientContract.ts";
 
 const dayMs = 86_400_000;

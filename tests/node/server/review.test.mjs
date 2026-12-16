@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readPracticeReview, zandaNotesUrl } from "../../../src/contracts/appointmentContract.ts";
+import { zandaNotesUrl } from "../../../src/pages/analytics/zandaLinks.ts";
+import { readPracticeReview } from "../../../src/contracts/appointmentContract.ts";
 import { createZandaClient } from "../../../src/server/zanda/client.ts";
 
 const mediaType = "application/vnd.zandaapi+json";

@@ -2,12 +2,10 @@ import { isAnalyticsDateKey } from "./analyticsContract.ts";
 import { isAppointmentInvoice, type AppointmentInvoice } from "./billingContract.ts";
 import { isAppointmentTime, isCount, isNullableString, isRecord, isZandaId } from "./zandaContract.ts";
 
-export const overviewDaysAhead = 7;
-/** Past Perth days the practice review checks, and the days after today it searches for a client's next booking. */
-export const reviewDaysBack = 28;
-export const reviewDaysAhead = 42;
-/** Shorter bookings, such as a free consult, are checked for an outcome only. */
-export const reviewMinimumMinutes = 30;
+export type AppointmentRequest = { appointmentId: number };
+export type AppointmentResponse = { appointment: AppointmentDetail };
+export type UpcomingResponse = { appointments: UpcomingAppointment[] };
+export type ReviewResponse = { review: PracticeReview };
 
 /** Dates are Perth date keys (YYYY-MM-DD) and times are 24-hour Perth times (HH:MM). */
 export type AppointmentSchedule = {
@@ -17,29 +15,6 @@ export type AppointmentSchedule = {
   attendanceState: string;
   flag: string | null;
 };
-
-/** Bookings in these states no longer occupy their slot. */
-export const withdrawnAttendanceStates: ReadonlySet<string> = new Set(["Cancelled", "Late Cancellation", "Rescheduled"]);
-
-/** Zanda has recorded the outcome of these bookings. */
-export const concludedAttendanceStates: ReadonlySet<string> = new Set(["Completed", "No Show"]);
-
-/** States Zanda leaves on a client booking until its outcome is recorded. */
-export const awaitingOutcomeStates: ReadonlySet<string> = new Set(["Pending", "Confirmed", "Arrived", "Undetermined"]);
-
-/** Western Australia has no daylight saving, so a Perth local date-time converts with a fixed offset. */
-export function perthTimestamp(localDateTime: string) {
-  return Date.parse(`${localDateTime}+08:00`);
-}
-
-/** Epoch milliseconds for a booking. An end time before the start finishes the next day. */
-export function sessionTimes({ date, startAt, endAt }: Pick<AppointmentSchedule, "date" | "startAt" | "endAt">) {
-  const start = perthTimestamp(`${date}T${startAt}`);
-  const end = perthTimestamp(`${date}T${endAt}`);
-  const overnight = end < start;
-  const finish = overnight ? end + 86_400_000 : end;
-  return { start, finish, minutes: (finish - start) / 60_000, overnight };
-}
 
 export type AppointmentClientSummary = {
   name: string | null;
@@ -85,12 +60,6 @@ const reviewIssues = ["outcome", "note", "draft", "invoice"] as const;
 export type ReviewIssue = (typeof reviewIssues)[number];
 
 export type ReviewNoteTarget = { clientNumber: number; noteNumber: number | null };
-
-/** The staff site uses the practice's client and note numbers. API IDs are only for matching. */
-export function zandaNotesUrl({ clientNumber, noteNumber }: ReviewNoteTarget) {
-  const url = `https://my.zandahealth.com/Profile/${clientNumber}/Notes`;
-  return noteNumber === null ? url : `${url}#cp${noteNumber}`;
-}
 
 type ReviewSession = AppointmentSchedule & {
   id: number;

@@ -2,9 +2,9 @@ import { useMemo, useState } from "react";
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, CircleDollarSign, ExternalLink, Mail, Receipt, Search } from "lucide-react";
 import { Link } from "react-router-dom";
 import { getPerthDateKey } from "../../contracts/analyticsContract";
-import {
-  invoiceStatus, isOverdue, newestInvoiceFirst, zandaInvoiceUrl, type BillingInvoice,
-} from "../../contracts/billingContract";
+import type { BillingInvoice } from "../../contracts/billingContract";
+import { invoiceStatus, isOverdue, newestInvoiceFirst } from "../../utils/invoice";
+import { zandaInvoiceUrl } from "./zandaLinks";
 import { privateRoutePaths } from "../../data/routes";
 import useDocumentMetadata from "../../hooks/useDocumentMetadata";
 import { AnalyticsShell } from "./AnalyticsShell";

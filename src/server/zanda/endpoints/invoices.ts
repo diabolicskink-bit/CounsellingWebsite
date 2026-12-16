@@ -1,0 +1,126 @@
+import { isBillingCursor, isRecord, isZandaId } from "../../../contracts/zandaContract.ts";
+import { perthTimestamp } from "../../../utils/session.ts";
+import { zandaFailure } from "../errors.ts";
+import { listPages } from "../pagination.ts";
+import type { ReadContext, ZandaTransport } from "../transport.ts";
+import { cents, dateOf, linkedId, nameOf, optionalNumberOrText, optionalString, text, toZandaDateTime } from "../values.ts";
+
+export type ListInvoicesRequest = { unpaidOnly: boolean; cursor?: string };
+export type ClientInvoicesRequest = { clientId: number };
+
+type RawInvoice = {
+  id?: number | string | null;
+  isActive: boolean;
+  totalCharges?: number | string | null;
+  totalPayments?: number | string | null;
+  invoiceNumber?: number | string | null;
+  emailedAt?: string | null;
+  invoiceDate?: string | null;
+  invoiceDueDate?: string | null;
+  payableBy?: string | null;
+  providedTo?: unknown;
+  appointment?: unknown;
+  invoiceItems?: unknown;
+};
+type RawAppointmentLink = { id?: unknown; appointmentStart?: unknown };
+
+function isInvoice(row: Record<string, unknown>): row is RawInvoice {
+  return typeof row.isActive === "boolean"
+    && [row.id, row.totalCharges, row.totalPayments, row.invoiceNumber].every(optionalNumberOrText)
+    && [row.emailedAt, row.invoiceDate, row.invoiceDueDate, row.payableBy].every(optionalString);
+}
+
+/** The number staff see in Zanda, which the API gives as a number or as text. */
+function invoiceNumber(invoice: RawInvoice) {
+  return typeof invoice.invoiceNumber === "number" ? String(invoice.invoiceNumber) : text(invoice.invoiceNumber);
+}
+
+/** Whole cents, or null when either total is unreadable. A negative balance is a credit. */
+function invoiceTotals(invoice: RawInvoice) {
+  const charges = cents(invoice.totalCharges);
+  const paid = cents(invoice.totalPayments);
+  if (charges === null || paid === null) return null;
+  const balance = charges - paid;
+  return Number.isSafeInteger(balance) ? { charges, paid, balance } : null;
+}
+
+/** Whether every active invoice field the integration reads is usable. Unusable responses are not cached. */
+function isReadableInvoice(invoice: RawInvoice) {
+  if (invoice.appointment != null && linkedId(invoice.appointment) === null) return false;
+  return !invoice.isActive || (invoiceTotals(invoice) !== null
+    && [invoice.emailedAt, invoice.invoiceDate, invoice.invoiceDueDate].every(value => value == null || dateOf(value) !== null));
+}
+
+const timestampPattern = /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:\d\d)?$/;
+const offsetPattern = /(Z|[+-]\d\d:\d\d)$/;
+
+/** The invoice's appointment start. Zanda includes an offset; a time without one is Perth time. */
+function appointmentStart(value: unknown) {
+  const timestamp = text(value);
+  if (!timestamp || !dateOf(timestamp) || !timestampPattern.test(timestamp)) return null;
+  const start = offsetPattern.test(timestamp) ? Date.parse(timestamp) : perthTimestamp(timestamp);
+  return Number.isFinite(start) ? start : null;
+}
+
+function normalise(row: RawInvoice) {
+  const appointment: RawAppointmentLink | null = isRecord(row.appointment) ? row.appointment : null;
+  const start = appointmentStart(appointment?.appointmentStart);
+  const emailed = dateOf(row.emailedAt);
+  return {
+    id: linkedId(row),
+    active: row.isActive,
+    number: invoiceNumber(row),
+    totals: invoiceTotals(row),
+    clientId: linkedId(row.providedTo),
+    client: nameOf(row.providedTo),
+    payer: text(row.payableBy),
+    issued: dateOf(row.invoiceDate),
+    due: dateOf(row.invoiceDueDate),
+    emailed,
+    invalidEmailDate: row.emailedAt != null && !emailed,
+    items: Array.isArray(row.invoiceItems) ? row.invoiceItems.map(nameOf).filter(item => item !== null) : [],
+    hasAppointment: row.appointment != null,
+    appointmentId: linkedId(appointment),
+    start,
+    localStart: start === null ? null : toZandaDateTime(start),
+  };
+}
+
+export type Invoice = ReturnType<typeof normalise>;
+
+export function createInvoices(transport: ZandaTransport) {
+  const path = "invoices";
+  const invoice = transport.record({
+    path, accepts: isInvoice, normalise,
+    cache: { ttlSeconds: 30, maxEntries: 64 }, reusable: isReadableInvoice,
+  });
+  const page = transport.collection({
+    path, accepts: isInvoice, normalise,
+    cache: { ttlSeconds: 60, maxEntries: 4 },
+    reusable: (row, query) => {
+      const client = query.get("clientId");
+      return isReadableInvoice(row) && invoiceNumber(row) !== null
+        && (client === null || (linkedId(row) !== null && linkedId(row.providedTo) === Number(client)));
+    },
+  });
+
+  return (context: ReadContext) => ({
+    getMany: (ids: readonly (number | null)[]) => invoice.getMany(context, ids),
+
+    /** Practice billing can resume a scan with the cursor from the previous batch. */
+    async list({ unpaidOnly, cursor }: ListInvoicesRequest) {
+      if (typeof unpaidOnly !== "boolean") return zandaFailure("rejected");
+      const filters = { isActive: "true", sort: "id:desc", ...(unpaidOnly ? { isPaid: "false" } : {}) };
+      return listPages(next => page(context, filters, next), { cursor, maxPages: 5, acceptsCursor: isBillingCursor });
+    },
+
+    /** The client file must have the entire unpaid list, capped at one page. */
+    async unpaidForClient({ clientId }: ClientInvoicesRequest) {
+      if (!isZandaId(clientId)) return zandaFailure("rejected");
+      const result = await page(context, { clientId: String(clientId), isActive: "true", isPaid: "false" });
+      if (result.type === "failed") return result;
+      if (result.hasNextPage) return zandaFailure("page_limit");
+      return { type: "loaded" as const, records: result.records };
+    },
+  });
+}

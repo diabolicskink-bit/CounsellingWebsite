@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, ExternalLink, FileText } from "lucide-react";
 import { Fragment, useCallback, useState, type Ref } from "react";
-import { zandaNotesUrl, type AppointmentDetail } from "../../contracts/appointmentContract";
+import { zandaNotesUrl } from "./zandaLinks";
+import type { AppointmentDetail } from "../../contracts/appointmentContract";
 import {
   readClientNote,
   type ClientFile,
@@ -53,7 +54,7 @@ function NoteBody({ booking, clientId, noteId, preloaded }: {
   const ready = preloaded && preloaded !== "unavailable" ? preloaded : null;
   const read = useCallback((body: unknown) => readClientNote(body, noteId), [noteId]);
   const { data, status, explanation, retry } = useZandaResource(
-    ready ? null : appointmentsApiUrls.note(booking.id, clientId, noteId), read,
+    ready ? null : appointmentsApiUrls.note({ appointmentId: booking.id, clientId, noteId }), read,
   );
   const note = ready ?? data;
   if (note) return <NoteText note={note} />;

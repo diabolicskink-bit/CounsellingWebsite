@@ -4,12 +4,10 @@ import {
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { getPerthDateKey } from "../../contracts/analyticsContract";
-import {
-  zandaNotesUrl,
-  type AppointmentClientDetail,
-  type AppointmentDetail,
-} from "../../contracts/appointmentContract";
-import { isOverdue, zandaInvoiceUrl, type AppointmentInvoice } from "../../contracts/billingContract";
+import { zandaInvoiceUrl, zandaNotesUrl } from "./zandaLinks";
+import { isOverdue } from "../../utils/invoice";
+import type { AppointmentClientDetail, AppointmentDetail } from "../../contracts/appointmentContract";
+import type { AppointmentInvoice } from "../../contracts/billingContract";
 import type { ClientFile, ClientNote, ClientProfile, ClientSession } from "../../contracts/clientContract";
 import { formatCents, formatDate } from "./analyticsFormatters";
 import { appointmentTiming, clientSessionTime, sessionStatus } from "./briefingTime";

@@ -258,7 +258,8 @@ test("each dashboard request URL reaches its operation through the local server"
   const handler = createAppointmentsHandler(() => client);
   for (const url of [
     appointmentsApiUrls.upcoming, appointmentsApiUrls.review, appointmentsApiUrls.outstanding, appointmentsApiUrls.billing,
-    appointmentsApiUrls.appointment(19), appointmentsApiUrls.client(19, 42), appointmentsApiUrls.note(19, 42, 70),
+    appointmentsApiUrls.appointment({ appointmentId: 19 }), appointmentsApiUrls.client({ appointmentId: 19, clientId: 42 }),
+    appointmentsApiUrls.note({ appointmentId: 19, clientId: 42, noteId: 70 }),
   ]) {
     const { response } = await serveLocally(localRequest({ url }), handler);
     assert.equal(response.statusCode, 200, url);

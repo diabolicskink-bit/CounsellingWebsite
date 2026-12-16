@@ -11,10 +11,13 @@ export type ZandaResource<Data> = {
   data: Data | undefined;
   explanation: string;
   retry: () => void;
+  /** Child reads started by this result should also refresh their cached records. */
+  refreshed: boolean;
 };
 
 type LoadedResult<Data> = {
   requestUrl: string;
+  refreshed?: boolean;
   result: ZandaResourceResult<Data> | { status: "refresh" };
 };
 
@@ -63,6 +66,7 @@ export async function fetchZandaResource<Data>(
 export default function useZandaResource<Data>(
   requestUrl: string | null,
   readData: (body: unknown) => Data | undefined,
+  refreshOnLoad = false,
 ): ZandaResource<Data> {
   const [loaded, setLoaded] = useState<LoadedResult<Data>>();
   const current = loaded?.requestUrl === requestUrl ? loaded.result : undefined;
@@ -74,12 +78,12 @@ export default function useZandaResource<Data>(
     if (requestUrl === null) return;
 
     const controller = new AbortController();
-    const refresh = current?.status === "refresh";
+    const refresh = refreshOnLoad || current?.status === "refresh";
     void fetchZandaResource(requestUrl, readData, { refresh, signal: controller.signal }).then((result) => {
-      if (!controller.signal.aborted) setLoaded({ requestUrl, result });
+      if (!controller.signal.aborted) setLoaded({ requestUrl, result, refreshed: refresh });
     });
     return () => controller.abort();
-  }, [current, readData, requestUrl]);
+  }, [current, readData, requestUrl, refreshOnLoad]);
 
   const status = requestUrl === null ? "error"
     : !current || current.status === "refresh" ? "loading" : current.status;
@@ -91,5 +95,6 @@ export default function useZandaResource<Data>(
       if (requestUrl) setLoaded({ requestUrl, result: { status: "refresh" } });
     },
     status,
+    refreshed: current?.status === "ready" && loaded?.refreshed === true,
   };
 }

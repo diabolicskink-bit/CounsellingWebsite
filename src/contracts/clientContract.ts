@@ -2,6 +2,11 @@ import { isAnalyticsDateKey } from "./analyticsContract.ts";
 import { isAppointmentSchedule, type AppointmentSchedule } from "./appointmentContract.ts";
 import { isCount, isNullableString, isRecord, isZandaId } from "./zandaContract.ts";
 
+export type ClientFileRequest = { appointmentId: number; clientId: number };
+export type ClientNoteRequest = ClientFileRequest & { noteId: number };
+export type ClientFileResponse = { file: ClientFile };
+export type ClientNoteResponse = { note: SessionNote & { id: number } };
+
 /** A note's text fields as received, rendered as plain text. Attachments and drawings are omitted. */
 export type SessionNote = {
   name: string;
@@ -69,9 +74,7 @@ export type ClientInvoice = {
  * Everything the client page shows beyond the booking itself, for one client. Null
  * collections mean unavailable. Empty collections are successful reads with no matches.
  */
-export type ClientFile = {
-  appointmentId: number;
-  clientId: number;
+export type ClientFile = ClientFileRequest & {
   bookingNote: string | null;
   profile: ClientProfile | null;
   /** Every active booking, oldest first, including withdrawn bookings that kept their time. */
@@ -98,9 +101,8 @@ function isSessionNote(value: unknown): value is SessionNote {
 }
 
 function isClientSession(value: unknown) {
-  if (!isRecord(value) || !isAppointmentSchedule(value)) return false;
-  const { id, location, reason } = value as Record<string, unknown>;
-  return isZandaId(id) && isNullableString(location) && isNullableString(reason);
+  return isRecord(value) && isZandaId(value.id) && isNullableString(value.location)
+    && isNullableString(value.reason) && isAppointmentSchedule(value);
 }
 
 function isClientNote(value: unknown) {

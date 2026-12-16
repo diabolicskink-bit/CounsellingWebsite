@@ -1,14 +1,11 @@
+import { invoiceStatus } from "../utils/invoice.ts";
 import { isAnalyticsDateKey } from "./analyticsContract.ts";
-import { isAppointmentTime, isCount, isNullableString, isRecord, isZandaId } from "./zandaContract.ts";
+import { isBillingCursor, isAppointmentTime, isCount, isNullableString, isRecord, isZandaId } from "./zandaContract.ts";
 
 /** Whole cents. A negative balance is a credit. */
 export type InvoiceTotals = { charges: number; paid: number; balance: number };
 
-export function invoiceStatus({ charges, paid, balance }: InvoiceTotals) {
-  if (balance < 0) return "Credit";
-  if (balance === 0) return charges === 0 ? "No charge" : "Paid";
-  return paid > 0 ? "Part paid" : "Unpaid";
-}
+export type BillingRequest = { cursor?: string };
 
 type InvoiceDetails = InvoiceTotals & {
   payer: string | null;
@@ -40,10 +37,6 @@ export function isAppointmentInvoice(row: unknown): row is AppointmentInvoice {
     && Array.isArray(row.items) && row.items.every(item => typeof item === "string"));
 }
 
-export function isOverdue(invoice: Pick<InvoiceDetails, "balance" | "due">, today: string) {
-  return invoice.balance > 0 && invoice.due !== null && invoice.due < today;
-}
-
 /** One practice invoice for a past appointment. All amounts are whole cents. */
 export type BillingInvoice = InvoiceDetails & {
   number: string;
@@ -53,21 +46,12 @@ export type BillingInvoice = InvoiceDetails & {
   startAt: string;
 };
 
-export function newestInvoiceFirst(a: BillingInvoice, b: BillingInvoice) {
-  return b.date.localeCompare(a.date) || b.startAt.localeCompare(a.startAt);
-}
-
 export type BillingBatch = {
   invoices: BillingInvoice[];
   scanned: number;
   unverified: number;
   nextCursor: string | null;
 };
-
-/** The staff editor uses the displayed invoice number. */
-export function zandaInvoiceUrl(number: string) {
-  return /^\d+$/.test(number) ? `https://my.zandahealth.com/Invoice/Edit/${number}` : null;
-}
 
 export type OutstandingSummary = {
   balance: number;
@@ -85,10 +69,6 @@ export function readOutstanding(body: unknown): OutstandingSummary | undefined {
     && typeof row.number === "string" && isNullableString(row.client)
     && isAnalyticsDateKey(row.date) && isCount(row.balance) && row.balance > 0)) return;
   return { balance, count, overdue, unsent, incomplete };
-}
-
-export function isBillingCursor(value: unknown): value is string {
-  return typeof value === "string" && /^[!-~]{1,4096}$/.test(value);
 }
 
 function isBillingInvoice(row: unknown): row is BillingInvoice {

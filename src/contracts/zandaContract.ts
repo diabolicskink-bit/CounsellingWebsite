@@ -1,3 +1,20 @@
+import type { AppointmentRequest, AppointmentResponse, ReviewResponse, UpcomingResponse } from "./appointmentContract.ts";
+import type { BillingBatch, BillingRequest, OutstandingSummary } from "./billingContract.ts";
+import type { ClientFileRequest, ClientFileResponse, ClientNoteRequest, ClientNoteResponse } from "./clientContract.ts";
+
+export type AppointmentsApiRequest =
+  | { type: "upcoming" }
+  | { type: "review" }
+  | { type: "outstanding" }
+  | ({ type: "billing" } & BillingRequest)
+  | ({ type: "appointment" } & AppointmentRequest)
+  | ({ type: "client" } & ClientFileRequest)
+  | ({ type: "note" } & ClientNoteRequest);
+
+export type AppointmentsApiResponse =
+  | UpcomingResponse | ReviewResponse | OutstandingSummary | BillingBatch
+  | AppointmentResponse | ClientFileResponse | ClientNoteResponse;
+
 /** Shared request, error and value contracts for the private Zanda dashboard. */
 export const appointmentsApiPath = "/api/analytics/appointments";
 export const zandaRefreshHeader = "x-zanda-refresh";
@@ -9,11 +26,57 @@ export const appointmentsApiUrls = {
   review: `${appointmentsApiPath}?review=1`,
   outstanding: `${appointmentsApiPath}?outstanding=1`,
   billing: `${appointmentsApiPath}?billing=1`,
-  appointment: (id: number) => `${appointmentsApiPath}?id=${id}`,
-  client: (id: number, clientId: number) => `${appointmentsApiPath}?id=${id}&client=${clientId}`,
-  note: (id: number, clientId: number, noteId: number) =>
-    `${appointmentsApiPath}?id=${id}&client=${clientId}&note=${noteId}`,
+  appointment: ({ appointmentId }: AppointmentRequest) => `${appointmentsApiPath}?id=${appointmentId}`,
+  client: ({ appointmentId, clientId }: ClientFileRequest) =>
+    `${appointmentsApiPath}?id=${appointmentId}&client=${clientId}`,
+  note: ({ appointmentId, clientId, noteId }: ClientNoteRequest) =>
+    `${appointmentsApiPath}?id=${appointmentId}&client=${clientId}&note=${noteId}`,
 };
+
+export function isBillingCursor(value: unknown): value is string {
+  return typeof value === "string" && /^[!-~]{1,4096}$/.test(value);
+}
+
+/**
+ * Each view has one exact query shape, matching `appointmentsApiUrls`. A billing continuation
+ * carries its cursor in a header. Client membership is checked against Zanda, not here.
+ */
+export function readAppointmentsRequest(
+  query: Record<string, unknown> = {}, cursor?: unknown,
+): AppointmentsApiRequest | null {
+  const keys = Object.keys(query).sort().join("&");
+  if (cursor !== undefined && keys !== "billing") return null;
+
+  switch (keys) {
+    case "":
+      return { type: "upcoming" };
+    case "review":
+      return query.review === "1" ? { type: "review" } : null;
+    case "outstanding":
+      return query.outstanding === "1" ? { type: "outstanding" } : null;
+    case "billing":
+      if (query.billing !== "1") return null;
+      if (cursor === undefined) return { type: "billing" };
+      return isBillingCursor(cursor) ? { type: "billing", cursor } : null;
+    case "id": {
+      const id = parseZandaId(query.id);
+      return id ? { type: "appointment", appointmentId: id } : null;
+    }
+    case "client&id": {
+      const id = parseZandaId(query.id);
+      const clientId = parseZandaId(query.client);
+      return id && clientId ? { type: "client", appointmentId: id, clientId } : null;
+    }
+    case "client&id&note": {
+      const id = parseZandaId(query.id);
+      const clientId = parseZandaId(query.client);
+      const noteId = parseZandaId(query.note);
+      return id && clientId && noteId ? { type: "note", appointmentId: id, clientId, noteId } : null;
+    }
+    default:
+      return null;
+  }
+}
 
 const zandaFailureReasons = [
   "configuration",

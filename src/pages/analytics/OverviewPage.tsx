@@ -1,7 +1,8 @@
 import { ArrowRight, CheckCheck, Clock3, Globe2, MapPin, Tag } from "lucide-react";
 import { Link } from "react-router-dom";
 import { getPerthDateKey } from "../../contracts/analyticsContract";
-import { overviewDaysAhead, readPracticeReview, readUpcomingAppointments } from "../../contracts/appointmentContract";
+import { overviewDaysAhead } from "../../utils/session";
+import { readPracticeReview, readUpcomingAppointments } from "../../contracts/appointmentContract";
 import { readOutstanding } from "../../contracts/billingContract";
 import { appointmentsApiUrls } from "../../contracts/zandaContract";
 import useDocumentMetadata from "../../hooks/useDocumentMetadata";

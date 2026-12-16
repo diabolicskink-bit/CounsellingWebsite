@@ -27,7 +27,7 @@ Consequential decisions and milestones that help later work. Git retains detaile
 - The session briefing is now a [client page](../plans/ZANDA-API-CONNECTIVITY.md#client-page) at `/analytics/overview/client?session=…`, opened at one booking. It still leads with what a session needs: a catch-up on the last session, what happened since, the next booking and money owed, with the newest clinical note open. Around that it shows the whole course of sessions, every clinical and admin note one at a time, the full Zanda profile and unpaid invoices.
 - At the owner's request the page shows more client information, including the date of birth that previously stayed on the server. The owner does not use Zanda forms or referrals, so the page no longer reads forms and does not read referrals.
 - The owner runs no group or multi-client sessions, so group handling was removed from Overview, the practice review and the client page, along with the client picker. The page uses the booking's first client.
-- Every client read still verifies membership against the booking live and stays uncached. Verified with synthetic Zanda responses and a mocked browser render; no live Zanda check yet.
+- Every client file and note request verifies booking membership live. The [resource endpoints](../plans/ZANDA-API-CONNECTIVITY.md#request-caching-and-limits) now allow reuse of verified profile, appointment and invoice reads after that check. Note listings and text stay out of the cache. Checked with synthetic responses only.
 
 ## 2026-12-16 - Overview Rebuilt Around Follow-Up
 

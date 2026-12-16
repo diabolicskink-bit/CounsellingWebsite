@@ -1,12 +1,9 @@
+import type { DateRange } from "./models.ts";
 import { isAnalyticsDateKey } from "../../contracts/analyticsContract.ts";
 import { isRecord, parseZandaId } from "../../contracts/zandaContract.ts";
 
 /** Zanda interprets and returns local dates and times in this zone. */
 export const zandaTimeZone = "Australia/Perth";
-export type ZandaRecord = Record<string, unknown>;
-
-const clockTimePattern = /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?$/;
-
 const zandaDateTimeFormat = new Intl.DateTimeFormat("en-AU", {
   timeZone: zandaTimeZone,
   hourCycle: "h23",
@@ -59,24 +56,19 @@ export function cents(value: unknown) {
   return Number.isSafeInteger(result) ? result : null;
 }
 
-function isClockTime(value: unknown): value is string {
-  return typeof value === "string" && clockTimePattern.test(value);
+export function optionalString(value: unknown) {
+  return value == null || typeof value === "string";
 }
 
-export type Schedule = ZandaRecord & { date: string; startAt: string; endAt: string; attendanceState: string };
-
-export function hasSchedule(record: ZandaRecord): record is Schedule {
-  const { date, startAt, endAt, attendanceState } = record;
-  return typeof attendanceState === "string" && isAnalyticsDateKey(date) && isClockTime(startAt) && isClockTime(endAt);
+export function optionalNumberOrText(value: unknown) {
+  return typeof value === "number" || optionalString(value);
 }
 
-/** Keep seconds for filtering and sorting, even though the dashboard displays minutes. */
-export function readSchedule(record: ZandaRecord) {
-  if (!hasSchedule(record)) return null;
-  const { date, startAt, endAt, attendanceState } = record;
-  const startTime = startAt.length === 5 ? `${startAt}:00` : startAt.slice(0, 8);
-  return {
-    start: `${date}T${startTime}`,
-    fields: { date, startAt: startAt.slice(0, 5), endAt: endAt.slice(0, 5), attendanceState, flag: text(record.flag) },
-  };
+export function validLinks(value: unknown) {
+  return linkedIds(value)?.every(id => id !== null) === true;
+}
+
+export function dayRange({ since, until }: DateRange) {
+  if (!isAnalyticsDateKey(since) || !isAnalyticsDateKey(until) || since > until) return null;
+  return { dateFrom: `${since}T00:00:00`, dateTo: `${until}T23:59:59` };
 }

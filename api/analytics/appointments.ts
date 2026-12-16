@@ -1,60 +1,11 @@
-import { isBillingCursor } from "../../src/contracts/billingContract.ts";
 import {
-  billingCursorHeader, parseZandaId, zandaRefreshHeader, type AppointmentsApiFailure,
+  billingCursorHeader, readAppointmentsRequest, zandaRefreshHeader, type AppointmentsApiFailure, type AppointmentsApiResponse,
 } from "../../src/contracts/zandaContract.ts";
 import type { AnalyticsRequest, AnalyticsResponse } from "../../src/server/reporting/request.ts";
 import { createZandaClient, type ZandaClient } from "../../src/server/zanda/client.ts";
-import type { ZandaFailure } from "../../src/server/zanda/contracts.ts";
+import type { ZandaFailure } from "../../src/server/zanda/errors.ts";
 
 type AppointmentsRequest = AnalyticsRequest & { headers?: Record<string, string | string[] | undefined> };
-
-type AppointmentsSelection =
-  | { type: "upcoming" }
-  | { type: "review" }
-  | { type: "outstanding" }
-  | { type: "billing"; cursor?: string }
-  | { type: "appointment"; id: number }
-  | { type: "client"; id: number; clientId: number }
-  | { type: "note"; id: number; clientId: number; noteId: number };
-
-/**
- * Each view has one exact query shape, matching `appointmentsApiUrls`. A billing continuation
- * carries its cursor in a header. Client membership is checked against Zanda, not here.
- */
-function getSelection(query: AnalyticsRequest["query"] = {}, cursor: unknown): AppointmentsSelection | null {
-  const keys = Object.keys(query).sort().join("&");
-  if (cursor !== undefined && keys !== "billing") return null;
-
-  switch (keys) {
-    case "":
-      return { type: "upcoming" };
-    case "review":
-      return query.review === "1" ? { type: "review" } : null;
-    case "outstanding":
-      return query.outstanding === "1" ? { type: "outstanding" } : null;
-    case "billing":
-      if (query.billing !== "1") return null;
-      if (cursor === undefined) return { type: "billing" };
-      return isBillingCursor(cursor) ? { type: "billing", cursor } : null;
-    case "id": {
-      const id = parseZandaId(query.id);
-      return id ? { type: "appointment", id } : null;
-    }
-    case "client&id": {
-      const id = parseZandaId(query.id);
-      const clientId = parseZandaId(query.client);
-      return id && clientId ? { type: "client", id, clientId } : null;
-    }
-    case "client&id&note": {
-      const id = parseZandaId(query.id);
-      const clientId = parseZandaId(query.client);
-      const noteId = parseZandaId(query.note);
-      return id && clientId && noteId ? { type: "note", id, clientId, noteId } : null;
-    }
-    default:
-      return null;
-  }
-}
 
 function sendFailure(response: AnalyticsResponse, status: number, body: AppointmentsApiFailure) {
   return response.status(status).json(body);
@@ -64,7 +15,7 @@ function sendFailure(response: AnalyticsResponse, status: number, body: Appointm
 async function send<Loaded extends { type: "loaded" }>(
   response: AnalyticsResponse,
   pending: Promise<Loaded | ZandaFailure>,
-  toBody: (result: Loaded) => unknown,
+  toBody: (result: Loaded) => AppointmentsApiResponse,
 ) {
   const result = await pending;
   if (result.type === "failed") {
@@ -95,7 +46,7 @@ export function createAppointmentsHandler(getClient: () => ZandaClient = configu
       return sendFailure(response, 405, { error: "Method not allowed." });
     }
 
-    const selection = getSelection(request.query, request.headers?.[billingCursorHeader]);
+    const selection = readAppointmentsRequest(request.query, request.headers?.[billingCursorHeader]);
     const refresh = request.headers?.[zandaRefreshHeader];
     if (!selection || (refresh !== undefined && refresh !== "1")) {
       return sendFailure(response, 400, { error: "Invalid appointment request." });
@@ -107,11 +58,13 @@ export function createAppointmentsHandler(getClient: () => ZandaClient = configu
       case "upcoming":
         return send(response, client.listUpcomingAppointments(options), ({ appointments }) => ({ appointments }));
       case "appointment":
-        return send(response, client.getAppointment(selection.id, options), ({ appointment }) => ({ appointment }));
+        return send(response, client.getAppointment(selection.appointmentId, options),
+          ({ appointment }) => ({ appointment }));
       case "client":
-        return send(response, client.getClientFile(selection.id, selection.clientId), ({ file }) => ({ file }));
+        return send(response, client.getClientFile(selection.appointmentId, selection.clientId, options),
+          ({ file }) => ({ file }));
       case "note":
-        return send(response, client.getClientNote(selection.id, selection.clientId, selection.noteId),
+        return send(response, client.getClientNote(selection.appointmentId, selection.clientId, selection.noteId),
           ({ note }) => ({ note }));
       case "billing":
         return send(response, client.getBillingStatus(selection.cursor, options), ({ batch }) => batch);

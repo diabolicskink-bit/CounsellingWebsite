@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { CalendarDays, ChevronRight, Coffee, Flag, MapPin, Timer } from "lucide-react";
 import { Link } from "react-router-dom";
-import { overviewDaysAhead } from "../../contracts/appointmentContract";
+import { overviewDaysAhead } from "../../utils/session";
 import { formatDate, parseDateKey, shiftDateKey } from "./analyticsFormatters";
 import { clientSessionTime } from "./briefingTime";
 import { bookingName, clientPath, formatDayLabel, formatMinutes, plural, weekdayFormat } from "./overviewFormat";

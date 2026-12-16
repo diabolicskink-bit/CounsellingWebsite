@@ -1,16 +1,16 @@
 import { validateHeaderValue } from "node:http";
 import { getMediaType } from "../request-body.ts";
-import { zandaFailure, type Page, type Resource, type ResponseBody, type ZandaFailure } from "./contracts.ts";
-import { createZandaEndpoints, type Endpoint } from "./endpoints.ts";
-import { zandaTimeZone, type ZandaRecord } from "./records.ts";
+import { isZandaId } from "../../contracts/zandaContract.ts";
+import { createRequestCache, type CachePolicy } from "./cache.ts";
+import { zandaFailure, type Result, type ZandaFailure } from "./errors.ts";
+import { isPage, isResource, type Page, type RecordGuard, type Resource } from "./models.ts";
+import { linkedId, zandaTimeZone } from "./values.ts";
 
 const baseUrl = "https://zandaapi.zandahealth.com/api/v1";
 const mediaType = "application/vnd.zandaapi+json";
 const requestTimeoutMs = 5_000;
 const rateWindowMs = 60_000;
 const requestsPerWindow = 100;
-const listPageSize = 100;
-const maxListPages = 10;
 const linkedRecordConcurrency = 4;
 
 export type ZandaDependencies = {
@@ -18,27 +18,17 @@ export type ZandaDependencies = {
   fetch: typeof globalThis.fetch;
 };
 
-/** One credential per client. Other server instances can consume the same Zanda allowance. */
-export function createZandaConnection({ apiKey, fetch }: ZandaDependencies) {
-  const starts: number[] = [];
-  let retryAt = 0;
+/** One shared stop signal for all linked reads in a dashboard operation. */
+export type ReadContext = { refresh?: boolean; blocked?: ZandaFailure };
+type ResponseBody<T> = Result<{ body: T }>;
 
-  /** Reserve one actual upstream call or return the seconds to wait. Cache hits never count. */
-  function reserveRequest() {
-    const now = Date.now();
-    while (starts.length && starts[0] <= now - rateWindowMs) starts.shift();
-    if (starts.length >= requestsPerWindow) retryAt = Math.max(retryAt, starts[0] + rateWindowMs);
-    if (now < retryAt) return Math.ceil((retryAt - now) / 1000);
-    starts.push(now);
-    return 0;
-  }
-
-  function pause(seconds?: number) {
-    retryAt = Math.max(retryAt, Date.now() + (seconds === undefined ? rateWindowMs : seconds * 1000));
-  }
-
-  return { apiKey: isUsableKey(apiKey) ? apiKey : undefined, fetch, endpoints: createZandaEndpoints(), reserveRequest, pause };
-}
+type Endpoint<Raw extends Record<string, unknown>, Model> = {
+  path: string;
+  accepts: RecordGuard<Raw>;
+  normalise: (row: Raw) => Model;
+  cache?: CachePolicy;
+  reusable?: (row: Raw, query: URLSearchParams) => boolean;
+};
 
 function isUsableKey(apiKey: string | undefined): apiKey is string {
   if (!apiKey?.trim()) return false;
@@ -64,19 +54,33 @@ function classifyHttpFailure(response: Response): ZandaFailure {
   return zandaFailure("rejected");
 }
 
-/**
- * Each operation stops its own linked lookups on refusal. All operations using this
- * credential share the provider's cooldown, including manual refreshes.
- */
-export function createZandaTransport(
-  connection: ReturnType<typeof createZandaConnection>,
-  mode: "normal" | "refresh" | "bypass" = "normal",
-) {
-  const { apiKey, fetch, endpoints } = connection;
-  let blocked: ZandaFailure | undefined;
+/** One credential, set of endpoint caches and rolling limit per client. */
+export function createZandaTransport({ apiKey, fetch }: ZandaDependencies) {
+  const key = isUsableKey(apiKey) ? apiKey : undefined;
+  const caches: { clear: () => void }[] = [];
+  function clearCache() {
+    for (const cache of caches) cache.clear();
+  }
+
+  const starts: number[] = [];
+  let retryAt = 0;
+
+  /** Reserve one actual upstream call or return the seconds to wait. Cache hits never count. */
+  function reserveRequest() {
+    const now = Date.now();
+    while (starts.length && starts[0] <= now - rateWindowMs) starts.shift();
+    if (starts.length >= requestsPerWindow) retryAt = Math.max(retryAt, starts[0] + rateWindowMs);
+    if (now < retryAt) return Math.ceil((retryAt - now) / 1000);
+    starts.push(now);
+    return 0;
+  }
+
+  function pause(seconds?: number) {
+    retryAt = Math.max(retryAt, Date.now() + (seconds === undefined ? rateWindowMs : seconds * 1000));
+  }
 
   async function fetchJson(url: URL, key: string): Promise<ResponseBody<unknown>> {
-    const delay = connection.reserveRequest();
+    const delay = reserveRequest();
     if (delay > 0) return { type: "failed", reason: "rate_limited", retryAfterSeconds: delay };
 
     const controller = new AbortController();
@@ -96,8 +100,8 @@ export function createZandaTransport(
 
       if (response.status !== 200) {
         const failure = classifyHttpFailure(response);
-        if (failure.reason === "access") endpoints.clear();
-        if (failure.reason === "rate_limited") connection.pause(failure.retryAfterSeconds);
+        if (failure.reason === "access") clearCache();
+        if (failure.reason === "rate_limited") pause(failure.retryAfterSeconds);
         return failure;
       }
       if (getMediaType(response.headers.get("content-type") ?? "") !== mediaType) {
@@ -116,99 +120,89 @@ export function createZandaTransport(
     }
   }
 
-  async function request<T>(endpoint: Endpoint<T>, url: URL, idOrSize: number): Promise<ResponseBody<T>> {
-    if (blocked) return blocked;
-    if (!apiKey) return zandaFailure("configuration");
-    url.searchParams.sort();
-    const load = async (): Promise<ResponseBody<T>> => {
-      const result = await fetchJson(url, apiKey);
-      if (result.type === "failed") return result;
-      return endpoint.accepts(result.body, idOrSize)
-        ? { type: "loaded", body: result.body }
-        : zandaFailure("invalid_response");
-    };
-    const cache = mode === "bypass" ? undefined : endpoint.cache;
-    const retain = (value: ResponseBody<T>) =>
-      value.type === "loaded" && !url.searchParams.has("cursor") && endpoint.reusable(value.body);
-    const result = cache
-      ? await cache.read(url.href, mode === "refresh", load, retain)
-      : await load();
-    // Every operation sharing a pending read must observe the same stop signal.
-    if (result.type === "failed" && (result.reason === "access" || result.reason === "rate_limited")) blocked = result;
-    return result;
-  }
-
-  async function getRecord<T extends ZandaRecord>(endpoint: Endpoint<Resource<T>>, id: number) {
-    const result = await request(endpoint, new URL(`${baseUrl}/${endpoint.path}/${id}`), id);
-    return result.type === "failed" ? result : { type: "loaded" as const, record: result.body.data };
-  }
-
-  async function getPage<T extends ZandaRecord>(
-    endpoint: Endpoint<Page<T>>,
-    pageSize: number,
-    filters: Record<string, string> = {},
-    cursor?: string,
+  /** Only validated raw JSON enters the cache. Each caller gets its own normalised model. */
+  function reader<T>(
+    policy: CachePolicy | undefined,
+    accepts: (body: unknown, idOrSize: number) => body is T,
+    reusable: (body: T, query: URLSearchParams) => boolean,
   ) {
-    const url = new URL(`${baseUrl}/${endpoint.path}`);
-    url.search = new URLSearchParams(filters).toString();
-    url.searchParams.set("pageSize", String(pageSize));
-    if (cursor) url.searchParams.set("cursor", cursor);
+    const cache = policy && createRequestCache<ResponseBody<T>>(policy);
+    if (cache) caches.push(cache);
 
-    const result = await request(endpoint, url, pageSize);
-    if (result.type === "failed") return result;
-    const { items, hasNextPage, nextCursor } = result.body;
-    return { type: "loaded" as const, records: items.map(item => item.data), hasNextPage, nextCursor };
-  }
-
-  /** Lists must be complete unless the caller explicitly supports resuming a bounded batch. */
-  async function listRecords<T extends ZandaRecord>(
-    endpoint: Endpoint<Page<T>>,
-    filters: Record<string, string>,
-    batch?: { maxPages: number; cursor?: string; acceptsCursor: (value: string) => boolean },
-  ) {
-    let cursor = batch?.cursor;
-    const seen = new Set<string>();
-    const records: T[] = [];
-    const limit = batch?.maxPages ?? maxListPages;
-    for (let page = 0; page < limit; page++) {
-      if (cursor) seen.add(cursor);
-      const result = await getPage(endpoint, listPageSize, filters, cursor);
-      if (result.type === "failed") return result;
-      records.push(...result.records);
-      if (!result.hasNextPage) return { type: "loaded" as const, records, nextCursor: null };
-
-      const next = result.nextCursor;
-      if (typeof next !== "string" || !next.trim() || seen.has(next) || (batch && !batch.acceptsCursor(next))) {
-        return zandaFailure("invalid_response");
+    return async (context: ReadContext, url: URL, idOrSize: number, live = false): Promise<ResponseBody<T>> => {
+      if (context.blocked) return context.blocked;
+      if (!key) return zandaFailure("configuration");
+      url.searchParams.sort();
+      const load = async (): Promise<ResponseBody<T>> => {
+        const result = await fetchJson(url, key);
+        if (result.type === "failed") return result;
+        return accepts(result.body, idOrSize)
+          ? { type: "loaded", body: result.body }
+          : zandaFailure("invalid_response");
+      };
+      const result = cache && !live
+        ? await cache.read(url.href, !!context.refresh, load, value =>
+          value.type === "loaded" && !url.searchParams.has("cursor") && reusable(value.body, url.searchParams))
+        : await load();
+      if (result.type === "failed" && (result.reason === "access" || result.reason === "rate_limited")) {
+        context.blocked = result;
       }
-      cursor = next;
-    }
-    return batch && cursor ? { type: "loaded" as const, records, nextCursor: cursor } : zandaFailure("page_limit");
+      return result;
+    };
   }
 
-  /**
-   * Read each link once and keep only the fields this operation needs. Unreadable records stay
-   * out of the map. Already running requests may finish after an access or rate-limit failure.
-   */
-  async function getLinkedRecords<T extends ZandaRecord, Item>(
-    endpoint: Endpoint<Resource<T>>,
-    ids: readonly (number | null)[],
-    project: (record: T) => Item,
-  ) {
-    const uniqueIds = [...new Set(ids.filter(id => id !== null))];
-    const records = new Map<number, Item>();
+  function record<Raw extends Record<string, unknown>, Model>(endpoint: Endpoint<Raw, Model>) {
+    const read = reader<Resource<Raw>>(
+      endpoint.cache,
+      (body, id): body is Resource<Raw> => isResource(body, endpoint.accepts, id),
+      ({ data }, query) => linkedId(data) !== null && (endpoint.reusable?.(data, query) ?? true),
+    );
 
-    for (let start = 0; start < uniqueIds.length && !blocked; start += linkedRecordConcurrency) {
-      const batch = uniqueIds.slice(start, start + linkedRecordConcurrency);
-      await Promise.all(batch.map(async (id) => {
-        const result = await getRecord(endpoint, id);
-        if (result.type === "loaded") records.set(id, project(result.record));
-      }));
+    async function get(context: ReadContext, id: number, live = false): Promise<Result<{ record: Model }>> {
+      if (!isZandaId(id)) return zandaFailure("rejected");
+      const result = await read(context, new URL(`${baseUrl}/${endpoint.path}/${id}`), id, live);
+      return result.type === "failed" ? result : { type: "loaded", record: endpoint.normalise(result.body.data) };
     }
-    return records;
+
+    /** Missing links are left out of the map. Stop launching batches on access or rate refusal. */
+    async function getMany(context: ReadContext, ids: readonly (number | null)[]) {
+      const unique = [...new Set(ids.filter(isZandaId))];
+      const records = new Map<number, Model>();
+      for (let start = 0; start < unique.length && !context.blocked; start += linkedRecordConcurrency) {
+        await Promise.all(unique.slice(start, start + linkedRecordConcurrency).map(async id => {
+          const result = await get(context, id);
+          if (result.type === "loaded") records.set(id, result.record);
+        }));
+      }
+      return records;
+    }
+
+    return { get, getMany };
   }
 
-  return { endpoints, getLinkedRecords, getPage, getRecord, listRecords };
+  function collection<Raw extends Record<string, unknown>, Model>(endpoint: Endpoint<Raw, Model>) {
+    const read = reader<Page<Raw>>(
+      endpoint.cache,
+      (body, size): body is Page<Raw> => isPage(body, endpoint.accepts, size),
+      // Cursor walks should never combine snapshots from different loads.
+      (page, query) => !page.hasNextPage && page.items.every(({ data }) => endpoint.reusable?.(data, query) ?? true),
+    );
+
+    return async (context: ReadContext, filters: Record<string, string>, cursor?: string, pageSize = 100) => {
+      const url = new URL(`${baseUrl}/${endpoint.path}`);
+      url.search = new URLSearchParams(filters).toString();
+      url.searchParams.set("pageSize", String(pageSize));
+      if (cursor) url.searchParams.set("cursor", cursor);
+
+      const result = await read(context, url, pageSize);
+      if (result.type === "failed") return result;
+      const { items, hasNextPage, nextCursor } = result.body;
+      const records = items.map(item => endpoint.normalise(item.data));
+      return { type: "loaded" as const, records, hasNextPage, nextCursor };
+    };
+  }
+
+  return { record, collection, clearCache };
 }
 
 export type ZandaTransport = ReturnType<typeof createZandaTransport>;

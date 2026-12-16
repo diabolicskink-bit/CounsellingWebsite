@@ -1,27 +1,20 @@
-import { getPerthDateKey } from "../../contracts/analyticsContract.ts";
+import { getPerthDateKey } from "../../../contracts/analyticsContract.ts";
+import type { ReviewIssue, ReviewNoteTarget, ReviewResponse } from "../../../contracts/appointmentContract.ts";
 import {
-  awaitingOutcomeStates,
-  reviewDaysAhead,
-  reviewDaysBack,
-  reviewMinimumMinutes,
-  sessionTimes,
-  withdrawnAttendanceStates,
-  type PracticeReview,
-  type ReviewIssue,
-  type ReviewNoteTarget,
-} from "../../contracts/appointmentContract.ts";
-import { parseZandaId } from "../../contracts/zandaContract.ts";
-import { listBookings, resolveLinked, toClientSummary, type ScheduledBooking } from "./appointments.ts";
-import type { Note, ZandaFailure } from "./contracts.ts";
-import { linkedId, linkedIds, text } from "./records.ts";
-import type { ZandaTransport } from "./transport.ts";
+  awaitingOutcomeStates, reviewDaysAhead, reviewDaysBack, reviewMinimumMinutes, sessionTimes, withdrawnAttendanceStates,
+} from "../../../utils/session.ts";
+import type { Appointment } from "../endpoints/appointments.ts";
+import type { ZandaResources } from "../endpoints/index.ts";
+import type { Note } from "../endpoints/notes.ts";
+import type { Result } from "../errors.ts";
+import { resolveLinked, toClientSummary } from "./agenda.ts";
 
 const dayMs = 86_400_000;
 
 function clinicalNotesByAppointment(notes: Note[]) {
   const byAppointment = new Map<number, Note[]>();
   for (const note of notes) {
-    const id = linkedId(note.appointment);
+    const id = note.appointmentId;
     if (note.type !== "Clinical" || !id) continue;
     const existing = byAppointment.get(id);
     if (existing) existing.push(note);
@@ -33,17 +26,17 @@ function clinicalNotesByAppointment(notes: Note[]) {
 /** Only deep-link a unique draft for this booking's sole client. Otherwise open their notes list. */
 function noteTargetFor(clientId: number | null, clientNumber: number | null, drafts: Note[] | null): ReviewNoteTarget | null {
   if (!clientId || !clientNumber || !drafts) return null;
-  const matches = drafts.filter(note => linkedId(note.client) === clientId);
-  return { clientNumber, noteNumber: matches.length === 1 ? parseZandaId(matches[0].noteNumber) : null };
+  const matches = drafts.filter(note => note.clientId === clientId);
+  return { clientNumber, noteNumber: matches.length === 1 ? matches[0].number : null };
 }
 
 /** A failed notes read disables only the checks for missing or draft notes. */
-function reviewBookings(bookings: ScheduledBooking[], notes: Note[] | null, now: number) {
+function reviewBookings(bookings: Appointment[], notes: Note[] | null, now: number) {
   const byAppointment = notes && clinicalNotesByAppointment(notes);
-  const clientBookings = bookings.filter(({ record }) => text(record.clientCapacity) !== "Personal Appointment");
+  const clientBookings = bookings.filter(booking => !booking.personal);
   const attendance = { completed: 0, minutes: 0, noShow: 0, lateCancellation: 0, cancelled: 0 };
-  const sessions: { id: number; booking: ScheduledBooking; issues: ReviewIssue[]; drafts: Note[] | null }[] = [];
-  const latest = new Map<number, ScheduledBooking>();
+  const sessions: { id: number; booking: Appointment; issues: ReviewIssue[]; drafts: Note[] | null }[] = [];
+  const latest = new Map<number, Appointment>();
   const booked = new Set<number>();
 
   for (const booking of clientBookings) {
@@ -80,7 +73,7 @@ function reviewBookings(bookings: ScheduledBooking[], notes: Note[] | null, now:
           issues.push(drafts.length ? "draft" : "note");
         }
       }
-      if (linkedIds(booking.record.invoices)?.length === 0) issues.push("invoice");
+      if (booking.invoiceIds?.length === 0) issues.push("invoice");
     }
     if (issues.length) sessions.push({ id: booking.id, booking, issues, drafts });
   }
@@ -97,27 +90,23 @@ function reviewBookings(bookings: ScheduledBooking[], notes: Note[] | null, now:
  * the same period; a failed notes read leaves the other checks available. Only clients named in
  * the result are looked up.
  */
-export async function loadPracticeReview(
-  zanda: ZandaTransport,
-): Promise<{ type: "loaded"; review: PracticeReview } | ZandaFailure> {
+export async function loadPracticeReview(zanda: ZandaResources): Promise<Result<ReviewResponse>> {
   const now = Date.now();
   const today = getPerthDateKey(new Date(now));
   const since = getPerthDateKey(new Date(now - reviewDaysBack * dayMs));
   const until = getPerthDateKey(new Date(now + reviewDaysAhead * dayMs));
   const [appointments, notes] = await Promise.all([
-    listBookings(zanda, since, until),
-    zanda.listRecords(zanda.endpoints.notes, {
-      dateFrom: `${since}T00:00:00`, dateTo: `${today}T23:59:59`, type: "Clinical",
-    }),
+    zanda.appointments.list({ since, until }),
+    zanda.notes.list({ since, until: today, type: "Clinical" }),
   ]);
   if (appointments.type === "failed") return appointments;
 
   const { sessions, unbooked, attendance } = reviewBookings(
-    appointments.bookings, notes.type === "loaded" ? notes.records : null, now,
+    appointments.records, notes.type === "loaded" ? notes.records : null, now,
   );
-  const profiles = await zanda.getLinkedRecords(zanda.endpoints.profile,
-    [...sessions.flatMap(({ booking }) => booking.clientIds), ...unbooked.map(({ clientId }) => clientId)],
-    profile => ({ summary: toClientSummary(profile), clientNumber: parseZandaId(profile.clientNumber) }));
+  const profiles = await zanda.profiles.getMany([
+    ...sessions.flatMap(({ booking }) => booking.clientIds), ...unbooked.map(({ clientId }) => clientId),
+  ]);
 
   return {
     type: "loaded",
@@ -126,18 +115,18 @@ export async function loadPracticeReview(
       until,
       notesChecked: notes.type === "loaded",
       sessions: sessions.map(({ id, booking, issues, drafts }) => {
-        const clients = resolveLinked(booking.clientIds, profiles);
-        const clientNumber = clients.length === 1 ? clients[0]?.clientNumber : null;
+        const [clientId] = booking.clientIds;
+        const clientNumber = booking.clientIds.length === 1 && clientId ? profiles.get(clientId)?.clientNumber : null;
         return {
           id, ...booking.fields, issues,
-          clients: clients.map(client => client?.summary ?? null),
-          noteTarget: noteTargetFor(booking.clientIds[0], clientNumber ?? null, drafts),
+          clients: resolveLinked(booking.clientIds, profiles, toClientSummary),
+          noteTarget: noteTargetFor(clientId, clientNumber ?? null, drafts),
         };
       }),
-      unbooked: unbooked.map(({ clientId, booking }) => ({
-        client: profiles.get(clientId)?.summary ?? null,
-        last: { id: booking.id, ...booking.fields },
-      })),
+      unbooked: unbooked.map(({ clientId, booking }) => {
+        const profile = profiles.get(clientId);
+        return { client: profile ? toClientSummary(profile) : null, last: { id: booking.id, ...booking.fields } };
+      }),
       attendance,
     },
   };

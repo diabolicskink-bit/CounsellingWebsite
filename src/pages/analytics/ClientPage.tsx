@@ -14,13 +14,15 @@ import useZandaResource from "./useZandaResource";
 import "./clientPage.css";
 
 /** Hiding keeps the loaded file in memory, so showing it again needs no new Zanda reads. */
-function ClientView({ booking, hidden }: { booking: AppointmentDetail; hidden: boolean }) {
+function ClientView({ booking, hidden, refresh }: {
+  booking: AppointmentDetail; hidden: boolean; refresh: boolean;
+}) {
   const client = booking.clients[0] ?? null;
   const clientId = client?.id ?? null;
   const read = useCallback((body: unknown) => clientId ? readClientFile(body, booking.id, clientId) : undefined,
     [booking.id, clientId]);
   const { data: file, status, explanation, retry } = useZandaResource(
-    clientId ? appointmentsApiUrls.client(booking.id, clientId) : null, read,
+    clientId ? appointmentsApiUrls.client({ appointmentId: booking.id, clientId }) : null, read, refresh,
   );
   // Undefined until the owner picks a note: until then the reader follows the file's opening note.
   const [chosen, setChosen] = useState<number>();
@@ -75,8 +77,8 @@ export default function ClientPage() {
   const sessions = params.getAll("session");
   const id = sessions.length === 1 ? parseZandaId(sessions[0]) : null;
   const readDetail = useCallback((body: unknown) => readAppointmentDetail(body, id), [id]);
-  const { data: booking, explanation, retry, status } = useZandaResource(
-    id === null ? null : appointmentsApiUrls.appointment(id), readDetail,
+  const { data: booking, explanation, retry, status, refreshed } = useZandaResource(
+    id === null ? null : appointmentsApiUrls.appointment({ appointmentId: id }), readDetail,
   );
   const [hidden, setHidden] = useState(false);
   useEffect(() => {
@@ -104,7 +106,7 @@ export default function ClientPage() {
         {id !== null && status === "error" && (
           <p className="client-message">Couldn’t load this booking from Zanda. {explanation}</p>
         )}
-        {booking && <ClientView key={booking.id} booking={booking} hidden={hidden} />}
+        {booking && <ClientView key={booking.id} booking={booking} hidden={hidden} refresh={refreshed} />}
       </div>
     </AnalyticsShell>
   );

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { ArrowRight, ChevronRight, Receipt, UsersRound } from "lucide-react";
 import { Link } from "react-router-dom";
-import { reviewDaysBack, type PracticeReview } from "../../contracts/appointmentContract";
+import { reviewDaysBack } from "../../utils/session";
+import type { PracticeReview } from "../../contracts/appointmentContract";
 import type { OutstandingSummary } from "../../contracts/billingContract";
 import { privateRoutePaths } from "../../data/routes";
 import { formatCents } from "./analyticsFormatters";
