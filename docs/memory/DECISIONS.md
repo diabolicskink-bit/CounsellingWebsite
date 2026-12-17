@@ -22,6 +22,11 @@ Consequential decisions and milestones that help later work. Git retains detaile
 - When adding the first entry for a new month, move completed months to `archive/DECISIONS-YYYY-MM.md` and update the archive index. Preserve links to moved entries or update their incoming references.
 - Condense older history around decisions, outcomes and consequential transitions. Git preserves routine detail. Retain meaningful dates and tracker IDs; replace superseded pending statements with the recorded later outcome, and ensure unresolved work remains discoverable through its current owner. Routine log maintenance does not need its own milestone.
 
+## 2026-12-17 - Practice Reporting
+
+- The [practice report](../plans/ZANDA-API-CONNECTIVITY.md#practice-report) compares complete Perth days. The owner confirmed both invoice items and client type distinguish individual and couples sessions. The report prefers the session's invoice item because a profile's current type may change.
+- The report separates session fees from receipts and shows aggregate website enquiries alongside practice activity. It makes no client-to-visitor matches. Local checks used synthetic records. Live labels and amounts remain unverified.
+
 ## 2026-12-16 - Morning Appointments And Website Activity
 
 - The [morning briefing](../reference/SYSTEM.md#morning-briefing) targets 7 am Perth time daily. The owner approved client names and requested personal appointments alongside them, without locations or breaks. The email goes only to the confirmed owner inbox, independently of enquiry routing.

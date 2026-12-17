@@ -206,9 +206,12 @@ body:has(.dashboard-shell) {
   .dashboard-header__views a { gap: 5px; font-size: 0.8rem; }
 }
 
-@media (max-width: 360px) {
-  .dashboard-header__brand strong,
+@media (max-width: 420px) {
   .dashboard-header__views svg { display: none; }
+}
+
+@media (max-width: 360px) {
+  .dashboard-header__brand strong { display: none; }
 }
 
 .signal-kicker {

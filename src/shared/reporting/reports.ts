@@ -216,6 +216,33 @@ export type OverviewAnalyticsReport = {
   type: "overview";
 };
 
+/** Visits use their start date. Form results and contact clicks use the date each event occurred. */
+export type WebsiteActivityTotals = {
+  visitors: number;
+  visits: number;
+  returning: number;
+  paid: number;
+  repeatPaid: number;
+  direct: number;
+  referral: number;
+  internal: number;
+  pageViews: number;
+  activeSeconds: number;
+  forms: number;
+  emailClicks: number;
+  phoneClicks: number;
+  failures: number;
+};
+
+/** The selected complete Perth days and the same number of days immediately before them. */
+export type PracticeAnalyticsReport = {
+  type: "practice";
+  startDate: string;
+  endDate: string;
+  current: WebsiteActivityTotals;
+  previous: WebsiteActivityTotals;
+};
+
 export type AnalyticsReport =
   | DailyAnalyticsReport
   | ExcludedEnquiriesReport
@@ -224,6 +251,7 @@ export type AnalyticsReport =
   | MonthlyAnalyticsReport
   | OverviewAnalyticsReport
   | PageViewsAnalyticsReport
+  | PracticeAnalyticsReport
   | ReferrersAnalyticsReport
   | VisitorAnalyticsReport;
 

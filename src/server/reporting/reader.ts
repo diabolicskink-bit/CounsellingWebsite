@@ -1,5 +1,5 @@
 import { isAnalyticsReport } from "../../shared/reporting/validation.ts";
-import { overviewTrendDays, type AnalyticsReport } from "../../shared/reporting/reports.ts";
+import { overviewTrendDays, type AnalyticsReport, type WebsiteActivityTotals } from "../../shared/reporting/reports.ts";
 import type { VisitDatabase } from "../visit-database.ts";
 import { resolveAnalyticsDatabase } from "./database.ts";
 import type { AnalyticsSelection } from "./request.ts";
@@ -9,23 +9,25 @@ import {
   keywordAnalyticsSql,
   monthlyEnquiryAnalyticsSql,
   monthlyEnquiryMetricsSql,
-  morningAnalyticsSql,
   overviewDaysSql,
   overviewEnquiriesSql,
   pageViewsAnalyticsSql,
   referrersAnalyticsSql,
   visitorAnalyticsSql,
+  websiteActivitySql,
 } from "./queries.ts";
 
 type AnalyticsRow = Record<string, unknown>;
 
-/** Only aggregate counts leave the database for the briefing. */
-export async function readMorningAnalytics(date: string, database?: VisitDatabase) {
-  const [row] = await resolveAnalyticsDatabase(database).query(morningAnalyticsSql, [date, 1], {
+/** Count each browser ID once across the whole period. */
+async function readWebsiteActivity(
+  database: VisitDatabase, endDate: string, days: number,
+): Promise<WebsiteActivityTotals> {
+  const [row] = await database.query(websiteActivitySql, [endDate, days], {
     fetchOptions: { signal: AbortSignal.timeout(10_000) },
   });
-  if (!row) throw new TypeError("Morning analytics are missing.");
-  const count = (key: string) => nonNegativeInteger(row[key], key);
+  if (!row) throw new TypeError("Website activity totals are missing.");
+  const count = (key: keyof WebsiteActivityTotals) => nonNegativeInteger(row[key], key);
   return {
     visitors: count("visitors"), visits: count("visits"), returning: count("returning"),
     paid: count("paid"), repeatPaid: count("repeatPaid"), direct: count("direct"),
@@ -36,7 +38,11 @@ export async function readMorningAnalytics(date: string, database?: VisitDatabas
   };
 }
 
-export type MorningAnalytics = Awaited<ReturnType<typeof readMorningAnalytics>>;
+export type MorningAnalytics = WebsiteActivityTotals;
+
+export async function readMorningAnalytics(date: string, database?: VisitDatabase) {
+  return readWebsiteActivity(resolveAnalyticsDatabase(database), date, 1);
+}
 
 function jsonValue(value: unknown): unknown {
   return typeof value === "string" ? JSON.parse(value) : value;
@@ -129,6 +135,15 @@ export async function readAnalytics(
   database?: VisitDatabase,
 ): Promise<AnalyticsReport> {
   const selectedDatabase = resolveAnalyticsDatabase(database);
+
+  if (selection.type === "practice") {
+    const { start, end, previousEnd, days } = selection.period;
+    const [current, previous] = await Promise.all([
+      readWebsiteActivity(selectedDatabase, end, days),
+      readWebsiteActivity(selectedDatabase, previousEnd, days),
+    ]);
+    return validatedReport({ type: "practice", startDate: start, endDate: end, current, previous });
+  }
 
   if (selection.type === "referrers") {
     const rows = await selectedDatabase.query(referrersAnalyticsSql, [

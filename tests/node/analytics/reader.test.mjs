@@ -308,6 +308,32 @@ test("referrer reader maps grouped counts and passes the requested filters", asy
 
 
 
+test("practice compares two adjacent Perth periods using only reconciled website totals", async () => {
+  const { selection } = getAnalyticsSelection(
+    { report: "practice", start: "2026-12-31", end: "2027-01-01" }, new Date("2027-01-01T16:00:00Z"),
+  );
+  const current = {
+    visitors: 2, visits: 3, returning: 1, paid: 1, repeatPaid: 1, direct: 0, referral: 1, internal: 0,
+    pageViews: 4, activeSeconds: 150, forms: 1, emailClicks: 0, phoneClicks: 1, failures: 1,
+  };
+  // An enquiry can occur after midnight on a visit that began before the period.
+  const previous = {
+    visitors: 0, visits: 0, returning: 0, paid: 0, repeatPaid: 0, direct: 0, referral: 0, internal: 0,
+    pageViews: 0, activeSeconds: 0, forms: 1, emailClicks: 0, phoneClicks: 0, failures: 0,
+  };
+  const report = await readAnalytics(selection, {
+    async query(_sql, [endDate, days]) {
+      assert.equal(days, 2);
+      if (endDate === "2027-01-01") return [{ ...current, visits: "3", visitorId }];
+      assert.equal(endDate, "2026-12-30");
+      return [previous];
+    },
+  });
+  assert.deepEqual(report, { type: "practice", startDate: "2026-12-31", endDate: "2027-01-01", current, previous });
+  assert.equal(isAnalyticsReport({ ...report, current: { ...current, repeatPaid: 2 } }), false);
+  assert.equal(isAnalyticsReport({ ...report, previous: { ...previous, forms: undefined } }), false);
+});
+
 test("reads the overview's daily totals and enquiry outcomes for the period ending today", async () => {
   const dates = Array.from({ length: 56 }, (_, index) =>
     new Date(Date.UTC(2026, 7, 16 - 55 + index)).toISOString().slice(0, 10));

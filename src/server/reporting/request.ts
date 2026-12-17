@@ -1,5 +1,6 @@
 import type { AnalyticsRequest } from "../http/analytics.ts";
 import { getPerthDateKey, isDateKey, isMonthKey } from "../../shared/dates.ts";
+import { practicePeriod, type PracticePeriod } from "../../shared/practicePeriod.ts";
 import { isAnalyticsId, isAnalyticsVisitorId } from "../../shared/reporting/validation.ts";
 import { getJsonPayloadBody, getJsonRequestBodyBlock, type BodyRequest } from "../http/request-body.ts";
 
@@ -9,6 +10,7 @@ export type AnalyticsSelection =
   | { includeBots: boolean; month: string; type: "monthly" }
   | { endDate: string; type: "overview" }
   | { endDate: string; includeBots: boolean; startDate: string; type: "pageViews" }
+  | { period: PracticePeriod; type: "practice" }
   | { endDate: string; includeBots: boolean; startDate: string; type: "referrers" }
   | { type: "visitor"; visitorId: string };
 
@@ -60,6 +62,13 @@ export function getAnalyticsSelection(
   if (report === "overview") {
     return Object.keys(normalizedQuery).length === 1
       ? { type: "valid", selection: { type: "overview", endDate: getPerthDateKey(now) } }
+      : { type: "invalid" };
+  }
+
+  if (report === "practice") {
+    const period = practicePeriod(startDate, endDate, getPerthDateKey(now));
+    return period && Object.keys(normalizedQuery).length === 3
+      ? { type: "valid", selection: { type: "practice", period } }
       : { type: "invalid" };
   }
 

@@ -1,8 +1,11 @@
 import { isBillingCursor, isRecord, isZandaId } from "../../../shared/zanda/validation.ts";
 import { zandaFailure } from "../errors.ts";
+import type { DateRange } from "../models.ts";
 import { listPages } from "../pagination.ts";
 import type { ReadContext, ZandaTransport } from "../transport.ts";
-import { cents, dateOf, linkedId, nameOf, optionalNumberOrText, optionalString, text, toZandaDateTime, zandaTimestamp } from "../values.ts";
+import {
+  cents, dateOf, dayRange, linkedId, nameOf, optionalNumberOrText, optionalString, text, toZandaDateTime, zandaTimestamp,
+} from "../values.ts";
 
 export type ListInvoicesRequest = { unpaidOnly: boolean; cursor?: string };
 export type ClientInvoicesRequest = { clientId: number };
@@ -87,6 +90,7 @@ export function createInvoices(transport: ZandaTransport) {
     cache: { ttlSeconds: 60, maxEntries: 4 },
     reusable: (row, query) => {
       const client = query.get("clientId");
+      if (query.has("invoiceDateFrom") && linkedId(row) === null) return false;
       return isReadableInvoice(row) && invoiceNumber(row) !== null
         && (client === null || (linkedId(row) !== null && linkedId(row.providedTo) === Number(client)));
     },
@@ -94,6 +98,17 @@ export function createInvoices(transport: ZandaTransport) {
 
   return (context: ReadContext) => ({
     getMany: (ids: readonly (number | null)[]) => invoice.getMany(context, ids),
+
+    /** Zanda filters by issue date, which can differ from the session date. */
+    async issuedDuring(range: DateRange) {
+      const dates = dayRange(range);
+      if (!dates) return zandaFailure("rejected");
+      const filters = {
+        isActive: "true", sort: "id:desc",
+        invoiceDateFrom: dates.dateFrom, invoiceDateTo: dates.dateTo,
+      };
+      return listPages(cursor => page(context, filters, cursor));
+    },
 
     /** Practice billing can resume a scan with the cursor from the previous batch. */
     async list({ unpaidOnly, cursor }: ListInvoicesRequest) {

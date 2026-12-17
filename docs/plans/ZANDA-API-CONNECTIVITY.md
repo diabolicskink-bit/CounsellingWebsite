@@ -1,8 +1,8 @@
 # Zanda API Connectivity Architecture
 
-**Vive Counselling · 16 December 2026**
+**Vive Counselling · 17 December 2026**
 
-The [read-only server client](../../src/server/zanda/client.ts) supplies the practice schedule, review, client pages, billing and [morning email](../reference/SYSTEM.md#morning-briefing) for one Australian practice. The separate [manual connection check](../../scripts/qa/check-zanda.mjs) requests at most one practice location and reads no client records.
+The [read-only server client](../../src/server/zanda/client.ts) supplies the practice schedule, review, [practice report](#practice-report), client pages, billing and [morning email](../reference/SYSTEM.md#morning-briefing) for one Australian practice. The separate [manual connection check](../../scripts/qa/check-zanda.mjs) requests at most one practice location and reads no client records.
 
 ## Where the connection belongs
 
@@ -39,7 +39,8 @@ Each [endpoint module](../../src/server/zanda/endpoints/index.ts) owns its reque
 | [Appointments](../../src/server/zanda/endpoints/appointments.ts) | Read one booking, linked bookings, a Perth date range or a client’s history. Keep seconds for ordering and preserve unavailable links. |
 | [Personal appointments](../../src/server/zanda/endpoints/personalAppointments.ts) | Read active blocks by Perth start date from the [separate personal calendar endpoint](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json). The Overview schedule uses times and titles. The morning email uses only the start and title. |
 | [Profiles](../../src/server/zanda/endpoints/profiles.ts) | Read one or more client profiles. Separate the API ID from the number staff use and interpret names, contact details and custom fields. |
-| [Invoices](../../src/server/zanda/endpoints/invoices.ts) | Read linked invoices, a practice batch or a client’s unpaid invoices. Calculate totals in cents and convert session timestamps to Perth time. |
+| [Invoices](../../src/server/zanda/endpoints/invoices.ts) | Read linked invoices, invoices by issue date, a practice batch or a client’s unpaid invoices. Calculate totals in cents and convert session timestamps to Perth time. |
+| [Payments](../../src/server/zanda/endpoints/payments.ts) | List active payments by inclusive [receipt dates](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json). Keep each payment once by ID and return only its date and signed cents. These pages are uncached. |
 | [Notes](../../src/server/zanda/endpoints/notes.ts) | List client or practice notes and read one note’s text fields. Leave attachments and drawings out. |
 | [Locations](../../src/server/zanda/endpoints/locations.ts) | Validate a single page for the connection check and discard its contents. |
 
@@ -74,6 +75,16 @@ The [billing operation](../../src/server/zanda/services/billing.ts) scans active
 Each request processes up to five pages of 100 invoices and returns the [billing fields](../../src/shared/zanda/billing.ts) for eligible rows. The dashboard continues automatically using an opaque cursor in the `x-billing-cursor` header. It retains partial results on failure and allows manual continuation. No date range limits the scan.
 
 Overview uses one batch with [Zanda’s unpaid filter](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json) (`isPaid=false`) for both the balance and the unsent invoice list. It deduplicates by invoice number. For unpaid invoices with no recorded email it also returns the client name, session date, invoice number and balance. If another page exists or any record could not be verified, the summary is labelled partial. The full scan starts only when Billing status opens.
+
+## Practice report
+
+The [report service](../../src/server/zanda/services/practiceReport.ts) reads active appointments and payments across the selected dates and the preceding equal period. It returns [daily totals and period breakdowns](../../src/shared/zanda/practiceReport.ts) without names, identifiers, notes or raw labels.
+
+- Count ended, completed client bookings of 30 minutes or more once by booking ID. Shorter completions have a separate count. Attendance divides held sessions by held sessions plus late cancellations and no-shows. Only those last two categories contribute missed time. Ignore personal and rescheduled bookings.
+- Count frequency and overlap by a single linked client ID. A couple on a shared profile counts once. The overlap concerns only these two periods and says nothing about a first visit to the practice.
+- The [invoice reader](../../src/server/zanda/services/reportInvoices.ts) matches invoice IDs linked to completed sessions. It scans by issue date and looks up at most 12 unmatched IDs directly to catch invoices issued outside the range. A shared invoice needs a matching appointment link. Unverified links suppress affected amount totals. Sessions with no active invoice remain in the count and suppress the affected hourly rate.
+- Match the words individual or couple, including plurals, in the linked invoice items. Conflicting labels stay in **Other or unclear**. Where the items give no type, try the current client type for up to 48 distinct profiles, most recent bookings first, to leave room within the request limit. Unresolved sessions also stay in **Other or unclear**.
+- Charges, payments to date, balances owing and credits use the whole active invoices for those sessions. The separate receipts series counts all active payments by `receivedAt`, including earlier work and unallocated money. An incomplete payments read leaves this series unavailable.
 
 ## Practice review
 

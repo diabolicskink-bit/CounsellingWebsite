@@ -3,6 +3,7 @@ import { createAppointments } from "./appointments.ts";
 import { createInvoices } from "./invoices.ts";
 import { createLocations } from "./locations.ts";
 import { createNotes } from "./notes.ts";
+import { createPayments } from "./payments.ts";
 import { createPersonalAppointments } from "./personalAppointments.ts";
 import { createProfiles } from "./profiles.ts";
 
@@ -11,6 +12,7 @@ export function createResources(transport: ZandaTransport) {
   const appointments = createAppointments(transport);
   const invoices = createInvoices(transport);
   const notes = createNotes(transport);
+  const payments = createPayments(transport);
   const personalAppointments = createPersonalAppointments(transport);
   const profiles = createProfiles(transport);
   const check = createLocations(transport);
@@ -21,6 +23,7 @@ export function createResources(transport: ZandaTransport) {
       appointments: appointments(context),
       invoices: invoices(context),
       notes: notes(context),
+      payments: payments(context),
       personalAppointments: personalAppointments(context),
       profiles: profiles(context),
     };

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ChartColumn, Clock3, LayoutDashboard, LockKeyhole, Receipt, RefreshCw } from "lucide-react";
+import { ChartColumn, ChartNoAxesCombined, Clock3, LayoutDashboard, LockKeyhole, Receipt, RefreshCw } from "lucide-react";
 import { Link, NavLink } from "react-router-dom";
 import { privateRoutePaths } from "../app/routes";
 import useDocumentMetadata from "../app/useDocumentMetadata";
@@ -28,6 +28,9 @@ export function DashboardShell({ children, title, status, onRefresh }: Dashboard
           <nav aria-label="Dashboard" className="dashboard-header__views">
             <NavLink end to={privateRoutePaths.overview}>
               <LayoutDashboard aria-hidden="true" size={16} /> Overview
+            </NavLink>
+            <NavLink to={privateRoutePaths.practice}>
+              <ChartNoAxesCombined aria-hidden="true" size={16} /> Practice
             </NavLink>
             <NavLink to={privateRoutePaths.billing}>
               <Receipt aria-hidden="true" size={16} /> Billing

@@ -28,7 +28,7 @@ The main flows are:
 Page source + route/article metadata -> build-time rendering -> HTML/assets -> browser hydration
 Contact form -> /api/enquiry -> Resend -> Joel's email
 Browser observations -> visit/event/engagement APIs -> Neon -> protected reporting API -> dashboard analytics
-Dashboard overview, client and billing pages -> protected appointments API -> Zanda
+Dashboard overview, practice report, client and billing pages -> protected appointments API -> Zanda
 Production morning cron -> Zanda appointments and Neon totals -> Resend -> Joel's email
 Local article editor -> Vite-only write endpoint -> article source file -> next build
 ```
@@ -55,7 +55,7 @@ The [project map](../../README.md) gives a quick tour of the directories. Paths 
 | Zanda connectivity | [Client operations](../../src/server/zanda/client.ts), [client file](../../src/server/zanda/services/clientFile.ts), [resource endpoints](../../src/server/zanda/endpoints/index.ts), [transport](../../src/server/zanda/transport.ts), [shared requests](../../src/shared/zanda/api.ts), [appointment contract](../../src/shared/zanda/appointments.ts), [client contract](../../src/shared/zanda/client.ts), [billing contract](../../src/shared/zanda/billing.ts), [appointments API](../../api/analytics/appointments.ts), [Vite plugin](../../scripts/dev/zandaPlugin.ts) | Upcoming appointments, client pages, billing, request caching and manual connectivity check. |
 | Articles | [manifest.ts](../../src/content/articles/manifest.ts), [articles.ts](../../src/content/articles/articles.ts), [article templates](../../src/content/articles/articleTemplates), [ARTICLES.md](../guidance/ARTICLES.md#implementing-and-publishing) | Publication metadata, typed content pairing, Markdown bodies/references, and publishing procedure. |
 | First-party collection | [VisitRecorder.tsx](../../src/tracking/visits/VisitRecorder.tsx), [visitSession.ts](../../src/tracking/visits/visitSession.ts), [event contract](../../src/shared/visits/events.ts) | Browser identity, page views, attribution and events. [Visit collection](../../src/server/visits) includes event and engagement writes. |
-| Private dashboard | [Routes](../../src/dashboard/routes.ts), [dashboard shell](../../src/dashboard/DashboardShell.tsx), [overview](../../src/dashboard/overview), [client](../../src/dashboard/practice/client), [billing](../../src/dashboard/practice/billing), [practice helpers](../../src/dashboard/practice) | The overview combines Zanda and website data. Client and billing screens use Zanda. |
+| Private dashboard | [Routes](../../src/dashboard/routes.ts), [dashboard shell](../../src/dashboard/DashboardShell.tsx), [overview](../../src/dashboard/overview), [practice report](../../src/dashboard/practice/report), [client](../../src/dashboard/practice/client), [billing](../../src/dashboard/practice/billing), [practice helpers](../../src/dashboard/practice) | Overview and Practice show Zanda and website data. Client and billing screens use Zanda. |
 | Private reporting | [report navigation](../../src/dashboard/analytics/AnalyticsShell.tsx), [website reports](../../src/dashboard/analytics/reports), [report types](../../src/shared/reporting/reports.ts), [response checks](../../src/shared/reporting/validation.ts), [src/server/reporting/](../../src/server/reporting) | Report controls and summaries, runtime response contracts, request selection, SQL and exclusions. |
 | Morning email | [Cron handler](../../api/morning-briefing.ts), [agenda](../../src/server/zanda/services/agenda.ts), [analytics reader](../../src/server/reporting/reader.ts), [email](../../src/server/briefing/email.ts) | [Today's appointments and yesterday's website activity](#morning-briefing). |
 | Storage and environment boundaries | [database/README.md](../../database/README.md), [database migrations](../../database/migrations), [middleware.ts](../../middleware.ts), [vercel.json](../../vercel.json) | Migration procedure/schema, private authentication, deployment routing, function packaging and cron schedules. |
@@ -90,11 +90,12 @@ Fees-labelled navigation and footer links deliberately open `/contact` while pas
 
 ### Private dashboard
 
-The owner's [dashboard](../../src/dashboard/DashboardShell.tsx) opens on Overview. The main navigation links to Overview, Billing and Analytics. The [report navigation](../../src/dashboard/analytics/AnalyticsShell.tsx) appears only inside Analytics. A client file opens from a booking and links back to Billing when opened from an invoice in the same tab. Otherwise its return link goes to Overview.
+The owner's [dashboard](../../src/dashboard/DashboardShell.tsx) opens on Overview. The main navigation links to Overview, Practice, Billing and Analytics. The [report navigation](../../src/dashboard/analytics/AnalyticsShell.tsx) appears only inside Analytics. A client file opens from a booking and links back to Billing when opened from an invoice in the same tab. Otherwise its return link goes to Overview.
 
 | Route | Function |
 | --- | --- |
 | `/dashboard` | Overview shows the current or next session, a to-do list, today's schedule and the next seven Perth calendar days, billing, caseload and 28-day website activity. |
+| `/dashboard/practice` | [Practice report](../../src/dashboard/practice/report/PracticePage.tsx) compares completed sessions, income, attendance, client continuity and website activity across two consecutive periods. |
 | `/dashboard/client?session=…` | Read-only [client page](../../src/dashboard/practice/client/ClientPage.tsx) for a booking with a catch-up, every note, session history, profile and billing. |
 | `/dashboard/billing` | [Billing status](../../src/dashboard/practice/billing/BillingPage.tsx) for past appointments across the whole practice. |
 | `/dashboard/analytics` | Daily visits, sources, activity and visit journeys. |
@@ -249,7 +250,8 @@ Vercel middleware protects `/dashboard` and `/api/analytics` (including descenda
 | `POST /api/visit` | Public, write-only visit/page-view collection; validates observation IDs and attribution, adds server diagnostics and best-effort bot classification. |
 | `POST /api/page-engagement` | Public, write-only cumulative active-time update for the supplied visitor/visit/page-view relationship. |
 | `POST /api/visit-event` | Public, write-only allowlisted client actions. Server-authored enquiry outcomes use the repository from the enquiry handler instead. |
-| `GET /api/analytics` | Protected daily, monthly, visitor, date-range and Overview summary reports. Returns a typed report in a `data` envelope. |
+| `GET /api/analytics` | Protected daily, monthly, visitor, date-range, Overview and Practice reports. Returns a typed report in a `data` envelope. |
+| `GET /api/analytics/appointments` | Protected Zanda reads for the schedule, practice review, practice report, billing and client pages. Responses are private and uncached by the browser. |
 | `GET`, `PUT /api/analytics/exclusions` | Protected listing and mutation of visitor exclusion markers. |
 | `GET`, `PUT /api/analytics/enquiry-exclusions` | Protected listing of individually excluded enquiry summaries and idempotent exclusion or restoration of one qualifying event using `{ eventId, excluded }`. Report events expose `isEnquiryExcluded` for review. |
 | `GET /api/morning-briefing` | Production cron with bearer authentication. An authorised request sends the [morning briefing](#morning-briefing). |
@@ -270,6 +272,11 @@ Overview also requests `GET /api/analytics/appointments?review=1`. The [practice
 The [to-do list](../../src/dashboard/overview/OverviewTasks.tsx) combines those sessions, unsent and overdue invoices, and unanswered failed form sends. Under **Sessions to close off**, the client name opens the client page. **No note** opens the client’s Zanda notes in a new tab using the profile’s `clientNumber`. **Draft note** adds the `noteNumber` of a single draft matched to the booking and client, falling back to the notes list. When a single client number cannot be established, the badges open the client page.
 
 The to-do list identifies failed or pending sources, unavailable note checks and partial billing results even when the task list is empty.
+
+**Practice** compares the last 28 complete Perth days with the preceding 28. The [date selection](../../src/shared/practicePeriod.ts) accepts `start` and `end` for 1–92 complete days. Both panels use the same dates and can load independently.
+
+- `GET /api/analytics/appointments?practice=1&start=…&end=…` returns [aggregates](../../src/shared/zanda/practiceReport.ts) only. The [report service](../../src/server/zanda/services/practiceReport.ts) groups completed client sessions of at least 30 minutes by invoice item, falling back to client type. Session fees follow the appointment date. Paid to date and owing reflect the current state of those invoices. Payments received follow the receipt date across the practice. See [calculation and coverage rules](../plans/ZANDA-API-CONNECTIVITY.md#practice-report).
+- `GET /api/analytics?report=practice&start=…&end=…` uses the [morning email query](../../src/server/reporting/queries.ts) once per period. It counts distinct browser IDs over each entire period, using Overview's visit dates, enquiry dates and exclusions. Website enquiries are form sends and contact clicks. The page omits comparisons outside the retention window. No browser IDs are joined to client records.
 
 The [Zanda endpoints](../../src/server/zanda/endpoints/index.ts) own typed requests, raw response validation, normalisation and cache policy for each resource. The [transport](../../src/server/zanda/transport.ts) checks [response envelopes](../../src/server/zanda/models.ts) before the [server cache](../../src/server/zanda/cache.ts) can retain raw JSON. Each client keeps eligible responses in memory for up to two minutes, including profile alerts, contact details, booking notes and invoice data. Client files always verify booking membership live before using eligible cached profiles, appointment lists and invoices. Note listings, note details and the manual connection check always bypass the cache. Dashboard responses remain `private, no-store` and the integration bypasses Neon.
 

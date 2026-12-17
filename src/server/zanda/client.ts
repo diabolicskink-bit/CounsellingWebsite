@@ -3,6 +3,8 @@ import { listDayAppointments, listPersonalAppointments, listUpcomingAppointments
 import { loadBillingBatch, loadOutstanding } from "./services/billing.ts";
 import { loadClientFile, loadClientNote } from "./services/clientFile.ts";
 import { loadPracticeReview } from "./services/practiceReview.ts";
+import { loadPracticeReport } from "./services/practiceReport.ts";
+import type { PracticePeriod } from "../../shared/practicePeriod.ts";
 import { createZandaTransport, type ZandaDependencies } from "./transport.ts";
 
 /** Refresh bypasses completed cache entries for this read and its linked records. */
@@ -27,6 +29,7 @@ export function createZandaClient(dependencies: ZandaDependencies) {
     getBillingStatus: (cursor?: string, options?: ReadOptions) => loadBillingBatch(read(options), { cursor }),
     getOutstanding: (options?: ReadOptions) => loadOutstanding(read(options)),
     getPracticeReview: (options?: ReadOptions) => loadPracticeReview(read(options)),
+    getPracticeReport: (period: PracticePeriod, options?: ReadOptions) => loadPracticeReport(read(options), period),
   };
 }
 

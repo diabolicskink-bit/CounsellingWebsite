@@ -78,6 +78,21 @@ test("rejects malformed, mixed, and out-of-bounds selections", () => {
   }
 });
 
+test("practice accepts only complete Perth days and always applies the bot filter", () => {
+  const midnight = new Date("2026-09-30T16:00:00Z");
+  const query = { report: "practice", start: "2026-07-01", end: "2026-09-30" };
+  const result = getAnalyticsSelection(query, midnight);
+  assert.equal(result.type, "valid");
+  assert.equal(result.selection.type, "practice");
+  assert.equal(result.selection.period.days, 92);
+  for (const patch of [
+    { start: "2026-06-30" }, { start: "2026-09-30", end: "2026-10-01" },
+    { end: "" }, { bots: "include" }, { month: "2026-09" }, { start: ["2026-09-01"] },
+  ]) {
+    assert.equal(getAnalyticsSelection({ ...query, ...patch }, midnight).type, "invalid", JSON.stringify(patch));
+  }
+});
+
 test("referrer selection supports bot inclusion and the inclusive 366-day boundary", () => {
   const referrerSelection = {
     type: "referrers",

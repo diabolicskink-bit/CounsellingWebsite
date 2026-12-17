@@ -334,6 +334,33 @@ function isOverviewReport(report: UnknownRecord) {
     && isArrayOf(report.enquiries, isOverviewEnquiryEvent);
 }
 
+function isWebsiteActivityTotals(value: unknown) {
+  return isRecord(value)
+    && isNonNegativeInteger(value.visitors)
+    && isNonNegativeInteger(value.visits)
+    && isNonNegativeInteger(value.returning)
+    && value.visitors <= value.visits
+    && value.returning <= value.visits
+    && isNonNegativeInteger(value.paid)
+    && isNonNegativeInteger(value.repeatPaid)
+    && isNonNegativeInteger(value.direct)
+    && isNonNegativeInteger(value.referral)
+    && isNonNegativeInteger(value.internal)
+    && value.paid + value.repeatPaid + value.direct + value.referral + value.internal === value.visits
+    && isNonNegativeInteger(value.pageViews)
+    && isNonNegativeInteger(value.activeSeconds)
+    && isNonNegativeInteger(value.forms)
+    && isNonNegativeInteger(value.emailClicks)
+    && isNonNegativeInteger(value.phoneClicks)
+    && isNonNegativeInteger(value.failures);
+}
+
+function isPracticeReport(report: UnknownRecord) {
+  return hasDateRange(report)
+    && isWebsiteActivityTotals(report.current)
+    && isWebsiteActivityTotals(report.previous);
+}
+
 // Keyed by report type so that adding a report to the union without a validator fails to compile.
 const reportValidators: Readonly<Record<AnalyticsReportType, (report: UnknownRecord) => boolean>> = {
   daily: isDailyReport,
@@ -343,6 +370,7 @@ const reportValidators: Readonly<Record<AnalyticsReportType, (report: UnknownRec
   monthly: isMonthlyReport,
   overview: isOverviewReport,
   pageViews: isPageViewsReport,
+  practice: isPracticeReport,
   referrers: isReferrersReport,
   visitor: isVisitorReport,
 };

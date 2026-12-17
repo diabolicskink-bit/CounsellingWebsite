@@ -275,9 +275,9 @@ overview_events AS (
 )
 `;
 
-// The morning email uses a single Perth day. Aggregate separately so multiple page views
+// Shared by Practice and the morning email. Aggregate separately so multiple page views
 // and multiple enquiries on the same visit cannot multiply one another.
-export const morningAnalyticsSql = `
+export const websiteActivitySql = `
 WITH ${overviewCtes}
 SELECT *
 FROM (

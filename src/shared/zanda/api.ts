@@ -2,11 +2,15 @@ import type { AppointmentRequest, AppointmentResponse, PersonalResponse, ReviewR
 import type { BillingBatch, BillingRequest, OutstandingSummary } from "./billing.ts";
 import type { ClientFileRequest, ClientFileResponse, ClientNoteRequest, ClientNoteResponse } from "./client.ts";
 import { isBillingCursor, isRecord, parseZandaId } from "./validation.ts";
+import { getPerthDateKey } from "../dates.ts";
+import { practicePeriod, type PracticePeriod } from "../practicePeriod.ts";
+import type { PracticeResponse } from "./practiceReport.ts";
 
 export type AppointmentsApiRequest =
   | { type: "upcoming" }
   | { type: "personal" }
   | { type: "review" }
+  | { type: "practice"; period: PracticePeriod }
   | { type: "outstanding" }
   | ({ type: "billing" } & BillingRequest)
   | ({ type: "appointment" } & AppointmentRequest)
@@ -14,7 +18,7 @@ export type AppointmentsApiRequest =
   | ({ type: "note" } & ClientNoteRequest);
 
 export type AppointmentsApiResponse =
-  | UpcomingResponse | PersonalResponse | ReviewResponse | OutstandingSummary | BillingBatch
+  | UpcomingResponse | PersonalResponse | ReviewResponse | PracticeResponse | OutstandingSummary | BillingBatch
   | AppointmentResponse | ClientFileResponse | ClientNoteResponse;
 
 /** Request paths and headers for the private Zanda dashboard. */
@@ -27,6 +31,7 @@ export const appointmentsApiUrls = {
   upcoming: appointmentsApiPath,
   personal: `${appointmentsApiPath}?personal=1`,
   review: `${appointmentsApiPath}?review=1`,
+  practice: ({ start, end }: PracticePeriod) => `${appointmentsApiPath}?practice=1&start=${start}&end=${end}`,
   outstanding: `${appointmentsApiPath}?outstanding=1`,
   billing: `${appointmentsApiPath}?billing=1`,
   appointment: ({ appointmentId }: AppointmentRequest) => `${appointmentsApiPath}?id=${appointmentId}`,
@@ -53,6 +58,10 @@ export function readAppointmentsRequest(
       return query.personal === "1" ? { type: "personal" } : null;
     case "review":
       return query.review === "1" ? { type: "review" } : null;
+    case "end&practice&start": {
+      const period = practicePeriod(query.start, query.end, getPerthDateKey());
+      return query.practice === "1" && period ? { type: "practice", period } : null;
+    }
     case "outstanding":
       return query.outstanding === "1" ? { type: "outstanding" } : null;
     case "billing":
