@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { dayEntries, overviewSchedule } from "../../../src/dashboard/overview/overviewSchedule.ts";
+import { agendaDay, dayEntries, daySummary, overviewSchedule } from "../../../src/dashboard/overview/overviewSchedule.ts";
 import { unansweredFailures } from "../../../src/dashboard/overview/websiteTrend.ts";
 
 const now = Date.parse("2027-01-01T10:00:00+08:00");
@@ -36,6 +36,27 @@ test("Overview marks ended bookings without an outcome and shows only longer fre
   assert.deepEqual(slots.map(slot => slot.label), ["No outcome", "No Show", null, null]);
   assert.equal(following.id, 4);
   assert.deepEqual(dayEntries(slots).map(entry => entry.kind === "free" ? entry.minutes : entry.slot.id), [1, 2, 3, 40, 4]);
+});
+
+test("only the agenda counts personal time and an overlap cannot appear as free time or count twice", () => {
+  const { slots, focus } = overviewSchedule([
+    { ...session, id: 1 },
+    { ...session, id: 2, startAt: "12:00", endAt: "12:50" },
+  ], now);
+  const block = { start: now + 40 * 60_000, finish: now + 95 * 60_000, title: "Dentist" };
+  const day = agendaDay(session.date, slots, [block]);
+  assert.deepEqual(dayEntries(day.bookings).map(entry => entry.kind), ["session", "personal", "session"]);
+  assert.equal(day.minutes, 145);
+  assert.equal(daySummary(slots, session.date).minutes, 100);
+  assert.equal(focus.id, 1);
+  assert.deepEqual(dayEntries(slots, false).map(entry => entry.kind), ["session", "session"]);
+});
+
+test("overnight personal time is shown on each affected Perth day, ending at midnight exclusively", () => {
+  const block = { start: Date.parse("2026-12-31T15:00Z"), finish: Date.parse("2027-01-01T16:00Z"), title: null };
+  assert.equal(agendaDay("2026-12-31", [], [block]).minutes, 60);
+  assert.equal(agendaDay("2027-01-01", [], [block]).minutes, 1440);
+  assert.equal(agendaDay("2027-01-02", [], [block]).bookings.length, 0);
 });
 
 test("a failed form send stays on the to-do list until the same browser sends an enquiry", () => {

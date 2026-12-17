@@ -1,13 +1,15 @@
-import { getPerthDateKey } from "../../../shared/dates.ts";
+import { getPerthDateKey, perthTimestamp } from "../../../shared/dates.ts";
 import { type AppointmentInvoice, invoiceStatus } from "../../../shared/zanda/billing.ts";
 import type {
-  AppointmentClientDetail, AppointmentClientSummary, AppointmentResponse, UpcomingResponse,
+  AppointmentClientDetail, AppointmentClientSummary, AppointmentResponse, PersonalResponse, UpcomingResponse,
 } from "../../../shared/zanda/appointments.ts";
 import { overviewDaysAhead, withdrawnAttendanceStates } from "../../../shared/zanda/session.ts";
 import type { ZandaResources } from "../endpoints/index.ts";
+import type { Appointment } from "../endpoints/appointments.ts";
 import type { Invoice } from "../endpoints/invoices.ts";
 import type { Profile } from "../endpoints/profiles.ts";
 import { zandaFailure, type Result } from "../errors.ts";
+import { toZandaDateTime } from "../values.ts";
 
 export function toClientSummary({ name, clientType, timeZone }: Profile): AppointmentClientSummary {
   return { name, clientType, timeZone };
@@ -46,14 +48,22 @@ function toAppointmentInvoice(invoice: Invoice, appointmentId: number): Appointm
   return { status: invoiceStatus(totals), ...totals, number, payer: payer ?? client, issued, due, emailed, items };
 }
 
-export async function listUpcomingAppointments(zanda: ZandaResources): Promise<Result<UpcomingResponse>> {
+function overviewRange() {
   const now = Date.now();
-  const result = await zanda.appointments.list({
+  return {
     since: getPerthDateKey(new Date(now)),
     until: getPerthDateKey(new Date(now + overviewDaysAhead * 86_400_000)),
-  });
+  };
+}
+
+function isClientBooking(booking: Appointment) {
+  return !booking.personal && !withdrawnAttendanceStates.has(booking.fields.attendanceState);
+}
+
+export async function listUpcomingAppointments(zanda: ZandaResources): Promise<Result<UpcomingResponse>> {
+  const result = await zanda.appointments.list(overviewRange());
   if (result.type === "failed") return result;
-  const scheduled = result.records.filter(({ fields }) => !withdrawnAttendanceStates.has(fields.attendanceState));
+  const scheduled = result.records.filter(isClientBooking);
   const profiles = await zanda.profiles.getMany(scheduled.flatMap(({ clientIds }) => clientIds));
   return {
     type: "loaded",
@@ -63,15 +73,29 @@ export async function listUpcomingAppointments(zanda: ZandaResources): Promise<R
   };
 }
 
+export async function listPersonalAppointments(zanda: ZandaResources): Promise<Result<PersonalResponse>> {
+  const { since, until } = overviewRange();
+  const midnight = perthTimestamp(`${since}T00:00`);
+  // Zanda filters by start, so include the previous week to catch blocks still in progress.
+  const result = await zanda.personalAppointments({
+    since: getPerthDateKey(new Date(midnight - 7 * 86_400_000)), until,
+  });
+  if (result.type === "failed") return result;
+  const personal: PersonalResponse["personal"] = [];
+  for (const { start, finish, title } of result.records) {
+    if (finish === null || finish <= start) return zandaFailure("invalid_response");
+    if (finish > midnight) personal.push({ start, finish, title });
+  }
+  return { type: "loaded", personal };
+}
+
 /** Only start times, client display names and personal titles may enter the morning email. */
 export async function listDayAppointments(zanda: ZandaResources, date: string) {
   const [bookings, personal] = await Promise.all([
     zanda.appointments.list({ since: date, until: date }),
-    zanda.personalAppointments(date),
+    zanda.personalAppointments({ since: date, until: date }),
   ]);
-  const clients = bookings.type === "loaded" ? bookings.records.filter(booking =>
-    !booking.personal && !withdrawnAttendanceStates.has(booking.fields.attendanceState)
-  ) : null;
+  const clients = bookings.type === "loaded" ? bookings.records.filter(isClientBooking) : null;
   const profiles = await zanda.profiles.getMany(clients?.flatMap(booking => booking.clientIds) ?? []);
 
   // A failed calendar must be distinguishable from an empty one.
@@ -81,7 +105,7 @@ export async function listDayAppointments(zanda: ZandaResources, date: string) {
       names: resolveLinked(clientIds, profiles, profile => profile.name),
     })) ?? null,
     personal: personal.type === "loaded"
-      ? personal.records.map(({ start, title }) => ({ startAt: start.slice(11, 16), title }))
+      ? personal.records.map(({ start, title }) => ({ startAt: toZandaDateTime(start).slice(11, 16), title }))
       : null,
   };
 }

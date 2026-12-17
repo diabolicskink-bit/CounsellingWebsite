@@ -168,6 +168,7 @@
 .overview-agenda { padding: 0; }
 .overview-agenda .overview-card-head { margin: 20px var(--inset) 16px; }
 .overview-agenda .overview-card-head button { padding: 6px 12px; }
+.overview-agenda .overview-note { margin: 0 var(--inset) 16px; }
 .overview-days { display: grid; padding: 0 var(--inset) 20px; gap: 6px; }
 .overview .overview-days button {
   flex-direction: column;

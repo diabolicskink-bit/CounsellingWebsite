@@ -5,7 +5,11 @@ import { isAppointmentInvoice, type AppointmentInvoice } from "./billing.ts";
 export type AppointmentRequest = { appointmentId: number };
 export type AppointmentResponse = { appointment: AppointmentDetail };
 export type UpcomingResponse = { appointments: UpcomingAppointment[] };
+export type PersonalResponse = { personal: PersonalAppointment[] };
 export type ReviewResponse = { review: PracticeReview };
+
+/** Personal blocks may span several days. Both endpoints are epoch milliseconds. */
+export type PersonalAppointment = { start: number; finish: number; title: string | null };
 
 /** Dates are Perth date keys (YYYY-MM-DD) and times are 24-hour Perth times (HH:MM). */
 export type AppointmentSchedule = {
@@ -135,6 +139,17 @@ function isAppointmentDetail(value: unknown, expectedId: number): value is Appoi
 export function readUpcomingAppointments(body: unknown): UpcomingAppointment[] | undefined {
   return isRecord(body) && Array.isArray(body.appointments) && body.appointments.every(isUpcomingAppointment)
     ? body.appointments
+    : undefined;
+}
+
+function isPersonalAppointment(value: unknown): value is PersonalAppointment {
+  return isRecord(value) && isCount(value.start) && isCount(value.finish)
+    && value.finish > value.start && isNullableString(value.title);
+}
+
+export function readPersonalAppointments(body: unknown): PersonalAppointment[] | undefined {
+  return isRecord(body) && Array.isArray(body.personal) && body.personal.every(isPersonalAppointment)
+    ? body.personal
     : undefined;
 }
 

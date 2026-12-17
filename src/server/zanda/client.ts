@@ -1,5 +1,5 @@
 import { createResources } from "./endpoints/index.ts";
-import { listDayAppointments, listUpcomingAppointments, loadAppointment } from "./services/agenda.ts";
+import { listDayAppointments, listPersonalAppointments, listUpcomingAppointments, loadAppointment } from "./services/agenda.ts";
 import { loadBillingBatch, loadOutstanding } from "./services/billing.ts";
 import { loadClientFile, loadClientNote } from "./services/clientFile.ts";
 import { loadPracticeReview } from "./services/practiceReview.ts";
@@ -18,6 +18,7 @@ export function createZandaClient(dependencies: ZandaDependencies) {
     checkConnection,
     listDayAppointments: (date: string) => listDayAppointments(read({ refresh: true }), date),
     listUpcomingAppointments: (options?: ReadOptions) => listUpcomingAppointments(read(options)),
+    listPersonalAppointments: (options?: ReadOptions) => listPersonalAppointments(read(options)),
     getAppointment: (id: number, options?: ReadOptions) => loadAppointment(read(options), id),
     getClientFile: (appointmentId: number, clientId: number, options?: ReadOptions) =>
       loadClientFile(read(options), { appointmentId, clientId }),

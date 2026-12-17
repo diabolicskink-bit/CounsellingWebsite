@@ -1,4 +1,5 @@
-import type { UpcomingAppointment } from "../../shared/zanda/appointments.ts";
+import { perthTimestamp } from "../../shared/dates.ts";
+import type { PersonalAppointment, UpcomingAppointment } from "../../shared/zanda/appointments.ts";
 import { sessionStatus } from "../practice/sessionTime.ts";
 
 /** Breaks shorter than this are routine changeovers, not free time worth showing. */
@@ -13,16 +14,41 @@ export function overviewSchedule(appointments: UpcomingAppointment[], now: numbe
   return { slots, focus: open[0], following: open[1] };
 }
 
-type DayEntry = { kind: "session"; slot: SessionSlot } | { kind: "free"; minutes: number };
+type ScheduleSlot = SessionSlot | PersonalAppointment;
+type DayEntry =
+  | { kind: "session"; slot: SessionSlot }
+  | { kind: "personal"; slot: PersonalAppointment }
+  | { kind: "free"; minutes: number };
 
-/** One day's sessions with the longer free stretches between them. Overlapping bookings leave no gap. */
-export function dayEntries(slots: SessionSlot[]): DayEntry[] {
+/** Only the Schedule card combines both calendars. Clip multi-day personal blocks to each Perth day. */
+export function agendaDay(date: string, sessions: SessionSlot[], personal: PersonalAppointment[]) {
+  const midnight = perthTimestamp(`${date}T00:00`);
+  const tomorrow = midnight + 86_400_000;
+  const blocks = personal.filter(item => item.start < tomorrow && item.finish > midnight)
+    .map(({ start, finish, title }) => ({
+      title, start: Math.max(start, midnight), finish: Math.min(finish, tomorrow),
+    }));
+  const bookings = [...sessions.filter(slot => slot.date === date), ...blocks]
+    .sort((a, b) => a.start - b.start);
+
+  // Count overlapping time once, even if a personal block contains a whole session.
+  let busyUntil = midnight;
+  let minutes = 0;
+  for (const slot of bookings) {
+    minutes += Math.max(0, slot.finish - Math.max(busyUntil, slot.start)) / 60_000;
+    busyUntil = Math.max(busyUntil, slot.finish);
+  }
+  return { date, bookings, minutes: Math.round(minutes) };
+}
+
+/** Only show free time once both calendars are available. */
+export function dayEntries(slots: ScheduleSlot[], showFree = true): DayEntry[] {
   const entries: DayEntry[] = [];
   let busyUntil: number | undefined;
   for (const slot of slots) {
     const minutes = busyUntil === undefined ? 0 : (slot.start - busyUntil) / 60_000;
-    if (minutes >= minimumFreeMinutes) entries.push({ kind: "free", minutes });
-    entries.push({ kind: "session", slot });
+    if (showFree && minutes >= minimumFreeMinutes) entries.push({ kind: "free", minutes });
+    entries.push("title" in slot ? { kind: "personal", slot } : { kind: "session", slot });
     busyUntil = Math.max(busyUntil ?? slot.finish, slot.finish);
   }
   return entries;

@@ -2,7 +2,7 @@ import { ArrowRight, CheckCheck, Clock3, Globe2, MapPin, Tag } from "lucide-reac
 import { Link } from "react-router-dom";
 import { getPerthDateKey } from "../../shared/dates";
 import { overviewDaysAhead } from "../../shared/zanda/session";
-import { readPracticeReview, readUpcomingAppointments } from "../../shared/zanda/appointments";
+import { readPersonalAppointments, readPracticeReview, readUpcomingAppointments } from "../../shared/zanda/appointments";
 import { readOutstanding } from "../../shared/zanda/billing";
 import { appointmentsApiUrls } from "../../shared/zanda/api";
 import { formatDate, formatTime, shiftDateKey, formatDayLabel, plural, relativeDay } from "../format";
@@ -83,6 +83,7 @@ type OverviewProps = { now: number; today: string };
 
 function PracticeOverview({ now, today }: OverviewProps) {
   const appointments = useZandaResource(appointmentsApiUrls.upcoming, readUpcomingAppointments);
+  const personal = useZandaResource(appointmentsApiUrls.personal, readPersonalAppointments);
   const review = useZandaResource(appointmentsApiUrls.review, readPracticeReview);
   const billing = useZandaResource(appointmentsApiUrls.outstanding, readOutstanding);
   const website = useAnalyticsReport(websiteReportUrl, "overview");
@@ -94,8 +95,11 @@ function PracticeOverview({ now, today }: OverviewProps) {
     { label: "billing", ...billing },
     { label: "website enquiries", status: website.status, retry: website.retry },
   ];
-  const loading = checks.some(check => check.status === "loading");
-  const refresh = () => checks.forEach(check => check.retry());
+  const loading = personal.status === "loading" || checks.some(check => check.status === "loading");
+  const refresh = () => {
+    checks.forEach(check => check.retry());
+    personal.retry();
+  };
 
   return (
     <DashboardShell title="Overview" status={loading ? "loading" : "ready"} onRefresh={refresh}>
@@ -118,7 +122,9 @@ function PracticeOverview({ now, today }: OverviewProps) {
               </>}
             </section>
           )}
-          {appointments.data && <Agenda slots={slots} today={today} />}
+          {(appointments.data || personal.data) && (
+            <Agenda slots={slots} today={today} now={now} personal={personal} clientStatus={appointments.status} />
+          )}
           <Website report={website.report} status={website.status} retry={website.retry} today={today} />
         </div>
 

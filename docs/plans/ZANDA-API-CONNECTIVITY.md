@@ -37,7 +37,7 @@ Each [endpoint module](../../src/server/zanda/endpoints/index.ts) owns its reque
 | Resource | Operations and interpretation |
 | --- | --- |
 | [Appointments](../../src/server/zanda/endpoints/appointments.ts) | Read one booking, linked bookings, a Perth date range or a client’s history. Keep seconds for ordering and preserve unavailable links. |
-| [Personal appointments](../../src/server/zanda/endpoints/personalAppointments.ts) | Read active blocks starting on one Perth day from the [separate personal calendar endpoint](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json). Keep the start and title for the morning email. |
+| [Personal appointments](../../src/server/zanda/endpoints/personalAppointments.ts) | Read active blocks by Perth start date from the [separate personal calendar endpoint](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json). The Overview schedule uses times and titles. The morning email uses only the start and title. |
 | [Profiles](../../src/server/zanda/endpoints/profiles.ts) | Read one or more client profiles. Separate the API ID from the number staff use and interpret names, contact details and custom fields. |
 | [Invoices](../../src/server/zanda/endpoints/invoices.ts) | Read linked invoices, a practice batch or a client’s unpaid invoices. Calculate totals in cents and convert session timestamps to Perth time. |
 | [Notes](../../src/server/zanda/endpoints/notes.ts) | List client or practice notes and read one note’s text fields. Leave attachments and drawings out. |

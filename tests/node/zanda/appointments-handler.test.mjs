@@ -5,6 +5,7 @@ import { createLocalAppointmentsMiddleware } from "../../../scripts/dev/zandaPlu
 import { createZandaClient } from "../../../src/server/zanda/client.ts";
 import {
   readAppointmentDetail,
+  readPersonalAppointments,
   readPracticeReview,
   readUpcomingAppointments,
 } from "../../../src/shared/zanda/appointments.ts";
@@ -89,6 +90,39 @@ test("each accepted query reaches one named Zanda operation", async () => {
   assert.deepEqual([list.statusCode, detail.statusCode], [200, 200]);
   assert.deepEqual(readUpcomingAppointments(list.body), [summary]);
   assert.deepEqual(readAppointmentDetail(detail.body, 19), appointment);
+});
+
+test("the schedule reads only personal times and titles, including blocks crossing Perth midnight", async context => {
+  context.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-31T23:00:00Z") });
+  const block = {
+    id: 123, title: "Dentist", isActive: true, notes: "private", location: { name: "private" },
+    start: "2026-12-31T15:45:00Z", end: "2027-01-01T00:30:00+08:00",
+  };
+  const queries = [];
+  const client = createZandaClient({ apiKey: "synthetic", fetch: async url => {
+    const { pathname, searchParams } = new URL(url);
+    queries.push({ pathname, ...Object.fromEntries(searchParams) });
+    const records = [
+      block,
+      { ...block, end: "2026-12-31T16:00:00Z" },
+      { ...block, isActive: false },
+      { ...block, title: null, start: "2027-01-08T20:00", end: "2027-01-08T21:00" },
+      { ...block, start: "2027-01-09T09:00", end: "2027-01-09T10:00" },
+    ];
+    return Response.json({ pageSize: 100, hasNextPage: false, items: records.map(data => ({ data })) },
+      { headers: { "Content-Type": "application/vnd.zandaapi+json" } });
+  } });
+  const query = Object.fromEntries(new URL(appointmentsApiUrls.personal, "https://example.test").searchParams);
+  const result = await invoke(createAppointmentsHandler(() => client), { method: "GET", query });
+  assert.equal(result.statusCode, 200);
+  assert.equal(queries.length, 1);
+  assert.equal(queries[0].pathname, "/api/v1/personal-appointments");
+  assert.equal(queries[0].dateTo, "2027-01-08T23:59:59");
+  assert.deepEqual(readPersonalAppointments(result.body), [
+    { title: "Dentist", start: Date.parse(block.start), finish: Date.parse(block.end) },
+    { title: null, start: Date.parse("2027-01-08T12:00Z"), finish: Date.parse("2027-01-08T13:00Z") },
+  ]);
+  assert.equal(readPersonalAppointments({ personal: [{ title: "Invalid", start: 12, finish: 4 }] }), undefined);
 });
 
 test("Overview and booking details share profiles until expiry or manual refresh", async context => {
@@ -177,7 +211,7 @@ test("other methods and queries are refused before Zanda is contacted", async ()
     { id: ["19", "20"] }, { id: "19", extra: "1" }, { visitor: "19" },
     { brief: "42" }, { id: "19", brief: "42" }, { client: "42" }, { id: "19", client: ["42", "43"] },
     { id: "19", client: "42", extra: "1" }, { id: "19", client: "42", note: "0" }, { client: "42", note: "70" },
-    { review: "0" }, { review: "1", outstanding: "1" },
+    { review: "0" }, { review: "1", outstanding: "1" }, { personal: "0" }, { personal: "1", id: "19" },
   ]) {
     assert.equal((await invoke(handler, { method: "GET", query })).statusCode, 400, JSON.stringify(query));
   }

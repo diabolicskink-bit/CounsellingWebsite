@@ -1,10 +1,11 @@
-import type { AppointmentRequest, AppointmentResponse, ReviewResponse, UpcomingResponse } from "./appointments.ts";
+import type { AppointmentRequest, AppointmentResponse, PersonalResponse, ReviewResponse, UpcomingResponse } from "./appointments.ts";
 import type { BillingBatch, BillingRequest, OutstandingSummary } from "./billing.ts";
 import type { ClientFileRequest, ClientFileResponse, ClientNoteRequest, ClientNoteResponse } from "./client.ts";
 import { isBillingCursor, isRecord, parseZandaId } from "./validation.ts";
 
 export type AppointmentsApiRequest =
   | { type: "upcoming" }
+  | { type: "personal" }
   | { type: "review" }
   | { type: "outstanding" }
   | ({ type: "billing" } & BillingRequest)
@@ -13,7 +14,7 @@ export type AppointmentsApiRequest =
   | ({ type: "note" } & ClientNoteRequest);
 
 export type AppointmentsApiResponse =
-  | UpcomingResponse | ReviewResponse | OutstandingSummary | BillingBatch
+  | UpcomingResponse | PersonalResponse | ReviewResponse | OutstandingSummary | BillingBatch
   | AppointmentResponse | ClientFileResponse | ClientNoteResponse;
 
 /** Request paths and headers for the private Zanda dashboard. */
@@ -24,6 +25,7 @@ export const billingCursorHeader = "x-billing-cursor";
 /** The request for each dashboard view. The handler accepts exactly these query shapes. */
 export const appointmentsApiUrls = {
   upcoming: appointmentsApiPath,
+  personal: `${appointmentsApiPath}?personal=1`,
   review: `${appointmentsApiPath}?review=1`,
   outstanding: `${appointmentsApiPath}?outstanding=1`,
   billing: `${appointmentsApiPath}?billing=1`,
@@ -47,6 +49,8 @@ export function readAppointmentsRequest(
   switch (keys) {
     case "":
       return { type: "upcoming" };
+    case "personal":
+      return query.personal === "1" ? { type: "personal" } : null;
     case "review":
       return query.review === "1" ? { type: "review" } : null;
     case "outstanding":
