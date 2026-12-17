@@ -1,73 +1,18 @@
-import { useCallback, useState } from "react";
-import { ArrowUpRight, CalendarRange, ChevronLeft, ChevronRight, Globe2, LoaderCircle } from "lucide-react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useCallback } from "react";
+import { ArrowUpRight, Globe2, LoaderCircle } from "lucide-react";
+import { Link } from "react-router-dom";
 import { privateRoutePaths } from "../../../app/routes";
-import { getPerthDateKey } from "../../../shared/dates";
-import { maxPracticeDays, practicePeriod, type PracticePeriod } from "../../../shared/practicePeriod";
 import type { PracticeAnalyticsReport, WebsiteActivityTotals } from "../../../shared/reporting/reports";
 import { appointmentsApiUrls } from "../../../shared/zanda/api";
 import { readPracticeReport } from "../../../shared/zanda/practiceReport";
 import useAnalyticsReport from "../../analytics/reports/useAnalyticsReport";
 import { DashboardShell } from "../../DashboardShell";
-import { formatDate, plural, shiftDateKey, shiftMonthKey } from "../../format";
-import useNow from "../../useNow";
+import { plural, shiftDateKey } from "../../format";
 import useZandaResource from "../useZandaResource";
 import { Attendance, Continuity, SessionMix } from "./PracticeDetails";
 import { Change, PracticeTrend } from "./PracticeTrend";
+import { PeriodPicker, useReportPeriod } from "./ReportPeriod";
 import "./practice.css";
-
-function PeriodPicker({ period, today, onChange }: {
-  period: PracticePeriod; today: string; onChange: (start: string, end: string) => void;
-}) {
-  const [editing, setEditing] = useState(false);
-  const [invalid, setInvalid] = useState(false);
-  const { start, end, days, previousStart, previousEnd } = period;
-  const yesterday = shiftDateKey(today, -1);
-  const month = today.slice(0, 7);
-  const options = [
-    { label: "7 days", start: shiftDateKey(today, -7), end: yesterday },
-    { label: "28 days", start: shiftDateKey(today, -28), end: yesterday },
-    { label: "12 weeks", start: shiftDateKey(today, -84), end: yesterday },
-    { label: "Last month", start: `${shiftMonthKey(month, -1)}-01`, end: shiftDateKey(`${month}-01`, -1) },
-  ];
-  const selected = options.find(option => start === option.start && end === option.end);
-  function apply(first: string, last: string) {
-    if (!practicePeriod(first, last, today)) {
-      setInvalid(true);
-      return;
-    }
-    setEditing(false);
-    onChange(first, last);
-  }
-  return (
-    <header className="practice-heading">
-      <h1>Practice report</h1>
-      <div className="practice-ranges">
-        {options.map(option => <button key={option.label} type="button" aria-pressed={option === selected && !editing}
-          onClick={() => apply(option.start, option.end)}>{option.label}</button>)}
-        <button type="button" aria-pressed={!selected || editing} aria-expanded={editing}
-          onClick={() => { setEditing(!editing); setInvalid(false); }}><CalendarRange size={15} /> Custom</button>
-      </div>
-      <div className="practice-dates">
-        <button type="button" aria-label="Previous period" onClick={() => apply(previousStart, previousEnd)}><ChevronLeft size={17} /></button>
-        <strong>{formatDate(start, true)}{start !== end && ` – ${formatDate(end, true)}`}</strong>
-        <button type="button" aria-label="Next period" disabled={shiftDateKey(end, days) >= today}
-          onClick={() => apply(shiftDateKey(start, days), shiftDateKey(end, days))}><ChevronRight size={17} /></button>
-        <span>Compared with {formatDate(previousStart, true)}{previousStart !== previousEnd && ` – ${formatDate(previousEnd, true)}`}</span>
-      </div>
-      {editing && <form onSubmit={event => {
-        event.preventDefault();
-        const data = new FormData(event.currentTarget);
-        apply(String(data.get("start")), String(data.get("end")));
-      }}>
-        <label>From <input type="date" name="start" required defaultValue={start} max={yesterday} /></label>
-        <label>To <input type="date" name="end" required defaultValue={end} max={yesterday} /></label>
-        <button type="submit">Apply dates</button>
-        <span role="status">{invalid ? "Check the date order and range. " : ""}Choose up to {maxPracticeDays} complete days.</span>
-      </form>}
-    </header>
-  );
-}
 
 function enquiries(totals: WebsiteActivityTotals) {
   return totals.forms + totals.phoneClicks + totals.emailClicks;
@@ -102,10 +47,7 @@ function WebsiteNumbers({ report, compare }: { report: PracticeAnalyticsReport; 
 }
 
 export default function PracticePage() {
-  const [params, setParams] = useSearchParams();
-  const today = getPerthDateKey(new Date(useNow()));
-  const period = practicePeriod(params.get("start"), params.get("end"), today)
-    ?? practicePeriod(shiftDateKey(today, -28), shiftDateKey(today, -1), today)!;
+  const { period, today, onChange } = useReportPeriod();
   const { start, end } = period;
   const readReport = useCallback((body: unknown) => readPracticeReport(body, start, end), [start, end]);
   const practice = useZandaResource(appointmentsApiUrls.practice(period), readReport);
@@ -118,8 +60,7 @@ export default function PracticePage() {
     <DashboardShell title="Practice report" status={loading ? "loading" : "ready"}
       onRefresh={() => { practice.retry(); website.retry(); }}>
       <div className="practice-report">
-        <PeriodPicker key={dates} period={period} today={today}
-          onChange={(start, end) => setParams({ start, end })} />
+        <PeriodPicker title="Practice report" period={period} today={today} onChange={onChange} />
         {report ? <>
           <PracticeTrend key={dates} report={report} period={period} />
           <SessionMix report={report} />

@@ -90,29 +90,41 @@ function seen({ clients }: PracticeTotals) {
 }
 
 export function Continuity({ report }: { report: PracticeReport }) {
-  const { current, previous, continuing } = report;
+  const { start, end, current, previous, continuing } = report;
   const { clients } = current;
   const total = seen(current);
-  const breakdown = [
-    ["One session", clients.once], ["Two sessions", clients.twice], ["Three or more", clients.more],
-  ] as const;
+  const linked = totalFigures(current).held - clients.unlinked;
+  const repeat = clients.twice + clients.more;
   const earlier = seen(previous);
   const incomplete = clients.unlinked + previous.clients.unlinked > 0;
   return (
     <section className="practice-panel practice-continuity">
-      <h2><UsersRound size={19} /> Client continuity</h2>
+      <div className="practice-line">
+        <h2><UsersRound size={19} /> Client continuity</h2>
+        <Link to={`${privateRoutePaths.continuity}?start=${start}&end=${end}`}>
+          Explore continuity <ArrowUpRight size={15} />
+        </Link>
+      </div>
       <div className="practice-highlight">
         <strong>{total}</strong>
-        <span>client records seen{!incomplete && <Change value={total} prior={earlier} />}</span>
+        <span>
+          {total === 1 ? "unique client record seen" : "unique client records seen"}
+          {!incomplete && <Change value={total} prior={earlier} />}
+        </span>
       </div>
-      {breakdown.map(([label, count]) => <div className="practice-distribution" key={label}>
-        <span>{label}</span>
-        <div><i style={{ width: `${total ? count * 100 / total : 0}%` }} /></div>
-        <strong>{count}</strong>
-      </div>)}
+      <dl className="practice-continuity-stats">
+        <div>
+          <dt>Sessions per record</dt>
+          <dd>{total ? (linked / total).toFixed(1) : "—"}<small>{plural(linked, "linked session")}</small></dd>
+        </div>
+        <div>
+          <dt>Records with 2+ sessions</dt>
+          <dd>{repeat}<small>{total ? `${Math.round(100 * repeat / total)}% of records` : "No linked records"}</small></dd>
+        </div>
+      </dl>
       <p className="practice-takeaway">
-        {earlier ? <><strong>{continuing} of {earlier}</strong> client records seen in the previous period also had a session in this one.</>
-          : "No client records were seen in the previous period."}
+        {earlier ? <><strong>{continuing} of {earlier}</strong> {earlier === 1 ? "record" : "records"} from the previous period also had a session in this one.</>
+          : "No client records were linked to sessions in the previous period."}
       </p>
       <p className="practice-note">
         A couple sharing one Zanda profile counts once.

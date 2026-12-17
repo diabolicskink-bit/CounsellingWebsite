@@ -1,0 +1,145 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { createAppointmentsHandler } from "../../../api/analytics/appointments.ts";
+import { createZandaClient } from "../../../src/server/zanda/client.ts";
+import { practicePeriod } from "../../../src/shared/practicePeriod.ts";
+import { appointmentsApiUrls, readAppointmentsRequest } from "../../../src/shared/zanda/api.ts";
+import { readContinuityReport } from "../../../src/shared/zanda/continuity.ts";
+import { createResponse } from "../support/http-response.mjs";
+
+const period = practicePeriod("2027-01-01", "2027-01-07", "2027-01-08");
+const query = Object.fromEntries(new URL(appointmentsApiUrls.continuity(period), "https://example.test").searchParams);
+const initial = { flag: "Initial Appointment" };
+
+function session(id, client, date, changes) {
+  return {
+    id: 90000 + id, date, startAt: "09:00", endAt: "09:50", isActive: true, attendanceState: "Completed",
+    clients: [{ id: client, name: "private" }], invoices: [{ id: 70001 }], notes: "private", ...changes,
+  };
+}
+
+async function reportFor(context, { rows, after = [], history = {}, today = "2027-02-11" }) {
+  context.mock.timers.enable({ apis: ["Date"], now: Date.parse(`${today}T12:00:00+08:00`) });
+  const requests = [];
+  const client = createZandaClient({ apiKey: "synthetic", fetch: async url => {
+    const { pathname, searchParams } = new URL(url);
+    const params = Object.fromEntries(searchParams);
+    requests.push({ pathname, ...params });
+    const records = params.clientId ? history[params.clientId] : params.dateFrom === "2027-01-08T00:00:00" ? after : rows;
+    if (!records) return new Response("private error", { status: 503 });
+    return Response.json({ items: records.map(data => ({ data })), pageSize: 100, hasNextPage: false },
+      { headers: { "Content-Type": "application/vnd.zandaapi+json" } });
+  } });
+  const { result, response } = createResponse();
+  await createAppointmentsHandler(() => client)({ method: "GET", query }, response);
+  assert.equal(result.statusCode, 200);
+  assert.equal(result.headers["cache-control"], "private, no-store");
+  assert.ok(requests.every(request => request.pathname === "/api/v1/appointments"));
+  assert.doesNotMatch(JSON.stringify(result.body), /private|clientId|appointmentId|invoiceId|notes|8100\d|900\d\d|70001/);
+  const report = readContinuityReport(result.body, period.start, period.end);
+  assert.ok(report);
+  return { report, requests };
+}
+
+test("continuity accepts only a complete practice period with no client or billing selectors", context => {
+  context.mock.timers.enable({ apis: ["Date"], now: Date.parse("2027-01-07T16:00:00Z") });
+  assert.deepEqual(readAppointmentsRequest(query), { type: "continuity", period });
+  for (const change of [
+    { end: "2027-01-08" }, { start: "2026-02-29" }, { start: "2026-10-07" }, { start: [period.start] },
+    { continuity: "0" }, { client: "81001" }, { practice: "1" },
+  ]) assert.equal(readAppointmentsRequest({ ...query, ...change }), null);
+  assert.equal(readAppointmentsRequest(query, "cursor"), null);
+});
+
+test("continuity distinguishes earlier history from an unknown history and pairs sessions across the boundary", async context => {
+  const { report, requests } = await reportFor(context, {
+    rows: [
+      session(1, 81001, period.previousStart), session(2, 81001, "2026-12-28"),
+      session(3, 81001, "2027-01-05"), session(4, 81001, period.end), session(4, 81001, period.end),
+      session(5, 81002, period.start), session(6, 81003, period.start), session(7, 81004, period.end),
+      session(8, 81005, period.previousEnd), session(9, 81002, period.end, { clients: [] }),
+      session(10, 81002, period.previousStart, { endAt: "09:15" }),
+      session(11, 81002, period.end, { clientCapacity: "Personal Appointment" }),
+      session(12, 81003, period.previousEnd, { attendanceState: "No Show" }),
+    ],
+    history: { 81002: [], 81003: [session(13, 81003, "2026-12-24")], 81004: null },
+    after: [
+      session(14, 81001, "2027-01-08"), session(15, 81001, "2027-02-13", { attendanceState: "Pending" }),
+      session(16, 81002, "2027-02-18", { attendanceState: "Confirmed" }),
+      session(17, 81003, "2027-02-01", { attendanceState: "Pending" }),
+      session(18, 81004, "2027-01-08", { attendanceState: "Cancelled" }), session(19, 81004, "2027-02-19"),
+      session(20, 81005, "2027-01-20"),
+    ],
+  });
+  assert.deepEqual(requests.filter(request => !request.clientId).map(r => [r.dateFrom, r.dateTo]).sort(), [
+    ["2026-12-25T00:00:00", "2027-01-07T23:59:59"], ["2027-01-08T00:00:00", "2027-02-18T23:59:59"],
+  ]);
+  assert.deepEqual(report.current.frequency, [3, 1, 0, 0, 0]);
+  assert.equal(report.current.unlinked, 1);
+  assert.equal(report.previous.clients, 2);
+  assert.deepEqual(report.groups.continuing, { clients: 1, sessions: 2, repeat: 1, flagged: 0 });
+  // Gaps of eight and two days end in January. The December-only pair is excluded.
+  assert.deepEqual(report.gaps, { median: 5, counts: [1, 1, 0, 0, 0] });
+  const { after } = report;
+  assert.equal(after.continuing.attended, 1);
+  assert.equal(after.first.booked, 1);
+  assert.equal(after.returning.unresolved, 1);
+  assert.equal(after.unknown.none, 1);
+  assert.equal(after.absent.attended, 1);
+  assert.equal(readContinuityReport({ report }, period.previousStart, period.previousEnd), undefined);
+  after.continuing.booked++;
+  assert.equal(readContinuityReport({ report }, period.start, period.end), undefined);
+});
+
+test("each period uses its first flagged session per client and observes exactly 28 days", async context => {
+  const { report } = await reportFor(context, {
+    rows: [
+      session(1, 81001, period.previousStart, initial), session(2, 81001, "2026-12-26", initial),
+      session(3, 81001, period.start, initial), session(4, 81001, "2027-01-02", initial),
+      session(5, 81002, period.start, initial), session(6, 81003, period.start, initial),
+      session(7, 81004, period.start, { ...initial, endAt: "09:15" }),
+    ],
+    history: { 81002: [], 81003: [] },
+    after: [
+      session(8, 81001, "2027-01-29"), session(9, 81002, "2027-01-30"),
+      session(10, 81003, "2027-01-28", { attendanceState: "Pending" }),
+    ],
+  });
+  assert.equal(report.groups.continuing.flagged, 1);
+  assert.equal(report.groups.first.flagged, 2);
+  assert.deepEqual(report.after.flagged, { attended: 2, booked: 0, unresolved: 1, none: 0 });
+  assert.deepEqual(report.current.initials, {
+    total: 3, observed: 2, second: 1, third: 1, recent: 0, recentReturned: 0, recentThird: 0, recentBooked: 0, incomplete: 1,
+  });
+  assert.equal(report.previous.initials.total, 1);
+  assert.equal(report.previous.initials.third, 1);
+});
+
+test("an early return stays separate from clients with 28 complete Perth days of follow-up", async context => {
+  const { report } = await reportFor(context, {
+    today: "2027-01-29", history: { 81001: [], 81002: [] },
+    rows: [session(1, 81001, period.start, initial), session(2, 81001, period.end), session(3, 81002, period.end, initial)],
+    after: [session(4, 81001, "2027-01-10"), session(5, 81002, "2027-02-01", { attendanceState: "Pending" })],
+  });
+  assert.deepEqual(report.current.initials, {
+    total: 2, observed: 0, second: 0, third: 0, recent: 2, recentReturned: 1, recentThird: 1, recentBooked: 1, incomplete: 0,
+  });
+});
+
+test("a failed follow-up read cannot imply nobody returned", async context => {
+  const { report } = await reportFor(context, {
+    rows: [session(1, 81001, period.start, initial)], history: { 81001: [] }, after: null,
+  });
+  assert.equal(report.after, null);
+  assert.equal(report.current.initials.incomplete, 1);
+  assert.equal(report.current.initials.observed, 0);
+  assert.equal(report.groups.first.clients, 1);
+});
+
+test("empty periods have no median and require no client histories", async context => {
+  const { report, requests } = await reportFor(context, { rows: [] });
+  assert.equal(report.current.clients, 0);
+  assert.equal(report.previous.clients, 0);
+  assert.equal(report.gaps.median, null);
+  assert.ok(requests.every(request => !request.clientId));
+});

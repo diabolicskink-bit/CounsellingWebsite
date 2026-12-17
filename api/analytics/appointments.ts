@@ -76,6 +76,8 @@ export function createAppointmentsHandler(getClient: () => ZandaClient = configu
         return send(response, client.getPracticeReview(options), ({ review }) => ({ review }));
       case "practice":
         return send(response, client.getPracticeReport(selection.period, options), ({ report }) => ({ report }));
+      case "continuity":
+        return send(response, client.getContinuityReport(selection.period, options), ({ report }) => ({ report }));
     }
   };
 }

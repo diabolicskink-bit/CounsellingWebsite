@@ -153,21 +153,22 @@
 .practice-mix tbody td:nth-child(4) { font-weight: 700; }
 .practice-mix tfoot :is(th, td) { border: none; font-weight: 740; }
 
-/* Client frequency and attendance */
+/* Client continuity and attendance */
 .practice-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 .practice-highlight { gap: 12px; margin: 20px 0; color: var(--report-muted); font-size: .85rem; }
 .practice-highlight strong { font-size: 2.45rem; margin: 0; color: var(--report-ink); }
-.practice-distribution {
+.practice-continuity-stats {
   display: grid;
-  grid-template-columns: 110px 1fr 30px;
-  align-items: center;
-  min-height: 41px;
-  gap: 12px;
-  font-size: .86rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  padding: 18px 0;
+  border-radius: 14px;
+  background: #f7f7fd;
 }
-.practice-distribution strong { text-align: right; }
-.practice-distribution div, .practice-distribution i { height: 11px; display: block; background: #eaf2ee; border-radius: 6px; }
-.practice-distribution i { background: var(--mint); }
+.practice-continuity-stats div { display: flex; flex-direction: column; padding: 0 16px; }
+.practice-continuity-stats div + div { border-left: 1px solid var(--report-line); }
+.practice-continuity-stats dt { flex: 1; color: var(--report-muted); font-size: .83rem; font-weight: 630; }
+.practice-continuity-stats dd { margin: 6px 0 0; font-size: 1.65rem; font-weight: 720; }
 .practice-report .practice-takeaway {
   border-top: 1px solid var(--report-line);
   color: var(--report-ink);
@@ -213,6 +214,6 @@
   .practice-plot { height: 118px; gap: 6px; }
   .practice-axis, .practice-bars button span { font-size: .65rem; }
   .practice-mix :is(th, td) { font-size: .8rem; padding: 12px 9px; }
-  .practice-distribution { grid-template-columns: 104px 1fr 25px; gap: 7px; }
+  .practice-continuity-stats div { padding-inline: 10px; }
   .practice-stack strong { font-size: .68rem; }
 }

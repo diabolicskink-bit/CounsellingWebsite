@@ -1,4 +1,6 @@
-import { getPerthDateKey } from "../shared/dates.ts";
+import { getPerthDateKey, shiftDateKey } from "../shared/dates.ts";
+
+export { shiftDateKey };
 
 const perthTimeFormatter = new Intl.DateTimeFormat("en-AU", {
   hour: "2-digit",
@@ -35,12 +37,6 @@ const shortDayLabel = new Intl.DateTimeFormat("en-AU", { weekday: "short", day: 
 export function parseDateKey(dateKey: string) {
   const [year, month, day] = dateKey.split("-").map(Number);
   return new Date(Date.UTC(year, month - 1, day, 12));
-}
-
-export function shiftDateKey(dateKey: string, offset: number) {
-  const shiftedDate = parseDateKey(dateKey);
-  shiftedDate.setUTCDate(shiftedDate.getUTCDate() + offset);
-  return shiftedDate.toISOString().slice(0, 10);
 }
 
 export function formatDate(dateKey: string, compact = false) {

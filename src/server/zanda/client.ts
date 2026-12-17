@@ -2,6 +2,7 @@ import { createResources } from "./endpoints/index.ts";
 import { listDayAppointments, listPersonalAppointments, listUpcomingAppointments, loadAppointment } from "./services/agenda.ts";
 import { loadBillingBatch, loadOutstanding } from "./services/billing.ts";
 import { loadClientFile, loadClientNote } from "./services/clientFile.ts";
+import { loadContinuityReport } from "./services/continuity.ts";
 import { loadPracticeReview } from "./services/practiceReview.ts";
 import { loadPracticeReport } from "./services/practiceReport.ts";
 import type { PracticePeriod } from "../../shared/practicePeriod.ts";
@@ -30,6 +31,7 @@ export function createZandaClient(dependencies: ZandaDependencies) {
     getOutstanding: (options?: ReadOptions) => loadOutstanding(read(options)),
     getPracticeReview: (options?: ReadOptions) => loadPracticeReview(read(options)),
     getPracticeReport: (period: PracticePeriod, options?: ReadOptions) => loadPracticeReport(read(options), period),
+    getContinuityReport: (period: PracticePeriod, options?: ReadOptions) => loadContinuityReport(read(options), period),
   };
 }
 

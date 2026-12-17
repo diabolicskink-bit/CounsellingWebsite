@@ -20,6 +20,13 @@ export function getPerthMonthKey(date = new Date()) {
   return getPerthDateKey(date).slice(0, 7);
 }
 
+/** Shift a calendar date without letting the host time zone affect the result. */
+export function shiftDateKey(dateKey: string, offset: number) {
+  const shifted = new Date(dateKey);
+  shifted.setUTCDate(shifted.getUTCDate() + offset);
+  return shifted.toISOString().slice(0, 10);
+}
+
 export function isDateKey(value: unknown): value is string {
   if (typeof value !== "string" || !dateKeyPattern.test(value)) {
     return false;
