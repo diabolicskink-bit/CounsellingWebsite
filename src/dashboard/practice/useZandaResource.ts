@@ -4,7 +4,8 @@ import type { LoadStatus } from "../DashboardShell";
 
 // A dashboard response can involve several separately timed Zanda calls.
 const requestTimeoutMs = 30_000;
-type RequestTrace = { headers: Record<string, string>; log: (event: string) => void };
+/** Development only. Extra request headers and a log of browser events for one request. */
+export type RequestTrace = { headers: Record<string, string>; log: (event: string) => void };
 
 type ZandaResourceResult<Data> =
   | { status: "ready"; data: Data }

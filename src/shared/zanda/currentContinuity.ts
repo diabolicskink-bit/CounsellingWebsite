@@ -7,6 +7,16 @@ export const followUpStatuses = ["On Hold", "Closed"] as const;
 export type FollowUpStatus = typeof followUpStatuses[number];
 export type StatusChange = { appointmentId: number; statusCheck: string; status: FollowUpStatus };
 
+/** Zanda status names match regardless of case and surrounding spaces. */
+export function matchesStatusName(name: string | null, status: FollowUpStatus) {
+  return name?.trim().toLowerCase() === status.toLowerCase();
+}
+
+/** These clients leave the follow-up lists. Attendance, billing and historical figures still include them. */
+export function excludedFromFollowUp(status: string | null) {
+  return followUpStatuses.some(label => matchesStatusName(status, label));
+}
+
 function isStatusCheck(value: unknown): value is string {
   return typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
 }

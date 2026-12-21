@@ -14,7 +14,8 @@ async function saveStatus(change: StatusChange): Promise<string | null> {
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify(change), signal: AbortSignal.timeout(30_000),
     });
-    const body: unknown = await response.json();
+    // A refusal from the authentication middleware may not be JSON. The status code still explains it.
+    const body: unknown = await response.json().catch(() => null);
     if (response.ok && isRecord(body) && body.status === change.status) return null;
     if (response.status === 409) return "This booking or client has changed. Refresh the list before deciding.";
     if (response.status === 422) return `Zanda needs exactly one active status called “${change.status}”. Check your custom statuses.`;

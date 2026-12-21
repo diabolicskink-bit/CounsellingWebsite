@@ -1,5 +1,6 @@
-import { getPerthDateKey, shiftDateKey } from "../../../shared/dates.ts";
+import { daysBetween, getPerthDateKey, shiftDateKey } from "../../../shared/dates.ts";
 import type { PracticePeriod } from "../../../shared/practicePeriod.ts";
+import { median } from "../../../shared/statistics.ts";
 import {
   initialWindowDays, type ContinuityGroup, type ContinuityPeriod, type ContinuityReport,
   type ContinuityResponse, type FollowUp, type GroupTotals, type InitialSessions,
@@ -93,11 +94,7 @@ function countPeriod(
 function gapDistribution(days: number[]): ContinuityReport["gaps"] {
   const counts: ContinuityReport["gaps"]["counts"] = [0, 0, 0, 0, 0];
   for (const gap of days) counts[gap <= 7 ? 0 : gap <= 14 ? 1 : gap <= 21 ? 2 : gap <= 28 ? 3 : 4]++;
-  if (!days.length) return { counts, median: null };
-  days.sort((a, b) => a - b);
-  const middle = Math.floor(days.length / 2);
-  const median = days.length % 2 ? days[middle] : (days[middle - 1] + days[middle]) / 2;
-  return { counts, median };
+  return { counts, median: median(days) };
 }
 
 /** An attended session takes precedence over a further booking, so a client is counted just once. */
@@ -152,7 +149,7 @@ export async function loadContinuityReport(
     if (after) after[kind][outcome]++;
     let last = prior[prior.length - 1];
     for (const visit of selected) {
-      if (last) intervals.push((Date.parse(visit.date) - Date.parse(last.date)) / 86_400_000);
+      if (last) intervals.push(daysBetween(last.date, visit.date));
       last = visit;
     }
   }

@@ -1,5 +1,5 @@
 import { australianRegionLabels } from "../../../shared/australianRegions.ts";
-import { followUpStatuses, type FollowUpStatus } from "../../../shared/zanda/currentContinuity.ts";
+import { matchesStatusName, type FollowUpStatus } from "../../../shared/zanda/currentContinuity.ts";
 import { isRecord, parseZandaId } from "../../../shared/zanda/validation.ts";
 import { zandaFailure } from "../errors.ts";
 import { listPages } from "../pagination.ts";
@@ -134,10 +134,6 @@ function normalise(row: RawProfile) {
 
 export type Profile = ReturnType<typeof normalise>;
 
-export function excludedFromFollowUp(status: string | null) {
-  return followUpStatuses.some(label => label.toLowerCase() === status?.trim().toLowerCase());
-}
-
 type RawStatus = { id: number | string; isActive: boolean; name: string };
 
 function isStatus(row: Record<string, unknown>): row is RawStatus {
@@ -154,7 +150,7 @@ export function createProfiles(transport: ZandaTransport) {
   async function setStatus(context: ReadContext, clientId: number, status: FollowUpStatus) {
     const list = await listPages(cursor => statuses(context, { isActive: "true" }, cursor));
     if (list.type === "failed") return list;
-    const matches = list.records.filter(row => row.isActive && row.name.trim().toLowerCase() === status.toLowerCase());
+    const matches = list.records.filter(row => row.isActive && matchesStatusName(row.name, status));
     const id = matches.length === 1 ? linkedId(matches[0]) : null;
     if (!id) return { type: "status_unavailable" as const };
 
@@ -164,7 +160,7 @@ export function createProfiles(transport: ZandaTransport) {
     if (result.type === "failed") return result;
     const profile = isRecord(result.body) && result.body.data;
     if (!isRecord(profile) || linkedId(profile) !== clientId || linkedId(profile.customStatus) !== id
-      || nameOf(profile.customStatus)?.toLowerCase() !== status.toLowerCase()) return zandaFailure("invalid_response");
+      || !matchesStatusName(nameOf(profile.customStatus), status)) return zandaFailure("invalid_response");
     return { type: "loaded" as const, status };
   }
 

@@ -27,6 +27,11 @@ export function shiftDateKey(dateKey: string, offset: number) {
   return shifted.toISOString().slice(0, 10);
 }
 
+/** Whole calendar days from one date key to another, negative when `end` comes first. */
+export function daysBetween(start: string, end: string) {
+  return (Date.parse(end) - Date.parse(start)) / 86_400_000;
+}
+
 export function isDateKey(value: unknown): value is string {
   if (typeof value !== "string" || !dateKeyPattern.test(value)) {
     return false;

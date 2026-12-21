@@ -79,7 +79,8 @@ export function createZandaTransport({ apiKey, fetch }: ZandaDependencies) {
     retryAt = Math.max(retryAt, Date.now() + (seconds === undefined ? rateWindowMs : seconds * 1000));
   }
 
-  async function fetchJson(url: URL, key: string, customStatusId?: number): Promise<ResponseBody<unknown>> {
+  /** A JSON body makes the request a PATCH. Every other request is a GET. */
+  async function fetchJson(url: URL, key: string, patch?: Record<string, unknown>): Promise<ResponseBody<unknown>> {
     const delay = reserveRequest();
     if (delay > 0) return { type: "failed", reason: "rate_limited", retryAfterSeconds: delay };
 
@@ -87,10 +88,10 @@ export function createZandaTransport({ apiKey, fetch }: ZandaDependencies) {
     const timer = setTimeout(() => controller.abort(), requestTimeoutMs);
     try {
       const response = await fetch(url.href, {
-        method: customStatusId === undefined ? "GET" : "PATCH",
-        ...(customStatusId === undefined ? {} : { body: JSON.stringify({ customStatusId }) }),
+        method: patch ? "PATCH" : "GET",
+        ...(patch && { body: JSON.stringify(patch) }),
         headers: {
-          ...(customStatusId === undefined ? {} : { "Content-Type": "application/json" }),
+          ...(patch && { "Content-Type": "application/json" }),
           Accept: mediaType,
           "X-API-Key": key,
           "X-Time-Zone": zandaTimeZone,
@@ -127,7 +128,7 @@ export function createZandaTransport({ apiKey, fetch }: ZandaDependencies) {
     if (context.blocked) return context.blocked;
     if (!key) return zandaFailure("configuration");
     if (!isZandaId(id) || !isZandaId(customStatusId)) return zandaFailure("rejected");
-    return fetchJson(new URL(`${baseUrl}/client-profiles/clients/${id}`), key, customStatusId);
+    return fetchJson(new URL(`${baseUrl}/client-profiles/clients/${id}`), key, { customStatusId });
   }
 
   /** Only validated raw JSON enters the cache. Each caller gets its own normalised model. */

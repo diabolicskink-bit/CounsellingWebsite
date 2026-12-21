@@ -49,7 +49,6 @@ function isAppointmentRow(row: Record<string, unknown>): row is RawAppointmentRo
 
 function normalise(row: RawAppointment) {
   const { date, startAt, endAt, attendanceState } = row;
-  const clientIds = linkedIds(row.clients) ?? [null];
   // Preserve second precision for ordering even though the dashboard shows minutes.
   const start = `${date}T${startAt.length === 5 ? startAt + ":00" : startAt.slice(0, 8)}`;
   return {
@@ -58,8 +57,7 @@ function normalise(row: RawAppointment) {
     personal: text(row.clientCapacity) === "Personal Appointment",
     start,
     fields: { date, startAt: startAt.slice(0, 5), endAt: endAt.slice(0, 5), attendanceState, flag: text(row.flag) },
-    clientIds,
-    linkedClientName: clientIds.length === 1 && clientIds[0] && Array.isArray(row.clients) ? nameOf(row.clients[0]) : null,
+    clientIds: linkedIds(row.clients) ?? [null],
     invoiceIds: linkedIds(row.invoices),
     location: nameOf(row.location),
     practitioner: nameOf(row.practitioner),

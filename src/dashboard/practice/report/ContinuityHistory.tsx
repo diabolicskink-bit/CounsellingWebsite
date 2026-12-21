@@ -220,8 +220,8 @@ function LifespanBars({ figures }: { figures: Lifespan }) {
     <section className="practice-panel">
       <h2><Milestone size={19} /> Attendance after starting</h2>
       <div className="continuity-bars">
-        {milestones.map(({ days, attended, eligible }, index) => <div key={days}>
-          <span>Month {[1, 2, 3, 6, 12][index]}</span>
+        {milestones.map(({ days, attended, eligible }) => <div key={days}>
+          <span>Month {Math.round(days / 30)}</span>
           <div className="continuity-track"><i style={{ width: eligible ? percent(attended, eligible) : 0 }} /></div>
           <strong>{eligible ? <>{percent(attended, eligible)} <small>{attended}/{eligible}</small></> : "—"}</strong>
         </div>)}

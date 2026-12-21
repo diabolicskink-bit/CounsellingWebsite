@@ -1,12 +1,13 @@
-import { getPerthDateKey, shiftDateKey } from "../../../shared/dates.ts";
+import { daysBetween, getPerthDateKey, shiftDateKey } from "../../../shared/dates.ts";
+import { median } from "../../../shared/statistics.ts";
 import {
-  isStatusChange, readyForFollowUp, type StatusChange,
+  excludedFromFollowUp, isStatusChange, readyForFollowUp, type StatusChange,
   type ContinuityReview, type CurrentContinuity, type CurrentContinuityResponse,
 } from "../../../shared/zanda/currentContinuity.ts";
 import { isInitialAppointment, reviewDaysAhead, reviewMinimumMinutes, sessionTimes } from "../../../shared/zanda/session.ts";
 import type { Appointment } from "../endpoints/appointments.ts";
 import type { ZandaResources } from "../endpoints/index.ts";
-import { excludedFromFollowUp, type Profile } from "../endpoints/profiles.ts";
+import type { Profile } from "../endpoints/profiles.ts";
 import { zandaFailure, type Result } from "../errors.ts";
 
 const historyDays = 180;
@@ -15,7 +16,6 @@ const maxProfileReads = 48;
 const profileReadBudgetMs = 20_000;
 
 type Attendance = {
-  name: string | null;
   completed: string[];
   firstInitial?: number;
   latest?: Appointment;
@@ -24,22 +24,17 @@ type Attendance = {
 
 type ReviewWindow = Pick<CurrentContinuity, "today" | "since" | "until" | "historyAvailable">;
 
-function daysBetween(start: string, end: string) {
-  return (Date.parse(end) - Date.parse(start)) / 86_400_000;
-}
-
-/** Use distinct appointment days. A single gap is too little evidence of a usual interval. */
+/** The rounded median of up to six gaps between distinct days. A single gap is too little evidence. */
 function usualGap(completed: string[]) {
   const dates = [...new Set(completed)].slice(-7);
-  if (dates.length < 3) return null;
-  const gaps = dates.slice(1).map((date, i) => daysBetween(dates[i], date)).sort((a, b) => a - b);
-  const middle = Math.floor(gaps.length / 2);
-  return gaps.length % 2 ? gaps[middle] : Math.round((gaps[middle - 1] + gaps[middle]) / 2);
+  const gaps = dates.slice(1).map((date, i) => daysBetween(dates[i], date));
+  const gap = gaps.length > 1 ? median(gaps) : null;
+  return gap === null ? null : Math.round(gap);
 }
 
 /** Recent attendance is enough to review an unbooked client, regardless of their usual gap. */
 function forReview(client: Attendance, initialOnly: boolean, { today, historyAvailable }: ReviewWindow): ContinuityReview | null {
-  const { latest, completed, name, bookings } = client;
+  const { latest, completed, bookings } = client;
   if (bookings || !latest) return null;
   const { date, attendanceState } = latest.fields;
   const daysSince = daysBetween(date, today);
@@ -50,7 +45,7 @@ function forReview(client: Attendance, initialOnly: boolean, { today, historyAva
   else if (attendanceState === "Completed") reason = initialOnly ? "initial" : "unbooked";
   else return null;
   return {
-    reason, name, appointmentId: latest.id, statusCheck: null, date, daysSince, usualGap: gap, awaitingSecond: initialOnly,
+    reason, name: null, appointmentId: latest.id, statusCheck: null, date, daysSince, usualGap: gap, awaitingSecond: initialOnly,
     lastCompleted: completed[completed.length - 1] ?? null,
   };
 }
@@ -78,9 +73,8 @@ function summarise(records: Appointment[], now: number, range: ReviewWindow) {
       if (date >= since) unlinked++;
       continue;
     }
-    const client: Attendance = clients.get(id) ?? { name: null, completed: [], bookings: 0 };
+    const client: Attendance = clients.get(id) ?? { completed: [], bookings: 0 };
     clients.set(id, client);
-    client.name = booking.linkedClientName ?? client.name;
     if (finish > now) {
       // A session spanning midnight and still underway belongs in the first bucket.
       const week = weeks[Math.max(0, Math.floor(daysBetween(today, date) / 7))];
@@ -148,7 +142,7 @@ export async function loadCurrentContinuity(
   const historyAvailable = history.type === "loaded";
   const records = historyAvailable ? history.records.concat(current.records) : current.records;
   const { report, candidates } = summarise(records, now, { today, since, until, historyAvailable });
-  // Even bookings that supply a name need a profile check before prompting follow-up.
+  // Names and follow-up status come only from the profile, read in priority order.
   const ids = candidates.map(({ clientId }) => clientId);
   const profiles = await zanda.profiles.getMany(ids, now + profileReadBudgetMs, maxProfileReads);
   for (const { row, clientId } of candidates) {
@@ -158,7 +152,7 @@ export async function loadCurrentContinuity(
       continue;
     }
     if (excludedFromFollowUp(profile.status)) continue;
-    row.name = profile.name ?? row.name;
+    row.name = profile.name;
     if (row.appointmentId && profile.id && profile.name && !profile.archived) {
       row.statusCheck = statusCheck(today, row.appointmentId, profile);
     }

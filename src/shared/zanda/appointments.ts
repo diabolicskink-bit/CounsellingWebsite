@@ -72,9 +72,9 @@ type ReviewSession = AppointmentSchedule & {
   noteTarget: ReviewNoteTarget | null;
 };
 
-/** A client seen in the review period with nothing booked in the following weeks. */
+/** A client seen in the review period with nothing booked in the following weeks, whose profile status was checked. */
 type UnbookedClient = {
-  client: AppointmentClientSummary | null;
+  client: AppointmentClientSummary;
   /** Their latest ended session. */
   last: AppointmentSchedule & { id: number | null };
 };
@@ -89,6 +89,7 @@ export type PracticeReview = {
   notesChecked: boolean;
   /** Most recently seen first. */
   unbooked: UnbookedClient[];
+  /** Unbooked clients left out because their profile could not be read. */
   uncheckedStatuses: number;
   /** Ended individual bookings by outcome. Minutes are the total for completed sessions. */
   attendance: { completed: number; minutes: number; noShow: number; lateCancellation: number; cancelled: number };
@@ -170,7 +171,7 @@ function isReviewSession(value: unknown) {
 }
 
 function isUnbookedClient(value: unknown) {
-  return isRecord(value) && (value.client === null || isClientSummary(value.client))
+  return isRecord(value) && isClientSummary(value.client)
     && isRecord(value.last) && hasSchedule(value.last) && (value.last.id === null || isZandaId(value.last.id));
 }
 

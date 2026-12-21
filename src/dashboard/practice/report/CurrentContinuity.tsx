@@ -107,21 +107,21 @@ const filters = [
   ["initial", "Initial"], ["cancelled", "Cancelled"], ["missed", "No-shows"],
 ] as const;
 
+const reasonLabels: Record<ContinuityReview["reason"], string> = {
+  initial: "No second booking", unbooked: "No next booking", cancelled: "Cancelled", missed: "No-show",
+};
+
 type RowProps = { row: ContinuityReview; today: string; onChange: (target: StatusTarget) => void };
 
 function ReviewRow({ row, today, onChange }: RowProps) {
   const { reason, name, appointmentId, statusCheck, lastCompleted, daysSince, usualGap } = row;
-  const labels = {
-    initial: "No second booking", unbooked: "No next booking",
-    cancelled: "Cancelled", missed: "No-show",
-  };
   const client = name ?? "Name unavailable";
   const priority = readyForFollowUp(row, today);
   return <tr data-priority={priority}>
     <th scope="row">{appointmentId
       ? <Link to={clientPath(appointmentId)}>{client} <ArrowUpRight size={14} /></Link>
       : client}</th>
-    <td><span className="current-reason" data-reason={reason}>{labels[reason]}</span>
+    <td><span className="current-reason" data-reason={reason}>{reasonLabels[reason]}</span>
       {row.awaitingSecond && reason !== "initial" && <small>Awaiting second visit</small>}
     </td>
     <td>

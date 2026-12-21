@@ -1,4 +1,5 @@
 import { getPerthDateKey, shiftDateKey } from "../../../shared/dates.ts";
+import { median } from "../../../shared/statistics.ts";
 import {
   historyMonths, milestoneDays, observationDays, type ContinuityHistoryResponse, type HistoryFigures,
   type HistoryIncome, type HistoryMonth, type HistoryPeriod, type Lifespan,
@@ -73,13 +74,6 @@ function countActivity(
     for (const { booking } of held) bills.set(booking, [totals, row]);
   }
   return first;
-}
-
-function median(days: number[]) {
-  if (!days.length) return null;
-  days.sort((a, b) => a - b);
-  const middle = Math.floor(days.length / 2);
-  return days.length % 2 ? days[middle] : (days[middle - 1] + days[middle]) / 2;
 }
 
 function durations() {
@@ -173,6 +167,7 @@ export async function loadContinuityHistory(
   if (main.type === "failed") return main;
 
   // A lookback establishes opening caseload. Only flagged starts need observations after the selected dates.
+  // Visits arrive in date order, so the latest of the clients' first flagged starts sets how far to read.
   const flagged = new Set<number>();
   let limit = end;
   for (const { booking, date, initial } of main.visits) {

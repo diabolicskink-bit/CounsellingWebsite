@@ -31,6 +31,8 @@ export type AppointmentsApiResponse =
 export const appointmentsApiPath = "/api/analytics/appointments";
 export const zandaRefreshHeader = "x-zanda-refresh";
 export const billingCursorHeader = "x-billing-cursor";
+/** Development only. Vite keeps a timing trace for a continuity request carrying this header. */
+export const continuityTrace = { header: "x-continuity-trace", query: "continuityTrace" } as const;
 
 /** The request for each dashboard view. The handler accepts exactly these query shapes. */
 export const appointmentsApiUrls = {

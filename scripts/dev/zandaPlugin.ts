@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { loadEnv, type Connect, type Plugin } from "vite";
 import { createAppointmentsHandler, statusBodyLimit } from "../../api/analytics/appointments.ts";
-import { appointmentsApiPath, billingCursorHeader, zandaRefreshHeader } from "../../src/shared/zanda/api.ts";
+import { appointmentsApiPath, billingCursorHeader, continuityTrace, zandaRefreshHeader } from "../../src/shared/zanda/api.ts";
 import type { AnalyticsRequest, AnalyticsResponse } from "../../src/server/http/analytics.ts";
 import { createZandaClient } from "../../src/server/zanda/client.ts";
 
@@ -86,9 +86,9 @@ export function createLocalAppointmentsMiddleware(handler: AppointmentsHandler):
       return;
     }
     const params = new URLSearchParams(url.slice(appointmentsApiPath.length));
-    const token = request.headers["x-continuity-trace"];
+    const token = request.headers[continuityTrace.header];
     const traceId = typeof token === "string" && /^[a-f0-9-]{36}$/.test(token) ? token : null;
-    if (params.has("continuityTrace")) {
+    if (params.has(continuityTrace.query)) {
       localResponse.setHeader("Cache-Control", "private, no-store");
       const trace = traceId && request.method === "GET" ? traces.get(traceId) : undefined;
       localResponse.status(trace ? 200 : 404).json({ lines: trace?.lines ?? [] });

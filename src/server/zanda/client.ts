@@ -21,6 +21,7 @@ export function createZandaClient(dependencies: ZandaDependencies) {
   const transport = createZandaTransport(dependencies);
   const { read, checkConnection } = createResources(transport);
   // Bind the confirmation to this day's review without sending profile IDs or current statuses.
+  // The API key is the one secret every server instance shares. Checks follow a successful read, so it is set.
   const statusCheck: StatusCheck = (today, appointmentId, profile) =>
     createHmac("sha256", dependencies.apiKey!)
       .update(JSON.stringify(["follow-up", today, appointmentId, profile.id, profile.name, profile.status]))

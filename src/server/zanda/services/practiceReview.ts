@@ -1,12 +1,12 @@
 import { getPerthDateKey } from "../../../shared/dates.ts";
 import type { ReviewIssue, ReviewNoteTarget, ReviewResponse } from "../../../shared/zanda/appointments.ts";
+import { excludedFromFollowUp } from "../../../shared/zanda/currentContinuity.ts";
 import {
   awaitingOutcomeStates, reviewDaysAhead, reviewDaysBack, reviewMinimumMinutes, sessionTimes, withdrawnAttendanceStates,
 } from "../../../shared/zanda/session.ts";
 import type { Appointment } from "../endpoints/appointments.ts";
 import type { ZandaResources } from "../endpoints/index.ts";
 import type { Note } from "../endpoints/notes.ts";
-import { excludedFromFollowUp } from "../endpoints/profiles.ts";
 import type { Result } from "../errors.ts";
 import { resolveLinked, toClientSummary } from "./agenda.ts";
 

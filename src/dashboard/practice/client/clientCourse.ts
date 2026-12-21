@@ -3,6 +3,7 @@ import {
   sessionTimes,
   withdrawnAttendanceStates,
 } from "../../../shared/zanda/session.ts";
+import { median } from "../../../shared/statistics.ts";
 import type { AppointmentSchedule } from "../../../shared/zanda/appointments.ts";
 import type { ClientNote, ClientSession } from "../../../shared/zanda/client.ts";
 
@@ -35,12 +36,6 @@ export function daysBetween(earlier: string, later: string) {
   return Math.round((Date.parse(later) - Date.parse(earlier)) / dayMs);
 }
 
-function median(values: number[]) {
-  const sorted = [...values].sort((a, b) => a - b);
-  const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[middle] : Math.round((sorted[middle - 1] + sorted[middle]) / 2);
-}
-
 /**
  * The client's course of sessions around one booking. `number` counts completed sessions before
  * the booking, plus the booking itself unless it was missed or withdrawn. `next` is the first
@@ -63,13 +58,14 @@ export function courseSummary(sessions: readonly ClientSession[], anchor: Anchor
   const counted = anchorOutcome === "completed" || anchorOutcome === "upcoming" || anchorOutcome === "unrecorded";
 
   const gaps = completed.slice(1).map((session, i) => daysBetween(completed[i].date, session.date)).slice(-recentGaps);
+  const usualGap = median(gaps);
   const attended = counts.completed + counts.noShow + counts.late;
   const after = Math.max(anchorStart, now);
 
   return {
     counts,
     attendance: attended ? counts.completed / attended : null,
-    usualGap: gaps.length ? median(gaps) : null,
+    usualGap: usualGap === null ? null : Math.round(usualGap),
     first: completed[0] ?? null,
     number: counted ? before.length + 1 : null,
     previous: before[before.length - 1] ?? null,

@@ -38,7 +38,7 @@ function Headline({ report }: ReportProps) {
       Each Zanda profile counts once, including a shared couples profile. Only completed sessions of {reviewMinimumMinutes} minutes or longer count.
     </p>
     {excluded > 0 && <p className="practice-caution">
-      Excluded {unlinked} sessions this period and {previous.unlinked} in the previous period without a single identifiable client.
+      Excluded {plural(unlinked, "session")} this period and {previous.unlinked} in the previous period without a single identifiable client.
     </p>}
   </section>;
 }
