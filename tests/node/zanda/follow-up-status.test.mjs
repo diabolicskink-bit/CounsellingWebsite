@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { createAppointmentsHandler } from "../../../api/analytics/appointments.ts";
 import { createZandaClient } from "../../../src/server/zanda/client.ts";
 import { readPracticeReview } from "../../../src/shared/zanda/appointments.ts";
-import { readCurrentContinuity } from "../../../src/shared/zanda/currentContinuity.ts";
+import { readCaseloadSummary, readCurrentContinuity } from "../../../src/shared/zanda/currentContinuity.ts";
 import { createResponse } from "../support/http-response.mjs";
 import { zandaPage, zandaResponse } from "../support/zanda-responses.mjs";
 
@@ -56,18 +56,20 @@ async function setup(context) {
   }
   const today = async () => readCurrentContinuity((await request({ method: "GET", query: { continuity: "current" } })).body);
   const overview = async () => readPracticeReview((await request({ method: "GET", query: { review: "1" } })).body);
+  const caseload = async () => readCaseloadSummary((await request({ method: "GET", query: { continuity: "overview" } })).body);
   const [row] = (await today()).review;
   assert.equal(row.name, "Sam");
   const body = { appointmentId: row.appointmentId, statusCheck: row.statusCheck, status: "On Hold" };
   const patch = (changes = {}) => request({ method: "PATCH", headers, body, ...changes });
-  return { state, today, overview, patch, body };
+  return { state, today, overview, caseload, patch, body };
 }
 
 for (const status of [hold, closed]) {
-  test(`${status.name} changes only the linked Zanda status, then leaves both follow-up lists`, async context => {
-    const { state, today, overview, patch, body } = await setup(context);
+  test(`${status.name} changes only the linked Zanda status, then leaves the follow-up list`, async context => {
+    const { state, today, overview, caseload, patch, body } = await setup(context);
     const before = await overview();
-    assert.equal(before.unbooked.length, 1);
+    assert.equal((await caseload()).review.length, 1);
+    assert.equal((await today()).review.length, 1);
     assert.equal(state.writes.length, 0);
     const result = await patch({ body: { ...body, status: status.name } });
     assert.equal(result.statusCode, 200);
@@ -85,12 +87,9 @@ for (const status of [hold, closed]) {
       [["true", null], ["true", "second"]]);
     const current = await today();
     assert.deepEqual(current.review, []);
+    assert.deepEqual((await caseload()).review, []);
     assert.equal(current.unbooked, 1);
-    const after = await overview();
-    assert.deepEqual(after.unbooked, []);
-    assert.equal(after.uncheckedStatuses, 0);
-    assert.deepEqual(after.attendance, before.attendance);
-    assert.deepEqual(after.sessions, before.sessions);
+    assert.deepEqual((await overview()).sessions, before.sessions);
     assert.equal((await patch()).statusCode, 409);
     assert.equal(state.writes.length, 1);
   });
@@ -165,13 +164,13 @@ test("a failed write or mismatched acknowledgement cannot claim success or trigg
 });
 
 test("a failed profile lookup leaves follow-up unverified and keeps Overview session tasks", async context => {
-  const { state, overview, patch } = await setup(context);
+  const { state, today, overview, patch } = await setup(context);
   state.profile = null;
   context.mock.timers.tick(121_000);
   assert.equal((await patch()).statusCode, 502);
   assert.equal(state.writes.length, 0);
-  const review = await overview();
-  assert.equal(review.uncheckedStatuses, 1);
-  assert.equal(review.unbooked.length, 0);
-  assert.equal(review.sessions.length, 1);
+  const current = await today();
+  assert.equal(current.unchecked.length, 1);
+  assert.equal(current.review.length, 0);
+  assert.equal((await overview()).sessions.length, 1);
 });

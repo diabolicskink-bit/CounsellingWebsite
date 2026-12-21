@@ -5,6 +5,7 @@ import { overviewDaysAhead } from "../../shared/zanda/session";
 import { readPersonalAppointments, readPracticeReview, readUpcomingAppointments } from "../../shared/zanda/appointments";
 import { readOutstanding } from "../../shared/zanda/billing";
 import { appointmentsApiUrls } from "../../shared/zanda/api";
+import { readCaseloadSummary } from "../../shared/zanda/currentContinuity";
 import { formatDate, formatTime, shiftDateKey, formatDayLabel, plural, relativeDay } from "../format";
 import { bookingName, clientPath, formatMinutes } from "../practice/appointmentFormat";
 import { DashboardShell } from "../DashboardShell";
@@ -73,7 +74,7 @@ function NextSession({ slot, following, today, now }: FocusProps) {
 
 function summarizeDay(slots: SessionSlot[], today: string, focus?: SessionSlot) {
   const { count, minutes, remaining, finish } = daySummary(slots, today);
-  if (!count) return focus ? `No sessions today. Next is ${relativeDay(focus.date, today)} at ${focus.startAt}.` : "No sessions today.";
+  if (!count) return focus ? `No sessions today. Next: ${relativeDay(focus.date, today)} at ${focus.startAt}.` : "No sessions today.";
   const progress = remaining ? `${remaining} still to come, finishing at ${finish?.endAt}` : "all finished";
   return `${plural(count, "session")} today · ${formatMinutes(minutes)} booked · ${progress}`;
 }
@@ -84,6 +85,7 @@ function PracticeOverview({ now, today }: OverviewProps) {
   const appointments = useZandaResource(appointmentsApiUrls.upcoming, readUpcomingAppointments);
   const personal = useZandaResource(appointmentsApiUrls.personal, readPersonalAppointments);
   const review = useZandaResource(appointmentsApiUrls.review, readPracticeReview);
+  const caseload = useZandaResource(appointmentsApiUrls.caseloadSummary, readCaseloadSummary);
   const billing = useZandaResource(appointmentsApiUrls.outstanding, readOutstanding);
   const website = useAnalyticsReport(websiteReportUrl, "overview");
   const { slots, focus, following } = overviewSchedule(appointments.data ?? [], now);
@@ -94,9 +96,10 @@ function PracticeOverview({ now, today }: OverviewProps) {
     { label: "billing", ...billing },
     { label: "website enquiries", status: website.status, retry: website.retry },
   ];
-  const loading = personal.status === "loading" || checks.some(check => check.status === "loading");
+  const loading = [personal, caseload, ...checks].some(source => source.status === "loading");
   const refresh = () => {
     checks.forEach(check => check.retry());
+    caseload.retry();
     personal.retry();
   };
 
@@ -124,6 +127,7 @@ function PracticeOverview({ now, today }: OverviewProps) {
           {(appointments.data || personal.data) && (
             <Agenda slots={slots} today={today} now={now} personal={personal} clientStatus={appointments.status} />
           )}
+          <Caseload {...caseload} />
           <Website report={website.report} status={website.status} retry={website.retry} today={today} />
         </div>
 
@@ -131,7 +135,6 @@ function PracticeOverview({ now, today }: OverviewProps) {
           <Tasks today={today} review={review.data} billing={billing.data} checks={checks}
             failedSends={website.report ? unansweredFailures(website.report.enquiries, now) : []} />
           <Billing {...billing} />
-          <Caseload {...review} today={today} />
         </div>
       </div>
     </DashboardShell>

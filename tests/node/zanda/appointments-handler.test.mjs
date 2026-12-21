@@ -22,10 +22,7 @@ const appointment = {
   ...summary, practitioner: null, recurring: false, reminder: null, invoices: [],
 };
 
-const review = {
-  since: "2026-12-04", until: "2027-02-12", sessions: [], notesChecked: true, unbooked: [], uncheckedStatuses: 0,
-  attendance: { completed: 0, minutes: 0, noShow: 0, lateCancellation: 0, cancelled: 0 },
-};
+const review = { since: "2026-12-04", sessions: [], notesChecked: true };
 
 function fakeClient(result = {}) {
   const calls = [];

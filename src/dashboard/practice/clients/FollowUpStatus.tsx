@@ -62,7 +62,7 @@ export function FollowUpStatus({ target, onCancel, onSaved }: Props) {
     <h2 id="status-title">Change {name}’s status in Zanda?</h2>
     <small>Last appointment · {formatDate(date, true)}</small>
     <p id="status-effect">
-      Both choices remove {name} from follow-up on Today and Overview. Session history and fees stay in your reports.
+      Both choices remove {name} from follow-up on Clients and Overview. Session history and fees stay in your reports.
       You can change the status again in Zanda.
     </p>
     {error && <p className="practice-caution" role="alert">{error}</p>}

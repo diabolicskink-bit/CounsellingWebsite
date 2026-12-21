@@ -9,6 +9,7 @@ import { privateRoutePaths } from "../../../app/routes";
 import { formatTime } from "../../format";
 import { DashboardShell } from "../../DashboardShell";
 import useNow from "../../useNow";
+import { billingPath, invoiceFilter } from "../billing/invoiceFilters";
 import { clientAccount } from "./clientAccount";
 import { courseSummary } from "./clientCourse";
 import { NoteReader } from "./ClientNotes";
@@ -81,10 +82,17 @@ function LoadedTime() {
   return <span className="client-loaded">Loaded {formatTime(loadedAt)} Perth time</span>;
 }
 
+/** Where the back link returns, chosen by the `from` state of the link that opened the page. */
+const backLinks = [
+  { from: "overview", label: "Overview", path: privateRoutePaths.overview },
+  { from: "clients", label: "Clients", path: privateRoutePaths.clients },
+  { from: "billing", label: "Billing", path: privateRoutePaths.billing },
+] as const;
+
 /** One client, opened at one of their bookings, given by `session`. */
 export default function ClientPage() {
   const { state } = useLocation();
-  const fromBilling = state?.fromBilling === true;
+  const back = backLinks.find(link => link.from === state?.from) ?? backLinks[0];
   const [params] = useSearchParams();
   const sessions = params.getAll("session");
   const id = sessions.length === 1 ? parseZandaId(sessions[0]) : null;
@@ -105,8 +113,8 @@ export default function ClientPage() {
     <DashboardShell title="Client" status={status} onRefresh={id === null ? undefined : retry}>
       <div className="client-page">
         <div className="client-tools">
-          <Link to={fromBilling ? privateRoutePaths.billing : privateRoutePaths.overview}>
-            <ArrowLeft size={16} /> {fromBilling ? "Billing" : "Overview"}
+          <Link to={back.from === "billing" ? billingPath(invoiceFilter(state.filter)) : back.path}>
+            <ArrowLeft size={16} /> {back.label}
           </Link>
           {booking && <LoadedTime key={booking.id} />}
           {booking && (

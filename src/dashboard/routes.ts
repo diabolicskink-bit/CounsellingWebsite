@@ -3,8 +3,8 @@ import { privateRoutePaths } from "../app/routes";
 
 export const dashboardRoutes = [
   { path: privateRoutePaths.overview, Page: lazy(() => import("./overview/OverviewPage")) },
+  { path: privateRoutePaths.clients, Page: lazy(() => import("./practice/clients/ClientsPage")) },
   { path: privateRoutePaths.practice, Page: lazy(() => import("./practice/report/PracticePage")) },
-  { path: privateRoutePaths.continuity, Page: lazy(() => import("./practice/report/ContinuityPage")) },
   { path: privateRoutePaths.client, Page: lazy(() => import("./practice/client/ClientPage")) },
   { path: privateRoutePaths.billing, Page: lazy(() => import("./practice/billing/BillingPage")) },
   { path: privateRoutePaths.analytics, Page: lazy(() => import("./analytics/reports/DailyPage")) },

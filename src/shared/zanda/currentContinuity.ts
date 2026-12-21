@@ -1,6 +1,6 @@
 import { getPerthDateKey, isDateKey, shiftDateKey } from "../dates.ts";
 import { reviewDaysAhead } from "./session.ts";
-import { isCount, isNullableId, isNullableString, isRecord, isZandaId } from "./validation.ts";
+import { isAppointmentTime, isCount, isNullableId, isNullableString, isRecord, isZandaId } from "./validation.ts";
 
 /** Days after the last completed visit before an unbooked client gains follow-up priority. */
 export const followUpDays = 3;
@@ -58,13 +58,34 @@ export function readyForFollowUp(row: ContinuityReview, today: string) {
   return (row.lastCompleted ?? row.date) <= shiftDateKey(today, -followUpDays);
 }
 
-/** Both windows include today. Booking coverage counts active profiles only. */
+/** A client with a booking still to come or underway. Like review rows, names come only from profiles. */
+export type BookedClient = {
+  name: string | null;
+  /** Their next booking, which opens the client page. */
+  appointmentId: number | null;
+  next: string;
+  startAt: string;
+  /** Bookings through `until`, including the next. */
+  upcoming: number;
+  /** Their last completed session, including the older lookback. */
+  lastSeen: string | null;
+  usualGap: number | null;
+  /** The next booking carries the initial flag. */
+  firstSession: boolean;
+  /** Their only completed session in the active window was flagged initial. */
+  awaitingSecond: boolean;
+};
+
+/**
+ * Both windows include today. Booking coverage counts recent attendees. Only follow-up rows need
+ * names on Overview, while Clients also lists the people booked ahead.
+ */
 export type CurrentContinuity = {
   asOf: number;
   today: string;
   since: string;
   until: string;
-  /** Older attendance supplies the usual gap only. */
+  /** Older attendance supplies last visits and usual gaps. */
   historyAvailable: boolean;
   active: number;
   initial: number;
@@ -75,13 +96,17 @@ export type CurrentContinuity = {
   oneBooking: number;
   multipleBookings: number;
   weeks: DiaryWeek[];
+  /** Unbooked clients, highest follow-up priority first. */
   review: ContinuityReview[];
+  /** Soonest booking first. */
+  booked: BookedClient[];
   unchecked: { appointmentId: number | null; date: string }[];
   unlinked: number;
   unresolved: number;
 };
 
 export type CurrentContinuityResponse = { report: CurrentContinuity };
+export type CaseloadSummary = Omit<CurrentContinuity, "booked">;
 
 function isWeek(value: unknown, start: string): value is DiaryWeek {
   return isRecord(value) && value.start === start && value.end === shiftDateKey(start, 6)
@@ -105,7 +130,17 @@ function isReview(value: unknown, today: string, since: string, historyAvailable
     && (value.lastCompleted === null || (isDateKey(value.lastCompleted) && value.lastCompleted <= value.date));
 }
 
-function isCurrentContinuity(value: unknown): value is CurrentContinuity {
+/** A session that started yesterday can still be underway after midnight. */
+function isBooked(value: unknown, today: string, until: string, historyAvailable: boolean): value is BookedClient {
+  return isRecord(value) && isNullableString(value.name) && isNullableId(value.appointmentId)
+    && isDateKey(value.next) && value.next >= shiftDateKey(today, -1) && value.next <= until
+    && isAppointmentTime(value.startAt) && isCount(value.upcoming) && value.upcoming > 0
+    && (value.lastSeen === null || (isDateKey(value.lastSeen) && value.lastSeen <= today))
+    && (value.usualGap === null || (historyAvailable && isCount(value.usualGap)))
+    && typeof value.firstSession === "boolean" && typeof value.awaitingSecond === "boolean";
+}
+
+function isCaseloadSummary(value: unknown): value is CaseloadSummary {
   if (!isRecord(value)) return false;
   const { today, since, until, historyAvailable, active, initial, initialOnly, initialBooked, unbooked, oneBooking, multipleBookings } = value;
   return isDateKey(today) && isCount(value.asOf) && value.asOf <= maxTimestamp && getPerthDateKey(new Date(value.asOf)) === today
@@ -122,6 +157,16 @@ function isCurrentContinuity(value: unknown): value is CurrentContinuity {
     && Array.isArray(value.unchecked) && value.unchecked.every(row => isRecord(row)
       && isNullableId(row.appointmentId) && isDateKey(row.date) && row.date >= since && row.date <= today)
     && Array.isArray(value.review) && value.review.every(row => isReview(row, today, since, historyAvailable));
+}
+
+export function readCaseloadSummary(body: unknown): CaseloadSummary | undefined {
+  return isRecord(body) && isCaseloadSummary(body.report) ? body.report : undefined;
+}
+
+function isCurrentContinuity(value: unknown): value is CurrentContinuity {
+  return isCaseloadSummary(value) && "booked" in value
+    && Array.isArray(value.booked) && value.booked.length >= value.oneBooking + value.multipleBookings
+    && value.booked.every(row => isBooked(row, value.today, value.until, value.historyAvailable));
 }
 
 export function readCurrentContinuity(body: unknown): CurrentContinuity | undefined {

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { appointmentsApiPath, continuityTrace } from "../../../shared/zanda/api";
-import type { LoadStatus } from "../../DashboardShell";
-import useZandaResource, { type RequestTrace } from "../useZandaResource";
+import { appointmentsApiPath, continuityTrace } from "../../shared/zanda/api";
+import type { LoadStatus } from "../DashboardShell";
+import useZandaResource, { type RequestTrace } from "./useZandaResource";
 
 // Development only. Pairs the browser's view of a continuity request with the Vite plugin's
 // timing trace of its Zanda calls. Production builds neither send the header nor render the panel.

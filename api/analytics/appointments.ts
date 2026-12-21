@@ -112,6 +112,8 @@ export function createAppointmentsHandler(getClient: () => ZandaClient = configu
         return send(response, client.getContinuityReport(selection.period, options), ({ report }) => ({ report }));
       case "currentContinuity":
         return send(response, client.getCurrentContinuity(options), ({ report }) => ({ report }));
+      case "caseloadSummary":
+        return send(response, client.getCaseloadSummary(options), ({ report }) => ({ report }));
       case "continuityHistory":
         return send(response, client.getContinuityHistory(selection.period, options), ({ report }) => ({ report }));
     }

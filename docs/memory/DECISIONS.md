@@ -24,9 +24,9 @@ Consequential decisions and milestones that help later work. Git retains detaile
 
 ## 2026-12-21 - Client Continuity
 
-- [Continuity](../plans/ZANDA-API-CONNECTIVITY.md#client-continuity) separates the current caseload, historical engagement and period follow-up. The owner uses invoiced fees for average income per client.
+- [Clients and Reports](../reference/SYSTEM.md#private-dashboard) separate day-to-day follow-up from analysis. Overview shares the Clients follow-up rules. Reports groups Summary, Retention and History. The owner uses invoiced fees for average income per client.
 - The owner follows up proactively. Show eligible clients without a next booking immediately after a completed session and give them more prominence after three days. The usual interval informs the owner's judgement without delaying a reminder.
-- The owner can mark a break or ending with [On Hold or Closed in Zanda](../plans/ZANDA-API-CONNECTIVITY.md#follow-up-status). This is the dashboard’s first write to Zanda. It requires individual confirmation and removes the client from follow-up on Today and Overview while preserving session tasks and reporting.
+- The owner can mark a break or ending with [On Hold or Closed in Zanda](../plans/ZANDA-API-CONNECTIVITY.md#follow-up-status). This is the dashboard’s first write to Zanda. It requires individual confirmation and removes the client from follow-up on Clients and Overview while preserving session tasks and reporting.
 
 ## 2026-12-17 - Practice Reporting
 

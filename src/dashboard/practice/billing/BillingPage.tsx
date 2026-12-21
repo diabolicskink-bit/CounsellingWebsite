@@ -1,21 +1,24 @@
 import { useMemo, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, CircleDollarSign, ExternalLink, Mail, Receipt, Search } from "lucide-react";
-import { Link } from "react-router-dom";
+import {
+  CalendarClock, Check, ChevronLeft, ChevronRight, CircleDollarSign, ExternalLink, Mail, Receipt, Search,
+} from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
 import { getPerthDateKey } from "../../../shared/dates";
 import { sum } from "../../../shared/statistics";
-import { type BillingInvoice, invoiceStatus, isOverdue, newestInvoiceFirst } from "../../../shared/zanda/billing";
+import { type BillingInvoice, invoiceStatus, isOverdue } from "../../../shared/zanda/billing";
 import { zandaInvoiceUrl } from "../zandaLinks";
 import { DashboardShell } from "../../DashboardShell";
 import { formatCents, clientPath } from "../appointmentFormat";
 import { formatDate, plural } from "../../format";
+import useNow from "../../useNow";
+import { invoiceFilter, invoiceLists, type InvoiceFilter } from "./invoiceFilters";
 import useBillingStatus from "./useBillingStatus";
 import { explainZandaFailure } from "../useZandaResource";
 import "./billing.css";
 
 const pageSize = 25;
-type Filter = "all" | "email" | "unpaid";
 
-function InvoiceRow({ invoice, today }: { invoice: BillingInvoice; today: string }) {
+function InvoiceRow({ invoice, today, filter }: { invoice: BillingInvoice; today: string; filter: InvoiceFilter }) {
   const { number, client, payer, appointmentId, date, startAt, due, charges, paid, balance, emailed } = invoice;
   const status = invoiceStatus(invoice);
   const overdue = isOverdue(invoice, today);
@@ -28,7 +31,7 @@ function InvoiceRow({ invoice, today }: { invoice: BillingInvoice; today: string
         {payer && payer !== client && <small>Payable by {payer}</small>}
         <small>
           {appointmentId ? (
-            <Link to={clientPath(appointmentId)} state={{ fromBilling: true }} title="Open client page">{session}</Link>
+            <Link to={clientPath(appointmentId)} state={{ from: "billing", filter }} title="Open client page">{session}</Link>
           ) : session}
         </small>
       </td>
@@ -63,31 +66,35 @@ function InvoiceRow({ invoice, today }: { invoice: BillingInvoice; today: string
 }
 
 function InvoiceList({ invoices, partial }: { invoices: Map<string, BillingInvoice>; partial: boolean }) {
-  const [filter, setFilter] = useState<Filter>("all");
+  const [params, setParams] = useSearchParams();
+  const filter = invoiceFilter(params.get("filter"));
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
-  const today = getPerthDateKey();
-  const rows = useMemo(() => [...invoices.values()].sort(newestInvoiceFirst), [invoices]);
-  const unpaid = rows.filter(row => row.balance > 0);
-  const unsent = rows.filter(row => !row.emailed);
-  const balance = sum(unpaid.map(row => row.balance));
-  const both = unpaid.filter(row => !row.emailed).length;
+  const today = getPerthDateKey(new Date(useNow()));
+  const lists = useMemo(() => invoiceLists(invoices.values(), today), [invoices, today]);
+  const { all: rows, email: unsent, unpaid, overdue } = lists;
+  const owing = (items: BillingInvoice[]) => formatCents(sum(items.map(row => row.balance)));
   const tabs = [
     { key: "all", label: "To review", items: rows, icon: Receipt, hint: "Distinct invoices" },
-    { key: "email", label: "Not emailed", items: unsent, icon: Mail, hint: `${both} also unpaid` },
-    { key: "unpaid", label: "Unpaid", items: unpaid, icon: CircleDollarSign, hint: `${formatCents(balance)} outstanding` },
+    { key: "email", label: "Not emailed", items: unsent, icon: Mail, hint: `${unsent.filter(row => row.balance > 0).length} also unpaid` },
+    { key: "unpaid", label: "Unpaid", items: unpaid, icon: CircleDollarSign, hint: `${owing(unpaid)} outstanding` },
+    { key: "overdue", label: "Overdue", items: overdue, icon: CalendarClock, hint: `${owing(overdue)} past due` },
   ] as const;
-  const selected = filter === "all" ? rows : filter === "email" ? unsent : unpaid;
+  const selected = lists[filter];
   const search = query.trim().toLowerCase();
   const matches = search ? selected.filter(row =>
     [row.client, row.payer, `#${row.number}`].some(value => value?.toLowerCase().includes(search))) : selected;
-  const first = page * pageSize;
+  const currentPage = Math.min(page, Math.max(0, Math.ceil(matches.length / pageSize) - 1));
+  const first = currentPage * pageSize;
   const last = Math.min(first + pageSize, matches.length);
   return (
     <>
       <div className="billing-filters">
         {tabs.map(({ key, label, items, icon: Icon, hint }) => (
-          <button key={key} type="button" aria-pressed={filter === key} onClick={() => { setFilter(key); setPage(0); }}>
+          <button key={key} type="button" aria-pressed={filter === key} onClick={() => {
+            setParams(key === "all" ? {} : { filter: key }, { replace: true });
+            setPage(0);
+          }}>
             <span><Icon size={18} /> {label}</span>
             <strong>{items.length}</strong>
             <small>{hint}</small>
@@ -108,20 +115,21 @@ function InvoiceList({ invoices, partial }: { invoices: Map<string, BillingInvoi
           <p className="billing-empty">
             {partial ? "No matches in the invoices checked so far." : search ? "No matching invoices."
               : filter === "email" ? "No invoices awaiting email." : filter === "unpaid" ? "No outstanding balances."
+              : filter === "overdue" ? "Nothing is overdue."
               : "No past appointment invoices need attention."}
           </p>
         ) : (
           <table>
             <thead><tr><th>Client & session</th><th>Invoice</th><th>Email</th><th>Payment</th><th>Balance</th></tr></thead>
             <tbody>
-              {matches.slice(first, last).map(row => <InvoiceRow key={row.number} invoice={row} today={today} />)}
+              {matches.slice(first, last).map(row => <InvoiceRow key={row.number} invoice={row} today={today} filter={filter} />)}
             </tbody>
           </table>
         )}
         {matches.length > pageSize && (
           <div className="billing-pages">
-            <button type="button" disabled={page === 0} onClick={() => setPage(page - 1)}><ChevronLeft size={16} /> Previous</button>
-            <button type="button" disabled={last === matches.length} onClick={() => setPage(page + 1)}>Next <ChevronRight size={16} /></button>
+            <button type="button" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}><ChevronLeft size={16} /> Previous</button>
+            <button type="button" disabled={last === matches.length} onClick={() => setPage(currentPage + 1)}>Next <ChevronRight size={16} /></button>
           </div>
         )}
       </section>

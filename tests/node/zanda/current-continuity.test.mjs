@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createAppointmentsHandler } from "../../../api/analytics/appointments.ts";
+import { followUpDetail } from "../../../src/dashboard/practice/clients/followUpLabels.ts";
 import { createZandaClient } from "../../../src/server/zanda/client.ts";
 import { shiftDateKey } from "../../../src/shared/dates.ts";
 import { appointmentsApiUrls, readAppointmentsRequest } from "../../../src/shared/zanda/api.ts";
-import { readyForFollowUp, readCurrentContinuity } from "../../../src/shared/zanda/currentContinuity.ts";
+import { readyForFollowUp, readCaseloadSummary, readCurrentContinuity } from "../../../src/shared/zanda/currentContinuity.ts";
 import { createResponse } from "../support/http-response.mjs";
 import { zandaPage, zandaResponse } from "../support/zanda-responses.mjs";
 
@@ -60,6 +61,30 @@ test("live continuity cannot accept a profile, cursor or date selector", () => {
   assert.equal(readAppointmentsRequest({ ...query, start: day(-8), end: day(-1) }), null);
 });
 
+test("Overview shares follow-up and coverage without requesting or returning booked profiles", async context => {
+  const { report, client, paths } = await request(context, [
+    session(1, 11, -4), session(2, 12, -2), session(3, 12, 2, upcoming), session(4, 13, 1, upcoming),
+    session(5, 14, -1, { attendanceState: "No Show" }), session(6, 15, -5),
+  ], { statuses: { 15: "Closed" } });
+  paths.length = 0;
+  const { result, response } = createResponse();
+  const url = new URL(appointmentsApiUrls.caseloadSummary, "https://example.test");
+  await createAppointmentsHandler(() => client)({
+    method: "GET", query: Object.fromEntries(url.searchParams), headers: { "x-zanda-refresh": "1" },
+  }, response);
+  const overview = readCaseloadSummary(result.body);
+  assert.equal(result.statusCode, 200);
+  assert.equal(overview.active, report.active);
+  assert.equal(overview.oneBooking, report.oneBooking);
+  assert.deepEqual(overview.review, report.review.map(row => ({ ...row, statusCheck: null })));
+  assert.deepEqual(overview.review.map(row => row.name), ["Client 11", "Client 14"]);
+  assert.deepEqual(overview.review.map(row => readyForFollowUp(row, today)), [true, false]);
+  assert.doesNotMatch(followUpDetail(overview.review[1], today), /last seen/i);
+  assert.equal(readCurrentContinuity(result.body), undefined);
+  assert.doesNotMatch(JSON.stringify(overview), /Client (12|13|15)|"booked"/);
+  assert.ok(!paths.some(path => /profiles\/(12|13)$/.test(path)));
+});
+
 test("booking coverage follows recent clients while the six-week diary includes all booked clients", async context => {
   const { report, paths } = await request(context, [
     session(1, 1, -41, initial), session(2, 1, 41, upcoming), session(2, 1, 41, upcoming),
@@ -72,7 +97,10 @@ test("booking coverage follows recent clients while the six-week diary includes 
     session(15, 4, 4, { ...upcoming, clientCapacity: "Personal Appointment" }),
     session(16, 5, -1, { clients: [] }), session(17, 5, 1, { ...upcoming, clients: [{ id: 5 }, { id: 6 }] }),
   ]);
-  assert.deepEqual(paths, ["/api/v1/appointments", "/api/v1/appointments", "/api/v1/client-profiles/4"]);
+  assert.deepEqual(paths, [
+    "/api/v1/appointments", "/api/v1/appointments",
+    "/api/v1/client-profiles/4", "/api/v1/client-profiles/3", "/api/v1/client-profiles/2", "/api/v1/client-profiles/1",
+  ]);
   assert.deepEqual([report.since, report.today, report.until], [day(-41), today, day(41)]);
   assert.deepEqual([report.active, report.unbooked, report.oneBooking, report.multipleBookings], [3, 1, 1, 1]);
   assert.deepEqual([report.initial, report.initialOnly, report.initialBooked], [2, 1, 1]);
@@ -81,7 +109,17 @@ test("booking coverage follows recent clients while the six-week diary includes 
   ]);
   assert.equal(report.unlinked, 2);
   assert.deepEqual(report.review.map(row => row.name), ["Client 4"]);
-  assert.doesNotMatch(JSON.stringify(report), /Client [12356]/);
+  assert.deepEqual(report.booked.map(row => [
+    row.name, row.appointmentId, row.next, row.startAt, row.upcoming, row.lastSeen, row.firstSession, row.awaitingSecond,
+  ]), [
+    ["Client 3", 7, day(-1), "23:30", 3, day(-7), false, false],
+    ["Client 2", 4, today, "09:00", 1, day(-42), true, false],
+    ["Client 1", 2, day(41), "09:00", 1, day(-41), false, true],
+  ]);
+  assert.doesNotMatch(JSON.stringify(report), /Client [56]/);
+  assert.equal(readCurrentContinuity({ report: { ...report, booked: report.booked.slice(2) } }), undefined);
+  const tampered = report.booked.map((row, i) => i ? row : { ...row, upcoming: 0 });
+  assert.equal(readCurrentContinuity({ report: { ...report, booked: tampered } }), undefined);
   assert.equal(readCurrentContinuity({ report: { ...report, active: 4 } }), undefined);
   assert.equal(readCurrentContinuity({ report: { ...report, weeks: report.weeks.slice(1) } }), undefined);
 });
@@ -108,7 +146,8 @@ test("every unbooked completion is visible, with separate reasons for interrupti
   assert.equal(cancelled.awaitingSecond, true);
   assert.equal(report.review.find(row => row.reason === "missed").lastCompleted, null);
   assert.equal(report.unresolved, 1);
-  assert.equal(paths.length, 2 + report.review.length);
+  assert.deepEqual(report.booked.map(row => row.name), ["Client 9"]);
+  assert.equal(paths.length, 2 + report.review.length + report.booked.length);
   assert.equal(readCurrentContinuity({ report: { ...report, review: [{ ...report.review[0], appointmentId: -1 }] } }), undefined);
 });
 
@@ -164,10 +203,14 @@ test("profile reads are bounded and unchecked links stay separate from follow-up
   assert.deepEqual(report.unchecked.map(row => row.appointmentId), [2, 49]);
   assert.equal(paths.filter(path => path.includes("profiles")).length, 48);
   assert.ok(!paths.includes("/api/v1/client-profiles/50"));
+  assert.deepEqual(report.booked.map(row => row.name), [null]);
   const next = await client.getCurrentContinuity();
   assert.equal(next.report.review.length, 48);
   assert.deepEqual(next.report.unchecked.map(row => row.appointmentId), [2]);
-  assert.deepEqual(paths.slice(-2), ["/api/v1/client-profiles/2", "/api/v1/client-profiles/49"]);
+  assert.deepEqual(next.report.booked.map(row => row.name), ["Client 50"]);
+  assert.deepEqual(paths.slice(-3), [
+    "/api/v1/client-profiles/2", "/api/v1/client-profiles/49", "/api/v1/client-profiles/50",
+  ]);
 });
 
 test("a slow profile lookup stops later batches and marks the unchecked appointments", async context => {
@@ -177,6 +220,17 @@ test("a slow profile lookup stops later batches and marks the unchecked appointm
   assert.equal(report.unchecked.length, 5);
   assert.equal(paths.filter(path => path.includes("profiles")).length, 4);
   assert.equal(report.unchecked.at(-1).appointmentId, 9);
+});
+
+test("a repeat read fills missing booked names even with no pending follow-up checks", async context => {
+  const booked = Array.from({ length: 49 }, (_, i) => session(i + 1, i + 1, 1, upcoming));
+  const { report, client, paths } = await request(context, booked);
+  assert.equal(report.unchecked.length, 0);
+  assert.equal(report.booked.at(-1).name, null);
+  paths.length = 0;
+  const next = await client.getCurrentContinuity();
+  assert.equal(next.report.booked.at(-1).name, "Client 49");
+  assert.deepEqual(paths.filter(path => path.includes("profiles")), ["/api/v1/client-profiles/49"]);
 });
 
 test("a failed diary read cannot label clients as unbooked", async context => {

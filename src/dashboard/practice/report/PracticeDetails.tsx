@@ -1,5 +1,5 @@
 import { ArrowUpRight, CalendarDays, ChartPie, UsersRound } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { privateRoutePaths } from "../../../app/routes";
 import {
   sessionTypes, type PracticeReport, type PracticeTotals, type SessionFigures, type SessionType,
@@ -92,7 +92,10 @@ function clientsSeen({ clients }: PracticeTotals) {
 }
 
 export function Continuity({ report }: { report: PracticeReport }) {
-  const { start, end, current, previous, continuing } = report;
+  const [params] = useSearchParams();
+  const retention = new URLSearchParams(params);
+  retention.set("view", "retention");
+  const { current, previous, continuing } = report;
   const { clients } = current;
   const total = clientsSeen(current);
   const linked = totalFigures(current).held - clients.unlinked;
@@ -103,8 +106,8 @@ export function Continuity({ report }: { report: PracticeReport }) {
     <section className="practice-panel practice-continuity">
       <div className="practice-line">
         <h2><UsersRound size={19} /> Client continuity</h2>
-        <Link to={`${privateRoutePaths.continuity}?start=${start}&end=${end}`}>
-          Explore continuity <ArrowUpRight size={15} />
+        <Link to={{ search: retention.toString() }}>
+          Retention <ArrowUpRight size={15} />
         </Link>
       </div>
       <div className="practice-highlight">

@@ -1,8 +1,7 @@
 import { getPerthDateKey, shiftDateKey } from "../../../shared/dates.ts";
 import type { ReviewIssue, ReviewNoteTarget, ReviewResponse } from "../../../shared/zanda/appointments.ts";
-import { excludedFromFollowUp } from "../../../shared/zanda/currentContinuity.ts";
 import {
-  awaitingOutcomeStates, reviewDaysAhead, reviewDaysBack, reviewMinimumMinutes, sessionTimes, withdrawnAttendanceStates,
+  awaitingOutcomeStates, reviewDaysBack, reviewMinimumMinutes, sessionTimes, withdrawnAttendanceStates,
 } from "../../../shared/zanda/session.ts";
 import { soleClientId, type Appointment } from "../endpoints/appointments.ts";
 import type { ZandaResources } from "../endpoints/index.ts";
@@ -29,37 +28,14 @@ function noteTargetFor(clientId: number | null, clientNumber: number | null, dra
   return { clientNumber, noteNumber: matches.length === 1 ? matches[0].number : null };
 }
 
-/** A failed notes read disables only the checks for missing or draft notes. */
-function reviewBookings(bookings: Appointment[], notes: Note[] | null, now: number) {
+/** Ended client sessions missing an outcome, note or invoice, newest first. A failed notes read skips the note checks. */
+function sessionsToCloseOff(bookings: Appointment[], notes: Note[] | null, now: number) {
   const byAppointment = notes && clinicalNotesByAppointment(notes);
-  const clientBookings = bookings.filter(booking => !booking.personal);
-  const attendance = { completed: 0, minutes: 0, noShow: 0, lateCancellation: 0, cancelled: 0 };
   const sessions: { id: number; booking: Appointment; issues: ReviewIssue[]; drafts: Note[] | null }[] = [];
-  const latest = new Map<number, Appointment>();
-  const booked = new Set<number>();
-
-  for (const booking of clientBookings) {
+  for (const booking of bookings) {
     const { attendanceState } = booking.fields;
     const { finish, minutes } = sessionTimes(booking.fields);
-    const ended = finish <= now;
-
-    if (ended) {
-      if (attendanceState === "Completed") {
-        attendance.completed++;
-        attendance.minutes += minutes;
-      } else if (attendanceState === "No Show") attendance.noShow++;
-      else if (attendanceState === "Late Cancellation") attendance.lateCancellation++;
-      else if (attendanceState === "Cancelled") attendance.cancelled++;
-    }
-    if (withdrawnAttendanceStates.has(attendanceState)) continue;
-
-    for (const clientId of booking.clientIds) {
-      if (clientId === null) continue;
-      if (!ended) booked.add(clientId);
-      else if ((latest.get(clientId)?.start ?? "") < booking.start) latest.set(clientId, booking);
-    }
-
-    if (!ended || booking.id === null) continue;
+    if (booking.personal || booking.id === null || finish > now || withdrawnAttendanceStates.has(attendanceState)) continue;
     const issues: ReviewIssue[] = [];
     let drafts: Note[] | null = null;
     if (awaitingOutcomeStates.has(attendanceState)) issues.push("outcome");
@@ -75,44 +51,30 @@ function reviewBookings(bookings: Appointment[], notes: Note[] | null, now: numb
     }
     if (issues.length) sessions.push({ id: booking.id, booking, issues, drafts });
   }
-
-  const newestFirst = (a: { booking: Appointment }, b: { booking: Appointment }) =>
-    b.booking.start.localeCompare(a.booking.start);
-  const unbooked = [...latest].filter(([clientId]) => !booked.has(clientId))
-    .map(([clientId, booking]) => ({ clientId, booking }))
-    .sort(newestFirst);
-  sessions.sort(newestFirst);
-  return { sessions, unbooked, attendance };
+  return sessions.sort((a, b) => b.booking.start.localeCompare(a.booking.start));
 }
 
 /**
- * One appointments list covers the review period and the weeks ahead. Clinical notes are read in
- * the same period; a failed notes read leaves the other checks available. Only clients named in
- * the result are looked up.
+ * Appointments and clinical notes over the review period, read in parallel. A failed notes read
+ * leaves the other checks available. Only clients named in the result are looked up.
  */
 export async function loadPracticeReview(zanda: ZandaResources): Promise<Result<ReviewResponse>> {
   const now = Date.now();
   const today = getPerthDateKey(new Date(now));
   const since = shiftDateKey(today, -reviewDaysBack);
-  const until = shiftDateKey(today, reviewDaysAhead);
   const [appointments, notes] = await Promise.all([
-    zanda.appointments.list({ since, until }),
+    zanda.appointments.list({ since, until: today }),
     zanda.notes.list({ since, until: today, type: "Clinical" }),
   ]);
   if (appointments.type === "failed") return appointments;
 
-  const { sessions, unbooked, attendance } = reviewBookings(
-    appointments.records, notes.type === "loaded" ? notes.records : null, now,
-  );
-  const profiles = await zanda.profiles.getMany([
-    ...sessions.flatMap(({ booking }) => booking.clientIds), ...unbooked.map(({ clientId }) => clientId),
-  ]);
+  const sessions = sessionsToCloseOff(appointments.records, notes.type === "loaded" ? notes.records : null, now);
+  const profiles = await zanda.profiles.getMany(sessions.flatMap(({ booking }) => booking.clientIds));
 
   return {
     type: "loaded",
     review: {
       since,
-      until,
       notesChecked: notes.type === "loaded",
       sessions: sessions.map(({ id, booking, issues, drafts }) => {
         const clientId = soleClientId(booking);
@@ -123,13 +85,6 @@ export async function loadPracticeReview(zanda: ZandaResources): Promise<Result<
           noteTarget: noteTargetFor(clientId, clientNumber ?? null, drafts),
         };
       }),
-      uncheckedStatuses: unbooked.filter(({ clientId }) => !profiles.has(clientId)).length,
-      unbooked: unbooked.flatMap(({ clientId, booking }) => {
-        const profile = profiles.get(clientId);
-        if (!profile || excludedFromFollowUp(profile.status)) return [];
-        return [{ client: toClientSummary(profile), last: { id: booking.id, ...booking.fields } }];
-      }),
-      attendance,
     },
   };
 }

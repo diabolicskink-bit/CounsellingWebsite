@@ -57,13 +57,13 @@ test("the review flags ended sessions missing an outcome, a completed note or an
   const listQuery = pathname => requests.find(request => request.pathname === pathname);
   assert.deepEqual(listQuery("/api/v1/appointments"), {
     pathname: "/api/v1/appointments", pageSize: "100", isActive: "true", sort: "dateFrom:asc",
-    dateFrom: "2026-12-18T00:00:00", dateTo: "2027-02-26T23:59:59",
+    dateFrom: "2026-12-18T00:00:00", dateTo: "2027-01-15T23:59:59",
   });
   assert.deepEqual(listQuery("/api/v1/notes"), {
     pathname: "/api/v1/notes", pageSize: "100", type: "Clinical",
     dateFrom: "2026-12-18T00:00:00", dateTo: "2027-01-15T23:59:59",
   });
-  assert.deepEqual([review.since, review.until, review.notesChecked], ["2026-12-18", "2027-02-26", true]);
+  assert.deepEqual([review.since, review.notesChecked], ["2026-12-18", true]);
 
   // The current session (7) and short completed bookings (5) are not followed up for notes or invoices.
   assert.deepEqual(review.sessions.map(({ id, issues }) => [id, issues]), [
@@ -77,11 +77,9 @@ test("the review flags ended sessions missing an outcome, a completed note or an
   assert.equal(zandaNotesUrl(review.sessions[1].noteTarget), "https://my.zandahealth.com/Profile/102/Notes#cp37");
   assert.equal(zandaNotesUrl(review.sessions[3].noteTarget), "https://my.zandahealth.com/Profile/106/Notes");
   assert.equal(requests.some(({ pathname }) => pathname.startsWith("/api/v1/notes/")), false);
-  assert.deepEqual(review.attendance, { completed: 5, minutes: 215, noShow: 0, lateCancellation: 1, cancelled: 0 });
   // Profiles are read only for clients the result names.
   assert.deepEqual(requests.map(({ pathname }) => pathname).filter(path => path.includes("profiles")).sort(), [
-    "/api/v1/client-profiles/1", "/api/v1/client-profiles/2", "/api/v1/client-profiles/3",
-    "/api/v1/client-profiles/4", "/api/v1/client-profiles/5", "/api/v1/client-profiles/6",
+    "/api/v1/client-profiles/2", "/api/v1/client-profiles/3", "/api/v1/client-profiles/4", "/api/v1/client-profiles/6",
   ]);
 });
 
@@ -107,26 +105,6 @@ test("ambiguous or missing staff numbers never fall back to API IDs", async cont
   ]);
 });
 
-test("the review lists recent clients with nothing booked, ignoring withdrawn bookings", async context => {
-  const { client } = reviewClient(context, {
-    appointments: [
-      { ...session, id: 11, clients: [{ id: 1 }], date: "2027-01-02" },
-      { ...session, id: 12, clients: [{ id: 1 }], date: "2027-01-12", attendanceState: "No Show" },
-      { ...session, id: 13, clients: [{ id: 1 }], date: "2027-01-20", attendanceState: "Cancelled" },
-      { ...session, id: 21, clients: [{ id: 2 }], date: "2027-01-10" },
-      { ...session, id: 22, clients: [{ id: 2 }], date: "2027-02-20", attendanceState: "Pending" },
-      { ...session, id: 31, clients: [{ id: 3 }], date: "2027-01-05" },
-    ],
-    notes: [11, 12, 21, 31].map(id => note(id)),
-  });
-  const { review } = await client.getPracticeReview();
-  assert.deepEqual(review.unbooked.map(({ client, last }) => [client?.name, last.id, last.attendanceState]), [
-    ["Client 1 Test", 12, "No Show"],
-    ["Client 3 Test", 31, "Completed"],
-  ]);
-  assert.deepEqual(review.attendance, { completed: 3, minutes: 150, noShow: 1, lateCancellation: 0, cancelled: 0 });
-});
-
 test("an unreadable notes list leaves the other checks and says notes were not checked", async context => {
   const { client } = reviewClient(context, {
     appointments: [{ ...session, id: 1, invoices: [] }, { ...session, id: 2, attendanceState: "Pending" }],
@@ -150,6 +128,4 @@ test("a booking Zanda lists twice counts once in the review", async context => {
   const { client } = reviewClient(context, { appointments: [open, held, open, held], notes: [note(2)] });
   const { review } = await client.getPracticeReview();
   assert.deepEqual(review.sessions.map(row => row.id), [1]);
-  assert.equal(review.unbooked.length, 2);
-  assert.deepEqual(review.attendance, { completed: 1, minutes: 50, noShow: 0, lateCancellation: 0, cancelled: 0 });
 });

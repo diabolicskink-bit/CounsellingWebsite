@@ -6,19 +6,19 @@ import { maxPracticeDays, practicePeriod, type PracticePeriod } from "../../../s
 import { formatDate, shiftDateKey, shiftMonthKey } from "../../format";
 import useNow from "../../useNow";
 
+/** The period in the page's `start` and `end` parameters, or the last 28 complete days. */
 export function useReportPeriod() {
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const today = getPerthDateKey(new Date(useNow()));
   const start = params.get("start");
   const end = params.get("end");
   const period = useMemo(() => practicePeriod(start, end, today)
     ?? practicePeriod(shiftDateKey(today, -28), shiftDateKey(today, -1), today)!, [start, end, today]);
 
-  return { period, today, onChange: (start: string, end: string) => setParams({ start, end }) };
+  return { period, today };
 }
 
 type PeriodPickerProps = {
-  title?: string;
   period: PracticePeriod;
   today: string;
   onChange: (start: string, end: string) => void;
@@ -29,7 +29,7 @@ export function PeriodPicker(props: PeriodPickerProps) {
   return <PeriodControls key={`${start}-${end}`} {...props} />;
 }
 
-function PeriodControls({ title, period, today, onChange }: PeriodPickerProps) {
+function PeriodControls({ period, today, onChange }: PeriodPickerProps) {
   const [editing, setEditing] = useState(false);
   const [invalid, setInvalid] = useState(false);
   const { start, end, days, previousStart, previousEnd } = period;
@@ -52,7 +52,6 @@ function PeriodControls({ title, period, today, onChange }: PeriodPickerProps) {
   }
   return (
     <header className="practice-heading">
-      {title && <h1>{title}</h1>}
       <div className="practice-ranges">
         {options.map(option => <button key={option.label} type="button" aria-pressed={option === selected && !editing}
           onClick={() => apply(option.start, option.end)}>{option.label}</button>)}

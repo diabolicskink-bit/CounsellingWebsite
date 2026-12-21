@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { billingPath, invoiceFilter, invoiceLists } from "../../../src/dashboard/practice/billing/invoiceFilters.ts";
 import { readBillingBatch, readOutstanding } from "../../../src/shared/zanda/billing.ts";
 import { createZandaClient } from "../../../src/server/zanda/client.ts";
 import { zandaPage, zandaResponse } from "../support/zanda-responses.mjs";
@@ -10,6 +11,26 @@ const invoice = {
   providedTo: { id: 21, name: "Alex Lee" }, payableBy: "Sponsor", invoiceItems: [{ name: "Private service" }],
 };
 const emailedAt = "2026-12-02T12:00:00+08:00";
+
+test("the overdue shortcut shows only positive past-due balances, oldest sessions first", () => {
+  const today = "2026-12-16";
+  const past = "2026-12-15";
+  const rows = [
+    { number: "1", balance: 50, due: past, date: past, emailed: past },
+    { number: "2", balance: 80, due: today, date: today },
+    { number: "3", balance: 30, due: null, date: "2026-12-13" },
+    { number: "4", balance: 0, due: past, date: "2026-12-11" },
+    { number: "5", balance: 120, due: past, date: "2026-12-10" },
+  ];
+  const lists = invoiceLists(rows, today);
+  const url = new URL(billingPath("overdue"), "https://example.test");
+  const filter = invoiceFilter(url.searchParams.get("filter"));
+  assert.deepEqual(lists[filter].map(row => row.number), ["5", "1"]);
+  assert.deepEqual(lists.unpaid.map(row => row.number), ["5", "3", "1", "2"]);
+  assert.deepEqual(lists.email.map(row => row.number), ["2", "3", "4", "5"]);
+  assert.deepEqual(invoiceLists(rows, "2026-12-17").overdue.map(row => row.number), ["5", "1", "2"]);
+  assert.equal(invoiceFilter("unknown"), "all");
+});
 
 function billingClient(context, fetch) {
   context.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-16T10:30:00+08:00") });

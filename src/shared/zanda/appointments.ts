@@ -74,27 +74,13 @@ type ReviewSession = AppointmentSchedule & {
   noteTarget: ReviewNoteTarget | null;
 };
 
-/** A client seen in the review period with nothing booked in the following weeks, whose profile status was checked. */
-type UnbookedClient = {
-  client: AppointmentClientSummary;
-  /** Their latest ended session. */
-  last: AppointmentSchedule & { id: number | null };
-};
-
-/** Ended sessions between `since` and now, and bookings through `until`, all Perth dates. */
+/** Sessions that ended between the Perth date `since` and now and still need closing off. */
 export type PracticeReview = {
   since: string;
-  until: string;
   /** Newest first. */
   sessions: ReviewSession[];
   /** False when clinical notes could not be read, so no session carries a note issue. */
   notesChecked: boolean;
-  /** Most recently seen first. */
-  unbooked: UnbookedClient[];
-  /** Unbooked clients left out because their profile could not be read. */
-  uncheckedStatuses: number;
-  /** Ended individual bookings by outcome. Minutes are the total for completed sessions. */
-  attendance: { completed: number; minutes: number; noShow: number; lateCancellation: number; cancelled: number };
 };
 
 function isLinkedList(value: unknown, isItem: (item: unknown) => boolean) {
@@ -172,19 +158,11 @@ function isReviewSession(value: unknown) {
     && value.issues.every(issue => reviewIssues.some(known => known === issue));
 }
 
-function isUnbookedClient(value: unknown) {
-  return isRecord(value) && isClientSummary(value.client)
-    && isRecord(value.last) && hasSchedule(value.last) && isNullableId(value.last.id);
-}
-
 export function readPracticeReview(body: unknown): PracticeReview | undefined {
   const review = isRecord(body) ? body.review : undefined;
   if (!isRecord(review)) return;
-  const { since, until, sessions, notesChecked, unbooked, attendance } = review;
-  if (!isDateKey(since) || !isDateKey(until) || since > until || typeof notesChecked !== "boolean"
-    || !Array.isArray(sessions) || !sessions.every(isReviewSession)
-    || !isCount(review.uncheckedStatuses) || !Array.isArray(unbooked) || !unbooked.every(isUnbookedClient)
-    || !isRecord(attendance) || !["completed", "minutes", "noShow", "lateCancellation", "cancelled"]
-      .every(key => isCount(attendance[key]))) return;
+  const { since, sessions, notesChecked } = review;
+  if (!isDateKey(since) || typeof notesChecked !== "boolean"
+    || !Array.isArray(sessions) || !sessions.every(isReviewSession)) return;
   return review as PracticeReview;
 }

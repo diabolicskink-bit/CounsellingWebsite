@@ -41,8 +41,8 @@ const analyticsRoot = `${dashboardRoot}/analytics`;
 
 export const privateRoutePaths = {
   overview: dashboardRoot,
+  clients: `${dashboardRoot}/clients`,
   practice: `${dashboardRoot}/practice`,
-  continuity: `${dashboardRoot}/practice/continuity`,
   client: `${dashboardRoot}/client`,
   billing: `${dashboardRoot}/billing`,
   analytics: analyticsRoot,

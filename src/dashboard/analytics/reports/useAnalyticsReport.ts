@@ -10,11 +10,16 @@ type LoadedReport<Type extends AnalyticsReportType> = {
   version: number;
 };
 
-export default function useAnalyticsReport<Type extends AnalyticsReportType>(requestUrl: string, expectedType: Type) {
+export default function useAnalyticsReport<Type extends AnalyticsReportType>(
+  requestUrl: string, expectedType: Type, { enabled = true } = {},
+) {
   const [version, setVersion] = useState(0);
   const [loaded, setLoaded] = useState<LoadedReport<Type>>();
+  // A retry keeps the loaded report on screen. Never show data for another request.
+  const current = loaded?.requestUrl === requestUrl && loaded.expectedType === expectedType ? loaded : undefined;
 
   useEffect(() => {
+    if (!enabled || current?.version === version) return;
     const controller = new AbortController();
 
     async function loadReport() {
@@ -44,10 +49,8 @@ export default function useAnalyticsReport<Type extends AnalyticsReportType>(req
 
     void loadReport();
     return () => controller.abort();
-  }, [expectedType, requestUrl, version]);
+  }, [enabled, expectedType, requestUrl, version, current?.version]);
 
-  // A retry keeps the loaded report on screen; a report for another request is never shown.
-  const current = loaded?.requestUrl === requestUrl && loaded.expectedType === expectedType ? loaded : undefined;
   const report = current?.report ?? null;
   const status: LoadStatus = current?.version !== version ? "loading" : report ? "ready" : "error";
   const retry = () => setVersion((previous) => previous + 1);

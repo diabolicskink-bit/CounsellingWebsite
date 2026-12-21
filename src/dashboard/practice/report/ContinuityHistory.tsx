@@ -284,7 +284,10 @@ function ClientLifespan({ report }: HistoryProps) {
 export function ContinuityHistoryView({ report }: { report: ContinuityHistory }) {
   return <>
     {(report.unlinked > 0 || report.unresolved > 0) && <p className="practice-caution">
-      Excluded {plural(report.unlinked, "session")} without a unique profile and {plural(report.unresolved, "appointment")} with no recorded outcome.
+      Excluded {[
+        report.unlinked > 0 && `${plural(report.unlinked, "session")} without a unique profile`,
+        report.unresolved > 0 && `${plural(report.unresolved, "appointment")} with no recorded outcome`,
+      ].filter(Boolean).join(" and ")}.
     </p>}
     <Caseload report={report} />
     <ClientLifespan report={report} />

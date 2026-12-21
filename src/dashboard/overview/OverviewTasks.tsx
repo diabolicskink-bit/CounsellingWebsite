@@ -7,9 +7,9 @@ import { Link } from "react-router-dom";
 import type { OverviewEnquiryEvent } from "../../shared/reporting/reports";
 import { sum } from "../../shared/statistics";
 import { zandaInvoiceUrl, zandaNotesUrl } from "../practice/zandaLinks";
+import { billingPath } from "../practice/billing/invoiceFilters";
 import type { PracticeReview, ReviewIssue } from "../../shared/zanda/appointments";
 import type { OutstandingSummary } from "../../shared/zanda/billing";
-import { privateRoutePaths } from "../../app/routes";
 import { formatCents, bookingName, clientPath } from "../practice/appointmentFormat";
 import { formatDate, plural, relativeDay, relativeTimestamp } from "../format";
 import { sourceLabel } from "../analytics/visits/visitFormat";
@@ -143,7 +143,7 @@ export function Tasks({ today, review, billing, failedSends, checks }: TasksProp
     <TaskGroup key="overdue" tone="critical" icon={<Receipt size={17} />} title="Overdue invoices"
       rows={[
         <li key="overdue">
-          <Link className="overview-task-row" to={privateRoutePaths.billing}>
+          <Link className="overview-task-row" to={billingPath("overdue")}>
             <span><strong>{plural(billing.overdue, "invoice")} past due</strong>
               <small>Of {billing.count} unpaid · Review in Billing status</small></span>
             <ChevronRight size={16} />

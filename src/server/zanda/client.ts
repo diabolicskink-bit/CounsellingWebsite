@@ -8,7 +8,7 @@ import { loadBillingBatch, loadOutstanding } from "./services/billing.ts";
 import { loadClientFile, loadClientNote } from "./services/clientFile.ts";
 import { loadContinuityReport } from "./services/continuity.ts";
 import { loadContinuityHistory } from "./services/continuityHistory.ts";
-import { changeFollowUpStatus, loadCurrentContinuity, type StatusCheck } from "./services/currentContinuity.ts";
+import { changeFollowUpStatus, loadCaseloadSummary, loadCurrentContinuity, type StatusCheck } from "./services/currentContinuity.ts";
 import { loadPracticeReview } from "./services/practiceReview.ts";
 import { loadPracticeReport } from "./services/practiceReport.ts";
 import { createZandaTransport, type ZandaDependencies } from "./transport.ts";
@@ -44,6 +44,7 @@ export function createZandaClient(dependencies: ZandaDependencies) {
     getPracticeReport: (period: PracticePeriod, options?: ReadOptions) => loadPracticeReport(read(options), period),
     getContinuityReport: (period: PracticePeriod, options?: ReadOptions) => loadContinuityReport(read(options), period),
     getCurrentContinuity: (options?: ReadOptions) => loadCurrentContinuity(read(options), statusCheck),
+    getCaseloadSummary: (options?: ReadOptions) => loadCaseloadSummary(read(options)),
     changeFollowUpStatus: (change: StatusChange) => changeFollowUpStatus(read({ refresh: true }), statusCheck, change),
     getContinuityHistory: (period: HistoryPeriod, options?: ReadOptions) => loadContinuityHistory(read(options), period),
   };

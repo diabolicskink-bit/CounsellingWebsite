@@ -5,7 +5,7 @@ import type { BillingBatch, BillingRequest, OutstandingSummary } from "./billing
 import type { ClientFileRequest, ClientFileResponse, ClientNoteRequest, ClientNoteResponse } from "./client.ts";
 import type { ContinuityResponse } from "./continuity.ts";
 import { maxHistoryMonths, type ContinuityHistoryResponse, type HistoryPeriod } from "./continuityHistory.ts";
-import type { CurrentContinuityResponse } from "./currentContinuity.ts";
+import type { CaseloadSummary, CurrentContinuityResponse } from "./currentContinuity.ts";
 import type { PracticeResponse } from "./practiceReport.ts";
 import { isBillingCursor, isRecord, parseZandaId } from "./validation.ts";
 
@@ -16,6 +16,7 @@ export type AppointmentsApiRequest =
   | { type: "practice"; period: PracticePeriod }
   | { type: "continuity"; period: PracticePeriod }
   | { type: "currentContinuity" }
+  | { type: "caseloadSummary" }
   | { type: "continuityHistory"; period: HistoryPeriod }
   | { type: "outstanding" }
   | ({ type: "billing" } & BillingRequest)
@@ -25,7 +26,8 @@ export type AppointmentsApiRequest =
 
 export type AppointmentsApiResponse =
   | UpcomingResponse | PersonalResponse | ReviewResponse | PracticeResponse | ContinuityResponse | OutstandingSummary | BillingBatch
-  | CurrentContinuityResponse | ContinuityHistoryResponse | AppointmentResponse | ClientFileResponse | ClientNoteResponse;
+  | CurrentContinuityResponse | { report: CaseloadSummary } | ContinuityHistoryResponse
+  | AppointmentResponse | ClientFileResponse | ClientNoteResponse;
 
 /** Request paths and headers for the private Zanda dashboard. */
 export const appointmentsApiPath = "/api/analytics/appointments";
@@ -42,6 +44,7 @@ export const appointmentsApiUrls = {
   practice: ({ start, end }: PracticePeriod) => `${appointmentsApiPath}?practice=1&start=${start}&end=${end}`,
   continuity: ({ start, end }: PracticePeriod) => `${appointmentsApiPath}?continuity=1&start=${start}&end=${end}`,
   currentContinuity: `${appointmentsApiPath}?continuity=current`,
+  caseloadSummary: `${appointmentsApiPath}?continuity=overview`,
   continuityHistory: ({ start, end }: HistoryPeriod) =>
     `${appointmentsApiPath}?continuity=history&start=${start}&end=${end}`,
   outstanding: `${appointmentsApiPath}?outstanding=1`,
@@ -80,6 +83,7 @@ export function readAppointmentsRequest(
     case "review":
       return query.review === "1" ? { type: "review" } : null;
     case "continuity":
+      if (query.continuity === "overview") return { type: "caseloadSummary" };
       return query.continuity === "current" ? { type: "currentContinuity" } : null;
     case "continuity&end&start": {
       if (query.continuity === "history") {

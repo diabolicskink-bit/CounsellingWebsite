@@ -68,7 +68,7 @@
 .overview-head-link, .overview-card-link { gap: 5px; font-size: .8rem; font-weight: 680; color: var(--report-purple-dark); }
 .overview-card-link { margin-top: 18px; width: fit-content; }
 .overview-head-link:hover, .overview-card-link:hover, .overview-footnote a:hover { text-decoration: underline; }
-.overview-count, .overview-subhead span, .overview-task h3 span, .overview-pills span, .overview-state {
+.overview-count, .overview-subhead span, .overview-task h3 span, .overview-pills > *, .overview-state {
   border-radius: 7px;
   font-size: .74rem;
   font-weight: 680;
@@ -287,6 +287,7 @@
 .overview-figure strong { font-size: clamp(1.8rem, 3vw, 2.2rem); line-height: 1.15; letter-spacing: -.04em; }
 .overview-figure span { color: var(--report-muted); font-size: .82rem; }
 .overview-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.overview-pills a:hover { text-decoration: underline; }
 .overview-pills [data-late="true"] { color: var(--tone-critical); background: var(--tone-critical-soft); }
 .overview-pills [data-pending="true"] { color: var(--tone-warning); background: var(--tone-warning-soft); }
 .overview-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0 0; }
@@ -295,6 +296,12 @@
 .overview-stats dd { margin: 2px 0 0; font-size: 1.35rem; font-weight: 730; letter-spacing: -.03em; }
 .overview-stats small { gap: 4px; margin-top: 1px; font-size: .72rem; font-weight: 550; letter-spacing: 0; color: var(--report-muted); }
 .overview-people { margin-top: 2px; }
+@media (min-width: 901px) {
+  .overview-main .overview-stats:not(.overview-trend-stats) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.overview-people li[data-priority="true"] .overview-task-row { box-shadow: inset 3px 0 #dc982b; padding-left: 10px; }
+.overview-people li[data-priority="true"] small { color: var(--tone-warning); }
+.overview-footnote a { text-decoration: underline; }
 
 /* Website */
 .overview-trend-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -383,8 +390,8 @@
   .overview-focus { order: 1; }
   .overview-tasks { order: 2; }
   .overview-agenda { order: 3; }
-  .overview-billing { order: 4; }
-  .overview-caseload { order: 5; }
+  .overview-caseload { order: 4; }
+  .overview-billing { order: 5; }
   .overview-website { order: 6; }
   .overview-stats:not(.overview-trend-stats) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }

@@ -99,6 +99,11 @@ export function relativeTimestamp(timestamp: string, today: string) {
   return `${relativeDay(getPerthDateKey(new Date(timestamp)), today)} ${formatTime(timestamp)}`;
 }
 
+/** `Today`, `Yesterday` or `N days ago`, for a count of whole calendar days. */
+export function daysAgo(days: number) {
+  return days === 0 ? "Today" : days === 1 ? "Yesterday" : `${days} days ago`;
+}
+
 /** A CSS length for a bar sized as a share of the total. An empty total gives an empty bar. */
 export function cssPercent(count: number, total: number) {
   return `${total ? 100 * count / total : 0}%`;
