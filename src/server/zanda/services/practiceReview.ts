@@ -1,16 +1,14 @@
-import { getPerthDateKey } from "../../../shared/dates.ts";
+import { getPerthDateKey, shiftDateKey } from "../../../shared/dates.ts";
 import type { ReviewIssue, ReviewNoteTarget, ReviewResponse } from "../../../shared/zanda/appointments.ts";
 import { excludedFromFollowUp } from "../../../shared/zanda/currentContinuity.ts";
 import {
   awaitingOutcomeStates, reviewDaysAhead, reviewDaysBack, reviewMinimumMinutes, sessionTimes, withdrawnAttendanceStates,
 } from "../../../shared/zanda/session.ts";
-import type { Appointment } from "../endpoints/appointments.ts";
+import { soleClientId, type Appointment } from "../endpoints/appointments.ts";
 import type { ZandaResources } from "../endpoints/index.ts";
 import type { Note } from "../endpoints/notes.ts";
 import type { Result } from "../errors.ts";
 import { resolveLinked, toClientSummary } from "./agenda.ts";
-
-const dayMs = 86_400_000;
 
 function clinicalNotesByAppointment(notes: Note[]) {
   const byAppointment = new Map<number, Note[]>();
@@ -49,10 +47,9 @@ function reviewBookings(bookings: Appointment[], notes: Note[] | null, now: numb
       if (attendanceState === "Completed") {
         attendance.completed++;
         attendance.minutes += minutes;
-      }
-      if (attendanceState === "No Show") attendance.noShow++;
-      if (attendanceState === "Late Cancellation") attendance.lateCancellation++;
-      if (attendanceState === "Cancelled") attendance.cancelled++;
+      } else if (attendanceState === "No Show") attendance.noShow++;
+      else if (attendanceState === "Late Cancellation") attendance.lateCancellation++;
+      else if (attendanceState === "Cancelled") attendance.cancelled++;
     }
     if (withdrawnAttendanceStates.has(attendanceState)) continue;
 
@@ -79,10 +76,12 @@ function reviewBookings(bookings: Appointment[], notes: Note[] | null, now: numb
     if (issues.length) sessions.push({ id: booking.id, booking, issues, drafts });
   }
 
+  const newestFirst = (a: { booking: Appointment }, b: { booking: Appointment }) =>
+    b.booking.start.localeCompare(a.booking.start);
   const unbooked = [...latest].filter(([clientId]) => !booked.has(clientId))
     .map(([clientId, booking]) => ({ clientId, booking }))
-    .sort((a, b) => b.booking.start.localeCompare(a.booking.start));
-  sessions.sort((a, b) => b.booking.start.localeCompare(a.booking.start));
+    .sort(newestFirst);
+  sessions.sort(newestFirst);
   return { sessions, unbooked, attendance };
 }
 
@@ -94,8 +93,8 @@ function reviewBookings(bookings: Appointment[], notes: Note[] | null, now: numb
 export async function loadPracticeReview(zanda: ZandaResources): Promise<Result<ReviewResponse>> {
   const now = Date.now();
   const today = getPerthDateKey(new Date(now));
-  const since = getPerthDateKey(new Date(now - reviewDaysBack * dayMs));
-  const until = getPerthDateKey(new Date(now + reviewDaysAhead * dayMs));
+  const since = shiftDateKey(today, -reviewDaysBack);
+  const until = shiftDateKey(today, reviewDaysAhead);
   const [appointments, notes] = await Promise.all([
     zanda.appointments.list({ since, until }),
     zanda.notes.list({ since, until: today, type: "Clinical" }),
@@ -116,8 +115,8 @@ export async function loadPracticeReview(zanda: ZandaResources): Promise<Result<
       until,
       notesChecked: notes.type === "loaded",
       sessions: sessions.map(({ id, booking, issues, drafts }) => {
-        const [clientId] = booking.clientIds;
-        const clientNumber = booking.clientIds.length === 1 && clientId ? profiles.get(clientId)?.clientNumber : null;
+        const clientId = soleClientId(booking);
+        const clientNumber = clientId ? profiles.get(clientId)?.clientNumber : null;
         return {
           id, ...booking.fields, issues,
           clients: resolveLinked(booking.clientIds, profiles, toClientSummary),

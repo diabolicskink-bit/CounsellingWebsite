@@ -1,14 +1,14 @@
 import { daysBetween, getPerthDateKey, shiftDateKey } from "../../../shared/dates.ts";
 import type { PracticePeriod } from "../../../shared/practicePeriod.ts";
-import { median } from "../../../shared/statistics.ts";
+import { bandIndex, median } from "../../../shared/statistics.ts";
 import {
-  initialWindowDays, type ContinuityGroup, type ContinuityPeriod, type ContinuityReport,
+  frequencyBands, gapBands, initialWindowDays, type ContinuityGroup, type ContinuityPeriod, type ContinuityReport,
   type ContinuityResponse, type FollowUp, type GroupTotals, type InitialSessions,
 } from "../../../shared/zanda/continuity.ts";
 import {
   isInitialAppointment, reviewDaysAhead, reviewMinimumMinutes, sessionTimes, withdrawnAttendanceStates,
 } from "../../../shared/zanda/session.ts";
-import type { Appointment } from "../endpoints/appointments.ts";
+import { soleClientId, type Appointment } from "../endpoints/appointments.ts";
 import type { ZandaResources } from "../endpoints/index.ts";
 import type { Result } from "../errors.ts";
 
@@ -31,21 +31,21 @@ function emptyOutcomes(): FollowUp {
   return { attended: 0, booked: 0, unresolved: 0, none: 0 };
 }
 
-/** Lists arrive in appointment order. Keep each profile's sequence in that order, including open outcomes. */
+/**
+ * Each profile's visits in appointment order, including open outcomes. Attended sessions without a
+ * single client are counted in each period's `unlinked` instead.
+ */
 function clientVisits(
   bookings: Appointment[], period: PracticePeriod, current: ContinuityPeriod, previous: ContinuityPeriod, now: number,
 ) {
   const clients = new Map<number, Visit[]>();
-  const seen = new Set<number>();
   for (const booking of bookings) {
     const { date, flag, attendanceState } = booking.fields;
     if (booking.personal || withdrawnAttendanceStates.has(attendanceState) || attendanceState === "No Show") continue;
-    if (booking.id && seen.has(booking.id)) continue;
-    if (booking.id) seen.add(booking.id);
     const { minutes, finish } = sessionTimes(booking.fields);
     if (minutes < reviewMinimumMinutes) continue;
     const outcome = finish > now ? "booked" : attendanceState === "Completed" ? "attended" : "unresolved";
-    const client = booking.clientIds.length === 1 ? booking.clientIds[0] : null;
+    const client = soleClientId(booking);
     if (!client) {
       if (date <= period.end && outcome === "attended") (date >= period.start ? current : previous).unlinked++;
       continue;
@@ -57,13 +57,13 @@ function clientVisits(
   return clients;
 }
 
-/** Start at the first flagged completion in this period, regardless of prior attendance. */
+/** Follow from the first flagged completion in this period, regardless of prior attendance. */
 function countInitial(
-  totals: InitialSessions, start: Visit, visits: Visit[], availableThrough: string, today: string,
+  totals: InitialSessions, initial: Visit, visits: Visit[], availableThrough: string, today: string,
 ) {
   totals.total++;
-  const deadline = shiftDateKey(start.date, initialWindowDays);
-  const later = visits.slice(visits.indexOf(start) + 1).filter(visit => visit.date <= deadline);
+  const deadline = shiftDateKey(initial.date, initialWindowDays);
+  const later = visits.slice(visits.indexOf(initial) + 1).filter(visit => visit.date <= deadline);
   const attended = later.filter(visit => visit.outcome === "attended").length;
   if (deadline > availableThrough || later.some(visit => visit.outcome === "unresolved")) {
     totals.incomplete++;
@@ -79,13 +79,14 @@ function countInitial(
   }
 }
 
+/** Add one client's sessions in a period. Returns whether one of them carried the initial flag. */
 function countPeriod(
   totals: ContinuityPeriod, held: Visit[], visits: Visit[], availableThrough: string, today: string,
 ) {
   if (!held.length) return false;
   totals.clients++;
   totals.sessions += held.length;
-  totals.frequency[Math.min(held.length, 5) - 1]++;
+  totals.frequency[bandIndex(held.length, frequencyBands)]++;
   const first = held.find(visit => visit.initial);
   if (first) countInitial(totals.initials, first, visits, availableThrough, today);
   return !!first;
@@ -93,12 +94,12 @@ function countPeriod(
 
 function gapDistribution(days: number[]): ContinuityReport["gaps"] {
   const counts: ContinuityReport["gaps"]["counts"] = [0, 0, 0, 0, 0];
-  for (const gap of days) counts[gap <= 7 ? 0 : gap <= 14 ? 1 : gap <= 21 ? 2 : gap <= 28 ? 3 : 4]++;
+  for (const gap of days) counts[bandIndex(gap, gapBands)]++;
   return { counts, median: median(days) };
 }
 
 /** An attended session takes precedence over a further booking, so a client is counted just once. */
-function followUp(visits: Visit[]): keyof FollowUp {
+function laterOutcome(visits: Visit[]): keyof FollowUp {
   if (visits.some(visit => visit.outcome === "attended")) return "attended";
   if (visits.some(visit => visit.outcome === "booked")) return "booked";
   return visits.length ? "unresolved" : "none";
@@ -124,8 +125,8 @@ export async function loadContinuityReport(
     initial: emptyOutcomes(), continuing: emptyOutcomes(), other: emptyOutcomes(), absent: emptyOutcomes(),
   } : null;
   const availableThrough = after ? until : end;
-  const rows = following.type === "loaded" ? comparison.records.concat(following.records) : comparison.records;
-  const clients = clientVisits(rows, period, current, previous, now);
+  const bookings = following.type === "loaded" ? comparison.records.concat(following.records) : comparison.records;
+  const clients = clientVisits(bookings, period, current, previous, now);
   const intervals: number[] = [];
   let overlap = 0;
   for (const visits of clients.values()) {
@@ -134,7 +135,7 @@ export async function loadContinuityReport(
     const prior = held.filter(visit => visit.date < start);
     const selected = held.slice(prior.length);
     countPeriod(previous, prior, visits, availableThrough, today);
-    const outcome = followUp(visits.filter(visit => visit.date > end));
+    const outcome = laterOutcome(visits.filter(visit => visit.date > end));
     if (!selected.length) {
       if (after) after.absent[outcome]++;
       continue;
@@ -147,7 +148,7 @@ export async function loadContinuityReport(
     group.sessions += selected.length;
     if (selected.length > 1) group.repeat++;
     if (after) after[kind][outcome]++;
-    let last = prior[prior.length - 1];
+    let last = prior.at(-1);
     for (const visit of selected) {
       if (last) intervals.push(daysBetween(last.date, visit.date));
       last = visit;

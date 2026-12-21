@@ -1,5 +1,7 @@
 import { isDateKey } from "../dates.ts";
-import { isAppointmentTime, isCount, isNullableString, isRecord, isZandaId } from "./validation.ts";
+import {
+  isAppointmentTime, isCount, isNullableDate, isNullableId, isNullableString, isRecord, isZandaId,
+} from "./validation.ts";
 import { isAppointmentInvoice, type AppointmentInvoice } from "./billing.ts";
 
 export type AppointmentRequest = { appointmentId: number };
@@ -106,11 +108,11 @@ function isClientSummary(value: unknown) {
 
 function isClientDetail(value: unknown) {
   return isRecord(value) && isClientSummary(value)
-    && (value.id === null || isZandaId(value.id))
+    && isNullableId(value.id)
     && (value.age === null || isCount(value.age))
     && isNullableString(value.pronouns) && isNullableString(value.alert)
     && isNullableString(value.status) && isNullableString(value.email) && isNullableString(value.phone)
-    && (value.since === null || isDateKey(value.since));
+    && isNullableDate(value.since);
 }
 
 function hasSchedule(value: Record<string, unknown>) {
@@ -125,7 +127,7 @@ export function isAppointmentSchedule(value: unknown): value is AppointmentSched
 
 function isUpcomingAppointment(value: unknown): value is UpcomingAppointment {
   return isRecord(value) && hasSchedule(value)
-    && (value.id === null || isZandaId(value.id))
+    && isNullableId(value.id)
     && isNullableString(value.location)
     && isLinkedList(value.clients, isClientSummary);
 }
@@ -165,14 +167,14 @@ function isReviewSession(value: unknown) {
   return isRecord(value) && hasSchedule(value) && isZandaId(value.id)
     && isLinkedList(value.clients, isClientSummary)
     && (value.noteTarget === null || (isRecord(value.noteTarget) && isZandaId(value.noteTarget.clientNumber)
-      && (value.noteTarget.noteNumber === null || isZandaId(value.noteTarget.noteNumber))))
+      && isNullableId(value.noteTarget.noteNumber)))
     && Array.isArray(value.issues) && value.issues.length > 0
     && value.issues.every(issue => reviewIssues.some(known => known === issue));
 }
 
 function isUnbookedClient(value: unknown) {
   return isRecord(value) && isClientSummary(value.client)
-    && isRecord(value.last) && hasSchedule(value.last) && (value.last.id === null || isZandaId(value.last.id));
+    && isRecord(value.last) && hasSchedule(value.last) && isNullableId(value.last.id);
 }
 
 export function readPracticeReview(body: unknown): PracticeReview | undefined {

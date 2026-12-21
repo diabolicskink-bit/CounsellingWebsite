@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { OverviewEnquiryEvent } from "../../shared/reporting/reports";
+import { sum } from "../../shared/statistics";
 import { zandaInvoiceUrl, zandaNotesUrl } from "../practice/zandaLinks";
 import type { PracticeReview, ReviewIssue } from "../../shared/zanda/appointments";
 import type { OutstandingSummary } from "../../shared/zanda/billing";
@@ -119,7 +120,7 @@ export function Tasks({ today, review, billing, failedSends, checks }: TasksProp
   const unsent = billing?.unsent ?? [];
   if (unsent.length) add(
     <TaskGroup key="unsent" tone="warning" icon={<Mail size={17} />} title="Invoices not emailed"
-      summary={formatCents(unsent.reduce((sum, invoice) => sum + invoice.balance, 0))}
+      summary={formatCents(sum(unsent.map(invoice => invoice.balance)))}
       rows={unsent.map(({ number, client, date, balance }) => {
         const url = zandaInvoiceUrl(number);
         const label = (
@@ -196,5 +197,5 @@ export function Tasks({ today, review, billing, failedSends, checks }: TasksProp
 }
 
 function listOf(labels: string[]) {
-  return labels.length > 1 ? `${labels.slice(0, -1).join(", ")} or ${labels[labels.length - 1]}` : labels[0];
+  return labels.length > 1 ? `${labels.slice(0, -1).join(", ")} or ${labels.at(-1)}` : labels[0];
 }

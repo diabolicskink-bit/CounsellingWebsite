@@ -43,7 +43,7 @@ test("month-end activity uses 42 inclusive days and keeps empty months and disti
   const report = await history(context, [
     session(1, 1, -42), session(2, 2, -43), session(3, 3, -12), session(4, 4, -11),
     session(5, 1, 4), session(6, 2, 5), session(7, 5, 29, flag), session(8, 5, 30, flag),
-    session(8, 5, 30, flag), session(9, 5, 59, flag), session(10, 1, 59),
+    session(9, 5, 59, flag), session(10, 1, 59),
     session(11, 6, 14, { ...flag, endAt: "09:15" }), session(12, null, 17, flag),
     session(13, 7, 17, { ...flag, attendanceState: "Pending" }), { ...session(14, 8, 17, flag), personal: true },
   ], { end: "2027-03-31", today: "2027-04-01" });

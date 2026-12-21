@@ -4,6 +4,7 @@ import { sessionTimes } from "../../../src/shared/zanda/session.ts";
 import { readClientFile, readClientNote } from "../../../src/shared/zanda/client.ts";
 import { createZandaClient } from "../../../src/server/zanda/client.ts";
 import { appointmentTiming, clientSessionTime, clientTimeZoneLabel } from "../../../src/dashboard/practice/sessionTime.ts";
+import { zandaPage, zandaResponse } from "../support/zanda-responses.mjs";
 
 const booking = {
   id: 19, date: "2027-01-10", startAt: "10:00", endAt: "10:50", isActive: true, attendanceState: "Pending",
@@ -94,10 +95,7 @@ function fakeZanda(context, overrides = {}) {
     calls.push({ path, query });
     const data = responses[path];
     if (!data) return new Response("omit this", { status: 503 });
-    const body = Array.isArray(data)
-      ? { pageSize: query.pageSize, hasNextPage: false, items: data.map(data => ({ data })) }
-      : { data };
-    return Response.json(body, { headers: { "Content-Type": "application/vnd.zandaapi+json" } });
+    return Array.isArray(data) ? zandaPage(data, undefined, Number(query.pageSize)) : zandaResponse({ data });
   } });
   return { calls, client };
 }

@@ -1,15 +1,12 @@
 import { CalendarDays, Check, Copy, ExternalLink, Globe2, Mail, MapPin, Phone, UserRound } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { getPerthDateKey } from "../../../shared/dates";
-import { perthTimeZone } from "../../../shared/zonedTime";
 import { zandaNotesUrl } from "../zandaLinks";
 import type { AppointmentClientDetail, AppointmentDetail } from "../../../shared/zanda/appointments";
-import type { ClientFile, ClientProfile } from "../../../shared/zanda/client";
+import type { ClientProfile } from "../../../shared/zanda/client";
 import { formatDate, relativeDay } from "../../format";
 import { formatMinutes } from "../appointmentFormat";
-import { appointmentTiming, clientSessionTime, clientTimeZoneLabel, sessionStatus } from "../sessionTime";
-import { courseSummary } from "./clientCourse";
-import useNow from "../../useNow";
+import { appointmentTiming, clientSessionTime, clientTimeZoneLabel, otherTimeZone, sessionStatus } from "../sessionTime";
 
 function ContactValue({ value, type }: { value: string; type: "phone" | "email" }) {
   const [result, setResult] = useState<"copied" | "failed" | null>(null);
@@ -40,21 +37,18 @@ function ContactValue({ value, type }: { value: string; type: "phone" | "email" 
 }
 
 /** Who the client is and when this booking is. Renders from the booking before the client file loads. */
-export function ClientHero({ booking, client, file }: {
-  booking: AppointmentDetail; client: AppointmentClientDetail | null; file: ClientFile | undefined;
+export function ClientHero({ booking, client, profile, sessionNumber, now }: {
+  booking: AppointmentDetail; client: AppointmentClientDetail | null; profile: ClientProfile | null;
+  sessionNumber: number | null; now: number;
 }) {
-  const now = useNow();
   const today = getPerthDateKey(new Date(now));
   const status = sessionStatus(booking, now);
-  const profile = file?.profile ?? null;
-  const number = file?.sessions ? courseSummary(file.sessions, booking, now).number : null;
   const name = client?.name ?? (booking.clients.length ? "Name unavailable" : "No client linked");
   const facts = [
     client?.pronouns, client && client.age !== null && `Age ${client.age}`, profile?.genderIdentity,
     client?.clientType, client?.status,
   ].filter(Boolean);
-  const elsewhere = client?.timeZone && client.timeZone !== perthTimeZone ? client.timeZone : null;
-  const elapsed = status.current ? (now - status.start) / (status.finish - status.start) : 0;
+  const elsewhere = otherTimeZone(client);
 
   return (
     <header className="client-hero">
@@ -86,11 +80,11 @@ export function ClientHero({ booking, client, file }: {
       </div>
       <aside className="client-session" data-current={status.current}>
         <p className="client-session-eyebrow">
-          <CalendarDays size={15} /> {number ? `Session ${number}` : "Booking"} · {relativeDay(booking.date, today, "full")}
+          <CalendarDays size={15} /> {sessionNumber ? `Session ${sessionNumber}` : "Booking"} · {relativeDay(booking.date, today, "full")}
         </p>
         <strong>{booking.startAt}–{booking.endAt}{status.overnight && <small> +1 day</small>}</strong>
         <p>{appointmentTiming(booking, now)} · {formatMinutes(status.minutes)} · Perth time</p>
-        {status.current && <div className="client-progress"><i style={{ width: `${elapsed * 100}%` }} /></div>}
+        {status.current && <div className="client-progress"><i style={{ width: `${status.progress * 100}%` }} /></div>}
         <div className="client-session-tags">
           {status.label && <span className="client-status" data-state={status.label}>{status.label}</span>}
           {booking.location && <span><MapPin size={13} /> {booking.location}</span>}

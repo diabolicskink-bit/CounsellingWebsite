@@ -1,13 +1,13 @@
+import { getPerthDateKey, isDateKey, shiftDateKey } from "../dates.ts";
+import { practicePeriod, type PracticePeriod } from "../practicePeriod.ts";
 import type { AppointmentRequest, AppointmentResponse, PersonalResponse, ReviewResponse, UpcomingResponse } from "./appointments.ts";
 import type { BillingBatch, BillingRequest, OutstandingSummary } from "./billing.ts";
 import type { ClientFileRequest, ClientFileResponse, ClientNoteRequest, ClientNoteResponse } from "./client.ts";
-import { isBillingCursor, isRecord, parseZandaId } from "./validation.ts";
-import { getPerthDateKey, isDateKey, shiftDateKey } from "../dates.ts";
-import { practicePeriod, type PracticePeriod } from "../practicePeriod.ts";
-import type { PracticeResponse } from "./practiceReport.ts";
 import type { ContinuityResponse } from "./continuity.ts";
+import { maxHistoryMonths, type ContinuityHistoryResponse, type HistoryPeriod } from "./continuityHistory.ts";
 import type { CurrentContinuityResponse } from "./currentContinuity.ts";
-import type { ContinuityHistoryResponse, HistoryPeriod } from "./continuityHistory.ts";
+import type { PracticeResponse } from "./practiceReport.ts";
+import { isBillingCursor, isRecord, parseZandaId } from "./validation.ts";
 
 export type AppointmentsApiRequest =
   | { type: "upcoming" }
@@ -53,14 +53,13 @@ export const appointmentsApiUrls = {
     `${appointmentsApiPath}?id=${appointmentId}&client=${clientId}&note=${noteId}`,
 };
 
-/** Up to twelve calendar months. The current month stops at the end of yesterday in Perth. */
+/** Up to `maxHistoryMonths` calendar months. The current month stops at the end of yesterday in Perth. */
 export function historyPeriod(start: unknown, end: unknown, today: string): HistoryPeriod | null {
   if (!isDateKey(start) || !isDateKey(end) || !start.endsWith("-01") || start > end || end >= today) return null;
   const next = shiftDateKey(end, 1);
   if (next !== today && !next.endsWith("-01")) return null;
-  const months = (Number(end.slice(0, 4)) - Number(start.slice(0, 4))) * 12
-    + Number(end.slice(5, 7)) - Number(start.slice(5, 7)) + 1;
-  return months <= 12 ? { start, end } : null;
+  const monthNumber = (date: string) => Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7));
+  return monthNumber(end) - monthNumber(start) < maxHistoryMonths ? { start, end } : null;
 }
 
 /**

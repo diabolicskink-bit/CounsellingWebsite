@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { readBillingBatch, type BillingInvoice } from "../../../shared/zanda/billing";
 import { appointmentsApiUrls, billingCursorHeader, type ZandaFailureReason } from "../../../shared/zanda/api";
+import type { LoadStatus } from "../../DashboardShell";
 import { fetchZandaResource } from "../useZandaResource";
 
 type BillingReport = {
@@ -10,7 +11,7 @@ type BillingReport = {
   unverified: number;
   cursor: string | null;
   seen: Set<string>;
-  status: "loading" | "error" | "ready";
+  status: LoadStatus;
   failure: ZandaFailureReason | null;
   forceRefresh: boolean;
 };

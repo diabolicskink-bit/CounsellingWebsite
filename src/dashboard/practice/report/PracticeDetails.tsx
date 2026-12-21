@@ -2,14 +2,15 @@ import { ArrowUpRight, CalendarDays, ChartPie, UsersRound } from "lucide-react";
 import { Link } from "react-router-dom";
 import { privateRoutePaths } from "../../../app/routes";
 import {
-  sessionTypes, type PracticeReport, type PracticeTotals, type SessionFigures,
+  sessionTypes, type PracticeReport, type PracticeTotals, type SessionFigures, type SessionType,
 } from "../../../shared/zanda/practiceReport";
+import { reviewMinimumMinutes } from "../../../shared/zanda/session";
 import { plural } from "../../format";
 import { formatMinutes } from "../appointmentFormat";
-import { attendanceRate, totalFigures, weekdayTotals } from "./reportNumbers";
-import { Change, money } from "./PracticeTrend";
+import { attendanceRate, money, percent, totalFigures, weekdayTotals } from "./reportNumbers";
+import { Change } from "./PracticeTrend";
 
-const titles = { individual: "Individual", couples: "Couples", other: "Other or unclear" };
+const sessionTypeTitles: Record<SessionType, string> = { individual: "Individual", couples: "Couples", other: "Other or unclear" };
 
 function FigureCells({ row, prior }: { row: SessionFigures; prior: SessionFigures }) {
   const billed = (cents: number) => row.unchecked ? "—" : money(cents);
@@ -42,7 +43,7 @@ export function SessionMix({ report }: { report: PracticeReport }) {
             const count = period.mix[type].held;
             const share = Math.round(100 * count / total.held);
             return count > 0 && <div key={type} data-kind={type} style={{ flex: count }}
-              title={`${titles[type]} · ${plural(count, "session")} · ${share}%`}>
+              title={`${sessionTypeTitles[type]} · ${plural(count, "session")} · ${share}%`}>
               {share >= 14 && `${share}%`}
             </div>;
           })}
@@ -55,7 +56,7 @@ export function SessionMix({ report }: { report: PracticeReport }) {
           </thead>
           <tbody>
             {sessionTypes.map(type => <tr key={type}>
-              <th scope="row"><i data-kind={type} />{titles[type]}</th>
+              <th scope="row"><i data-kind={type} />{sessionTypeTitles[type]}</th>
               <FigureCells row={period.mix[type]} prior={previous.mix[type]} />
             </tr>)}
           </tbody>
@@ -65,8 +66,8 @@ export function SessionMix({ report }: { report: PracticeReport }) {
       {couples.held > 0 && individual.held > 0 && total.invoiced > 0 && !total.unchecked && !total.withoutInvoice
         && couples.invoiced >= 0 && couples.invoiced <= total.invoiced && (
         <p className="practice-takeaway">
-          Couples sessions accounted for <strong>{Math.round(100 * couples.minutes / total.minutes)}%</strong> of client time
-          and <strong>{Math.round(100 * couples.invoiced / total.invoiced)}%</strong> of invoiced fees.
+          Couples sessions accounted for <strong>{percent(couples.minutes, total.minutes)}</strong> of client time
+          and <strong>{percent(couples.invoiced, total.invoiced)}</strong> of invoiced fees.
         </p>
       )}
       {(total.unchecked > 0 || total.withoutInvoice > 0 || total.credit > 0) && (
@@ -85,17 +86,18 @@ export function SessionMix({ report }: { report: PracticeReport }) {
   );
 }
 
-function seen({ clients }: PracticeTotals) {
+/** Distinct client profiles with a completed session in the period. */
+function clientsSeen({ clients }: PracticeTotals) {
   return clients.once + clients.twice + clients.more;
 }
 
 export function Continuity({ report }: { report: PracticeReport }) {
   const { start, end, current, previous, continuing } = report;
   const { clients } = current;
-  const total = seen(current);
+  const total = clientsSeen(current);
   const linked = totalFigures(current).held - clients.unlinked;
   const repeat = clients.twice + clients.more;
-  const earlier = seen(previous);
+  const earlier = clientsSeen(previous);
   const incomplete = clients.unlinked + previous.clients.unlinked > 0;
   return (
     <section className="practice-panel practice-continuity">
@@ -119,7 +121,7 @@ export function Continuity({ report }: { report: PracticeReport }) {
         </div>
         <div>
           <dt>Records with 2+ sessions</dt>
-          <dd>{repeat}<small>{total ? `${Math.round(100 * repeat / total)}% of records` : "No linked records"}</small></dd>
+          <dd>{repeat}<small>{total ? `${percent(repeat, total)} of records` : "No linked records"}</small></dd>
         </div>
       </dl>
       <p className="practice-takeaway">
@@ -168,7 +170,7 @@ export function Attendance({ report }: { report: PracticeReport }) {
       </p>
       <p className="practice-note">
         The rate excludes {plural(current.cancelled, "other cancellation")} and {plural(current.unresolved, "booking")} without a recorded outcome.
-        {" "}{plural(current.short, "completed appointment")} under 30 minutes excluded from session figures.
+        {" "}{plural(current.short, "completed appointment")} under {reviewMinimumMinutes} minutes excluded from session figures.
       </p>
     </section>
   );

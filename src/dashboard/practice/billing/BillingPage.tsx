@@ -2,11 +2,12 @@ import { useMemo, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, CircleDollarSign, ExternalLink, Mail, Receipt, Search } from "lucide-react";
 import { Link } from "react-router-dom";
 import { getPerthDateKey } from "../../../shared/dates";
+import { sum } from "../../../shared/statistics";
 import { type BillingInvoice, invoiceStatus, isOverdue, newestInvoiceFirst } from "../../../shared/zanda/billing";
 import { zandaInvoiceUrl } from "../zandaLinks";
 import { DashboardShell } from "../../DashboardShell";
 import { formatCents, clientPath } from "../appointmentFormat";
-import { formatDate } from "../../format";
+import { formatDate, plural } from "../../format";
 import useBillingStatus from "./useBillingStatus";
 import { explainZandaFailure } from "../useZandaResource";
 import "./billing.css";
@@ -69,7 +70,7 @@ function InvoiceList({ invoices, partial }: { invoices: Map<string, BillingInvoi
   const rows = useMemo(() => [...invoices.values()].sort(newestInvoiceFirst), [invoices]);
   const unpaid = rows.filter(row => row.balance > 0);
   const unsent = rows.filter(row => !row.emailed);
-  const balance = unpaid.reduce((sum, row) => sum + row.balance, 0);
+  const balance = sum(unpaid.map(row => row.balance));
   const both = unpaid.filter(row => !row.emailed).length;
   const tabs = [
     { key: "all", label: "To review", items: rows, icon: Receipt, hint: "Distinct invoices" },
@@ -150,7 +151,7 @@ export default function BillingPage() {
           </div>
         )}
         {unverified > 0 && <p className="billing-notice">
-          Totals are incomplete. Zanda data could not be verified for {unverified} {unverified === 1 ? "invoice" : "invoices"}.
+          Totals are incomplete. Zanda data could not be verified for {plural(unverified, "invoice")}.
         </p>}
         {(status === "ready" || scanned > 0) && <InvoiceList invoices={invoices} partial={partial} />}
       </div>

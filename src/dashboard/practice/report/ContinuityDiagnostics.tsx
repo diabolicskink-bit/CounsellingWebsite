@@ -60,7 +60,7 @@ export function useContinuityResource<T>(enabled: boolean, url: string, read: (b
       },
     };
   }, []);
-  const resource = useZandaResource(url, read, false, { enabled, beginTrace: import.meta.env.DEV ? beginTrace : undefined });
+  const resource = useZandaResource(url, read, { enabled, beginTrace: import.meta.env.DEV ? beginTrace : undefined });
   const diagnostics = import.meta.env.DEV && trace && <Diagnostics key={trace.token} trace={trace} status={resource.status} />;
   return { ...resource, diagnostics };
 }

@@ -1,4 +1,21 @@
+import { bandLabels } from "../../../shared/statistics.ts";
 import { sessionTypes, type PracticeDay, type PracticeTotals, type SessionFigures } from "../../../shared/zanda/practiceReport.ts";
+import { formatCents } from "../appointmentFormat.ts";
+
+/** Labels such as `1 session`, `2–3 sessions` and `11+ sessions` for session-count bands. */
+export function sessionBandLabels(upperBounds: readonly number[]) {
+  return bandLabels(upperBounds, 1).map(band => `${band} ${band === "1" ? "session" : "sessions"}`);
+}
+
+/** Whole-dollar amounts drop their cents. */
+export function money(cents: number) {
+  return formatCents(cents).replace(/\.00$/, "");
+}
+
+/** A rounded percentage, or a dash when there is nothing to divide by. */
+export function percent(count: number, total: number) {
+  return total ? `${Math.round(100 * count / total)}%` : "—";
+}
 
 export type Measure = "held" | "minutes" | "invoiced" | "received";
 

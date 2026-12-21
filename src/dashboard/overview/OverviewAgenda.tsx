@@ -6,13 +6,13 @@ import { overviewDaysAhead } from "../../shared/zanda/session";
 import type { LoadStatus } from "../DashboardShell";
 import { formatDate, formatTime, parseDateKey, shiftDateKey, formatDayLabel, plural, weekdayFormat } from "../format";
 import { bookingName, clientPath, formatMinutes } from "../practice/appointmentFormat";
-import { clientSessionTime } from "../practice/sessionTime";
+import { clientSessionTime, otherTimeZone } from "../practice/sessionTime";
 import type { ZandaResource } from "../practice/useZandaResource";
 import { agendaDay, dayEntries, type SessionSlot } from "./overviewSchedule";
 
 function AppointmentRow({ slot }: { slot: SessionSlot }) {
   const client = slot.clients[0];
-  const zone = client?.timeZone && client.timeZone !== "Australia/Perth" ? client.timeZone : null;
+  const zone = otherTimeZone(client);
   const fields = [client?.clientType, zone, zone && clientSessionTime(slot, zone)].filter(Boolean);
   const details = (
     <>
@@ -46,12 +46,12 @@ function AppointmentRow({ slot }: { slot: SessionSlot }) {
 }
 
 function PersonalRow({ slot, now }: { slot: PersonalAppointment; now: number }) {
-  const end = formatTime(new Date(slot.finish).toISOString());
+  const end = formatTime(slot.finish);
   return (
     <li data-current={slot.start <= now && now < slot.finish} data-past={slot.finish <= now}>
       <div className="overview-row">
         <span className="overview-time">
-          <strong>{formatTime(new Date(slot.start).toISOString())}</strong>
+          <strong>{formatTime(slot.start)}</strong>
           <span>{end === "00:00" ? "24:00" : end}</span>
         </span>
         <span className="overview-client"><strong>{slot.title ?? "Personal appointment"}</strong></span>

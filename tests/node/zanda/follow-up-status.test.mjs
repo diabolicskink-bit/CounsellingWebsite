@@ -5,6 +5,7 @@ import { createZandaClient } from "../../../src/server/zanda/client.ts";
 import { readPracticeReview } from "../../../src/shared/zanda/appointments.ts";
 import { readCurrentContinuity } from "../../../src/shared/zanda/currentContinuity.ts";
 import { createResponse } from "../support/http-response.mjs";
+import { zandaPage, zandaResponse } from "../support/zanda-responses.mjs";
 
 const headers = {
   "content-type": "application/json", "sec-fetch-site": "same-origin",
@@ -16,10 +17,6 @@ const booking = {
 };
 const hold = { id: "13", isActive: true, name: "On Hold" };
 const closed = { id: 45, isActive: true, name: "Closed" };
-const json = body => Response.json(body, { headers: { "Content-Type": "application/vnd.zandaapi+json" } });
-const page = (rows, nextCursor) => json({
-  items: rows.map(data => ({ data })), pageSize: 100, hasNextPage: !!nextCursor, nextCursor,
-});
 
 async function setup(context) {
   context.mock.timers.enable({ apis: ["Date"], now: Date.parse("2027-01-05T12:00:00+08:00") });
@@ -38,14 +35,14 @@ async function setup(context) {
       if (state.reply) return state.reply();
       const { customStatusId } = JSON.parse(init.body);
       state.profile.customStatus = state.statuses.find(row => Number(row.id) === customStatusId);
-      return json({ data: state.profile });
+      return zandaResponse({ data: state.profile });
     }
-    if (pathname === "/api/v1/appointments") return page(state.appointments);
-    if (pathname === "/api/v1/client-profiles/42") return state.profile ? json({ data: state.profile }) : new Response(null, { status: 500 });
-    if (pathname === "/api/v1/notes") return page([]);
+    if (pathname === "/api/v1/appointments") return zandaPage(state.appointments);
+    if (pathname === "/api/v1/client-profiles/42") return state.profile ? zandaResponse({ data: state.profile }) : new Response(null, { status: 500 });
+    if (pathname === "/api/v1/notes") return zandaPage([]);
     if (pathname === "/api/v1/custom-statuses") {
-      return searchParams.has("cursor") ? page(state.statuses.slice(1))
-        : page(state.statuses.slice(0, 1), state.statuses.length > 1 ? "second" : null);
+      return searchParams.has("cursor") ? zandaPage(state.statuses.slice(1))
+        : zandaPage(state.statuses.slice(0, 1), state.statuses.length > 1 ? "second" : null);
     }
     return new Response(null, { status: 404 });
   } });
@@ -155,9 +152,9 @@ test("a failed write or mismatched acknowledgement cannot claim success or trigg
   let count = 0;
   for (const reply of [
     () => new Response("private", { status: 403 }),
-    () => json({ data: { id: 42, customStatus: closed } }),
-    () => json({ data: { id: 43, customStatus: hold } }),
-    () => json({ data: { id: 42, customStatus: { ...hold, name: "Other" } } }),
+    () => zandaResponse({ data: { id: 42, customStatus: closed } }),
+    () => zandaResponse({ data: { id: 43, customStatus: hold } }),
+    () => zandaResponse({ data: { id: 42, customStatus: { ...hold, name: "Other" } } }),
     () => { throw new Error("private"); },
   ]) {
     state.reply = reply;

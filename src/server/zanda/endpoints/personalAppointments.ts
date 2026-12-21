@@ -23,7 +23,7 @@ export function createPersonalAppointments(transport: ZandaTransport) {
     }),
   });
 
-  return (context: ReadContext) => async (dates: DateRange) => {
+  async function list(context: ReadContext, dates: DateRange) {
     const range = dayRange(dates);
     if (!range) return zandaFailure("rejected");
     const query = { ...range, isActive: "true", sort: "dateFrom:asc" };
@@ -34,5 +34,10 @@ export function createPersonalAppointments(transport: ZandaTransport) {
       return row.active && date >= dates.since && date <= dates.until;
     });
     return { type: "loaded" as const, records };
-  };
+  }
+
+  return (context: ReadContext) => ({
+    /** Blocks starting on these Perth dates. Zanda filters by start, not by overlap. */
+    list: (dates: DateRange) => list(context, dates),
+  });
 }

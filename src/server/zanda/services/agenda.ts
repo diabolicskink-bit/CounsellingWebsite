@@ -1,4 +1,4 @@
-import { getPerthDateKey, perthTimestamp } from "../../../shared/dates.ts";
+import { getPerthDateKey, perthTimestamp, shiftDateKey } from "../../../shared/dates.ts";
 import { type AppointmentInvoice, invoiceStatus } from "../../../shared/zanda/billing.ts";
 import type {
   AppointmentClientDetail, AppointmentClientSummary, AppointmentResponse, PersonalResponse, UpcomingResponse,
@@ -48,12 +48,10 @@ function toAppointmentInvoice(invoice: Invoice, appointmentId: number): Appointm
   return { status: invoiceStatus(totals), ...totals, number, payer: payer ?? client, issued, due, emailed, items };
 }
 
+/** Today and the following week, as Perth dates. */
 function overviewRange() {
-  const now = Date.now();
-  return {
-    since: getPerthDateKey(new Date(now)),
-    until: getPerthDateKey(new Date(now + overviewDaysAhead * 86_400_000)),
-  };
+  const since = getPerthDateKey();
+  return { since, until: shiftDateKey(since, overviewDaysAhead) };
 }
 
 function isClientBooking(booking: Appointment) {
@@ -77,9 +75,7 @@ export async function listPersonalAppointments(zanda: ZandaResources): Promise<R
   const { since, until } = overviewRange();
   const midnight = perthTimestamp(`${since}T00:00`);
   // Zanda filters by start, so include the previous week to catch blocks still in progress.
-  const result = await zanda.personalAppointments({
-    since: getPerthDateKey(new Date(midnight - 7 * 86_400_000)), until,
-  });
+  const result = await zanda.personalAppointments.list({ since: shiftDateKey(since, -7), until });
   if (result.type === "failed") return result;
   const personal: PersonalResponse["personal"] = [];
   for (const { start, finish, title } of result.records) {
@@ -93,7 +89,7 @@ export async function listPersonalAppointments(zanda: ZandaResources): Promise<R
 export async function listDayAppointments(zanda: ZandaResources, date: string) {
   const [bookings, personal] = await Promise.all([
     zanda.appointments.list({ since: date, until: date }),
-    zanda.personalAppointments({ since: date, until: date }),
+    zanda.personalAppointments.list({ since: date, until: date }),
   ]);
   const clients = bookings.type === "loaded" ? bookings.records.filter(isClientBooking) : null;
   const profiles = await zanda.profiles.getMany(clients?.flatMap(booking => booking.clientIds) ?? []);

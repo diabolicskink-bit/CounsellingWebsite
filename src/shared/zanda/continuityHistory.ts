@@ -1,9 +1,18 @@
 import { isDateKey, shiftDateKey } from "../dates.ts";
+import { sum } from "../statistics.ts";
 import { isCount, isRecord } from "./validation.ts";
 
 export type HistoryPeriod = { start: string; end: string };
+export const maxHistoryMonths = 12;
+/** Frequency, span and fee measures need this many complete days after a flagged start. */
 export const observationDays = 90;
-export const milestoneDays = [30, 60, 90, 180, 365] as const;
+/** The longest a flagged start is followed. */
+export const lifespanDays = 365;
+export const milestoneDays = [30, 60, 90, 180, lifespanDays] as const;
+/** Each milestone checks attendance over this many days ending on it. */
+export const milestoneWindowDays = 30;
+/** Upper bounds of the visit bands for the first 90 days: 1, 2–3, 4–6, 7–10 and 11 or more. */
+export const visitBands = [1, 3, 6, 10] as const;
 
 /** Amounts are session-linked cents. An unreadable invoice suppresses the affected totals. */
 export type HistoryIncome = {
@@ -60,19 +69,19 @@ function isFigures(value: unknown): value is HistoryFigures {
 }
 
 function isDuration(value: unknown, clients: number, once: number, limit: number) {
-  const median = (n: unknown, count: number) => count
-    ? typeof n === "number" && n >= 0 && n <= limit : n === null;
-  return isRecord(value) && median(value.medianDays, clients) && median(value.medianRepeatDays, clients - once);
+  const isMedian = (days: unknown, count: number) => count
+    ? typeof days === "number" && days >= 0 && days <= limit : days === null;
+  return isRecord(value) && isMedian(value.medianDays, clients) && isMedian(value.medianRepeatDays, clients - once);
 }
 
 function isLifespan(value: unknown, starts: number): value is Lifespan {
   if (!isRecord(value) || !isIncome(value)) return false;
   const { observed, recent, incomplete, frequency, milestones, toDate } = value;
   return isCount(observed) && isCount(recent) && isCount(incomplete) && observed + recent + incomplete === starts
-    && Array.isArray(frequency) && frequency.length === 5 && frequency.every(isCount)
-    && frequency.reduce((sum, n) => sum + n, 0) === observed && isDuration(value, observed, frequency[0], observationDays)
+    && Array.isArray(frequency) && frequency.length === visitBands.length + 1 && frequency.every(isCount)
+    && sum(frequency) === observed && isDuration(value, observed, frequency[0], observationDays)
     && isRecord(toDate) && isCount(toDate.clients) && toDate.clients <= starts && isCount(toDate.once)
-    && toDate.once <= toDate.clients && isDuration(toDate, toDate.clients, toDate.once, 365)
+    && toDate.once <= toDate.clients && isDuration(toDate, toDate.clients, toDate.once, lifespanDays)
     && Array.isArray(milestones) && milestones.length === milestoneDays.length
     && milestones.every((point, i) => isRecord(point) && point.days === milestoneDays[i]
       && isCount(point.eligible) && point.eligible <= starts && isCount(point.attended) && point.attended <= point.eligible);
@@ -87,19 +96,19 @@ function isMonth(value: unknown): value is HistoryMonth {
 
 function isHistory(report: unknown, start: string, end: string): report is ContinuityHistory {
   if (!isRecord(report) || !isDateKey(start) || !isDateKey(end) || start > end || report.start !== start || report.end !== end
-    || !isDateKey(report.through) || report.through < end || report.through > shiftDateKey(end, 365)
+    || !isDateKey(report.through) || report.through < end || report.through > shiftDateKey(end, lifespanDays)
     || typeof report.followUpUnavailable !== "boolean" || (report.followUpUnavailable && report.through !== end)
     || !isCount(report.unlinked) || !isCount(report.unresolved)) return false;
   const { months, totals, lifespan } = report;
   if (!isFigures(totals) || !isLifespan(lifespan, totals.initial)
-    || !Array.isArray(months) || months.length > 12 || !months.every(isMonth)) return false;
+    || !Array.isArray(months) || months.length > maxHistoryMonths || !months.every(isMonth)) return false;
   const keys = historyMonths({ start, end });
   return months.length === keys.length
     && months.every((row, i) => row.month === keys[i] && row.clients <= totals.clients && row.initial <= totals.initial)
-    && totals.clients <= months.reduce((sum, row) => sum + row.clients, 0)
-    && totals.initial <= months.reduce((sum, row) => sum + row.initial, 0)
+    && totals.clients <= sum(months.map(row => row.clients))
+    && totals.initial <= sum(months.map(row => row.initial))
     && (["sessions", "withoutInvoice", "unchecked", "invoiced"] as const)
-      .every(key => totals[key] === null || totals[key] === months.reduce((sum, row) => sum + (row[key] ?? 0), 0));
+      .every(key => totals[key] === null || totals[key] === sum(months.map(row => row[key] ?? 0)));
 }
 
 export function readContinuityHistory(body: unknown, start: string, end: string): ContinuityHistory | undefined {

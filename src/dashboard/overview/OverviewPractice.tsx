@@ -3,6 +3,7 @@ import { ArrowRight, ChevronRight, Receipt, UsersRound } from "lucide-react";
 import { Link } from "react-router-dom";
 import { reviewDaysBack } from "../../shared/zanda/session";
 import type { PracticeReview } from "../../shared/zanda/appointments";
+import { followUpStatuses } from "../../shared/zanda/currentContinuity";
 import type { OutstandingSummary } from "../../shared/zanda/billing";
 import { privateRoutePaths } from "../../app/routes";
 import { formatCents, clientPath, clientName, formatMinutes } from "../practice/appointmentFormat";
@@ -102,7 +103,7 @@ export function Caseload({ data: review, today, ...state }: ZandaResource<Practi
           {unbooked.length > visibleClients && <button type="button" className="overview-more" onClick={() => setExpanded(!expanded)}>
             {expanded ? "Show fewer" : `Show ${unbooked.length - visibleClients} more`}
           </button>}
-          <p className="overview-footnote">Bookings checked through {formatDayLabel(review.until)}. Excludes On Hold and Closed.</p>
+          <p className="overview-footnote">Bookings checked through {formatDayLabel(review.until)}. Excludes {followUpStatuses.join(" and ")}.</p>
         </>
       ) : <Unavailable {...state} what="caseload" />}
     </section>

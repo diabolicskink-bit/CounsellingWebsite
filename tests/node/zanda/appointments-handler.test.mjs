@@ -12,6 +12,7 @@ import {
 } from "../../../src/shared/zanda/appointments.ts";
 import { appointmentsApiUrls } from "../../../src/shared/zanda/api.ts";
 import { createResponse } from "../support/http-response.mjs";
+import { zandaPage, zandaResponse } from "../support/zanda-responses.mjs";
 
 const summary = {
   id: 19, date: "2027-01-01", startAt: "09:00", endAt: "09:50",
@@ -110,8 +111,7 @@ test("the schedule reads only personal times and titles, including blocks crossi
       { ...block, title: null, start: "2027-01-08T20:00", end: "2027-01-08T21:00" },
       { ...block, start: "2027-01-09T09:00", end: "2027-01-09T10:00" },
     ];
-    return Response.json({ pageSize: 100, hasNextPage: false, items: records.map(data => ({ data })) },
-      { headers: { "Content-Type": "application/vnd.zandaapi+json" } });
+    return zandaPage(records);
   } });
   const query = Object.fromEntries(new URL(appointmentsApiUrls.personal, "https://example.test").searchParams);
   const result = await invoke(createAppointmentsHandler(() => client), { method: "GET", query });
@@ -131,11 +131,10 @@ test("Overview and booking details share profiles until expiry or manual refresh
   const booking = { ...appointment, isActive: true, clients: [{ id: 42 }] };
   let profileReads = 0;
   const client = createZandaClient({ apiKey: "synthetic", fetch: async url => {
-    const body = url.endsWith("/client-profiles/42")
-      ? { data: { id: 42, firstName: "Alex", alertNote: `Alert ${++profileReads}` } }
-      : url.endsWith("/appointments/19") ? { data: booking }
-      : { pageSize: 100, hasNextPage: false, items: [{ data: booking }] };
-    return Response.json(body, { headers: { "Content-Type": "application/vnd.zandaapi+json" } });
+    if (url.endsWith("/client-profiles/42")) {
+      return zandaResponse({ data: { id: 42, firstName: "Alex", alertNote: `Alert ${++profileReads}` } });
+    }
+    return url.endsWith("/appointments/19") ? zandaResponse({ data: booking }) : zandaPage([booking]);
   } });
   const handler = createAppointmentsHandler(() => client);
   const overview = await invoke(handler, { method: "GET" });

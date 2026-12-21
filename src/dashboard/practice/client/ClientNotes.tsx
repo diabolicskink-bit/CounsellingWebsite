@@ -9,9 +9,9 @@ import {
   type SessionNote,
 } from "../../../shared/zanda/client";
 import { appointmentsApiUrls } from "../../../shared/zanda/api";
-import { formatDate } from "../../format";
+import { formatDate, plural } from "../../format";
 import { formatNoteSections } from "./noteText";
-import { daysBetween } from "./clientCourse";
+import { daysBetween } from "../../../shared/dates";
 import useZandaResource from "../useZandaResource";
 
 function NoteText({ note }: { note: SessionNote }) {
@@ -77,7 +77,7 @@ function noteContext(note: ClientNote, file: ClientFile, booking: AppointmentDet
   const session = file.sessions?.find(({ id }) => id === note.appointmentId);
   if (!session) return note.appointmentId ? "Session not in the client’s bookings" : "Not linked to a session";
   const days = daysBetween(session.date, booking.date);
-  const distance = days === 0 ? "same day" : `${Math.abs(days)} ${Math.abs(days) === 1 ? "day" : "days"} ${days > 0 ? "before" : "after"}`;
+  const distance = days === 0 ? "same day" : `${plural(Math.abs(days), "day")} ${days > 0 ? "before" : "after"}`;
   return `Session ${formatDate(session.date, true)} · ${session.startAt} · ${distance}`;
 }
 

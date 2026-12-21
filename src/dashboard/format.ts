@@ -33,6 +33,8 @@ const monthFormatter = new Intl.DateTimeFormat("en-AU", {
 export const weekdayFormat = new Intl.DateTimeFormat("en-AU", { weekday: "short", timeZone: "UTC" });
 const dayLabel = new Intl.DateTimeFormat("en-AU", { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" });
 const shortDayLabel = new Intl.DateTimeFormat("en-AU", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const shortDateFormatter = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", timeZone: "UTC" });
+const shortMonthFormatter = new Intl.DateTimeFormat("en-AU", { month: "short", timeZone: "UTC" });
 
 export function parseDateKey(dateKey: string) {
   const [year, month, day] = dateKey.split("-").map(Number);
@@ -43,7 +45,13 @@ export function formatDate(dateKey: string, compact = false) {
   return (compact ? compactDateFormatter : displayDateFormatter).format(parseDateKey(dateKey));
 }
 
-export function formatTime(timestamp: string) {
+/** Day and month only, such as `21 Dec`. */
+export function formatShortDate(dateKey: string) {
+  return shortDateFormatter.format(parseDateKey(dateKey));
+}
+
+/** An ISO timestamp or epoch milliseconds as a Perth clock time. */
+export function formatTime(timestamp: string | number) {
   return perthTimeFormatter.format(new Date(timestamp));
 }
 
@@ -69,6 +77,11 @@ export function formatMonth(monthKey: string) {
   return monthFormatter.format(parseMonthKey(monthKey));
 }
 
+/** The abbreviated month name alone, such as `Dec`. */
+export function formatShortMonth(monthKey: string) {
+  return shortMonthFormatter.format(parseMonthKey(monthKey));
+}
+
 export function formatDayLabel(date: string) {
   return dayLabel.format(parseDateKey(date));
 }
@@ -84,6 +97,11 @@ export function relativeDay(date: string, today: string, style: "short" | "long"
 
 export function relativeTimestamp(timestamp: string, today: string) {
   return `${relativeDay(getPerthDateKey(new Date(timestamp)), today)} ${formatTime(timestamp)}`;
+}
+
+/** A CSS length for a bar sized as a share of the total. An empty total gives an empty bar. */
+export function cssPercent(count: number, total: number) {
+  return `${total ? 100 * count / total : 0}%`;
 }
 
 export function plural(count: number, one: string, many = `${one}s`) {

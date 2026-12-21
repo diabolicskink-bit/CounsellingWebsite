@@ -22,7 +22,7 @@ export function createPayments(transport: ZandaTransport) {
       : null,
   });
 
-  return (context: ReadContext) => async ({ since, until }: DateRange): Promise<Result<{ records: Payment[] }>> => {
+  async function list(context: ReadContext, { since, until }: DateRange): Promise<Result<{ records: Payment[] }>> {
     if (!isDateKey(since) || !isDateKey(until) || since > until) return zandaFailure("rejected");
     const query = { isActive: "true", receivedAfter: since, receivedBefore: until, sort: "id:asc" };
     const result = await listPages(cursor => page(context, query, cursor));
@@ -38,5 +38,9 @@ export function createPayments(transport: ZandaTransport) {
       payments.set(id, { date, amount });
     }
     return { type: "loaded", records: [...payments.values()] };
-  };
+  }
+
+  return (context: ReadContext) => ({
+    list: (range: DateRange) => list(context, range),
+  });
 }

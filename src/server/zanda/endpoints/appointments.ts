@@ -70,6 +70,22 @@ function normalise(row: RawAppointment) {
 
 export type Appointment = ReturnType<typeof normalise>;
 
+/** The booking's only linked client. A shared couples profile is one client; several links are none. */
+export function soleClientId({ clientIds }: Appointment) {
+  return clientIds.length === 1 ? clientIds[0] : null;
+}
+
+/** Zanda can list a booking twice. Keep its first appearance so no report counts it twice. */
+function firstOfEach(bookings: Appointment[]) {
+  const seen = new Set<number>();
+  return bookings.filter(({ id }) => {
+    if (id === null) return true;
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+}
+
 export function createAppointments(transport: ZandaTransport) {
   const path = "appointments";
   const appointment = transport.record({
@@ -97,9 +113,9 @@ export function createAppointments(transport: ZandaTransport) {
     const query = { ...filter, isActive: "true", sort: "dateFrom:asc" };
     const result = await listPages(cursor => page(context, query, cursor));
     if (result.type === "failed") return result;
-    const records = result.records.filter((row): row is Appointment => row !== null)
-      .filter(row => !("dateFrom" in filter) || (row.start >= filter.dateFrom && row.start <= filter.dateTo))
-      .sort((a, b) => a.start.localeCompare(b.start));
+    const scheduled = result.records.filter((row): row is Appointment => row !== null)
+      .filter(row => !("dateFrom" in filter) || (row.start >= filter.dateFrom && row.start <= filter.dateTo));
+    const records = firstOfEach(scheduled).sort((a, b) => a.start.localeCompare(b.start));
     return { type: "loaded" as const, records };
   }
 

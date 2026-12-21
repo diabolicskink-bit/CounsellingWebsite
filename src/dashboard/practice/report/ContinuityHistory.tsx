@@ -6,13 +6,15 @@ import {
 import { isDateKey } from "../../../shared/dates";
 import { historyPeriod } from "../../../shared/zanda/api";
 import {
-  historyMonths, observationDays, type ContinuityHistory, type HistoryFigures,
-  type HistoryMonth, type HistoryPeriod, type Lifespan,
+  historyMonths, maxHistoryMonths, milestoneWindowDays, observationDays, visitBands,
+  type ContinuityHistory, type HistoryFigures, type HistoryMonth, type HistoryPeriod, type Lifespan,
 } from "../../../shared/zanda/continuityHistory";
 import { initialFlag, reviewDaysAhead, reviewMinimumMinutes } from "../../../shared/zanda/session";
-import { formatDate, formatMonth, parseDateKey, plural, shiftDateKey, shiftMonthKey } from "../../format";
-import { money } from "./PracticeTrend";
+import { cssPercent, formatDate, formatMonth, formatShortMonth, plural, shiftDateKey, shiftMonthKey } from "../../format";
+import { money, percent, sessionBandLabels } from "./reportNumbers";
 import "./continuityHistory.css";
+
+const presetMonths: readonly number[] = [3, 6, maxHistoryMonths];
 
 type PeriodProps = { period: HistoryPeriod; today: string; onChange: (range: HistoryPeriod) => void };
 
@@ -20,14 +22,14 @@ export function HistoryPicker({ period, today, onChange }: PeriodProps) {
   const [editing, setEditing] = useState(false);
   const [invalid, setInvalid] = useState(false);
   const yesterday = shiftDateKey(today, -1);
-  const latest = yesterday.slice(0, 7);
-  const first = period.start.slice(0, 7);
-  const last = period.end.slice(0, 7);
+  const latestMonth = yesterday.slice(0, 7);
+  const firstMonth = period.start.slice(0, 7);
+  const lastMonth = period.end.slice(0, 7);
   const length = historyMonths(period).length;
   function apply(from: string, to: string) {
-    const valid = isDateKey(`${from}-01`) && isDateKey(`${to}-01`) && to <= latest;
+    const valid = isDateKey(`${from}-01`) && isDateKey(`${to}-01`) && to <= latestMonth;
     const range = valid && historyPeriod(`${from}-01`,
-      to === latest ? yesterday : shiftDateKey(`${shiftMonthKey(to, 1)}-01`, -1), today);
+      to === latestMonth ? yesterday : shiftDateKey(`${shiftMonthKey(to, 1)}-01`, -1), today);
     if (!range) {
       setInvalid(true);
       return;
@@ -36,39 +38,40 @@ export function HistoryPicker({ period, today, onChange }: PeriodProps) {
     setInvalid(false);
     onChange(range);
   }
-  const trailing = (end: string, months: number) => apply(shiftMonthKey(end, 1 - months), end);
-  const next = shiftMonthKey(last, length);
+  const showMonthsEnding = (end: string, count: number) => apply(shiftMonthKey(end, 1 - count), end);
+  const laterEnd = shiftMonthKey(lastMonth, length);
   return <header className="practice-heading history-picker">
     <div className="practice-dates">
-      <button type="button" aria-label="Earlier months" onClick={() => trailing(shiftMonthKey(first, -1), length)}>
+      <button type="button" aria-label="Earlier months" onClick={() => showMonthsEnding(shiftMonthKey(firstMonth, -1), length)}>
         <ChevronLeft size={17} /></button>
       <strong>{formatDate(period.start, true)} – {formatDate(period.end, true)}</strong>
-      <button type="button" disabled={last === latest} aria-label="Later months"
-        onClick={() => trailing(next > latest ? latest : next, length)}><ChevronRight size={17} /></button>
+      <button type="button" disabled={lastMonth === latestMonth} aria-label="Later months"
+        onClick={() => showMonthsEnding(laterEnd > latestMonth ? latestMonth : laterEnd, length)}><ChevronRight size={17} /></button>
     </div>
     <div className="practice-ranges">
-      {[3, 6, 12].map(n => <button type="button" key={n} aria-pressed={!editing && length === n && last === latest}
-        onClick={() => trailing(latest, n)}>{n} months</button>)}
-      <button type="button" aria-expanded={editing} aria-pressed={editing || last !== latest || ![3, 6, 12].includes(length)}
+      {presetMonths.map(count => <button type="button" key={count}
+        aria-pressed={!editing && length === count && lastMonth === latestMonth}
+        onClick={() => showMonthsEnding(latestMonth, count)}>{count} months</button>)}
+      <button type="button" aria-expanded={editing}
+        aria-pressed={editing || lastMonth !== latestMonth || !presetMonths.includes(length)}
         onClick={() => { setEditing(!editing); setInvalid(false); }}><CalendarRange size={16} />Choose months</button>
     </div>
-    {editing && <form key={first + last} onSubmit={event => {
+    {editing && <form key={firstMonth + lastMonth} onSubmit={event => {
       event.preventDefault();
       const data = new FormData(event.currentTarget);
       apply(String(data.get("from")), String(data.get("to")));
     }}>
-      <label>From <input type="month" required name="from" max={latest} defaultValue={first} placeholder="YYYY-MM" /></label>
-      <label>To <input type="month" required name="to" max={latest} defaultValue={last} placeholder="YYYY-MM" /></label>
+      <label>From <input type="month" required name="from" max={latestMonth} defaultValue={firstMonth} placeholder="YYYY-MM" /></label>
+      <label>To <input type="month" required name="to" max={latestMonth} defaultValue={lastMonth} placeholder="YYYY-MM" /></label>
       <button type="submit">Apply</button>
-      <span role="status">{invalid && "Check the dates. "}Select up to 12 months. The current month runs through yesterday.</span>
+      <span role="status">
+        {invalid && "Check the dates. "}Select up to {maxHistoryMonths} months. The current month runs through yesterday.
+      </span>
     </form>}
   </header>;
 }
 
 type HistoryProps = { report: ContinuityHistory };
-const shortMonth = new Intl.DateTimeFormat("en-AU", { timeZone: "UTC", month: "short" });
-const monthLabel = (month: string) => shortMonth.format(parseDateKey(`${month}-01`));
-const percent = (n: number, total: number) => total ? `${Math.round(100 * n / total)}%` : "—";
 const amount = (cents: number | null) => cents === null ? "—" : money(cents);
 const average = (cents: number | null, count: number) => cents === null || !count ? null : Math.round(cents / count);
 const duration = (days: number | null) => days === null ? "—" : plural(days, "day");
@@ -92,7 +95,7 @@ type Measure = keyof typeof measures;
 
 function Caseload({ report }: HistoryProps) {
   const { months, totals } = report;
-  const latest = months[months.length - 1];
+  const latest = months.at(-1)!;
   const [measure, setMeasure] = useState<Measure>("active");
   const [selected, setSelected] = useState(latest.month);
   const focus = months.find(row => row.month === selected) ?? latest;
@@ -101,7 +104,7 @@ function Caseload({ report }: HistoryProps) {
   const max = Math.max(0, ...values.map(n => n ?? 0));
   const span = max - min || 1;
   const format = (value: number | null) => measure === "average" ? amount(value) : String(value);
-  const headline = {
+  const headline: Record<Measure, [value: string | number, detail: string]> = {
     active: [latest.active, `On ${formatDate(report.end, true)}`],
     initial: [totals.initial, "Flagged in these months"],
     sessions: [totals.sessions, `${plural(totals.clients, "client")} seen`],
@@ -140,7 +143,7 @@ function Caseload({ report }: HistoryProps) {
                   height: `${Math.abs(value) * 100 / span}%`,
                   bottom: `${(Math.min(0, value) - min) * 100 / span}%`,
                 }} />}
-                <span>{monthLabel(row.month)}</span>
+                <span>{formatShortMonth(row.month)}</span>
               </button>;
             })}
           </div>
@@ -176,7 +179,7 @@ function MonthlyBreakdown({ report, focus, onSelect }: HistoryProps & {
         </tr></thead>
         <tbody>{months.map(row => <tr key={row.month} data-selected={row === focus}>
           <th scope="row"><button type="button" onClick={() => onSelect(row.month)} aria-pressed={row === focus}>
-            {monthLabel(row.month)} {row.month.slice(0, 4)}
+            {formatShortMonth(row.month)} {row.month.slice(0, 4)}
           </button></th>
           <td>{row.active}</td><td>{row.clients}</td><td>{row.initial}</td><td>{row.returning}</td>
           <td>{row.inactive}</td><td>{row.sessions}</td><td>{amount(row.invoiced)}</td>
@@ -202,18 +205,19 @@ function MonthlyBreakdown({ report, focus, onSelect }: HistoryProps & {
   </section>;
 }
 
+const visitLabels = sessionBandLabels(visitBands);
+
 function LifespanBars({ figures }: { figures: Lifespan }) {
   const { frequency, milestones, observed } = figures;
   return <div className="practice-pair history-distributions">
     <section className="practice-panel">
       <h2><Repeat2 size={19} /> Visits in the first {observationDays} days</h2>
       <div className="continuity-bars">
-        {["1 session", "2–3 sessions", "4–6 sessions", "7–10 sessions", "11+ sessions"].map((label, i) =>
-          <div key={label}>
-            <span>{label}</span>
-            <div className="continuity-track"><i style={{ width: observed ? percent(frequency[i], observed) : 0 }} /></div>
-            <strong>{observed ? frequency[i] : "—"} <small>{observed > 0 && percent(frequency[i], observed)}</small></strong>
-          </div>)}
+        {visitLabels.map((label, i) => <div key={label}>
+          <span>{label}</span>
+          <div className="continuity-track"><i style={{ width: cssPercent(frequency[i], observed) }} /></div>
+          <strong>{observed ? frequency[i] : "—"} <small>{observed > 0 && percent(frequency[i], observed)}</small></strong>
+        </div>)}
       </div>
       <p className="practice-note">Includes the initial appointment. Only clients with {observationDays} complete days of follow-up count here.</p>
     </section>
@@ -222,12 +226,12 @@ function LifespanBars({ figures }: { figures: Lifespan }) {
       <div className="continuity-bars">
         {milestones.map(({ days, attended, eligible }) => <div key={days}>
           <span>Month {Math.round(days / 30)}</span>
-          <div className="continuity-track"><i style={{ width: eligible ? percent(attended, eligible) : 0 }} /></div>
+          <div className="continuity-track"><i style={{ width: cssPercent(attended, eligible) }} /></div>
           <strong>{eligible ? <>{percent(attended, eligible)} <small>{attended}/{eligible}</small></> : "—"}</strong>
         </div>)}
       </div>
       <p className="practice-note">
-        Each row counts clients seen in the 30 days ending at that milestone. Only complete windows count.
+        Each row counts clients seen in the {milestoneWindowDays} days ending at that milestone. Only complete windows count.
         Clients can return after a break, so the share can rise again.
       </p>
     </section>

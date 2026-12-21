@@ -140,38 +140,48 @@ function isStatus(row: Record<string, unknown>): row is RawStatus {
   return linkedId(row) !== null && typeof row.isActive === "boolean" && !!text(row.name);
 }
 
+/** Zanda's reply must show this client holding exactly the requested status. */
+function confirmsStatus(body: unknown, clientId: number, statusId: number, status: FollowUpStatus) {
+  const profile = isRecord(body) ? body.data : null;
+  return isRecord(profile) && linkedId(profile) === clientId && linkedId(profile.customStatus) === statusId
+    && matchesStatusName(nameOf(profile.customStatus), status);
+}
+
 export function createProfiles(transport: ZandaTransport) {
   const profiles = transport.record({
     path: "client-profiles", accepts: isProfile, normalise,
     cache: { ttlSeconds: 120, maxEntries: 100 }, reusable: hasName,
   });
-  const statuses = transport.collection({ path: "custom-statuses", accepts: isStatus, normalise: row => row });
+  const statuses = transport.collection({
+    path: "custom-statuses", accepts: isStatus,
+    normalise: row => ({ id: linkedId(row), active: row.isActive, name: text(row.name) }),
+  });
 
+  /** Resolve the status by name, then send the practice's single permitted write. */
   async function setStatus(context: ReadContext, clientId: number, status: FollowUpStatus) {
     const list = await listPages(cursor => statuses(context, { isActive: "true" }, cursor));
     if (list.type === "failed") return list;
-    const matches = list.records.filter(row => row.isActive && matchesStatusName(row.name, status));
-    const id = matches.length === 1 ? linkedId(matches[0]) : null;
-    if (!id) return { type: "status_unavailable" as const };
+    const matches = list.records.filter(row => row.active && matchesStatusName(row.name, status));
+    const statusId = matches.length === 1 ? matches[0].id : null;
+    if (!statusId) return { type: "status_unavailable" as const };
 
-    const result = await transport.updateClientStatus(context, clientId, id);
+    const result = await transport.updateClientStatus(context, clientId, statusId);
     // A lost response can still mean a successful write. Never reuse the old profile.
     profiles.invalidate(clientId);
     if (result.type === "failed") return result;
-    const profile = isRecord(result.body) && result.body.data;
-    if (!isRecord(profile) || linkedId(profile) !== clientId || linkedId(profile.customStatus) !== id
-      || !matchesStatusName(nameOf(profile.customStatus), status)) return zandaFailure("invalid_response");
+    if (!confirmsStatus(result.body, clientId, statusId, status)) return zandaFailure("invalid_response");
     return { type: "loaded" as const, status };
   }
 
   return (context: ReadContext) => ({
     get: (clientId: number) => profiles.get(context, clientId),
+    /** A live read that also drops any cached copy, so later reads see the same profile. */
     getFresh: (clientId: number) => {
       profiles.invalidate(clientId);
       return profiles.get(context, clientId, true);
     },
-    getMany: (ids: readonly (number | null)[], deadline?: number, maxReads?: number) =>
-      profiles.getMany(context, ids, deadline, maxReads),
+    getMany: (ids: readonly (number | null)[], deadline?: number, maxRequests?: number) =>
+      profiles.getMany(context, ids, deadline, maxRequests),
     setStatus: (clientId: number, status: FollowUpStatus) => setStatus(context, clientId, status),
   });
 }

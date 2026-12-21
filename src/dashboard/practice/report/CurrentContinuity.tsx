@@ -1,37 +1,33 @@
 import { useState } from "react";
 import { ArrowUpRight, CalendarDays, ListChecks, UsersRound } from "lucide-react";
 import { Link } from "react-router-dom";
+import { sum } from "../../../shared/statistics";
 import {
-  followUpDays, readyForFollowUp, type ContinuityReview, type CurrentContinuity,
+  followUpDays, followUpStatuses, readyForFollowUp, type ContinuityReview, type CurrentContinuity,
 } from "../../../shared/zanda/currentContinuity";
 import { initialFlag, reviewMinimumMinutes } from "../../../shared/zanda/session";
-import { formatDate, parseDateKey, plural } from "../../format";
+import { cssPercent, formatDate, formatShortDate, plural } from "../../format";
 import { clientPath } from "../appointmentFormat";
 import { FollowUpStatus, type StatusTarget } from "./FollowUpStatus";
+import { percent } from "./reportNumbers";
 import "./currentContinuity.css";
 
 type CurrentProps = { report: CurrentContinuity };
 type ReviewProps = CurrentProps & { onCheckRemaining: () => void };
 
-const shortDate = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", timeZone: "UTC" });
-function day(date: string) {
-  return shortDate.format(parseDateKey(date));
-}
-
 function CaseloadHealth({ report }: CurrentProps) {
   const { active, oneBooking, multipleBookings, unbooked, initial, initialOnly, initialBooked } = report;
   const booked = oneBooking + multipleBookings;
-  const share = (count: number) => active ? 100 * count / active : 0;
-  const ring = `conic-gradient(var(--report-purple) ${share(oneBooking)}%,
-    var(--mint) 0 ${share(booked)}%, var(--report-line) 0)`;
+  const ring = `conic-gradient(var(--report-purple) ${cssPercent(oneBooking, active)},
+    var(--mint) 0 ${cssPercent(booked, active)}, var(--report-line) 0)`;
   return <section className="practice-panel current-health">
     <div className="practice-line">
       <h2><UsersRound size={19} /> Caseload health</h2>
-      <small>{day(report.since)} – {formatDate(report.today, true)}</small>
+      <small>{formatShortDate(report.since)} – {formatDate(report.today, true)}</small>
     </div>
     <div className="current-coverage">
       <div className="current-ring" style={{ background: ring }}>
-        <strong>{active ? `${Math.round(share(booked))}%` : "—"}</strong>
+        <strong>{percent(booked, active)}</strong>
         <small>Booked ahead</small>
       </div>
       <div>
@@ -60,14 +56,14 @@ function ForwardDiary({ report: { today, until, weeks } }: CurrentProps) {
   const [selected, setSelected] = useState(0);
   const week = weeks[selected];
   const totals = weeks.map(row => row.initial + row.other);
-  const sessions = totals.reduce((sum, n) => sum + n, 0);
-  const initial = weeks.reduce((sum, row) => sum + row.initial, 0);
+  const sessions = sum(totals);
+  const initial = sum(weeks.map(row => row.initial));
   const maximum = Math.max(1, ...totals);
 
   return <section className="practice-panel current-diary">
     <div className="practice-line">
       <h2><CalendarDays size={19} /> Forward diary</h2>
-      <small>{day(today)} – {formatDate(until, true)}</small>
+      <small>{formatShortDate(today)} – {formatDate(until, true)}</small>
     </div>
     <div className="practice-line diary-totals">
       <strong>{plural(sessions, "session")}</strong>
@@ -79,19 +75,19 @@ function ForwardDiary({ report: { today, until, weeks } }: CurrentProps) {
       <div className="diary-weeks">
         {weeks.map((row, i) => (
           <button key={row.start} type="button" aria-pressed={i === selected}
-            aria-label={`${day(row.start)} – ${day(row.end)} · ${row.initial} initial · ${row.other} other`}
+            aria-label={`${formatShortDate(row.start)} – ${formatShortDate(row.end)} · ${row.initial} initial · ${row.other} other`}
             onFocus={() => setSelected(i)} onMouseEnter={() => setSelected(i)} onClick={() => setSelected(i)}>
             <span>
               <b>{totals[i]}</b>
-              {row.initial > 0 && <i style={{ height: `${100 * row.initial / maximum}%` }} />}
-              <i style={{ height: `${100 * row.other / maximum}%` }} />
+              {row.initial > 0 && <i style={{ height: cssPercent(row.initial, maximum) }} />}
+              <i style={{ height: cssPercent(row.other, maximum) }} />
             </span>
-            <small>{day(row.start)}</small>
+            <small>{formatShortDate(row.start)}</small>
           </button>
         ))}
       </div>
       <div className="diary-detail">
-        <strong>{day(week.start)} – {day(week.end)}</strong>
+        <strong>{formatShortDate(week.start)} – {formatShortDate(week.end)}</strong>
         <span>{plural(week.clients, "client")} · {week.initial} initial · {week.other} other</span>
       </div>
     </> : <div className="diary-empty">No sessions booked in the next six weeks.</div>}
@@ -102,10 +98,11 @@ function ForwardDiary({ report: { today, until, weeks } }: CurrentProps) {
   </section>;
 }
 
-const filters = [
+const reviewFilters = [
   ["all", "All"], ["followUp", `Follow up · ${followUpDays}+ days`], ["recent", `Under ${followUpDays} days`],
   ["initial", "Initial"], ["cancelled", "Cancelled"], ["missed", "No-shows"],
 ] as const;
+type ReviewFilter = typeof reviewFilters[number][0];
 
 const reasonLabels: Record<ContinuityReview["reason"], string> = {
   initial: "No second booking", unbooked: "No next booking", cancelled: "Cancelled", missed: "No-show",
@@ -126,7 +123,7 @@ function ReviewRow({ row, today, onChange }: RowProps) {
     </td>
     <td>
       <span>Last appointment </span>{daysSince === 0 ? "Today" : `${plural(daysSince, "day")} ago`}
-      {lastCompleted !== row.date && <small>{day(row.date)}</small>}
+      {lastCompleted !== row.date && <small>{formatShortDate(row.date)}</small>}
     </td>
     <td><span>Last seen </span>{lastCompleted ? formatDate(lastCompleted, true) : "—"}</td>
     <td><span>Usual gap </span>{usualGap === null ? "—" : plural(usualGap, "day")}</td>
@@ -138,21 +135,22 @@ function ReviewRow({ row, today, onChange }: RowProps) {
 }
 
 function WorthReviewing({ report, onCheckRemaining }: ReviewProps) {
-  const { until, historyAvailable, unlinked, unresolved, unchecked } = report;
+  const { today, until, historyAvailable, unlinked, unresolved, unchecked } = report;
   const [review, setReview] = useState(report.review);
   const [target, setTarget] = useState<StatusTarget>();
   const [notice, setNotice] = useState("");
-  const [filter, setFilter] = useState<typeof filters[number][0]>("all");
-  function matching(key: typeof filter) {
+  const [filter, setFilter] = useState<ReviewFilter>("all");
+  function rowsFor(key: ReviewFilter) {
     if (key === "all") return review;
     if (key === "initial") return review.filter(row => row.awaitingSecond);
     if (key === "followUp" || key === "recent") {
-      return review.filter(row => readyForFollowUp(row, report.today) === (key === "followUp"));
+      return review.filter(row => readyForFollowUp(row, today) === (key === "followUp"));
     }
     return review.filter(row => row.reason === key);
   }
-  const activeFilter = matching(filter).length ? filter : "all";
-  const selected = matching(activeFilter);
+  // A filter emptied by a status change falls back to every row.
+  const activeFilter = rowsFor(filter).length ? filter : "all";
+  const selected = rowsFor(activeFilter);
   const missingNames = review.some(row => !row.name);
   return <section className="practice-panel current-review">
     <div className="practice-line">
@@ -182,8 +180,8 @@ function WorthReviewing({ report, onCheckRemaining }: ReviewProps) {
     </p>}
     {review.length ? <>
       <div className="continuity-filters">
-        {filters.map(([key, label]) => {
-          const count = matching(key).length;
+        {reviewFilters.map(([key, label]) => {
+          const count = rowsFor(key).length;
           return count > 0 && <button key={key} type="button" aria-pressed={activeFilter === key} onClick={() => setFilter(key)}>
             {label} · {count}
           </button>;
@@ -194,7 +192,7 @@ function WorthReviewing({ report, onCheckRemaining }: ReviewProps) {
           <tr><th>Client</th><th>Reason</th><th>Last appointment</th><th>Last seen</th><th>Usual gap</th><th>Zanda</th></tr>
         </thead>
         <tbody>{selected.map((row, i) => <ReviewRow key={row.appointmentId ?? `missing-${i}`}
-          row={row} today={report.today} onChange={setTarget} />)}</tbody>
+          row={row} today={today} onChange={setTarget} />)}</tbody>
       </table>
     </> : <p className="practice-note">No clients to review from the available appointments.</p>}
     <details className="practice-note">
@@ -204,7 +202,7 @@ function WorthReviewing({ report, onCheckRemaining }: ReviewProps) {
         After {followUpDays} Perth calendar days, their row turns amber and moves to the top.
         A cancellation or no-show keeps the last visit as the starting point. If we have no completed visit on record,
         we use the missed or cancelled appointment date. The usual gap is for context only.
-        Clients marked On Hold or Closed in Zanda stay off this list and Overview’s follow-up list.
+        Clients marked {followUpStatuses.join(" or ")} in Zanda stay off this list and Overview’s follow-up list.
         Caseload and historical figures still include their sessions.
       </p>
     </details>

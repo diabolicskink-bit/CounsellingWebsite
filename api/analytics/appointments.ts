@@ -15,6 +15,12 @@ function sendFailure(response: AnalyticsResponse, status: number, body: Appointm
   return response.status(status).json(body);
 }
 
+/** A missing key is this server's problem. Every other failure came from Zanda. */
+function failureStatus({ reason }: ZandaFailure) {
+  return reason === "configuration" ? 503 : 502;
+}
+
+/** Same-origin JSON from the dashboard only. The client service rechecks eligibility before writing. */
 async function changeStatus(request: AppointmentsRequest, response: AnalyticsResponse, getClient: () => ZandaClient) {
   const { headers } = request;
   if (headers?.["sec-fetch-site"] !== "same-origin" || !headers.origin || !headers.host
@@ -32,8 +38,7 @@ async function changeStatus(request: AppointmentsRequest, response: AnalyticsRes
   if (result.type === "stale") return sendFailure(response, 409, { error: "Refresh the follow-up list." });
   if (result.type === "status_unavailable") return sendFailure(response, 422, { error: "Status unavailable." });
   if (result.type === "failed") {
-    return sendFailure(response, result.reason === "configuration" ? 503 : 502,
-      { error: "Status change unconfirmed.", reason: result.reason });
+    return sendFailure(response, failureStatus(result), { error: "Status change unconfirmed.", reason: result.reason });
   }
   return response.status(200).json({ status: result.status });
 }
@@ -46,8 +51,7 @@ async function send<Loaded extends { type: "loaded" }>(
 ) {
   const result = await pending;
   if (result.type === "failed") {
-    const status = result.reason === "configuration" ? 503 : 502;
-    return sendFailure(response, status, { error: "Appointments are unavailable.", reason: result.reason });
+    return sendFailure(response, failureStatus(result), { error: "Appointments are unavailable.", reason: result.reason });
   }
   return response.status(200).json(toBody(result));
 }

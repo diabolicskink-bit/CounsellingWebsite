@@ -3,16 +3,18 @@ import { appointmentsApiPath, readAppointmentsFailureReason } from "../../../sha
 import { followUpStatuses, type FollowUpStatus, type StatusChange } from "../../../shared/zanda/currentContinuity";
 import { isRecord } from "../../../shared/zanda/validation";
 import { formatDate } from "../../format";
+import { requestTimeoutMs } from "../useZandaResource";
 
 export type StatusTarget = Omit<StatusChange, "status"> & { name: string; date: string };
 
+/** Resolves to null once the server confirms the change, otherwise to an explanation for the owner. */
 async function saveStatus(change: StatusChange): Promise<string | null> {
   const uncertain = "Couldn’t confirm the change. Check the status in Zanda before trying again.";
   try {
     const response = await fetch(appointmentsApiPath, {
       method: "PATCH", mode: "same-origin", redirect: "error", referrerPolicy: "origin", cache: "no-store",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify(change), signal: AbortSignal.timeout(30_000),
+      body: JSON.stringify(change), signal: AbortSignal.timeout(requestTimeoutMs),
     });
     // A refusal from the authentication middleware may not be JSON. The status code still explains it.
     const body: unknown = await response.json().catch(() => null);

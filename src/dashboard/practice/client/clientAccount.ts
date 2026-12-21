@@ -1,4 +1,5 @@
 import { getPerthDateKey } from "../../../shared/dates.ts";
+import { sum } from "../../../shared/statistics.ts";
 import type { AppointmentDetail } from "../../../shared/zanda/appointments.ts";
 import { isOverdue } from "../../../shared/zanda/billing.ts";
 import type { ClientFile, ClientInvoice } from "../../../shared/zanda/client.ts";
@@ -31,7 +32,7 @@ export function clientAccount(booking: AppointmentDetail, file: ClientFile | und
     today,
     bookingPast: sessionTimes(booking).finish <= now,
     unpaid,
-    total: unpaid?.reduce((sum, invoice) => sum + invoice.balance, 0) ?? 0,
+    total: unpaid ? sum(unpaid.map(invoice => invoice.balance)) : 0,
     overdue: unpaid?.filter(invoice => isOverdue(invoice, today)).length ?? 0,
   };
 }

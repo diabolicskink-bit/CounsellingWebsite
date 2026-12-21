@@ -1,5 +1,5 @@
-import type { AppointmentClientSummary } from "../../shared/zanda/appointments";
-import { privateRoutePaths } from "../../app/routes";
+import type { AppointmentClientSummary } from "../../shared/zanda/appointments.ts";
+import { privateRoutePaths } from "../../app/routes.ts";
 
 const centsFormatter = new Intl.NumberFormat("en-AU", { currency: "AUD", style: "currency" });
 

@@ -18,8 +18,14 @@ export type ZandaDependencies = {
   fetch: typeof globalThis.fetch;
 };
 
-/** One shared stop signal for all linked reads in a dashboard operation. */
-export type ReadContext = { refresh?: boolean; blocked?: ZandaFailure; reads?: number };
+/** State shared by every read in one dashboard operation. */
+export type ReadContext = {
+  refresh?: boolean;
+  /** A refusal that stops the operation's remaining reads. */
+  blocked?: ZandaFailure;
+  /** Upstream requests made so far. Cache hits and shared in-flight reads do not count. */
+  requests?: number;
+};
 type ResponseBody<T> = Result<{ body: T }>;
 
 type Endpoint<Raw extends Record<string, unknown>, Model> = {
@@ -62,20 +68,20 @@ export function createZandaTransport({ apiKey, fetch }: ZandaDependencies) {
     for (const cache of caches) cache.clear();
   }
 
-  const starts: number[] = [];
+  const requestStarts: number[] = [];
   let retryAt = 0;
 
   /** Reserve one actual upstream call or return the seconds to wait. Cache hits never count. */
   function reserveRequest() {
     const now = Date.now();
-    while (starts.length && starts[0] <= now - rateWindowMs) starts.shift();
-    if (starts.length >= requestsPerWindow) retryAt = Math.max(retryAt, starts[0] + rateWindowMs);
+    while (requestStarts.length && requestStarts[0] <= now - rateWindowMs) requestStarts.shift();
+    if (requestStarts.length >= requestsPerWindow) retryAt = Math.max(retryAt, requestStarts[0] + rateWindowMs);
     if (now < retryAt) return Math.ceil((retryAt - now) / 1000);
-    starts.push(now);
+    requestStarts.push(now);
     return 0;
   }
 
-  function pause(seconds?: number) {
+  function pauseRequests(seconds?: number) {
     retryAt = Math.max(retryAt, Date.now() + (seconds === undefined ? rateWindowMs : seconds * 1000));
   }
 
@@ -104,7 +110,7 @@ export function createZandaTransport({ apiKey, fetch }: ZandaDependencies) {
       if (response.status !== 200) {
         const failure = classifyHttpFailure(response);
         if (failure.reason === "access") clearCache();
-        if (failure.reason === "rate_limited") pause(failure.retryAfterSeconds);
+        if (failure.reason === "rate_limited") pauseRequests(failure.retryAfterSeconds);
         return failure;
       }
       if (getMediaType(response.headers.get("content-type") ?? "") !== mediaType) {
@@ -124,11 +130,11 @@ export function createZandaTransport({ apiKey, fetch }: ZandaDependencies) {
   }
 
   /** The only write supported by this transport. No caller-supplied path or extra profile fields. */
-  async function updateClientStatus(context: ReadContext, id: number, customStatusId: number) {
+  async function updateClientStatus(context: ReadContext, clientId: number, customStatusId: number) {
     if (context.blocked) return context.blocked;
     if (!key) return zandaFailure("configuration");
-    if (!isZandaId(id) || !isZandaId(customStatusId)) return zandaFailure("rejected");
-    return fetchJson(new URL(`${baseUrl}/client-profiles/clients/${id}`), key, { customStatusId });
+    if (!isZandaId(clientId) || !isZandaId(customStatusId)) return zandaFailure("rejected");
+    return fetchJson(new URL(`${baseUrl}/client-profiles/clients/${clientId}`), key, { customStatusId });
   }
 
   /** Only validated raw JSON enters the cache. Each caller gets its own normalised model. */
@@ -145,7 +151,7 @@ export function createZandaTransport({ apiKey, fetch }: ZandaDependencies) {
       if (!key) return zandaFailure("configuration");
       url.searchParams.sort();
       const load = async (): Promise<ResponseBody<T>> => {
-        context.reads = (context.reads ?? 0) + 1;
+        context.requests = (context.requests ?? 0) + 1;
         const result = await fetchJson(url, key);
         if (result.type === "failed") return result;
         return accepts(result.body, idOrSize)
@@ -170,21 +176,27 @@ export function createZandaTransport({ apiKey, fetch }: ZandaDependencies) {
       (body, id): body is Resource<Raw> => isResource(body, endpoint.accepts, id),
       ({ data }, query) => linkedId(data) !== null && (endpoint.reusable?.(data, query) ?? true),
     );
+    const urlFor = (id: number) => new URL(`${baseUrl}/${endpoint.path}/${id}`);
 
     async function get(context: ReadContext, id: number, live = false): Promise<Result<{ record: Model }>> {
       if (!isZandaId(id)) return zandaFailure("rejected");
-      const result = await read(context, new URL(`${baseUrl}/${endpoint.path}/${id}`), id, live);
+      const result = await read(context, urlFor(id), id, live);
       return result.type === "failed" ? result : { type: "loaded", record: endpoint.normalise(result.body.data) };
     }
 
-    /** A cache hit or shared in-flight read leaves the caller's request budget available for later IDs. */
-    async function getMany(context: ReadContext, ids: readonly (number | null)[], deadline = Infinity, maxReads = Infinity) {
+    /**
+     * Unreadable records are left out of the map. Batches stop at a refusal, the deadline or the
+     * request allowance. Cache hits leave the allowance for later IDs.
+     */
+    async function getMany(
+      context: ReadContext, ids: readonly (number | null)[], deadline = Infinity, maxRequests = Infinity,
+    ) {
       const unique = [...new Set(ids.filter(isZandaId))];
       const records = new Map<number, Model>();
-      const limit = (context.reads ?? 0) + maxReads;
+      const limit = (context.requests ?? 0) + maxRequests;
       let start = 0;
       while (start < unique.length && !context.blocked && Date.now() < deadline) {
-        const size = Math.min(linkedRecordConcurrency, limit - (context.reads ?? 0));
+        const size = Math.min(linkedRecordConcurrency, limit - (context.requests ?? 0));
         if (size <= 0) break;
         await Promise.all(unique.slice(start, start + size).map(async id => {
           const result = await get(context, id);
@@ -195,7 +207,7 @@ export function createZandaTransport({ apiKey, fetch }: ZandaDependencies) {
       return records;
     }
 
-    return { get, getMany, invalidate: (id: number) => invalidate(new URL(`${baseUrl}/${endpoint.path}/${id}`)) };
+    return { get, getMany, invalidate: (id: number) => invalidate(urlFor(id)) };
   }
 
   function collection<Raw extends Record<string, unknown>, Model>(endpoint: Endpoint<Raw, Model>) {

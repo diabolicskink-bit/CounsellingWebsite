@@ -1,8 +1,13 @@
 import { getPerthDateKey, isDateKey, shiftDateKey } from "../dates.ts";
 import { reviewDaysAhead } from "./session.ts";
-import { isCount, isNullableString, isRecord, isZandaId } from "./validation.ts";
+import { isCount, isNullableId, isNullableString, isRecord, isZandaId } from "./validation.ts";
 
+/** Days after the last completed visit before an unbooked client gains follow-up priority. */
 export const followUpDays = 3;
+/** The forward diary divides the 42 days from today into weeks. */
+export const diaryWeeks = reviewDaysAhead / 7;
+/** The latest instant a JavaScript Date can represent. */
+const maxTimestamp = 8.64e15;
 export const followUpStatuses = ["On Hold", "Closed"] as const;
 export type FollowUpStatus = typeof followUpStatuses[number];
 export type StatusChange = { appointmentId: number; statusCheck: string; status: FollowUpStatus };
@@ -86,7 +91,7 @@ function isWeek(value: unknown, start: string): value is DiaryWeek {
 
 function isReview(value: unknown, today: string, since: string, historyAvailable: boolean): value is ContinuityReview {
   if (!isRecord(value) || !isNullableString(value.name)
-    || !(value.appointmentId === null || isZandaId(value.appointmentId))
+    || !isNullableId(value.appointmentId)
     || !(value.statusCheck === null || (value.name && value.appointmentId && isStatusCheck(value.statusCheck)))
     || !isDateKey(value.date) || value.date < since || value.date > today
     || !isCount(value.daysSince) || value.daysSince >= reviewDaysAhead || value.date !== shiftDateKey(today, -value.daysSince)
@@ -103,7 +108,7 @@ function isReview(value: unknown, today: string, since: string, historyAvailable
 function isCurrentContinuity(value: unknown): value is CurrentContinuity {
   if (!isRecord(value)) return false;
   const { today, since, until, historyAvailable, active, initial, initialOnly, initialBooked, unbooked, oneBooking, multipleBookings } = value;
-  return isDateKey(today) && isCount(value.asOf) && value.asOf <= 8.64e15 && getPerthDateKey(new Date(value.asOf)) === today
+  return isDateKey(today) && isCount(value.asOf) && value.asOf <= maxTimestamp && getPerthDateKey(new Date(value.asOf)) === today
     && since === shiftDateKey(today, 1 - reviewDaysAhead)
     && until === shiftDateKey(today, reviewDaysAhead - 1)
     && isCount(active) && isCount(initial) && isCount(initialOnly) && isCount(initialBooked)
@@ -112,10 +117,10 @@ function isCurrentContinuity(value: unknown): value is CurrentContinuity {
     && initial <= active && initialOnly <= initial && initialBooked <= initialOnly
     && initialOnly - initialBooked <= unbooked && initialBooked <= oneBooking + multipleBookings
     && typeof historyAvailable === "boolean" && isCount(value.unlinked) && isCount(value.unresolved)
-    && Array.isArray(value.weeks) && value.weeks.length === reviewDaysAhead / 7
+    && Array.isArray(value.weeks) && value.weeks.length === diaryWeeks
     && value.weeks.every((week, i) => isWeek(week, shiftDateKey(today, i * 7)))
     && Array.isArray(value.unchecked) && value.unchecked.every(row => isRecord(row)
-      && (row.appointmentId === null || isZandaId(row.appointmentId)) && isDateKey(row.date) && row.date >= since && row.date <= today)
+      && isNullableId(row.appointmentId) && isDateKey(row.date) && row.date >= since && row.date <= today)
     && Array.isArray(value.review) && value.review.every(row => isReview(row, today, since, historyAvailable));
 }
 

@@ -1,11 +1,6 @@
 import { isDateKey } from "../dates.ts";
 import {
-  isBillingCursor,
-  isAppointmentTime,
-  isCount,
-  isNullableString,
-  isRecord,
-  isZandaId,
+  isAppointmentTime, isBillingCursor, isCount, isNullableDate, isNullableId, isNullableString, isRecord,
 } from "./validation.ts";
 
 /** Whole cents. A negative balance is a credit. */
@@ -38,14 +33,14 @@ function hasInvoiceDetails(row: Record<string, unknown>): row is Record<string, 
   const { charges, paid, balance, payer, emailed, due } = row;
   return typeof charges === "number" && typeof paid === "number"
     && [charges, paid, balance].every(Number.isSafeInteger) && balance === charges - paid
-    && isNullableString(payer) && (emailed === null || isDateKey(emailed))
-    && (due === null || isDateKey(due));
+    && isNullableString(payer) && isNullableDate(emailed)
+    && isNullableDate(due);
 }
 
 export function isAppointmentInvoice(row: unknown): row is AppointmentInvoice {
   if (!isRecord(row)) return false;
   return row.status === "Deleted" || (hasInvoiceDetails(row) && row.status === invoiceStatus(row)
-    && isNullableString(row.number) && (row.issued === null || isDateKey(row.issued))
+    && isNullableString(row.number) && isNullableDate(row.issued)
     && Array.isArray(row.items) && row.items.every(item => typeof item === "string"));
 }
 
@@ -85,7 +80,7 @@ export function readOutstanding(body: unknown): OutstandingSummary | undefined {
 
 function isBillingInvoice(row: unknown): row is BillingInvoice {
   return isRecord(row) && hasInvoiceDetails(row) && typeof row.number === "string"
-    && isNullableString(row.client) && (row.appointmentId === null || isZandaId(row.appointmentId))
+    && isNullableString(row.client) && isNullableId(row.appointmentId)
     && isDateKey(row.date) && isAppointmentTime(row.startAt);
 }
 

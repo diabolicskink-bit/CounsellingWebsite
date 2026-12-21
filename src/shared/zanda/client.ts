@@ -1,5 +1,4 @@
-import { isDateKey } from "../dates.ts";
-import { isCount, isNullableString, isRecord, isZandaId } from "./validation.ts";
+import { isCount, isNullableDate, isNullableId, isNullableString, isRecord, isZandaId } from "./validation.ts";
 import { isAppointmentSchedule, type AppointmentSchedule } from "./appointments.ts";
 
 export type ClientFileRequest = { appointmentId: number; clientId: number };
@@ -87,8 +86,6 @@ export type ClientFile = ClientFileRequest & {
   unpaid: ClientInvoice[] | null;
 };
 
-const isNullableDate = (value: unknown) => value === null || isDateKey(value);
-const isNullableId = (value: unknown) => value === null || isZandaId(value);
 const isStringList = (value: unknown) => Array.isArray(value) && value.every(item => typeof item === "string");
 const isNoteStatus = (value: unknown) => value === "Completed" || value === "Draft";
 

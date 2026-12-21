@@ -7,6 +7,7 @@ import { appointmentsApiUrls, readAppointmentsRequest } from "../../../src/share
 import { readContinuityReport } from "../../../src/shared/zanda/continuity.ts";
 import { readContinuityHistory } from "../../../src/shared/zanda/continuityHistory.ts";
 import { createResponse } from "../support/http-response.mjs";
+import { zandaPage } from "../support/zanda-responses.mjs";
 
 const period = practicePeriod("2027-01-01", "2027-01-07", "2027-01-08");
 const query = Object.fromEntries(new URL(appointmentsApiUrls.continuity(period), "https://example.test").searchParams);
@@ -28,8 +29,7 @@ async function reportFor(context, { rows, after = [], today = "2027-02-11" }) {
     requests.push({ pathname, ...params });
     const records = params.dateFrom === "2027-01-08T00:00:00" ? after : rows;
     if (!records) return new Response("private error", { status: 503 });
-    return Response.json({ items: records.map(data => ({ data })), pageSize: 100, hasNextPage: false },
-      { headers: { "Content-Type": "application/vnd.zandaapi+json" } });
+    return zandaPage(records);
   } });
   const { result, response } = createResponse();
   await createAppointmentsHandler(() => client)({ method: "GET", query }, response);
@@ -198,10 +198,8 @@ test("a year of paged appointment and invoice reads reaches the dashboard as ano
       return date >= since && date <= until;
     });
     const offset = Number(searchParams.get("cursor"));
-    return Response.json({
-      items: records.slice(offset, offset + 1).map(data => ({ data })),
-      pageSize: 1, hasNextPage: records.length > offset + 1, nextCursor: String(offset + 1),
-    }, { headers: { "Content-Type": "application/vnd.zandaapi+json" } });
+    const more = records.length > offset + 1;
+    return zandaPage(records.slice(offset, offset + 1), more ? String(offset + 1) : undefined, 1);
   } });
   const { result, response } = createResponse();
   await createAppointmentsHandler(() => client)({ method: "GET", query: Object.fromEntries(url.searchParams) }, response);

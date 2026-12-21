@@ -1,4 +1,4 @@
-import { getTimeZoneInfo, perthUtcOffsetMinutes } from "../../shared/zonedTime.ts";
+import { getTimeZoneInfo, perthTimeZone, perthUtcOffsetMinutes } from "../../shared/zonedTime.ts";
 import {
   awaitingOutcomeStates,
   concludedAttendanceStates,
@@ -36,7 +36,15 @@ export function sessionStatus(booking: AppointmentSchedule, now: number) {
   const awaiting = awaitingOutcomeStates.has(booking.attendanceState);
   const unrecorded = past && awaiting;
   const label = unrecorded ? "No outcome" : awaiting ? null : booking.attendanceState;
-  return { ...times, past, closed, current, unrecorded, label };
+  /** The share of a session underway that has elapsed, from 0 to 1. */
+  const progress = current ? Math.min(1, (now - times.start) / (times.finish - times.start)) : 0;
+  return { ...times, past, closed, current, unrecorded, label, progress };
+}
+
+/** The client's own time zone when it differs from Perth. */
+export function otherTimeZone(client: { timeZone: string | null } | null) {
+  const zone = client?.timeZone;
+  return zone && zone !== perthTimeZone ? zone : null;
 }
 
 /** Use the start of the selected booking, including for past sessions across daylight saving. */
@@ -65,9 +73,4 @@ export function clientSessionTime(booking: AppointmentSchedule, timeZone: string
   } catch {
     return "Local time unavailable";
   }
-}
-
-export function daysBetweenSessions(earlier: string, later: string) {
-  const days = (Date.parse(later) - Date.parse(earlier)) / 86_400_000;
-  return days === 0 ? "Same day" : `${days} ${days === 1 ? "day" : "days"} apart`;
 }

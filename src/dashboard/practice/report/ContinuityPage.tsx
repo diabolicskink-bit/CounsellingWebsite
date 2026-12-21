@@ -53,10 +53,13 @@ function ContinuityDashboard({ view: { key: view, loading }, today, history, pic
   const readFollowUp = useCallback((body: unknown) => readContinuityReport(body, start, end), [start, end]);
   const readHistory = useCallback((body: unknown) => readContinuityHistory(body, history.start, history.end),
     [history.start, history.end]);
-  const current = useContinuityResource(view === "today", appointmentsApiUrls.currentContinuity, readCurrentContinuity);
-  const past = useContinuityResource(view === "history", appointmentsApiUrls.continuityHistory(history), readHistory);
-  const follow = useContinuityResource(view === "follow-up", appointmentsApiUrls.continuity(picker.period), readFollowUp);
-  const { data, retry, status, explanation, diagnostics } = view === "today" ? current : view === "history" ? past : follow;
+  const todayReport = useContinuityResource(view === "today", appointmentsApiUrls.currentContinuity, readCurrentContinuity);
+  const historyReport = useContinuityResource(view === "history", appointmentsApiUrls.continuityHistory(history), readHistory);
+  const followUpReport = useContinuityResource(
+    view === "follow-up", appointmentsApiUrls.continuity(picker.period), readFollowUp,
+  );
+  const selected = view === "today" ? todayReport : view === "history" ? historyReport : followUpReport;
+  const { data, retry, status, explanation, diagnostics } = selected;
 
   return <DashboardShell title="Client continuity" status={status} onRefresh={retry}>
     <div className="practice-report continuity">
@@ -68,7 +71,7 @@ function ContinuityDashboard({ view: { key: view, loading }, today, history, pic
             aria-pressed={view === key} onClick={() => view !== key && onChange({ view: key })}><Icon size={16} />{label}</button>)}
         </div>
         {view === "today" && <small className="continuity-asof">
-          {formatDate(today)} · {current.data && `As of ${formatTime(new Date(current.data.asOf).toISOString())} `}Perth
+          {formatDate(today)} · {todayReport.data && `As of ${formatTime(todayReport.data.asOf)} `}Perth
         </small>}
       </header>
       {view === "history" && <HistoryPicker period={history} today={today}
@@ -80,11 +83,11 @@ function ContinuityDashboard({ view: { key: view, loading }, today, history, pic
           : <><span>Couldn’t load client continuity. {explanation}</span>
             <button type="button" onClick={retry}>Try again</button></>}
       </section>}
-      {current.data && <div className="continuity-today" hidden={view !== "today"}>
-        <CurrentContinuityView key={current.data.asOf} report={current.data} onCheckRemaining={current.reload} />
+      {todayReport.data && <div className="continuity-today" hidden={view !== "today"}>
+        <CurrentContinuityView key={todayReport.data.asOf} report={todayReport.data} onCheckRemaining={todayReport.reload} />
       </div>}
-      {view === "history" && past.data && <ContinuityHistoryView report={past.data} />}
-      {view === "follow-up" && follow.data && <ContinuityFollowUp report={follow.data} />}
+      {view === "history" && historyReport.data && <ContinuityHistoryView report={historyReport.data} />}
+      {view === "follow-up" && followUpReport.data && <ContinuityFollowUp report={followUpReport.data} />}
       {status === "ready" && diagnostics}
     </div>
   </DashboardShell>;

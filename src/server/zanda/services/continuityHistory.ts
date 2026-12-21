@@ -1,35 +1,43 @@
 import { getPerthDateKey, shiftDateKey } from "../../../shared/dates.ts";
-import { median } from "../../../shared/statistics.ts";
+import { bandIndex, median } from "../../../shared/statistics.ts";
 import {
-  historyMonths, milestoneDays, observationDays, type ContinuityHistoryResponse, type HistoryFigures,
-  type HistoryIncome, type HistoryMonth, type HistoryPeriod, type Lifespan,
+  historyMonths, lifespanDays, milestoneDays, milestoneWindowDays, observationDays, visitBands,
+  type ContinuityHistoryResponse, type HistoryFigures, type HistoryIncome, type HistoryMonth, type HistoryPeriod,
+  type Lifespan,
 } from "../../../shared/zanda/continuityHistory.ts";
 import {
   isInitialAppointment, reviewDaysAhead, reviewMinimumMinutes, sessionTimes, withdrawnAttendanceStates,
 } from "../../../shared/zanda/session.ts";
-import type { Appointment } from "../endpoints/appointments.ts";
+import { soleClientId, type Appointment } from "../endpoints/appointments.ts";
 import type { ZandaResources } from "../endpoints/index.ts";
 import type { Result } from "../errors.ts";
 import type { DateRange } from "../models.ts";
 import { readReportInvoices, sessionInvoices } from "./reportInvoices.ts";
 
 const invoiceDeadlineMs = 25_000;
-const day = (date: string) => Date.parse(date) / 86_400_000;
-type Visit = { booking: Appointment; date: string; completed: boolean; initial: boolean };
-type Bills = Map<Appointment, HistoryIncome[]>;
+const scanWindowDays = 120;
 
-/** At most four parallel ranges per scan, each with its own pagination limit. */
-function windows(since: string, until: string) {
-  const ranges: DateRange[] = [];
-  for (let start = since; start <= until; start = shiftDateKey(start, 120)) {
-    const last = shiftDateKey(start, 119);
-    ranges.push({ since: start, until: last < until ? last : until });
+/** Days since the epoch, so date keys compare and subtract as whole numbers. */
+const dayNumber = (date: string) => Date.parse(date) / 86_400_000;
+
+type Visit = { booking: Appointment; client: number | null; date: string; completed: boolean; initial: boolean };
+/** The income totals that each completed session's fees belong to. */
+type FeeTargets = Map<Appointment, HistoryIncome[]>;
+
+/** Up to 120 days each, so every read keeps its own pagination limit. */
+function scanWindows(since: string, until: string) {
+  const windows: DateRange[] = [];
+  for (let start = since; start <= until; start = shiftDateKey(start, scanWindowDays)) {
+    const last = shiftDateKey(start, scanWindowDays - 1);
+    windows.push({ since: start, until: last < until ? last : until });
   }
-  return ranges;
+  return windows;
 }
 
+/** Ended client sessions of 30 minutes or more that were held or still await an outcome. */
 async function readVisits(zanda: ZandaResources, since: string, until: string): Promise<Result<{ visits: Visit[] }>> {
-  const lists = await Promise.all(windows(since, until).map(range => zanda.appointments.list(range)));
+  const lists = await Promise.all(scanWindows(since, until).map(range => zanda.appointments.list(range)));
+  const now = Date.now();
   const visits: Visit[] = [];
   for (const list of lists) {
     if (list.type === "failed") return list;
@@ -37,9 +45,9 @@ async function readVisits(zanda: ZandaResources, since: string, until: string): 
       const { date, attendanceState, flag } = booking.fields;
       if (booking.personal || withdrawnAttendanceStates.has(attendanceState) || attendanceState === "No Show") continue;
       const { minutes, finish } = sessionTimes(booking.fields);
-      if (minutes < reviewMinimumMinutes || finish > Date.now()) continue;
+      if (minutes < reviewMinimumMinutes || finish > now) continue;
       const completed = attendanceState === "Completed";
-      visits.push({ booking, date, completed, initial: completed && isInitialAppointment(flag) });
+      visits.push({ booking, client: soleClientId(booking), date, completed, initial: completed && isInitialAppointment(flag) });
     }
   }
   return { type: "loaded", visits };
@@ -51,7 +59,7 @@ function emptyFigures(): HistoryFigures {
 
 /** Each profile is counted once for the range, even if it attends in several months. */
 function countActivity(
-  period: HistoryPeriod, months: HistoryMonth[], totals: HistoryFigures, completed: Visit[], bills: Bills,
+  period: HistoryPeriod, months: HistoryMonth[], totals: HistoryFigures, completed: Visit[], feeTargets: FeeTargets,
 ) {
   const selected = completed.filter(visit => visit.date >= period.start && visit.date <= period.end);
   const first = selected.find(visit => visit.initial);
@@ -59,41 +67,43 @@ function countActivity(
   if (first) totals.initial++;
   totals.sessions += selected.length;
   for (const [index, row] of months.entries()) {
-    const start = day(`${row.month}-01`);
-    const end = index + 1 < months.length ? day(`${months[index + 1].month}-01`) - 1 : day(period.end);
-    const atStart = completed.some(({ date }) => day(date) >= start - reviewDaysAhead && day(date) < start);
-    const atEnd = completed.some(({ date }) => day(date) > end - reviewDaysAhead && day(date) <= end);
-    if (atEnd) row.active++;
-    else if (atStart) row.inactive++;
+    const start = dayNumber(`${row.month}-01`);
+    const next = months[index + 1];
+    const end = next ? dayNumber(`${next.month}-01`) - 1 : dayNumber(period.end);
+    const seenWithin = (from: number, to: number) => completed.some(({ date }) => dayNumber(date) > from && dayNumber(date) <= to);
+    const activeAtStart = seenWithin(start - 1 - reviewDaysAhead, start - 1);
+    if (seenWithin(end - reviewDaysAhead, end)) row.active++;
+    else if (activeAtStart) row.inactive++;
     const held = selected.filter(visit => visit.date.startsWith(row.month));
     if (!held.length) continue;
     row.clients++;
     row.sessions += held.length;
     if (held.some(visit => visit.initial)) row.initial++;
-    else if (!atStart) row.returning++;
-    for (const { booking } of held) bills.set(booking, [totals, row]);
+    else if (!activeAtStart) row.returning++;
+    for (const { booking } of held) feeTargets.set(booking, [totals, row]);
   }
   return first;
 }
 
-function durations() {
+/** Collects first-to-last spans and reports their medians, overall and for clients who returned. */
+function spanMedians() {
   const spans: number[] = [];
   const repeats: number[] = [];
   return {
-    count(span: number, repeat: boolean) {
+    add(span: number, returned: boolean) {
       spans.push(span);
-      if (repeat) repeats.push(span);
+      if (returned) repeats.push(span);
     },
-    summary: () => ({ medianDays: median(spans), medianRepeatDays: median(repeats) }),
+    medians: () => ({ medianDays: median(spans), medianRepeatDays: median(repeats) }),
   };
 }
 
 /** A recent start cannot count against a return rate. Unknown attendance only affects windows containing it. */
 function clientLifespan(
-  starts: Visit[][], through: string, followUpUnavailable: boolean, bills: Bills,
+  starts: Visit[][], through: string, followUpUnavailable: boolean, feeTargets: FeeTargets,
 ): Lifespan {
-  const firstMonths = durations();
-  const toDate = durations();
+  const observedSpans = spanMedians();
+  const toDateSpans = spanMedians();
   const result: Lifespan = {
     observed: 0, recent: 0, incomplete: 0, frequency: [0, 0, 0, 0, 0],
     milestones: milestoneDays.map(days => ({ days, eligible: 0, attended: 0 })),
@@ -102,49 +112,49 @@ function clientLifespan(
     toDate: { clients: 0, once: 0, medianDays: null, medianRepeatDays: null },
   };
   for (const visits of starts) {
-    const start = day(visits[0].date);
-    const available = day(through) - start;
-    const year = visits.filter(visit => day(visit.date) <= start + 365);
-    if ((!followUpUnavailable || available >= 365) && year.every(visit => visit.completed)) {
+    const start = dayNumber(visits[0].date);
+    const available = dayNumber(through) - start;
+    const followed = visits.filter(visit => dayNumber(visit.date) <= start + lifespanDays);
+    if ((!followUpUnavailable || available >= lifespanDays) && followed.every(visit => visit.completed)) {
       result.toDate.clients++;
-      if (year.length === 1) result.toDate.once++;
-      toDate.count(day(year[year.length - 1].date) - start, year.length > 1);
+      if (followed.length === 1) result.toDate.once++;
+      toDateSpans.add(dayNumber(followed.at(-1)!.date) - start, followed.length > 1);
     }
     for (const point of result.milestones) {
       if (available < point.days) continue;
       const end = start + point.days;
-      const window = year.filter(visit => day(visit.date) > end - 30 && day(visit.date) <= end);
+      const window = followed.filter(visit => dayNumber(visit.date) > end - milestoneWindowDays && dayNumber(visit.date) <= end);
       if (window.some(visit => !visit.completed)) continue;
       point.eligible++;
       if (window.length) point.attended++;
     }
-    const held = year.filter(visit => day(visit.date) <= start + observationDays);
-    if ((followUpUnavailable && available < observationDays) || held.some(visit => !visit.completed)) {
+    const observed = followed.filter(visit => dayNumber(visit.date) <= start + observationDays);
+    if ((followUpUnavailable && available < observationDays) || observed.some(visit => !visit.completed)) {
       result.incomplete++;
     } else if (available < observationDays) {
       result.recent++;
     } else {
       result.observed++;
-      const n = held.length;
-      result.frequency[n === 1 ? 0 : n <= 3 ? 1 : n <= 6 ? 2 : n <= 10 ? 3 : 4]++;
-      firstMonths.count(day(held[n - 1].date) - start, n > 1);
-      for (const { booking } of held) bills.set(booking, [...(bills.get(booking) ?? []), result]);
+      result.frequency[bandIndex(observed.length, visitBands)]++;
+      observedSpans.add(dayNumber(observed.at(-1)!.date) - start, observed.length > 1);
+      for (const { booking } of observed) feeTargets.set(booking, [...(feeTargets.get(booking) ?? []), result]);
     }
   }
-  Object.assign(result, firstMonths.summary());
-  Object.assign(result.toDate, toDate.summary());
+  Object.assign(result, observedSpans.medians());
+  Object.assign(result.toDate, toDateSpans.medians());
   return result;
 }
 
-/** Reuse the Practice invoice checks and allocate each session only to the groups that include it. */
+/** Reuse the Practice invoice checks and allocate each session only to the totals that include it. */
 async function addIncome(
-  zanda: ZandaResources, period: HistoryPeriod, bills: Bills, completed: Appointment[], deadline: number,
+  zanda: ZandaResources, period: HistoryPeriod, feeTargets: FeeTargets, completed: Appointment[], deadline: number,
 ) {
-  const bookings = [...bills.keys()];
-  const last = bookings.reduce((last, { fields }) => fields.date > last ? fields.date : last, period.end);
-  const invoices = await readReportInvoices(zanda, windows(period.start, last), bookings, deadline);
+  const billed = [...feeTargets.keys()];
+  let scanUntil = period.end;
+  for (const { fields } of billed) if (fields.date > scanUntil) scanUntil = fields.date;
+  const invoices = await readReportInvoices(zanda, scanWindows(period.start, scanUntil), billed, deadline);
   for (const { booking, linked, unchecked } of sessionInvoices(completed, invoices)) {
-    for (const target of bills.get(booking) ?? []) {
+    for (const target of feeTargets.get(booking) ?? []) {
       if (unchecked) {
         target.unchecked++;
         target.invoiced = null;
@@ -163,34 +173,32 @@ export async function loadContinuityHistory(
   const deadline = Date.now() + invoiceDeadlineMs;
   const { start, end } = period;
   const yesterday = shiftDateKey(getPerthDateKey(), -1);
+  // A 42-day lookback establishes the opening caseload.
   const main = await readVisits(zanda, shiftDateKey(start, -reviewDaysAhead), end);
   if (main.type === "failed") return main;
 
-  // A lookback establishes opening caseload. Only flagged starts need observations after the selected dates.
-  // Visits arrive in date order, so the latest of the clients' first flagged starts sets how far to read.
+  // Only flagged starts need observations after the selected dates. Visits arrive in date order,
+  // so the latest of the clients' first flagged starts sets how far to read.
   const flagged = new Set<number>();
   let limit = end;
-  for (const { booking, date, initial } of main.visits) {
-    const client = booking.clientIds.length === 1 ? booking.clientIds[0] : null;
+  for (const { client, date, initial } of main.visits) {
     if (initial && date >= start && client && !flagged.has(client)) {
       flagged.add(client);
-      limit = shiftDateKey(date, 365);
+      limit = shiftDateKey(date, lifespanDays);
     }
   }
   const until = limit < yesterday ? limit : yesterday;
   const later = until > end ? await readVisits(zanda, shiftDateKey(end, 1), until) : null;
   const followUpUnavailable = later?.type === "failed";
   const through = later?.type === "loaded" ? until : end;
+
   const clients = new Map<number, Visit[]>();
-  const seen = new Set<number>();
   const completed: Appointment[] = [];
-  let unlinked = 0, unresolved = 0;
+  let unlinked = 0;
+  let unresolved = 0;
   for (const visit of later?.type === "loaded" ? main.visits.concat(later.visits) : main.visits) {
-    const { booking, date } = visit;
-    if (booking.id && seen.has(booking.id)) continue;
-    if (booking.id) seen.add(booking.id);
+    const { booking, client, date } = visit;
     if (visit.completed) completed.push(booking);
-    const client = booking.clientIds.length === 1 ? booking.clientIds[0] : null;
     if (date >= start && date <= end) {
       if (!visit.completed) unresolved++;
       else if (!client) unlinked++;
@@ -203,14 +211,14 @@ export async function loadContinuityHistory(
 
   const months = historyMonths(period).map(month => ({ ...emptyFigures(), month, active: 0, returning: 0, inactive: 0 }));
   const totals = emptyFigures();
-  const bills: Bills = new Map();
+  const feeTargets: FeeTargets = new Map();
   const starts: Visit[][] = [];
   for (const visits of clients.values()) {
-    const first = countActivity(period, months, totals, visits.filter(v => v.completed), bills);
+    const first = countActivity(period, months, totals, visits.filter(visit => visit.completed), feeTargets);
     if (first) starts.push(visits.slice(visits.indexOf(first)));
   }
-  const lifespan = clientLifespan(starts, through, followUpUnavailable, bills);
-  await addIncome(zanda, period, bills, completed, deadline);
+  const lifespan = clientLifespan(starts, through, followUpUnavailable, feeTargets);
+  await addIncome(zanda, period, feeTargets, completed, deadline);
   return {
     type: "loaded", report: { start, end, months, totals, unlinked, unresolved, through, followUpUnavailable, lifespan },
   };

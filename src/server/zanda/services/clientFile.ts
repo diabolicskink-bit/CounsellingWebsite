@@ -28,16 +28,17 @@ function toClientProfile(profile: Profile): ClientProfile {
     phones, classifications, insurers, source, fields, archived };
 }
 
+/** Withhold the history if any booking cannot be identified or does not belong to this client. */
 async function clientSessions(zanda: ZandaResources, clientId: number) {
   const result = await zanda.appointments.list({ clientId });
   if (result.type === "failed") return null;
-  const sessions = new Map<number, ClientSession>();
+  const sessions: ClientSession[] = [];
   for (const { id, personal, fields, location, reason, clientIds } of result.records) {
     if (personal) continue;
     if (!id || !clientIds.includes(clientId)) return null;
-    sessions.set(id, { id, ...fields, location, reason });
+    sessions.push({ id, ...fields, location, reason });
   }
-  return [...sessions.values()];
+  return sessions;
 }
 
 function supported(note: Note): note is Note & Pick<ClientNote, "type" | "status"> {

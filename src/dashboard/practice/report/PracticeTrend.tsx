@@ -2,9 +2,10 @@ import { useState } from "react";
 import { Banknote, CalendarCheck2, Clock3, ReceiptText } from "lucide-react";
 import type { PracticeReport } from "../../../shared/zanda/practiceReport";
 import type { PracticePeriod } from "../../../shared/practicePeriod";
-import { parseDateKey, shiftDateKey } from "../../format";
-import { formatCents, formatMinutes } from "../appointmentFormat";
-import { sumDays, trendBuckets, type Measure } from "./reportNumbers";
+import { reviewMinimumMinutes } from "../../../shared/zanda/session";
+import { formatShortDate, shiftDateKey } from "../../format";
+import { formatMinutes } from "../appointmentFormat";
+import { money, sumDays, trendBuckets, type Measure } from "./reportNumbers";
 
 const measures = {
   held: { label: "Sessions held", icon: CalendarCheck2, format: String },
@@ -12,10 +13,6 @@ const measures = {
   invoiced: { label: "Session fees invoiced", icon: ReceiptText, format: money },
   received: { label: "Payments received", icon: Banknote, format: money },
 };
-
-export function money(value: number) {
-  return formatCents(value).replace(/\.00$/, "");
-}
 
 export function Change({ value, prior, format = String }: {
   value: number | null; prior: number | null; format?: (n: number) => string;
@@ -28,10 +25,8 @@ export function Change({ value, prior, format = String }: {
   </small>;
 }
 
-const shortDate = new Intl.DateTimeFormat("en-AU", { timeZone: "UTC", day: "numeric", month: "short" });
-
 function dateLabel(start: string, offset: number) {
-  return shortDate.format(parseDateKey(shiftDateKey(start, offset)));
+  return formatShortDate(shiftDateKey(start, offset));
 }
 
 function Timeline({ report, period, measure }: {
@@ -93,7 +88,7 @@ function Timeline({ report, period, measure }: {
       <p className="practice-note">
         {measure === "received" ? "All active Zanda payments by receipt date, including payments for earlier sessions."
           : measure === "invoiced" ? "Charges on completed sessions by session date. A dash marks an incomplete invoice check."
-          : "Completed client sessions of 30 minutes or longer. Shorter appointments are counted separately below."}
+          : `Completed client sessions of ${reviewMinimumMinutes} minutes or longer. Shorter appointments are counted separately below.`}
       </p>
     </div>
   );

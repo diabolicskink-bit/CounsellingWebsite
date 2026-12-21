@@ -36,7 +36,7 @@ Each [endpoint module](../../src/server/zanda/endpoints/index.ts) owns its reque
 
 | Resource | Operations and interpretation |
 | --- | --- |
-| [Appointments](../../src/server/zanda/endpoints/appointments.ts) | Read one booking, linked bookings, a Perth date range or a client’s history. Keep seconds for ordering and preserve unavailable links. |
+| [Appointments](../../src/server/zanda/endpoints/appointments.ts) | Read one booking, linked bookings, a Perth date range or a client’s history. List each booking once by ID, keep seconds for ordering and preserve unavailable links. |
 | [Personal appointments](../../src/server/zanda/endpoints/personalAppointments.ts) | Read active blocks by Perth start date from the [separate personal calendar endpoint](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json). The Overview schedule uses times and titles. The morning email uses only the start and title. |
 | [Profiles](../../src/server/zanda/endpoints/profiles.ts) | Read client profiles, resolve active custom statuses and update a client’s status. Separate the API ID from the number staff use and interpret names, contact details and custom fields. |
 | [Invoices](../../src/server/zanda/endpoints/invoices.ts) | Read linked invoices, invoices by issue date, a practice batch or a client’s unpaid invoices. Calculate totals in cents and convert session timestamps to Perth time. |
@@ -46,7 +46,7 @@ Each [endpoint module](../../src/server/zanda/endpoints/index.ts) owns its reque
 
 The [agenda](../../src/server/zanda/services/agenda.ts), [practice review](../../src/server/zanda/services/practiceReview.ts), [client file](../../src/server/zanda/services/clientFile.ts) and [billing](../../src/server/zanda/services/billing.ts) own the practice rules and dashboard projections. Shared [session rules](../../src/shared/zanda/session.ts) and [invoice rules](../../src/shared/zanda/billing.ts) also run in the browser.
 
-Expose named methods only. Keep the client and transport out of React, prerendering and middleware. The [shared request contract](../../src/shared/zanda/api.ts) builds URLs and parses the allowed queries for the [appointments handler](../../api/analytics/appointments.ts). The [appointment](../../src/shared/zanda/appointments.ts), [client](../../src/shared/zanda/client.ts) and [billing](../../src/shared/zanda/billing.ts) contracts define dashboard requests, response models and response checks. The local Vite plugin hosts the same handler. The practice key authenticates Vive to Zanda and says nothing about the visitor.
+Expose named methods only. Keep the client and transport out of React, prerendering and middleware. The [shared request contract](../../src/shared/zanda/api.ts) builds URLs and parses the allowed queries for the [appointments handler](../../api/analytics/appointments.ts). The [appointment](../../src/shared/zanda/appointments.ts), [client](../../src/shared/zanda/client.ts) and [billing](../../src/shared/zanda/billing.ts) contracts define dashboard requests, response models and response checks. The local Vite plugin hosts the same handler. In development only, a continuity request can carry a [trace header](../../src/dashboard/practice/report/ContinuityDiagnostics.tsx) so the page can show the plugin’s timing of each Zanda call, without payloads or identifiers. The practice key authenticates Vive to Zanda and says nothing about the visitor.
 
 ## Request caching and limits
 

@@ -7,14 +7,13 @@ import {
   type OverviewAnalyticsReport,
 } from "../../shared/reporting/reports";
 import { privateRoutePaths } from "../../app/routes";
-import { formatDate, parseDateKey, plural, relativeTimestamp } from "../format";
+import { formatDate, formatShortDate, parseDateKey, plural, relativeTimestamp } from "../format";
 import { outcomeDisplay, sourceLabel } from "../analytics/visits/visitFormat";
 import type { LoadStatus } from "../DashboardShell";
 import { enquiryChannels } from "../analytics/visits/enquiryOutcomes";
 import { journeyLink } from "../analytics/journey/journeyNavigation";
 import { trendPeriodDays, trendPeriods } from "./websiteTrend";
 
-const shortDate = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", timeZone: "UTC" });
 const readoutDate = new Intl.DateTimeFormat("en-AU", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 const shownEnquiries = 5;
 
@@ -65,8 +64,8 @@ function VisitChart({ days, today }: { days: OverviewAnalyticsDay[]; today: stri
         ))}
       </div>
       <div className="overview-axis">
-        <span>{shortDate.format(parseDateKey(days[0].date))}</span>
-        <span>{shortDate.format(parseDateKey(middle.date))}</span>
+        <span>{formatShortDate(days[0].date)}</span>
+        <span>{formatShortDate(middle.date)}</span>
         <span>Today</span>
       </div>
     </figure>

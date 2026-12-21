@@ -8,7 +8,7 @@ import { appointmentsApiUrls } from "../../shared/zanda/api";
 import { formatDate, formatTime, shiftDateKey, formatDayLabel, plural, relativeDay } from "../format";
 import { bookingName, clientPath, formatMinutes } from "../practice/appointmentFormat";
 import { DashboardShell } from "../DashboardShell";
-import { appointmentTiming, clientSessionTime } from "../practice/sessionTime";
+import { appointmentTiming, clientSessionTime, otherTimeZone } from "../practice/sessionTime";
 import { Agenda } from "./OverviewAgenda";
 import { Billing, Caseload } from "./OverviewPractice";
 import { daySummary, overviewSchedule, type SessionSlot } from "./overviewSchedule";
@@ -35,9 +35,8 @@ function NextSession({ slot, following, today, now }: FocusProps) {
     );
   }
 
-  const elapsed = slot.current ? Math.min(1, (now - slot.start) / (slot.finish - slot.start)) : 0;
   const client = slot.clients[0];
-  const zone = client?.timeZone && client.timeZone !== "Australia/Perth" ? client.timeZone : null;
+  const zone = otherTimeZone(client);
 
   return (
     <section className="overview-focus" data-current={slot.current}>
@@ -59,7 +58,7 @@ function NextSession({ slot, following, today, now }: FocusProps) {
           )}
         </div>
       )}
-      {slot.current && <div className="overview-progress"><i style={{ width: `${elapsed * 100}%` }} /></div>}
+      {slot.current && <div className="overview-progress"><i style={{ width: `${slot.progress * 100}%` }} /></div>}
       <div className="overview-focus-actions">
         {slot.id && <Link to={clientPath(slot.id)}>Open client <ArrowRight size={16} /></Link>}
         {following && (
@@ -106,7 +105,7 @@ function PracticeOverview({ now, today }: OverviewProps) {
       <div className="overview">
         <header className="overview-heading">
           <div>
-            <p>{formatDate(today)} <span><Clock3 size={14} /> {formatTime(new Date(now).toISOString())} Perth</span></p>
+            <p>{formatDate(today)} <span><Clock3 size={14} /> {formatTime(now)} Perth</span></p>
             <h1>Overview</h1>
             {appointments.data && <p className="overview-summary">{summarizeDay(slots, today, focus)}</p>}
           </div>

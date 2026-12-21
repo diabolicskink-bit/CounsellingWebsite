@@ -1,13 +1,9 @@
-import {
-  awaitingOutcomeStates,
-  sessionTimes,
-  withdrawnAttendanceStates,
-} from "../../../shared/zanda/session.ts";
+import { daysBetween } from "../../../shared/dates.ts";
 import { median } from "../../../shared/statistics.ts";
 import type { AppointmentSchedule } from "../../../shared/zanda/appointments.ts";
 import type { ClientNote, ClientSession } from "../../../shared/zanda/client.ts";
+import { awaitingOutcomeStates, sessionTimes, withdrawnAttendanceStates } from "../../../shared/zanda/session.ts";
 
-const dayMs = 86_400_000;
 /** Recent gaps describe the current rhythm better than the whole history. */
 const recentGaps = 6;
 
@@ -30,10 +26,6 @@ export function sessionOutcome(session: AppointmentSchedule, now: number): Sessi
 /** The newest clinical note linked to the booking. */
 export function clinicalNote(notes: readonly ClientNote[], sessionId: number) {
   return notes.find(note => note.type === "Clinical" && note.appointmentId === sessionId) ?? null;
-}
-
-export function daysBetween(earlier: string, later: string) {
-  return Math.round((Date.parse(later) - Date.parse(earlier)) / dayMs);
 }
 
 /**
@@ -68,8 +60,10 @@ export function courseSummary(sessions: readonly ClientSession[], anchor: Anchor
     usualGap: usualGap === null ? null : Math.round(usualGap),
     first: completed[0] ?? null,
     number: counted ? before.length + 1 : null,
-    previous: before[before.length - 1] ?? null,
+    previous: before.at(-1) ?? null,
     next: sessions.find(session => session.id !== anchor.id && !withdrawnAttendanceStates.has(session.attendanceState)
       && sessionTimes(session).start > after) ?? null,
   };
 }
+
+export type CourseSummary = ReturnType<typeof courseSummary>;

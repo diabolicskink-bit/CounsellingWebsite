@@ -1,3 +1,5 @@
+import { isDateKey } from "../dates.ts";
+
 export function isBillingCursor(value: unknown): value is string {
   return typeof value === "string" && /^[!-~]{1,4096}$/.test(value);
 }
@@ -19,6 +21,14 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 
 export function isNullableString(value: unknown) {
   return value === null || typeof value === "string";
+}
+
+export function isNullableId(value: unknown) {
+  return value === null || isZandaId(value);
+}
+
+export function isNullableDate(value: unknown) {
+  return value === null || isDateKey(value);
 }
 
 export function isCount(value: unknown): value is number {

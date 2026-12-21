@@ -1,19 +1,23 @@
+import type { InvoiceTotals } from "../../../shared/zanda/billing.ts";
 import type { SessionType } from "../../../shared/zanda/practiceReport.ts";
 import { isZandaId } from "../../../shared/zanda/validation.ts";
-import type { Appointment } from "../endpoints/appointments.ts";
+import { soleClientId, type Appointment } from "../endpoints/appointments.ts";
 import type { ZandaResources } from "../endpoints/index.ts";
 import type { Invoice } from "../endpoints/invoices.ts";
 import type { DateRange } from "../models.ts";
 
 const maxDirectReads = 12;
 
-/** Match by API ID across all windows before spending the shared out-of-range lookup allowance. */
+/**
+ * Scan each issue-date window for the invoices linked to these bookings, then look up a few
+ * unmatched IDs directly to catch invoices issued outside the windows.
+ */
 export async function readReportInvoices(
-  zanda: ZandaResources, range: DateRange | DateRange[], bookings: Appointment[], deadline = Infinity,
+  zanda: ZandaResources, windows: DateRange[], bookings: Appointment[], deadline = Infinity,
 ): Promise<Map<number, Invoice>> {
   const invoices = new Map<number, Invoice>();
-  const missing = new Set(bookings.flatMap(booking => booking.invoiceIds ?? []).filter(isZandaId));
-  if (!missing.size || Date.now() >= deadline) return invoices;
+  const unmatched = new Set(bookings.flatMap(booking => booking.invoiceIds ?? []).filter(isZandaId));
+  if (!unmatched.size || Date.now() >= deadline) return invoices;
 
   // Keep confirmed deletions distinct from missing or unreadable financial records.
   function keep(id: number, invoice: Invoice) {
@@ -21,17 +25,16 @@ export async function readReportInvoices(
   }
 
   async function scan() {
-    const ranges = Array.isArray(range) ? range : [range];
-    const complete = await Promise.all(ranges.map(async dates => {
+    const complete = await Promise.all(windows.map(async dates => {
       const issued = await zanda.invoices.issuedDuring(dates);
       if (issued.type === "failed") return false;
       for (const invoice of issued.records) {
-        if (invoice.id !== null && missing.delete(invoice.id)) keep(invoice.id, invoice);
+        if (invoice.id !== null && unmatched.delete(invoice.id)) keep(invoice.id, invoice);
       }
       return true;
     }));
-    if (missing.size && complete.every(Boolean) && Date.now() < deadline) {
-      const linked = await zanda.invoices.getMany([...missing].slice(0, maxDirectReads));
+    if (unmatched.size && complete.every(Boolean) && Date.now() < deadline) {
+      const linked = await zanda.invoices.getMany([...unmatched].slice(0, maxDirectReads));
       for (const [id, invoice] of linked) keep(id, invoice);
     }
   }
@@ -50,8 +53,6 @@ export async function readReportInvoices(
     clearTimeout(timer);
   }
 }
-
-type InvoiceTotals = NonNullable<Invoice["totals"]>;
 
 /** A conflicting description stays unclassified. Only a missing signal permits a profile fallback. */
 export function sessionType(labels: string[]): SessionType | null {
@@ -87,8 +88,6 @@ export function sessionInvoices(bookings: Appointment[], invoices: Map<number, I
       linked.push(invoice.totals);
       labels.push(...invoice.items);
     }
-    const type = sessionType(labels);
-    const client = booking.clientIds.length === 1 ? booking.clientIds[0] : null;
-    return { booking, linked, unchecked, type, client };
+    return { booking, linked, unchecked, type: sessionType(labels), client: soleClientId(booking) };
   });
 }

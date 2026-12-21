@@ -1,15 +1,13 @@
+import { daysBetween } from "../../../shared/dates.ts";
 import type { PracticePeriod } from "../../../shared/practicePeriod.ts";
-import type {
-  PracticeResponse, PracticeTotals, SessionFigures,
-} from "../../../shared/zanda/practiceReport.ts";
+import type { InvoiceTotals } from "../../../shared/zanda/billing.ts";
+import type { PracticeResponse, PracticeTotals, SessionFigures } from "../../../shared/zanda/practiceReport.ts";
 import { isInitialAppointment, reviewMinimumMinutes, sessionTimes } from "../../../shared/zanda/session.ts";
 import type { Appointment } from "../endpoints/appointments.ts";
 import type { ZandaResources } from "../endpoints/index.ts";
-import type { Invoice } from "../endpoints/invoices.ts";
 import type { Result } from "../errors.ts";
 import { readReportInvoices, sessionInvoices, sessionType } from "./reportInvoices.ts";
 
-type InvoiceTotals = NonNullable<Invoice["totals"]>;
 const maxProfileReads = 48;
 
 function emptyFigures(): SessionFigures {
@@ -58,16 +56,16 @@ export async function loadPracticeReport(zanda: ZandaResources, period: Practice
   const range = { since: previousStart, until: end };
   const [appointments, payments] = await Promise.all([
     zanda.appointments.list(range),
-    zanda.payments(range),
+    zanda.payments.list(range),
   ]);
   if (appointments.type === "failed") return appointments;
 
-  const current = emptyPeriod(days, payments.type === "loaded");
-  const previous = emptyPeriod(days, payments.type === "loaded");
-  const currentClients = new Map<number, ClientAttendance>();
-  const previousClients = new Map<number, ClientAttendance>();
-  const daily = [...previous.days, ...current.days];
-  const dayFor = (date: string) => daily[(Date.parse(date) - Date.parse(previousStart)) / 86_400_000];
+  const paymentsLoaded = payments.type === "loaded";
+  const current = { totals: emptyPeriod(days, paymentsLoaded), clients: new Map<number, ClientAttendance>() };
+  const previous = { totals: emptyPeriod(days, paymentsLoaded), clients: new Map<number, ClientAttendance>() };
+  const periodFor = (date: string) => date >= start ? current : previous;
+  const daily = [...previous.totals.days, ...current.totals.days];
+  const dayFor = (date: string) => daily[daysBetween(previousStart, date)];
   if (payments.type === "loaded") {
     for (const { date, amount } of payments.records) {
       const day = dayFor(date);
@@ -76,15 +74,13 @@ export async function loadPracticeReport(zanda: ZandaResources, period: Practice
   }
 
   const completed: Appointment[] = [];
-  const seen = new Set<number>();
   const now = Date.now();
   for (const booking of appointments.records) {
     const { date, attendanceState } = booking.fields;
-    if (booking.personal || attendanceState === "Rescheduled" || (booking.id && seen.has(booking.id))) continue;
-    if (booking.id) seen.add(booking.id);
+    if (booking.personal || attendanceState === "Rescheduled") continue;
     const { minutes, finish } = sessionTimes(booking.fields);
     if (finish > now) continue;
-    const totals = date >= start ? current : previous;
+    const { totals } = periodFor(date);
     if (minutes < reviewMinimumMinutes) {
       if (attendanceState === "Completed") totals.short++;
       continue;
@@ -93,34 +89,35 @@ export async function loadPracticeReport(zanda: ZandaResources, period: Practice
       case "Completed":
         completed.push(booking);
         break;
-      case "Late Cancellation":
       case "No Show":
-        if (attendanceState === "No Show") totals.noShows++;
-        else totals.late++;
+      case "Late Cancellation":
+        totals[attendanceState === "No Show" ? "noShows" : "late"]++;
         totals.missedMinutes += minutes;
         dayFor(date).missed++;
         break;
-      case "Cancelled": totals.cancelled++; break;
-      default: totals.unresolved++;
+      case "Cancelled":
+        totals.cancelled++;
+        break;
+      default:
+        totals.unresolved++;
     }
   }
 
-  const invoices = await readReportInvoices(zanda, range, completed);
+  const invoices = await readReportInvoices(zanda, [range], completed);
   const sessions = sessionInvoices(completed, invoices);
-  // Prefer the selected period. Leave room in Zanda's rolling allowance for the other reads.
-  const fallback = new Set<number>();
+  // Newest first, to prefer the selected period. Leave room in Zanda's rolling allowance for the other reads.
+  const untyped = new Set<number>();
   for (const { type, client } of [...sessions].reverse()) {
-    if (!type && client) fallback.add(client);
+    if (!type && client) untyped.add(client);
   }
-  const profiles = await zanda.profiles.getMany([...fallback].slice(0, maxProfileReads));
+  const profiles = await zanda.profiles.getMany([...untyped].slice(0, maxProfileReads));
   for (const { booking, client, linked, unchecked, type } of sessions) {
-    const { date } = booking.fields;
-    const totals = date >= start ? current : previous;
-    const clients = date >= start ? currentClients : previousClients;
+    const { date, flag } = booking.fields;
+    const { totals, clients } = periodFor(date);
     if (client) {
       const attendance = clients.get(client) ?? { count: 0, initial: false };
       attendance.count++;
-      attendance.initial ||= isInitialAppointment(booking.fields.flag);
+      attendance.initial ||= isInitialAppointment(flag);
       clients.set(client, attendance);
     } else totals.clients.unlinked++;
     const category = type ?? (client ? sessionType([profiles.get(client)?.clientType ?? ""]) : null) ?? "other";
@@ -135,8 +132,8 @@ export async function loadPracticeReport(zanda: ZandaResources, period: Practice
     const invoiced = addInvoices(group, linked, unchecked);
     day.invoiced = unchecked || day.invoiced === null ? null : day.invoiced + invoiced;
   }
-  summariseClients(current, currentClients);
-  summariseClients(previous, previousClients);
-  const continuing = [...currentClients.keys()].filter(id => previousClients.has(id)).length;
-  return { type: "loaded", report: { start, end, current, previous, continuing } };
+  summariseClients(current.totals, current.clients);
+  summariseClients(previous.totals, previous.clients);
+  const continuing = [...current.clients.keys()].filter(id => previous.clients.has(id)).length;
+  return { type: "loaded", report: { start, end, current: current.totals, previous: previous.totals, continuing } };
 }

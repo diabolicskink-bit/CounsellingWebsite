@@ -10,6 +10,7 @@ import { formatTime } from "../../format";
 import { DashboardShell } from "../../DashboardShell";
 import useNow from "../../useNow";
 import { clientAccount } from "./clientAccount";
+import { courseSummary } from "./clientCourse";
 import { NoteReader } from "./ClientNotes";
 import { About, ClientHero } from "./ClientProfile";
 import { CatchUp } from "./CatchUp";
@@ -19,15 +20,15 @@ import useZandaResource from "../useZandaResource";
 import "./client.css";
 
 /** Hiding keeps the loaded file in memory, so showing it again needs no new Zanda reads. */
-function ClientView({ booking, hidden, refresh }: {
-  booking: AppointmentDetail; hidden: boolean; refresh: boolean;
+function ClientView({ booking, hidden, refreshOnLoad }: {
+  booking: AppointmentDetail; hidden: boolean; refreshOnLoad: boolean;
 }) {
   const client = booking.clients[0] ?? null;
   const clientId = client?.id ?? null;
   const read = useCallback((body: unknown) => clientId ? readClientFile(body, booking.id, clientId) : undefined,
     [booking.id, clientId]);
   const { data: file, status, explanation, retry } = useZandaResource(
-    clientId ? appointmentsApiUrls.client({ appointmentId: booking.id, clientId }) : null, read, refresh,
+    clientId ? appointmentsApiUrls.client({ appointmentId: booking.id, clientId }) : null, read, { refreshOnLoad },
   );
   const now = useNow();
   // Undefined until the owner picks a note: until then the reader follows the file's opening note.
@@ -40,9 +41,11 @@ function ClientView({ booking, hidden, refresh }: {
   if (hidden) return <div className="client-message"><EyeOff size={20} /> Client details hidden</div>;
 
   const account = clientAccount(booking, file, now);
+  const course = file?.sessions ? courseSummary(file.sessions, booking, now) : null;
   return (
     <>
-      <ClientHero booking={booking} client={client} file={file} />
+      <ClientHero booking={booking} client={client} profile={file?.profile ?? null}
+        sessionNumber={course?.number ?? null} now={now} />
       {client?.alert && (
         <section className="client-alert"><ShieldAlert size={21} /><div><h2>Client alert</h2><p>{client.alert}</p></div></section>
       )}
@@ -57,12 +60,13 @@ function ClientView({ booking, hidden, refresh }: {
       ) : (
         <div className="client-columns">
           <div className="client-main">
-            <CatchUp booking={booking} file={file} account={account} now={now} onOpenNote={openNote} />
+            <CatchUp booking={booking} file={file} course={course} account={account} now={now} onOpenNote={openNote} />
             <NoteReader booking={booking} file={file} selected={chosen ?? file.opening?.noteId ?? null}
               onSelect={setChosen} panelRef={notesPanel} />
           </div>
           <div className="client-side">
-            <SessionHistory booking={booking} sessions={file.sessions} notes={file.notes} onOpenNote={openNote} />
+            <SessionHistory booking={booking} sessions={file.sessions} course={course} notes={file.notes} now={now}
+              onOpenNote={openNote} />
             <About booking={booking} client={client} profile={file.profile} />
             <ClientBilling booking={booking} account={account} />
           </div>
@@ -116,7 +120,7 @@ export default function ClientPage() {
         {id !== null && status === "error" && (
           <p className="client-message">Couldn’t load this booking from Zanda. {explanation}</p>
         )}
-        {booking && <ClientView key={booking.id} booking={booking} hidden={hidden} refresh={refreshed} />}
+        {booking && <ClientView key={booking.id} booking={booking} hidden={hidden} refreshOnLoad={refreshed} />}
       </div>
     </DashboardShell>
   );

@@ -1,5 +1,6 @@
-import { isDateKey } from "../dates.ts";
+import { daysBetween, isDateKey } from "../dates.ts";
 import { maxPracticeDays } from "../practicePeriod.ts";
+import { sum } from "../statistics.ts";
 import { isCount, isRecord } from "./validation.ts";
 
 export const sessionTypes = ["individual", "couples", "other"] as const;
@@ -74,17 +75,17 @@ function isTotals(value: unknown, length: number): value is PracticeTotals {
     value.cancelled, value.unresolved, value.missedMinutes, value.fromProfile].every(isCount)) return false;
   const groups = sessionTypes.map(type => mix[type]);
   if (!groups.every(isFigures)) return false;
-  return groups.reduce((sum, row) => sum + row.held, 0) === days.reduce((sum, day) => sum + day.held, 0)
-    && groups.reduce((sum, row) => sum + row.minutes, 0) === days.reduce((sum, day) => sum + day.minutes, 0)
+  return sum(groups.map(row => row.held)) === sum(days.map(day => day.held))
+    && sum(groups.map(row => row.minutes)) === sum(days.map(day => day.minutes))
     && (days.some(day => day.invoiced === null)
       ? groups.some(row => row.unchecked > 0)
       : groups.every(row => row.unchecked === 0)
-        && groups.reduce((sum, row) => sum + row.invoiced, 0) === days.reduce((sum, day) => sum + (day.invoiced ?? 0), 0));
+        && sum(groups.map(row => row.invoiced)) === sum(days.map(day => day.invoiced ?? 0)));
 }
 
 export function readPracticeReport(body: unknown, start: string, end: string): PracticeReport | undefined {
   if (!isRecord(body) || !isRecord(body.report) || !isDateKey(start) || !isDateKey(end)) return;
-  const length = (Date.parse(end) - Date.parse(start)) / 86_400_000 + 1;
+  const length = daysBetween(start, end) + 1;
   const { current, previous, continuing } = body.report;
   if (length < 1 || length > maxPracticeDays || body.report.start !== start || body.report.end !== end
     || !isTotals(current, length) || !isTotals(previous, length) || !isCount(continuing)) return;

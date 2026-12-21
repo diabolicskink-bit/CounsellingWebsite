@@ -1,21 +1,21 @@
 import { useState } from "react";
 import { ArrowRightLeft, CalendarCheck2, Clock3, Flag, Repeat2 } from "lucide-react";
+import { bandLabels, sum } from "../../../shared/statistics";
 import {
-  continuityGroups, initialWindowDays,
-  type ContinuityReport, type FollowUp, type InitialSessions,
+  continuityGroups, frequencyBands, gapBands, initialWindowDays,
+  type ContinuityGroup, type ContinuityReport, type FollowUp, type InitialSessions,
 } from "../../../shared/zanda/continuity";
 import { initialFlag, reviewDaysAhead, reviewMinimumMinutes } from "../../../shared/zanda/session";
-import { formatDate, plural, shiftDateKey } from "../../format";
+import { cssPercent, formatDate, plural, shiftDateKey } from "../../format";
+import { percent, sessionBandLabels } from "./reportNumbers";
 
 type ReportProps = { report: ContinuityReport };
-const groupTitles = {
+type FollowUpGroup = "all" | ContinuityGroup | "absent";
+const followUpGroups: readonly FollowUpGroup[] = ["all", ...continuityGroups, "absent"];
+const groupTitles: Record<FollowUpGroup, string> = {
   all: "All this period", initial: "Initial clients", continuing: "Existing · both periods",
   other: "Existing · this period only", absent: "Previous period only",
 };
-
-function percent(n: number, total: number) {
-  return total ? `${Math.round(n * 100 / total)}%` : "—";
-}
 
 function Headline({ report }: ReportProps) {
   const { current, previous, overlap } = report;
@@ -92,7 +92,7 @@ function InitialColumn({ totals, label }: { totals: InitialSessions; label: stri
         <div><span>{index ? "Third session" : "Second session"}</span>
           <b>{n} of {denominator}{observed > 0 && ` · ${percent(n, observed)}`}</b>
         </div>
-        <div className="continuity-track"><i style={{ width: percent(n, denominator) }} /></div>
+        <div className="continuity-track"><i style={{ width: cssPercent(n, denominator) }} /></div>
       </div>
     ))}
     {recent > 0 && <p className="practice-note">
@@ -125,7 +125,7 @@ const outcomes = [
 
 function FollowUpPanel({ report }: ReportProps) {
   const { after, end } = report;
-  const [filter, setFilter] = useState<keyof typeof groupTitles>("all");
+  const [filter, setFilter] = useState<FollowUpGroup>("all");
   if (!after) return <section className="practice-panel">
     <h2><CalendarCheck2 size={19} /> Six weeks after the period</h2>
     <p className="practice-caution">Later appointments are unavailable. Refresh the report to try again.</p>
@@ -136,16 +136,15 @@ function FollowUpPanel({ report }: ReportProps) {
   }
   const series = { all, ...after };
   const selected = series[filter];
-  const groupSize = (row: FollowUp) => outcomes.reduce((sum, [key]) => sum + row[key], 0);
+  const groupSize = (row: FollowUp) => sum(outcomes.map(([key]) => row[key]));
   const total = groupSize(selected);
-  const options = ["all", ...continuityGroups, "absent"] as const;
   return <section className="practice-panel">
     <div className="practice-line">
       <h2><CalendarCheck2 size={19} /> Six weeks after the period</h2>
       <small>{formatDate(shiftDateKey(end, 1), true)} – {formatDate(shiftDateKey(end, reviewDaysAhead), true)}</small>
     </div>
     <div className="continuity-filters">
-      {options.map(key => {
+      {followUpGroups.map(key => {
         const count = groupSize(series[key]);
         return (count > 0 || key === "all") && <button key={key} type="button" aria-pressed={filter === key}
           onClick={() => setFilter(key)}>{groupTitles[key]} · {count}</button>;
@@ -170,10 +169,13 @@ function FollowUpPanel({ report }: ReportProps) {
   </section>;
 }
 
+const frequencyLabels = sessionBandLabels(frequencyBands);
+const gapLabels = bandLabels(gapBands, 0).map(band => `${band} days`);
+
 function Distributions({ report }: ReportProps) {
   const { current, previous, gaps } = report;
   const maximum = Math.max(1, ...current.frequency, ...previous.frequency);
-  const intervals = gaps.counts.reduce((sum, n) => sum + n, 0);
+  const intervals = sum(gaps.counts);
   return <div className="practice-pair">
     <section className="practice-panel">
       <div className="practice-line">
@@ -181,10 +183,13 @@ function Distributions({ report }: ReportProps) {
         <div className="practice-legend"><span>Selected</span><span>Previous</span></div>
       </div>
       <div className="continuity-bars">
-        {current.frequency.map((n, i) => <div key={i}>
-          <span>{i === 4 ? "5+ sessions" : plural(i + 1, "session")}</span>
-          <div><i style={{ width: percent(n, maximum) }} /><i style={{ width: percent(previous.frequency[i], maximum) }} /></div>
-          <strong>{n} <small>vs {previous.frequency[i]}</small></strong>
+        {frequencyLabels.map((label, i) => <div key={label}>
+          <span>{label}</span>
+          <div>
+            <i style={{ width: cssPercent(current.frequency[i], maximum) }} />
+            <i style={{ width: cssPercent(previous.frequency[i], maximum) }} />
+          </div>
+          <strong>{current.frequency[i]} <small>vs {previous.frequency[i]}</small></strong>
         </div>)}
       </div>
       <p className="practice-takeaway">
@@ -197,9 +202,9 @@ function Distributions({ report }: ReportProps) {
         <small>{gaps.median === null ? "No recorded gaps" : `Median ${plural(gaps.median, "day")}`}</small>
       </div>
       <div className="continuity-bars">
-        {["0–7 days", "8–14 days", "15–21 days", "22–28 days", "29+ days"].map((label, i) => <div key={label}>
+        {gapLabels.map((label, i) => <div key={label}>
           <span>{label}</span>
-          <div className="continuity-track"><i style={{ width: intervals ? percent(gaps.counts[i], intervals) : 0 }} /></div>
+          <div className="continuity-track"><i style={{ width: cssPercent(gaps.counts[i], intervals) }} /></div>
           <strong>{gaps.counts[i]} <small>{percent(gaps.counts[i], intervals)}</small></strong>
         </div>)}
       </div>

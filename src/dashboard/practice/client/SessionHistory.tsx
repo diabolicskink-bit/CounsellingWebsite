@@ -5,8 +5,7 @@ import type { AppointmentDetail } from "../../../shared/zanda/appointments";
 import type { ClientNote, ClientSession } from "../../../shared/zanda/client";
 import { formatDate, plural, relativeDay } from "../../format";
 import { sessionStatus } from "../sessionTime";
-import { clinicalNote, courseSummary, sessionOutcome, type SessionOutcome } from "./clientCourse";
-import useNow from "../../useNow";
+import { clinicalNote, sessionOutcome, type CourseSummary, type SessionOutcome } from "./clientCourse";
 
 const stripLimit = 60;
 const listedSessions = 8;
@@ -50,17 +49,16 @@ function SessionStrip({ sessions, anchorId, now }: { sessions: ClientSession[]; 
 }
 
 /** The course of sessions: totals, a strip of every booking and the recent list. */
-export function SessionHistory({ booking, sessions, notes, onOpenNote }: {
-  booking: AppointmentDetail; sessions: ClientSession[] | null; notes: ClientNote[] | null; onOpenNote: (noteId: number) => void;
+export function SessionHistory({ booking, sessions, course, notes, now, onOpenNote }: {
+  booking: AppointmentDetail; sessions: ClientSession[] | null; course: CourseSummary | null; notes: ClientNote[] | null;
+  now: number; onOpenNote: (noteId: number) => void;
 }) {
-  const now = useNow();
   const today = getPerthDateKey(new Date(now));
   const [all, setAll] = useState(false);
-  if (!sessions) {
+  if (!sessions || !course) {
     return <section className="client-panel"><h2><CalendarClock /> Sessions</h2><p className="client-muted">Session history unavailable.</p></section>;
   }
 
-  const course = courseSummary(sessions, booking, now);
   const { counts } = course;
   const missed = [counts.noShow && plural(counts.noShow, "no-show"), counts.late && `${counts.late} late`].filter(Boolean);
   const newest = [...sessions].reverse();
@@ -77,7 +75,7 @@ export function SessionHistory({ booking, sessions, notes, onOpenNote }: {
           <small>{course.first ? `since ${formatDate(course.first.date, true)}` : "none yet"}</small></div>
         <div><dt>Attended</dt><dd>{course.attendance === null ? "–" : `${Math.round(course.attendance * 100)}%`}</dd>
           <small>{missed.length ? missed.join(" · ") : "nothing missed"}</small></div>
-        <div><dt>Usual gap</dt><dd>{course.usualGap === null ? "–" : `${course.usualGap} days`}</dd>
+        <div><dt>Usual gap</dt><dd>{course.usualGap === null ? "–" : plural(course.usualGap, "day")}</dd>
           <small>recent sessions</small></div>
         <div><dt>Next</dt><dd>{course.next ? relativeDay(course.next.date, today) : "None"}</dd>
           <small>{course.next ? course.next.startAt : "nothing booked"}</small></div>

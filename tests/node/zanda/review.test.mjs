@@ -3,17 +3,9 @@ import { test } from "node:test";
 import { zandaNotesUrl } from "../../../src/dashboard/practice/zandaLinks.ts";
 import { readPracticeReview } from "../../../src/shared/zanda/appointments.ts";
 import { createZandaClient } from "../../../src/server/zanda/client.ts";
+import { zandaPage, zandaResponse } from "../support/zanda-responses.mjs";
 
-const mediaType = "application/vnd.zandaapi+json";
 const now = Date.parse("2027-01-15T12:00:00+08:00");
-
-function response(body, status = 200) {
-  return Response.json(body, { status, headers: { "Content-Type": mediaType } });
-}
-
-function page(records) {
-  return response({ pageSize: 100, hasNextPage: false, items: records.map(data => ({ data })) });
-}
 
 const session = {
   date: "2027-01-14", startAt: "10:00:00", endAt: "10:50:00", isActive: true,
@@ -30,10 +22,10 @@ function reviewClient(context, { appointments, notes, clientNumber = id => Strin
   const client = createZandaClient({ apiKey: "synthetic", fetch: async url => {
     const { pathname, searchParams } = new URL(url);
     requests.push({ pathname, ...Object.fromEntries(searchParams) });
-    if (pathname === "/api/v1/appointments") return page(appointments);
-    if (pathname === "/api/v1/notes") return notes ? page(notes) : new Response(null, { status: 500 });
+    if (pathname === "/api/v1/appointments") return zandaPage(appointments);
+    if (pathname === "/api/v1/notes") return notes ? zandaPage(notes) : new Response(null, { status: 500 });
     const id = Number(pathname.split("/").pop());
-    return response({ data: { id, clientNumber: clientNumber(id), firstName: `Client ${id}`, lastName: "Test" } });
+    return zandaResponse({ data: { id, clientNumber: clientNumber(id), firstName: `Client ${id}`, lastName: "Test" } });
   } });
   return { client, requests };
 }
@@ -148,6 +140,16 @@ test("an unreadable notes list leaves the other checks and says notes were not c
 test("a failed appointments read fails the review rather than reporting nothing to do", async context => {
   context.mock.timers.enable({ apis: ["Date"], now });
   const client = createZandaClient({ apiKey: "synthetic", fetch: async url =>
-    new URL(url).pathname === "/api/v1/notes" ? page([]) : new Response(null, { status: 503 }) });
+    new URL(url).pathname === "/api/v1/notes" ? zandaPage([]) : new Response(null, { status: 503 }) });
   assert.deepEqual(await client.getPracticeReview(), { type: "failed", reason: "unavailable" });
+});
+
+test("a booking Zanda lists twice counts once in the review", async context => {
+  const open = { ...session, id: 1, attendanceState: "Confirmed" };
+  const held = { ...session, id: 2, clients: [{ id: 2 }] };
+  const { client } = reviewClient(context, { appointments: [open, held, open, held], notes: [note(2)] });
+  const { review } = await client.getPracticeReview();
+  assert.deepEqual(review.sessions.map(row => row.id), [1]);
+  assert.equal(review.unbooked.length, 2);
+  assert.deepEqual(review.attendance, { completed: 1, minutes: 50, noShow: 0, lateCancellation: 0, cancelled: 0 });
 });

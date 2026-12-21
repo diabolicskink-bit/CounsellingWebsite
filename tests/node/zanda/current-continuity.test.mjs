@@ -6,6 +6,7 @@ import { shiftDateKey } from "../../../src/shared/dates.ts";
 import { appointmentsApiUrls, readAppointmentsRequest } from "../../../src/shared/zanda/api.ts";
 import { readyForFollowUp, readCurrentContinuity } from "../../../src/shared/zanda/currentContinuity.ts";
 import { createResponse } from "../support/http-response.mjs";
+import { zandaPage, zandaResponse } from "../support/zanda-responses.mjs";
 
 const today = "2027-01-03";
 const day = offset => shiftDateKey(today, offset);
@@ -27,15 +28,14 @@ async function request(context, sessions, { failList, time = "00:15", slowProfil
     const { pathname, searchParams } = new URL(url);
     paths.push(pathname);
     assert.ok(!searchParams.has("clientId"));
-    const json = body => Response.json(body, { headers: { "Content-Type": "application/vnd.zandaapi+json" } });
     if (pathname === "/api/v1/appointments") {
       if (failList && searchParams.get("dateFrom").startsWith(day(failList))) return new Response(null, { status: 503 });
-      return json({ items: sessions.map(data => ({ data })), pageSize: 100, hasNextPage: false });
+      return zandaPage(sessions);
     }
     const id = Number(pathname.split("/").pop());
     if (slowProfiles && id === 1) context.mock.timers.tick(20_000);
     if (id === failProfile) return new Response("private", { status: 503 });
-    return json({ data: { id, preferredName: `Client ${id}`, emailAddress: "private", alertNote: "private",
+    return zandaResponse({ data: { id, preferredName: `Client ${id}`, emailAddress: "private", alertNote: "private",
       customStatus: statuses[id] ? { name: statuses[id] } : null } });
   } });
   const { result, response } = createResponse();

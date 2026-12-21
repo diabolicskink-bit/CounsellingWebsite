@@ -9,6 +9,7 @@ import { practicePeriod } from "../../../src/shared/practicePeriod.ts";
 import { appointmentsApiUrls, readAppointmentsRequest } from "../../../src/shared/zanda/api.ts";
 import { readPracticeReport } from "../../../src/shared/zanda/practiceReport.ts";
 import { createResponse } from "../support/http-response.mjs";
+import { zandaPage, zandaResponse } from "../support/zanda-responses.mjs";
 
 const period = practicePeriod("2027-01-01", "2027-01-07", "2027-01-08");
 const query = Object.fromEntries(new URL(appointmentsApiUrls.practice(period), "https://example.test").searchParams);
@@ -26,9 +27,7 @@ async function reportFor(context, fixtures) {
     paths.push(path);
     const rows = fixtures[path];
     if (!rows) return new Response("private error", { status: 503 });
-    return Response.json(Array.isArray(rows) ? {
-      items: rows.map(data => ({ data })), pageSize: 100, hasNextPage: false,
-    } : { data: rows }, { headers: { "Content-Type": "application/vnd.zandaapi+json" } });
+    return Array.isArray(rows) ? zandaPage(rows) : zandaResponse({ data: rows });
   } });
   const { result, response } = createResponse();
   await createAppointmentsHandler(() => client)({ method: "GET", query }, response);

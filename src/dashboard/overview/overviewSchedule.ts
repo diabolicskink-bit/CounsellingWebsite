@@ -1,4 +1,5 @@
-import { perthTimestamp } from "../../shared/dates.ts";
+import { perthTimestamp, shiftDateKey } from "../../shared/dates.ts";
+import { sum } from "../../shared/statistics.ts";
 import type { PersonalAppointment, UpcomingAppointment } from "../../shared/zanda/appointments.ts";
 import { sessionStatus } from "../practice/sessionTime.ts";
 
@@ -23,7 +24,7 @@ type DayEntry =
 /** Only the Schedule card combines both calendars. Clip multi-day personal blocks to each Perth day. */
 export function agendaDay(date: string, sessions: SessionSlot[], personal: PersonalAppointment[]) {
   const midnight = perthTimestamp(`${date}T00:00`);
-  const tomorrow = midnight + 86_400_000;
+  const tomorrow = perthTimestamp(`${shiftDateKey(date, 1)}T00:00`);
   const blocks = personal.filter(item => item.start < tomorrow && item.finish > midnight)
     .map(({ start, finish, title }) => ({
       title, start: Math.max(start, midnight), finish: Math.min(finish, tomorrow),
@@ -54,16 +55,12 @@ export function dayEntries(slots: ScheduleSlot[], showFree = true): DayEntry[] {
   return entries;
 }
 
-export function bookedMinutes(slots: SessionSlot[]) {
-  return slots.reduce((sum, slot) => sum + slot.minutes, 0);
-}
-
 /** Today's bookings, how many are still to start or under way, and when the last one ends. */
 export function daySummary(slots: SessionSlot[], today: string) {
   const day = slots.filter(slot => slot.date === today);
   return {
     count: day.length,
-    minutes: bookedMinutes(day),
+    minutes: sum(day.map(slot => slot.minutes)),
     remaining: day.filter(slot => !slot.past && !slot.closed).length,
     finish: day.reduce<SessionSlot | undefined>((last, slot) => !last || slot.finish > last.finish ? slot : last, undefined),
   };

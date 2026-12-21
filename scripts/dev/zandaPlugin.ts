@@ -10,10 +10,24 @@ type AppointmentsHandler = ReturnType<typeof createAppointmentsHandler>;
 
 // Development only. Keep timing events in memory, never provider payloads or identifiers.
 type Trace = { start: number; lines: string[]; calls: number };
+const maxTraces = 8;
+const traceLifetimeMs = 120_000;
+const traceIdPattern = /^[a-f0-9-]{36}$/;
 const traces = new Map<string, Trace>();
 const activeTrace = new AsyncLocalStorage<Trace>();
 function mark(trace: Trace, event: string) {
   trace.lines.push(`+${Date.now() - trace.start} ms  ${event}`);
+}
+
+/** Begin a trace for one continuity request and record how its response ends. */
+function startTrace(traceId: string, response: ServerResponse) {
+  const trace: Trace = { start: Date.now(), lines: [], calls: 0 };
+  if (traces.size >= maxTraces) traces.delete(traces.keys().next().value!);
+  traces.set(traceId, trace);
+  setTimeout(() => traces.delete(traceId), traceLifetimeMs).unref();
+  mark(trace, "Vite received continuity request");
+  response.once("close", () => mark(trace, response.writableFinished ? "Response finished" : "Connection closed early"));
+  return trace;
 }
 
 const tracedFetch: typeof fetch = async (input, init) => {
@@ -73,6 +87,21 @@ function toAnalyticsResponse(response: ServerResponse): AnalyticsResponse {
   return adapter;
 }
 
+/** The request body as text, or null once it exceeds the status change limit. */
+async function readStatusBody(request: IncomingMessage) {
+  const chunks: Buffer[] = [];
+  let bytes = 0;
+  for await (const chunk of request.iterator({ destroyOnReturn: false })) {
+    bytes += chunk.length;
+    if (bytes > statusBodyLimit) {
+      request.resume();
+      return null;
+    }
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
 /** Use the same handler as production behind the local access check. */
 export function createLocalAppointmentsMiddleware(handler: AppointmentsHandler): Connect.NextHandleFunction {
   return (request, response, next) => {
@@ -87,55 +116,41 @@ export function createLocalAppointmentsMiddleware(handler: AppointmentsHandler):
     }
     const params = new URLSearchParams(url.slice(appointmentsApiPath.length));
     const token = request.headers[continuityTrace.header];
-    const traceId = typeof token === "string" && /^[a-f0-9-]{36}$/.test(token) ? token : null;
+    const traceId = typeof token === "string" && traceIdPattern.test(token) ? token : null;
     if (params.has(continuityTrace.query)) {
       localResponse.setHeader("Cache-Control", "private, no-store");
       const trace = traceId && request.method === "GET" ? traces.get(traceId) : undefined;
       localResponse.status(trace ? 200 : 404).json({ lines: trace?.lines ?? [] });
       return;
     }
+
     const input = toAnalyticsRequest(request.method, params);
     if (request.method === "PATCH") {
-      const change = async () => {
-        const chunks: Buffer[] = [];
-        let bytes = 0;
-        for await (const chunk of request.iterator({ destroyOnReturn: false })) {
-          bytes += chunk.length;
-          if (bytes > statusBodyLimit) {
-            request.resume();
-            localResponse.setHeader("Cache-Control", "private, no-store");
-            localResponse.status(413).json({ error: "Invalid status request." });
-            return;
-          }
-          chunks.push(chunk);
-        }
-        await handler({ ...input, headers: request.headers, body: Buffer.concat(chunks).toString("utf8") }, localResponse);
-      };
-      change().catch(next);
+      readStatusBody(request).then(body => {
+        if (body !== null) return handler({ ...input, headers: request.headers, body }, localResponse);
+        localResponse.setHeader("Cache-Control", "private, no-store");
+        localResponse.status(413).json({ error: "Invalid status request." });
+      }).catch(next);
       return;
     }
+
     const headers: Record<string, string | string[]> = {};
     for (const name of [billingCursorHeader, zandaRefreshHeader]) {
       const value = request.headers[name];
       if (value !== undefined) headers[name] = value;
     }
     const run = () => handler(Object.keys(headers).length ? { ...input, headers } : input, localResponse);
-    if (traceId && params.has("continuity")) {
-      const trace: Trace = { start: Date.now(), lines: [], calls: 0 };
-      if (traces.size >= 8) traces.delete(traces.keys().next().value!);
-      traces.set(traceId, trace);
-      setTimeout(() => traces.delete(traceId), 120_000).unref();
-      mark(trace, "Vite received continuity request");
-      response.once("close", () => mark(trace, response.writableFinished ? "Response finished" : "Connection closed early"));
-      activeTrace.run(trace, run).then(() => {
-        mark(trace, response.writableEnded ? `Handler sent HTTP ${response.statusCode}` : "Handler returned without a response");
-      }).catch(error => {
-        mark(trace, "Handler threw");
-        next(error);
-      });
+    if (!traceId || !params.has("continuity")) {
+      run().catch(next);
       return;
     }
-    run().catch(next);
+    const trace = startTrace(traceId, response);
+    activeTrace.run(trace, run).then(() => {
+      mark(trace, response.writableEnded ? `Handler sent HTTP ${response.statusCode}` : "Handler returned without a response");
+    }).catch(error => {
+      mark(trace, "Handler threw");
+      next(error);
+    });
   };
 }
 

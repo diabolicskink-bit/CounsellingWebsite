@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readBillingBatch, readOutstanding } from "../../../src/shared/zanda/billing.ts";
 import { createZandaClient } from "../../../src/server/zanda/client.ts";
+import { zandaPage, zandaResponse } from "../support/zanda-responses.mjs";
 
 const invoice = {
   invoiceNumber: 101, isActive: true, totalCharges: "150.10", totalPayments: 0, emailedAt: null,
@@ -9,14 +10,6 @@ const invoice = {
   providedTo: { id: 21, name: "Alex Lee" }, payableBy: "Sponsor", invoiceItems: [{ name: "Private service" }],
 };
 const emailedAt = "2026-12-02T12:00:00+08:00";
-
-function response(data) {
-  return Response.json(data, { headers: { "Content-Type": "application/vnd.zandaapi+json" } });
-}
-
-function page(records, nextCursor) {
-  return response({ pageSize: 100, items: records.map(data => ({ data })), hasNextPage: nextCursor !== undefined, nextCursor });
-}
 
 function billingClient(context, fetch) {
   context.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-16T10:30:00+08:00") });
@@ -28,7 +21,7 @@ test("practice billing includes paid unsent invoices and positive balances irres
   const client = billingClient(context, async url => {
     const { pathname, searchParams } = new URL(url);
     requests.push({ pathname, ...Object.fromEntries(searchParams) });
-    return page([
+    return zandaPage([
       invoice,
       { ...invoice, invoiceNumber: 102, totalPayments: 150.1, emailedAt: undefined },
       { ...invoice, invoiceNumber: 103, providedTo: { name: "Sam" }, totalPayments: "100.05", emailedAt },
@@ -58,7 +51,7 @@ test("Overview counts unpaid balances once and only lists unsent invoices with m
   const client = billingClient(context, async url => {
     assert.equal(new URL(url).searchParams.get("isPaid"), "false");
     const partPaid = { ...invoice, invoiceNumber: 102, totalPayments: 100, invoiceDueDate: "2026-12-15", emailedAt };
-    return page([
+    return zandaPage([
       invoice, partPaid, partPaid,
       { ...invoice, invoiceNumber: 103, totalPayments: 150.1 },
       { ...invoice, invoiceNumber: 104, appointment: { appointmentStart: "2026-12-17T09:00:00+08:00" } },
@@ -78,7 +71,7 @@ test("Overview counts unpaid balances once and only lists unsent invoices with m
 
 test("Overview flags an incomplete balance when the bounded scan ends early", async context => {
   let pages = 0;
-  const client = billingClient(context, async () => page([invoice], String(++pages)));
+  const client = billingClient(context, async () => zandaPage([invoice], String(++pages)));
   const { summary } = await client.getOutstanding();
   assert.equal(pages, 5);
   assert.equal(summary.incomplete, true);
@@ -93,13 +86,13 @@ test("only ended sessions qualify, including earlier today and overnight booking
   const client = billingClient(context, async url => {
     const path = new URL(url).pathname;
     if (path.endsWith("/invoices")) {
-      return page(visits.map(visit => ({
+      return zandaPage(visits.map(visit => ({
         ...invoice, invoiceNumber: visit.id,
         appointment: { id: visit.id, appointmentStart: `${visit.date}T${visit.startAt}:00+08:00` },
       })));
     }
     const visit = visits.find(item => path.endsWith(`/appointments/${item.id}`));
-    return response({ data: { ...visit, attendanceState: "Confirmed", notes: "Private note" } });
+    return zandaResponse({ data: { ...visit, attendanceState: "Confirmed", notes: "Private note" } });
   });
   const { batch } = await client.getBillingStatus();
   assert.deepEqual(batch.invoices.map(row => row.number), ["1", "3"]);
@@ -108,7 +101,7 @@ test("only ended sessions qualify, including earlier today and overnight booking
 
 test("missing session times and invalid amounts flag incomplete results without inventing a debt", async context => {
   const client = billingClient(context, async url => new URL(url).pathname.endsWith("/invoices")
-    ? page([{ ...invoice, appointment: { id: 8 } }, { ...invoice, totalCharges: null }, { ...invoice, emailedAt: "bad" }])
+    ? zandaPage([{ ...invoice, appointment: { id: 8 } }, { ...invoice, totalCharges: null }, { ...invoice, emailedAt: "bad" }])
     : new Response(null, { status: 404 }));
   const { batch } = await client.getBillingStatus();
   assert.equal(batch.unverified, 3);
@@ -120,10 +113,10 @@ test("the practice scan can continue beyond 1,000 records and fails on a repeate
   const client = billingClient(context, async url => {
     const cursor = new URL(url).searchParams.get("cursor");
     cursors.push(cursor);
-    if (cursor === "cycle") return page([], "cycle");
+    if (cursor === "cycle") return zandaPage([], "cycle");
     const offset = cursors.length - 1;
-    if (offset === 10) return page([invoice]);
-    return page(Array.from({ length: 100 }, (_, i) => ({
+    if (offset === 10) return zandaPage([invoice]);
+    return zandaPage(Array.from({ length: 100 }, (_, i) => ({
       ...invoice, invoiceNumber: 2000 - offset * 100 - i, emailedAt, totalPayments: "150.10",
     })), `offset+${offset + 1}=`);
   });

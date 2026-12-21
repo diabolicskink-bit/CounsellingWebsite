@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { readAppointmentsFailureReason, zandaRefreshHeader, type ZandaFailureReason } from "../../shared/zanda/api";
 import type { LoadStatus } from "../DashboardShell";
 
-// A dashboard response can involve several separately timed Zanda calls.
-const requestTimeoutMs = 30_000;
+/** The browser deadline for one dashboard request, which can involve several separately timed Zanda calls. */
+export const requestTimeoutMs = 30_000;
 /** Development only. Extra request headers and a log of browser events for one request. */
 export type RequestTrace = { headers: Record<string, string>; log: (event: string) => void };
 
@@ -78,8 +78,10 @@ export async function fetchZandaResource<Data>(
 export default function useZandaResource<Data>(
   requestUrl: string | null,
   readData: (body: unknown) => Data | undefined,
-  refreshOnLoad = false,
-  { enabled = true, beginTrace }: {
+  { refreshOnLoad = false, enabled = true, beginTrace }: {
+    /** Bypass the server cache on the first load too, as after refreshing the parent view. */
+    refreshOnLoad?: boolean;
+    /** A disabled resource keeps its last result and starts no request. */
     enabled?: boolean;
     beginTrace?: (refresh: boolean) => RequestTrace;
   } = {},

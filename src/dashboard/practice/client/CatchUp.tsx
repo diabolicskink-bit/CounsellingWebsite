@@ -9,6 +9,7 @@ import {
   Wallet,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { daysBetween } from "../../../shared/dates";
 import type { AppointmentInvoice } from "../../../shared/zanda/billing";
 import { zandaNotesUrl } from "../zandaLinks";
 import type { AppointmentDetail } from "../../../shared/zanda/appointments";
@@ -17,7 +18,7 @@ import { formatCents } from "../appointmentFormat";
 import { plural, relativeDay } from "../../format";
 import { sessionStatus } from "../sessionTime";
 import type { ClientAccount } from "./clientAccount";
-import { clinicalNote, courseSummary, daysBetween } from "./clientCourse";
+import { clinicalNote, type CourseSummary } from "./clientCourse";
 
 function Fact({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
   return (
@@ -52,13 +53,13 @@ function NextFact({ next, today }: { next: ClientSession | null; today: string }
 }
 
 /** Once the session has ended, the catch-up becomes the session's own record. */
-export function CatchUp({ booking, file, account, now, onOpenNote }: {
-  booking: AppointmentDetail; file: ClientFile; account: ClientAccount; now: number; onOpenNote: (noteId: number) => void;
+export function CatchUp({ booking, file, course, account, now, onOpenNote }: {
+  booking: AppointmentDetail; file: ClientFile; course: CourseSummary | null; account: ClientAccount; now: number;
+  onOpenNote: (noteId: number) => void;
 }) {
   const { today } = account;
   const status = sessionStatus(booking, now);
-  const { sessions, notes, bookingNote, profile } = file;
-  const course = sessions && courseSummary(sessions, booking, now);
+  const { notes, bookingNote, profile } = file;
   const ended = status.past || status.closed;
   const bookingNoteBlock = bookingNote && (
     <div className="client-booking-note"><h3><StickyNote size={15} /> Booking note</h3><p>{bookingNote}</p></div>

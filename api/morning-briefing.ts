@@ -4,7 +4,7 @@ import { isCronAuthorized } from "../src/server/http/cron.ts";
 import { readMorningAnalytics } from "../src/server/reporting/reader.ts";
 import type { VisitRequest, VisitResponse } from "../src/server/visits/request.ts";
 import { createZandaClient } from "../src/server/zanda/client.ts";
-import { getPerthDateKey } from "../src/shared/dates.ts";
+import { getPerthDateKey, shiftDateKey } from "../src/shared/dates.ts";
 
 // This inbox was approved for client names. Changes to enquiry routing must never redirect the briefing.
 const recipient = "joel@vivecounselling.com.au";
@@ -60,9 +60,8 @@ export function createMorningBriefingHandler({
       return fail(500);
     }
 
-    const now = Date.now();
-    const today = getPerthDateKey(new Date(now));
-    const yesterday = getPerthDateKey(new Date(now - 86_400_000));
+    const today = getPerthDateKey();
+    const yesterday = shiftDateKey(today, -1);
     const zanda = createZandaClient({ apiKey: ZANDA_API_KEY, fetch });
     const [appointments, analytics] = await Promise.all([
       zanda.listDayAppointments(today).catch(() => ({ clients: null, personal: null })),

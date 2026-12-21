@@ -44,7 +44,7 @@ function noteParagraphs(field: string, starts: ReadonlySet<string>): NoteParagra
       heading = match[1];
     }
     const words = heading.split(" ");
-    if (words[words.length - 1] === "Mac" || !words.every(word => headingWord.test(word))) return { text };
+    if (words.at(-1) === "Mac" || !words.every(word => headingWord.test(word))) return { text };
     changed = true;
     return { heading, text: text.slice(heading.length) };
   });
