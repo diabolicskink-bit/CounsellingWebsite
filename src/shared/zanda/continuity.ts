@@ -1,9 +1,8 @@
 import { isDateKey } from "../dates.ts";
 import { isCount, isRecord } from "./validation.ts";
 
-export const initialFlag = "Initial Appointment";
 export const initialWindowDays = 28;
-export const continuityGroups = ["continuing", "first", "returning", "unknown"] as const;
+export const continuityGroups = ["initial", "continuing", "other"] as const;
 export type ContinuityGroup = typeof continuityGroups[number];
 
 /** One client profile contributes at most one flagged start to each period. */
@@ -30,18 +29,20 @@ export type ContinuityPeriod = {
   initials: InitialSessions;
 };
 
-export type GroupTotals = { clients: number; sessions: number; repeat: number; flagged: number };
+export type GroupTotals = { clients: number; sessions: number; repeat: number };
 export type FollowUp = { attended: number; booked: number; unresolved: number; none: number };
 export type ContinuityReport = {
   start: string;
   end: string;
   current: ContinuityPeriod;
   previous: ContinuityPeriod;
+  /** Includes clients marked initial this period who also attended in the preceding period. */
+  overlap: number;
   groups: Record<ContinuityGroup, GroupTotals>;
   /** Sessions are paired across both periods, with the later session in the selected one. */
   gaps: { median: number | null; counts: Distribution };
-  /** The flagged subset overlaps the history groups. Absent means previous period only. */
-  after: Record<ContinuityGroup | "absent" | "flagged", FollowUp> | null;
+  /** Absent means previous period only. */
+  after: Record<ContinuityGroup | "absent", FollowUp> | null;
 };
 export type ContinuityResponse = { report: ContinuityReport };
 
@@ -69,8 +70,7 @@ function isPeriod(value: unknown): value is ContinuityPeriod {
 
 function isGroup(value: unknown): value is GroupTotals {
   return isRecord(value) && isCount(value.clients) && isCount(value.sessions)
-    && isCount(value.repeat) && isCount(value.flagged) && value.repeat <= value.clients
-    && value.flagged <= value.clients && value.sessions >= value.clients + value.repeat;
+    && isCount(value.repeat) && value.repeat <= value.clients && value.sessions >= value.clients + value.repeat;
 }
 
 function isFollowUp(value: unknown, clients: number) {
@@ -80,20 +80,20 @@ function isFollowUp(value: unknown, clients: number) {
 
 function isReport(report: unknown): report is ContinuityReport {
   if (!isRecord(report)) return false;
-  const { current, previous, groups, gaps, after } = report;
+  const { current, previous, overlap, groups, gaps, after } = report;
   if (!isPeriod(current) || !isPeriod(previous) || !isRecord(groups) || !isRecord(gaps)
     || !isDistribution(gaps.counts) || (after !== null && !isRecord(after))) return false;
   const rows = continuityGroups.map(key => groups[key]);
-  if (!rows.every(isGroup) || !isGroup(groups.continuing)) return false;
-  const overlap = groups.continuing.clients;
+  if (!rows.every(isGroup) || !isGroup(groups.continuing) || !isGroup(groups.initial) || !isCount(overlap)) return false;
+  if (groups.initial.clients !== current.initials.total || overlap < groups.continuing.clients
+    || overlap > groups.continuing.clients + groups.initial.clients) return false;
   const intervals = current.sessions - current.clients + overlap;
   return overlap <= previous.clients && gaps.counts.reduce((sum, n) => sum + n, 0) === intervals
     && (intervals ? typeof gaps.median === "number" && Number.isFinite(gaps.median) && gaps.median >= 0 : gaps.median === null)
     && rows.reduce((sum, row) => sum + row.clients, 0) === current.clients
     && rows.reduce((sum, row) => sum + row.sessions, 0) === current.sessions
     && rows.reduce((sum, row) => sum + row.repeat, 0) === current.clients - current.frequency[0]
-    && rows.reduce((sum, row) => sum + row.flagged, 0) === current.initials.total
-    && (after === null || (isFollowUp(after.absent, previous.clients - overlap) && isFollowUp(after.flagged, current.initials.total)
+    && (after === null || (isFollowUp(after.absent, previous.clients - overlap)
       && continuityGroups.every((key, i) => isFollowUp(after[key], rows[i].clients))));
 }
 

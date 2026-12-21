@@ -2,6 +2,10 @@ import { useEffect, useState } from "react";
 import { readAppointmentsFailureReason, zandaRefreshHeader, type ZandaFailureReason } from "../../shared/zanda/api";
 import type { LoadStatus } from "../DashboardShell";
 
+// A dashboard response can involve several separately timed Zanda calls.
+const requestTimeoutMs = 30_000;
+type RequestTrace = { headers: Record<string, string>; log: (event: string) => void };
+
 type ZandaResourceResult<Data> =
   | { status: "ready"; data: Data }
   | { status: "error"; reason: ZandaFailureReason | null };
@@ -25,7 +29,7 @@ const failureExplanations: Record<ZandaFailureReason, string> = {
   configuration: "The Zanda API key is missing or misconfigured on this server.",
   access: "Zanda refused the API key.",
   rate_limited: "Zanda’s rate limit was reached. Try again later.",
-  timeout: "Zanda didn’t respond in time.",
+  timeout: "The request timed out. Please try again.",
   unavailable: "Zanda is unavailable right now.",
   rejected: "Zanda rejected the request.",
   invalid_response: "Zanda’s response wasn’t in the expected format.",
@@ -44,15 +48,20 @@ export function explainZandaFailure(reason: ZandaFailureReason | null) {
 export async function fetchZandaResource<Data>(
   url: string,
   readData: (body: unknown) => Data | undefined,
-  { headers = {}, refresh = false, signal }: { headers?: Record<string, string>; refresh?: boolean; signal: AbortSignal },
+  { headers = {}, refresh = false, signal, trace }: {
+    headers?: Record<string, string>; refresh?: boolean; signal: AbortSignal; trace?: RequestTrace;
+  },
 ): Promise<ZandaResourceResult<Data>> {
   try {
-    const requestHeaders = new Headers({ ...headers, Accept: "application/json" });
+    const requestHeaders = new Headers({ ...headers, ...trace?.headers, Accept: "application/json" });
     if (refresh) requestHeaders.set(zandaRefreshHeader, "1");
     const response = await fetch(url, { cache: "no-store", headers: requestHeaders, signal });
+    trace?.log(`Received HTTP ${response.status}`);
     const body: unknown = await response.json().catch(() => null);
+    trace?.log(body === null ? "Missing or invalid JSON" : "Parsed JSON");
     if (!response.ok) return { status: "error", reason: readAppointmentsFailureReason(body) };
     const data = readData(body);
+    trace?.log(data === undefined ? "Report validation failed" : "Report validated");
     return data === undefined ? { status: "error", reason: "invalid_response" } : { status: "ready", data };
   } catch {
     return { status: "error", reason: null };
@@ -67,6 +76,7 @@ export default function useZandaResource<Data>(
   requestUrl: string | null,
   readData: (body: unknown) => Data | undefined,
   refreshOnLoad = false,
+  beginTrace?: (refresh: boolean) => RequestTrace,
 ): ZandaResource<Data> {
   const [loaded, setLoaded] = useState<LoadedResult<Data>>();
   const current = loaded?.requestUrl === requestUrl ? loaded.result : undefined;
@@ -79,11 +89,33 @@ export default function useZandaResource<Data>(
 
     const controller = new AbortController();
     const refresh = refreshOnLoad || current?.status === "refresh";
-    void fetchZandaResource(requestUrl, readData, { refresh, signal: controller.signal }).then((result) => {
-      if (!controller.signal.aborted) setLoaded({ requestUrl, result, refreshed: refresh });
+    let pending = true;
+    let trace: RequestTrace | undefined;
+    const timer = window.setTimeout(() => {
+      pending = false;
+      trace?.log("Browser deadline reached, aborting");
+      controller.abort();
+      setLoaded({ requestUrl, result: { status: "error", reason: "timeout" } });
+    }, requestTimeoutMs);
+
+    // Strict Mode immediately cleans up its first effect. Let that happen before starting a fetch.
+    queueMicrotask(async () => {
+      if (!pending) return;
+      trace = beginTrace?.(refresh);
+      const result = await fetchZandaResource(requestUrl, readData, { refresh, signal: controller.signal, trace });
+      if (!pending) return;
+      trace?.log(result.status === "ready" ? "Report ready" : `Request failed · ${result.reason ?? "transport or response"}`);
+      pending = false;
+      window.clearTimeout(timer);
+      setLoaded({ requestUrl, result, refreshed: refresh });
     });
-    return () => controller.abort();
-  }, [current, readData, requestUrl, refreshOnLoad]);
+    return () => {
+      if (!pending) return;
+      pending = false;
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [current, readData, requestUrl, refreshOnLoad, beginTrace]);
 
   const status = requestUrl === null ? "error"
     : !current || current.status === "refresh" ? "loading" : current.status;

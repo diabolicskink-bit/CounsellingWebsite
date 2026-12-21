@@ -29,7 +29,7 @@ export type PracticeDay = {
 export type PracticeTotals = {
   days: PracticeDay[];
   mix: Record<SessionType, SessionFigures>;
-  clients: { once: number; twice: number; more: number; unlinked: number };
+  clients: { once: number; twice: number; more: number; initial: number; unlinked: number };
   short: number;
   late: number;
   noShows: number;
@@ -68,7 +68,9 @@ function isTotals(value: unknown, length: number): value is PracticeTotals {
   if (!isRecord(value) || !isRecord(value.mix) || !isRecord(value.clients)) return false;
   const { days, mix, clients } = value;
   if (!Array.isArray(days) || days.length !== length || !days.every(isDay)) return false;
-  if (![clients.once, clients.twice, clients.more, clients.unlinked, value.short, value.late, value.noShows,
+  if (!isCount(clients.once) || !isCount(clients.twice) || !isCount(clients.more) || !isCount(clients.initial)
+    || clients.initial > clients.once + clients.twice + clients.more) return false;
+  if (![clients.unlinked, value.short, value.late, value.noShows,
     value.cancelled, value.unresolved, value.missedMinutes, value.fromProfile].every(isCount)) return false;
   const groups = sessionTypes.map(type => mix[type]);
   if (!groups.every(isFigures)) return false;

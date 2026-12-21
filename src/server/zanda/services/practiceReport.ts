@@ -2,7 +2,7 @@ import type { PracticePeriod } from "../../../shared/practicePeriod.ts";
 import type {
   PracticeResponse, PracticeTotals, SessionFigures, SessionType,
 } from "../../../shared/zanda/practiceReport.ts";
-import { reviewMinimumMinutes, sessionTimes } from "../../../shared/zanda/session.ts";
+import { isInitialAppointment, reviewMinimumMinutes, sessionTimes } from "../../../shared/zanda/session.ts";
 import type { Appointment } from "../endpoints/appointments.ts";
 import type { ZandaResources } from "../endpoints/index.ts";
 import type { Invoice } from "../endpoints/invoices.ts";
@@ -22,7 +22,7 @@ function emptyPeriod(length: number, paymentsAvailable: boolean): PracticeTotals
       held: 0, minutes: 0, missed: 0, invoiced: 0, received: paymentsAvailable ? 0 : null,
     })),
     mix: { individual: emptyFigures(), couples: emptyFigures(), other: emptyFigures() },
-    clients: { once: 0, twice: 0, more: 0, unlinked: 0 },
+    clients: { once: 0, twice: 0, more: 0, initial: 0, unlinked: 0 },
     short: 0, late: 0, noShows: 0, cancelled: 0, unresolved: 0, missedMinutes: 0, fromProfile: 0,
   };
 }
@@ -81,8 +81,11 @@ function addInvoices(group: SessionFigures, linked: InvoiceTotals[], unchecked: 
   return invoiced;
 }
 
-function summariseClients(totals: PracticeTotals, counts: Map<number, number>) {
-  for (const count of counts.values()) {
+type ClientAttendance = { count: number; initial: boolean };
+
+function summariseClients(totals: PracticeTotals, clients: Map<number, ClientAttendance>) {
+  for (const { count, initial } of clients.values()) {
+    if (initial) totals.clients.initial++;
     if (count === 1) totals.clients.once++;
     else if (count === 2) totals.clients.twice++;
     else totals.clients.more++;
@@ -101,8 +104,8 @@ export async function loadPracticeReport(zanda: ZandaResources, period: Practice
 
   const current = emptyPeriod(days, payments.type === "loaded");
   const previous = emptyPeriod(days, payments.type === "loaded");
-  const currentClients = new Map<number, number>();
-  const previousClients = new Map<number, number>();
+  const currentClients = new Map<number, ClientAttendance>();
+  const previousClients = new Map<number, ClientAttendance>();
   const daily = [...previous.days, ...current.days];
   const dayFor = (date: string) => daily[(Date.parse(date) - Date.parse(previousStart)) / 86_400_000];
   if (payments.type === "loaded") {
@@ -154,8 +157,12 @@ export async function loadPracticeReport(zanda: ZandaResources, period: Practice
     const { date } = booking.fields;
     const totals = date >= start ? current : previous;
     const clients = date >= start ? currentClients : previousClients;
-    if (client) clients.set(client, (clients.get(client) ?? 0) + 1);
-    else totals.clients.unlinked++;
+    if (client) {
+      const attendance = clients.get(client) ?? { count: 0, initial: false };
+      attendance.count++;
+      attendance.initial ||= isInitialAppointment(booking.fields.flag);
+      clients.set(client, attendance);
+    } else totals.clients.unlinked++;
     const category = type ?? (client ? sessionType([profiles.get(client)?.clientType ?? ""]) : null) ?? "other";
     if (!type && category !== "other") totals.fromProfile++;
     const group = totals.mix[category];

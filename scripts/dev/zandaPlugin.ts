@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { loadEnv, type Connect, type Plugin } from "vite";
 import { createAppointmentsHandler } from "../../api/analytics/appointments.ts";
 import { appointmentsApiPath, billingCursorHeader, zandaRefreshHeader } from "../../src/shared/zanda/api.ts";
@@ -6,6 +7,29 @@ import type { AnalyticsRequest, AnalyticsResponse } from "../../src/server/http/
 import { createZandaClient } from "../../src/server/zanda/client.ts";
 
 type AppointmentsHandler = ReturnType<typeof createAppointmentsHandler>;
+
+// Development only. Keep timing events in memory, never provider payloads or identifiers.
+type Trace = { start: number; lines: string[]; calls: number };
+const traces = new Map<string, Trace>();
+const activeTrace = new AsyncLocalStorage<Trace>();
+function mark(trace: Trace, event: string) {
+  trace.lines.push(`+${Date.now() - trace.start} ms  ${event}`);
+}
+
+const tracedFetch: typeof fetch = async (input, init) => {
+  const trace = activeTrace.getStore();
+  if (!trace) return globalThis.fetch(input, init);
+  const label = `Appointment list #${++trace.calls}`;
+  mark(trace, `${label} started`);
+  try {
+    const result = await globalThis.fetch(input, init);
+    mark(trace, `${label} HTTP ${result.status}`);
+    return result;
+  } catch (error) {
+    mark(trace, `${label} ${init?.signal?.aborted ? "aborted" : "network failure"}`);
+    throw error;
+  }
+};
 
 const loopbackHostPattern = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i;
 const loopbackAddresses = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
@@ -60,13 +84,37 @@ export function createLocalAppointmentsMiddleware(handler: AppointmentsHandler):
       return;
     }
     const params = new URLSearchParams(url.slice(appointmentsApiPath.length));
+    const token = request.headers["x-continuity-trace"];
+    const traceId = typeof token === "string" && /^[a-f0-9-]{36}$/.test(token) ? token : null;
+    if (params.has("continuityTrace")) {
+      localResponse.setHeader("Cache-Control", "private, no-store");
+      const trace = traceId && request.method === "GET" ? traces.get(traceId) : undefined;
+      localResponse.status(trace ? 200 : 404).json({ lines: trace?.lines ?? [] });
+      return;
+    }
     const input = toAnalyticsRequest(request.method, params);
     const headers: Record<string, string | string[]> = {};
     for (const name of [billingCursorHeader, zandaRefreshHeader]) {
       const value = request.headers[name];
       if (value !== undefined) headers[name] = value;
     }
-    handler(Object.keys(headers).length ? { ...input, headers } : input, localResponse).catch(next);
+    const run = () => handler(Object.keys(headers).length ? { ...input, headers } : input, localResponse);
+    if (traceId && params.get("continuity") === "1") {
+      const trace: Trace = { start: Date.now(), lines: [], calls: 0 };
+      if (traces.size >= 8) traces.delete(traces.keys().next().value!);
+      traces.set(traceId, trace);
+      setTimeout(() => traces.delete(traceId), 120_000).unref();
+      mark(trace, "Vite received continuity request");
+      response.once("close", () => mark(trace, response.writableFinished ? "Response finished" : "Connection closed early"));
+      activeTrace.run(trace, run).then(() => {
+        mark(trace, response.writableEnded ? `Handler sent HTTP ${response.statusCode}` : "Handler returned without a response");
+      }).catch(error => {
+        mark(trace, "Handler threw");
+        next(error);
+      });
+      return;
+    }
+    run().catch(next);
   };
 }
 
@@ -75,7 +123,7 @@ export function zandaPlugin(): Plugin {
     name: "vive-zanda",
     configureServer(server) {
       const { ZANDA_API_KEY } = loadEnv(server.config.mode, server.config.envDir, "ZANDA_API_KEY");
-      const client = createZandaClient({ apiKey: ZANDA_API_KEY, fetch: globalThis.fetch });
+      const client = createZandaClient({ apiKey: ZANDA_API_KEY, fetch: tracedFetch });
       server.middlewares.use(createLocalAppointmentsMiddleware(createAppointmentsHandler(() => client)));
     },
   };

@@ -1,11 +1,11 @@
 import { getPerthDateKey, shiftDateKey } from "../../../shared/dates.ts";
 import type { PracticePeriod } from "../../../shared/practicePeriod.ts";
 import {
-  initialFlag, initialWindowDays, type ContinuityGroup, type ContinuityPeriod, type ContinuityReport,
+  initialWindowDays, type ContinuityGroup, type ContinuityPeriod, type ContinuityReport,
   type ContinuityResponse, type FollowUp, type GroupTotals, type InitialSessions,
 } from "../../../shared/zanda/continuity.ts";
 import {
-  reviewDaysAhead, reviewMinimumMinutes, sessionTimes, withdrawnAttendanceStates,
+  isInitialAppointment, reviewDaysAhead, reviewMinimumMinutes, sessionTimes, withdrawnAttendanceStates,
 } from "../../../shared/zanda/session.ts";
 import type { Appointment } from "../endpoints/appointments.ts";
 import type { ZandaResources } from "../endpoints/index.ts";
@@ -23,7 +23,7 @@ function emptyPeriod(): ContinuityPeriod {
 }
 
 function emptyGroup(): GroupTotals {
-  return { clients: 0, sessions: 0, repeat: 0, flagged: 0 };
+  return { clients: 0, sessions: 0, repeat: 0 };
 }
 
 function emptyOutcomes(): FollowUp {
@@ -50,13 +50,13 @@ function clientVisits(
       continue;
     }
     const visits = clients.get(client) ?? [];
-    visits.push({ date, initial: flag?.toLowerCase() === initialFlag.toLowerCase(), outcome });
+    visits.push({ date, initial: isInitialAppointment(flag), outcome });
     clients.set(client, visits);
   }
   return clients;
 }
 
-/** Start at the first flagged completion in this period, even for an existing client. */
+/** Start at the first flagged completion in this period, regardless of prior attendance. */
 function countInitial(
   totals: InitialSessions, start: Visit, visits: Visit[], availableThrough: string, today: string,
 ) {
@@ -81,12 +81,13 @@ function countInitial(
 function countPeriod(
   totals: ContinuityPeriod, held: Visit[], visits: Visit[], availableThrough: string, today: string,
 ) {
-  if (!held.length) return;
+  if (!held.length) return false;
   totals.clients++;
   totals.sessions += held.length;
   totals.frequency[Math.min(held.length, 5) - 1]++;
   const first = held.find(visit => visit.initial);
   if (first) countInitial(totals.initials, first, visits, availableThrough, today);
+  return !!first;
 }
 
 function gapDistribution(days: number[]): ContinuityReport["gaps"] {
@@ -106,7 +107,7 @@ function followUp(visits: Visit[]): keyof FollowUp {
   return visits.length ? "unresolved" : "none";
 }
 
-/** The initial flag measures a course of work. Recorded history independently measures client continuity. */
+/** Only the flag identifies an initial client. Period overlap measures attendance independently. */
 export async function loadContinuityReport(
   zanda: ZandaResources, period: PracticePeriod,
 ): Promise<Result<ContinuityResponse>> {
@@ -121,45 +122,33 @@ export async function loadContinuityReport(
   const today = getPerthDateKey(new Date(now));
   const current = emptyPeriod();
   const previous = emptyPeriod();
-  const groups = { continuing: emptyGroup(), first: emptyGroup(), returning: emptyGroup(), unknown: emptyGroup() };
+  const groups = { initial: emptyGroup(), continuing: emptyGroup(), other: emptyGroup() };
   const after = following.type === "loaded" ? {
-    continuing: emptyOutcomes(), first: emptyOutcomes(), returning: emptyOutcomes(),
-    unknown: emptyOutcomes(), absent: emptyOutcomes(), flagged: emptyOutcomes(),
+    initial: emptyOutcomes(), continuing: emptyOutcomes(), other: emptyOutcomes(), absent: emptyOutcomes(),
   } : null;
   const availableThrough = after ? until : end;
   const rows = following.type === "loaded" ? comparison.records.concat(following.records) : comparison.records;
   const clients = clientVisits(rows, period, current, previous, now);
-  const courses = [...clients].map(([id, visits]) => {
+  const intervals: number[] = [];
+  let overlap = 0;
+  for (const visits of clients.values()) {
     const held = visits.filter(visit => visit.outcome === "attended" && visit.date <= end);
+    if (!held.length) continue;
     const prior = held.filter(visit => visit.date < start);
     const selected = held.slice(prior.length);
-    return { id, visits, prior, selected };
-  });
-  // The previous period already establishes continuity for anyone seen in both.
-  const candidates = courses.filter(({ prior, selected }) => !prior.length && selected.length)
-    .map(({ id }) => id);
-  const history = await zanda.appointments.earlierSessions(candidates, previousStart);
-  const intervals: number[] = [];
-  for (const { id, visits, prior, selected } of courses) {
-    if (!prior.length && !selected.length) continue;
     countPeriod(previous, prior, visits, availableThrough, today);
-    countPeriod(current, selected, visits, availableThrough, today);
     const outcome = followUp(visits.filter(visit => visit.date > end));
     if (!selected.length) {
       if (after) after.absent[outcome]++;
       continue;
     }
-    const earlier = history.get(id);
-    const kind: ContinuityGroup = prior.length ? "continuing"
-      : earlier === undefined ? "unknown" : earlier ? "returning" : "first";
+    if (prior.length) overlap++;
+    const initial = countPeriod(current, selected, visits, availableThrough, today);
+    const kind: ContinuityGroup = initial ? "initial" : prior.length ? "continuing" : "other";
     const group = groups[kind];
     group.clients++;
     group.sessions += selected.length;
     if (selected.length > 1) group.repeat++;
-    if (selected.some(visit => visit.initial)) {
-      group.flagged++;
-      if (after) after.flagged[outcome]++;
-    }
     if (after) after[kind][outcome]++;
     let last = prior[prior.length - 1];
     for (const visit of selected) {
@@ -168,6 +157,6 @@ export async function loadContinuityReport(
     }
   }
   return {
-    type: "loaded", report: { start, end, current, previous, groups, after, gaps: gapDistribution(intervals) },
+    type: "loaded", report: { start, end, current, previous, overlap, groups, after, gaps: gapDistribution(intervals) },
   };
 }

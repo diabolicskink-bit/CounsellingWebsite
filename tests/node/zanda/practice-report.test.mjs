@@ -86,12 +86,37 @@ test("session fees follow the session, cash follows receipt and ambiguous items 
   assert.equal(current.days[2].received, 16050);
   assert.equal(sumDays(previous.days, "received"), 4000);
   assert.equal(previous.days[6].invoiced, 16050);
-  assert.deepEqual(current.clients, { once: 1, twice: 1, more: 0, unlinked: 0 });
+  assert.deepEqual(current.clients, { once: 1, twice: 1, more: 0, initial: 0, unlinked: 0 });
   assert.equal(continuing, 1);
   const report = { current, previous, continuing, start: period.start, end: period.end };
   assert.equal(readPracticeReport({ report }, period.previousStart, period.previousEnd), undefined);
   current.mix.couples.owing++;
   assert.equal(readPracticeReport({ report }, period.start, period.end), undefined);
+});
+
+test("only the appointment flag marks an initial client, even with a distinct initial invoice item", async context => {
+  const initial = { ...booking, flag: "Initial Appointment" };
+  const { current, previous, continuing } = await reportFor(context, {
+    appointments: [
+      { ...booking, id: 1, date: period.previousStart, invoices: [{ id: 101 }] },
+      { ...initial, id: 2 },
+      { ...initial, id: 3, date: period.end },
+      { ...booking, id: 4, clients: [{ id: 43 }], invoices: [{ id: 102 }] },
+      { ...initial, id: 5, clients: [{ id: 44 }], attendanceState: "No Show" },
+    ],
+    invoices: [
+      { ...invoice, id: 101, invoiceItems: [{ name: "Initial individual counselling" }] },
+      { ...invoice, id: 102, invoiceItems: [{ name: "Initial couples counselling" }] },
+    ],
+    "client-profiles/42": { id: 42, customCategory: { name: "Individual" } },
+    payments: [],
+  });
+  assert.equal(previous.clients.initial, 0);
+  assert.equal(previous.mix.individual.invoiced, 16050);
+  assert.equal(current.clients.initial, 1);
+  assert.equal(current.mix.individual.withoutInvoice, 2);
+  assert.equal(current.mix.couples.invoiced, 16050);
+  assert.equal(continuing, 1);
 });
 
 test("attendance separates shorter sessions, cancellations and missing outcomes from missed time", async context => {

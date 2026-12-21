@@ -123,6 +123,7 @@ export function Continuity({ report }: { report: PracticeReport }) {
         </div>
       </dl>
       <p className="practice-takeaway">
+        <strong>{plural(clients.initial, "initial client")}</strong> this period, compared with {previous.clients.initial} last period.{" "}
         {earlier ? <><strong>{continuing} of {earlier}</strong> {earlier === 1 ? "record" : "records"} from the previous period also had a session in this one.</>
           : "No client records were linked to sessions in the previous period."}
       </p>

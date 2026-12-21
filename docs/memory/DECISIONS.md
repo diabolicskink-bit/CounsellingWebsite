@@ -26,7 +26,7 @@ Consequential decisions and milestones that help later work. Git retains detaile
 
 - The [practice report](../plans/ZANDA-API-CONNECTIVITY.md#practice-report) compares complete Perth days. The owner confirmed both invoice items and client type distinguish individual and couples sessions. The report prefers the session's invoice item because a profile's current type may change.
 - The report separates session fees from receipts and shows aggregate website enquiries alongside practice activity. It makes no client-to-visitor matches. Local checks used synthetic records. Live labels and amounts remain unverified.
-- A separate [continuity page](../plans/ZANDA-API-CONNECTIVITY.md#client-continuity) keeps history reads off the Practice summary. The owner identified a session flag for starts. A read of the practice's flag settings confirmed `Initial Appointment`. This is independent of the first completed session on a profile. Follow-up rates allow 28 complete days for a return.
+- The owner confirmed that the `Initial Appointment` flag alone identifies initial clients, even though initial sessions also have a distinct invoice item. Practice and [continuity](../plans/ZANDA-API-CONNECTIVITY.md#client-continuity) count each flagged profile once per period. This removes per-client history lookups. Follow-up rates allow 28 complete days after the first flagged completion in each period.
 
 ## 2026-12-16 - Morning Appointments And Website Activity
 

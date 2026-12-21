@@ -8,6 +8,12 @@ export const reviewDaysAhead = 42;
 /** Shorter bookings, such as a free consult, are checked for an outcome only. */
 export const reviewMinimumMinutes = 30;
 
+/** The practice marks initial clients explicitly, independent of invoice wording and prior attendance. */
+export const initialFlag = "Initial Appointment";
+export function isInitialAppointment(flag: string | null) {
+  return flag?.trim().toLowerCase() === initialFlag.toLowerCase();
+}
+
 /** Bookings in these states no longer occupy their slot. */
 export const withdrawnAttendanceStates: ReadonlySet<string> = new Set(["Cancelled", "Late Cancellation", "Rescheduled"]);
 

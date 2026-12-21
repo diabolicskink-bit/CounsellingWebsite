@@ -1,16 +1,13 @@
-import { isDateKey, perthTimestamp } from "../../../shared/dates.ts";
+import { isDateKey } from "../../../shared/dates.ts";
 import { isRecord, isZandaId } from "../../../shared/zanda/validation.ts";
-import { reviewMinimumMinutes, sessionTimes, withdrawnAttendanceStates } from "../../../shared/zanda/session.ts";
+import { withdrawnAttendanceStates } from "../../../shared/zanda/session.ts";
 import { zandaFailure } from "../errors.ts";
 import type { DateRange } from "../models.ts";
 import { listPages } from "../pagination.ts";
 import type { ReadContext, ZandaTransport } from "../transport.ts";
-import { dayRange, linkedId, linkedIds, nameOf, optionalString, text, toZandaDateTime, validLinks } from "../values.ts";
+import { dayRange, linkedId, linkedIds, nameOf, optionalString, text, validLinks } from "../values.ts";
 
 export type ListAppointmentsRequest = DateRange | { clientId: number };
-
-const historyClientLimit = 32;
-const historyBatchSize = 4;
 
 type RawSchedule = { date: string; startAt: string; endAt: string; attendanceState: string };
 type RawAppointment = RawSchedule & {
@@ -106,46 +103,11 @@ export function createAppointments(transport: ZandaTransport) {
     return { type: "loaded" as const, records };
   }
 
-  /** One page can prove a return. Only a complete, verified history can establish a first session. */
-  async function earlierSessions(context: ReadContext, clientIds: readonly number[], before: string) {
-    const history = new Map<number, boolean>();
-    if (!isDateKey(before)) return history;
-    const dateTo = toZandaDateTime(perthTimestamp(`${before}T00:00`) - 1_000);
-    const ids = [...new Set(clientIds.filter(isZandaId))].slice(0, historyClientLimit);
-
-    async function check(clientId: number) {
-      const result = await page(context, { clientId: String(clientId), dateTo, isActive: "true", sort: "dateFrom:desc" });
-      if (result.type === "failed") return undefined;
-      let complete = !result.hasNextPage;
-      for (const booking of result.records) {
-        if (!booking || booking.personal || booking.fields.date >= before) continue;
-        if (!booking.id || !booking.clientIds.includes(clientId)) {
-          complete = false;
-          continue;
-        }
-        if (booking.fields.attendanceState === "Completed" && sessionTimes(booking.fields).minutes >= reviewMinimumMinutes) {
-          return true;
-        }
-      }
-      return complete ? false : undefined;
-    }
-
-    for (let start = 0; start < ids.length && !context.blocked; start += historyBatchSize) {
-      const batch = ids.slice(start, start + historyBatchSize);
-      const results = await Promise.all(batch.map(check));
-      results.forEach((seen, index) => {
-        if (seen !== undefined) history.set(batch[index], seen);
-      });
-    }
-    return history;
-  }
-
   return (context: ReadContext) => ({
     get: (id: number) => appointment.get(context, id),
     /** Membership verification must always make its own live request. */
     getFresh: (id: number) => appointment.get(context, id, true),
     getMany: (ids: readonly number[]) => appointment.getMany(context, ids),
     list: (request: ListAppointmentsRequest) => list(context, request),
-    earlierSessions: (clientIds: readonly number[], before: string) => earlierSessions(context, clientIds, before),
   });
 }

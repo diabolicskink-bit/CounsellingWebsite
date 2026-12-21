@@ -1,15 +1,15 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ArrowLeft, ArrowRightLeft, CalendarCheck2, Clock3, Flag, LoaderCircle, Repeat2,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { privateRoutePaths } from "../../../app/routes";
-import { appointmentsApiUrls } from "../../../shared/zanda/api";
+import { appointmentsApiPath, appointmentsApiUrls } from "../../../shared/zanda/api";
 import {
-  continuityGroups, initialFlag, initialWindowDays, readContinuityReport,
+  continuityGroups, initialWindowDays, readContinuityReport,
   type ContinuityReport, type FollowUp, type InitialSessions,
 } from "../../../shared/zanda/continuity";
-import { reviewDaysAhead, reviewMinimumMinutes } from "../../../shared/zanda/session";
+import { initialFlag, reviewDaysAhead, reviewMinimumMinutes } from "../../../shared/zanda/session";
 import { DashboardShell } from "../../DashboardShell";
 import { formatDate, plural, shiftDateKey } from "../../format";
 import useZandaResource from "../useZandaResource";
@@ -19,8 +19,8 @@ import "./continuity.css";
 
 type ReportProps = { report: ContinuityReport };
 const groupTitles = {
-  all: "All this period", continuing: "Seen in both periods", first: "First recorded session",
-  returning: "Back after a gap", unknown: "History unclear", absent: "Previous period only", flagged: initialFlag,
+  all: "All this period", initial: "Initial clients", continuing: "Existing · both periods",
+  other: "Existing · this period only", absent: "Previous period only",
 };
 
 function percent(n: number, total: number) {
@@ -28,9 +28,8 @@ function percent(n: number, total: number) {
 }
 
 function Headline({ report }: ReportProps) {
-  const { current, previous, groups } = report;
+  const { current, previous, overlap } = report;
   const { clients, sessions, frequency, unlinked } = current;
-  const overlap = groups.continuing.clients;
   const repeat = clients - frequency[0];
   const excluded = unlinked + previous.unlinked;
   const stats = [
@@ -55,9 +54,9 @@ function Headline({ report }: ReportProps) {
 }
 
 function ClientMovement({ report }: ReportProps) {
-  const { current, previous, groups } = report;
-  const absent = previous.clients - groups.continuing.clients;
-  const added = current.clients - groups.continuing.clients;
+  const { current, previous, groups, overlap } = report;
+  const absent = previous.clients - overlap;
+  const added = current.clients - overlap;
   return <section className="practice-panel continuity-movement">
     <h2><ArrowRightLeft size={19} /> Changes in caseload</h2>
     <div className="continuity-equation">
@@ -71,25 +70,21 @@ function ClientMovement({ report }: ReportProps) {
     </div>}
     <div className="practice-scroll">
       <table>
-        <thead><tr><th>Seen this period</th><th>Clients</th><th>Share</th><th>Sessions</th><th>2+ sessions</th><th>Initial flag</th></tr></thead>
+        <thead><tr><th>Seen this period</th><th>Clients</th><th>Share</th><th>Sessions</th><th>Clients with 2+ sessions</th></tr></thead>
         <tbody>{continuityGroups.map(key => {
           const row = groups[key];
-          if (key === "unknown" && !row.clients) return null;
           return <tr key={key}>
             <th scope="row"><i data-group={key} />{groupTitles[key]}</th>
             <td>{row.clients}</td><td>{percent(row.clients, current.clients)}</td>
-            <td>{row.sessions}</td><td>{row.repeat}</td><td>{row.flagged}</td>
+            <td>{row.sessions}</td><td>{row.repeat}</td>
           </tr>;
         })}</tbody>
       </table>
     </div>
     <p className="practice-note">
-      “Back after a gap” means an earlier completed session in Zanda, then none in the previous period.
-      The last two columns count clients. An initial flag can mark a new start for an existing client.
+      A client counts as initial once if a completed session this period carries the <b>{initialFlag}</b> flag.
+      All other clients are grouped by whether they also attended in the previous period.
     </p>
-    {groups.unknown.clients > 0 && <p className="practice-caution">
-      Earlier history couldn’t be confirmed for {plural(groups.unknown.clients, "client")}. Up to 32 histories are checked per report.
-    </p>}
   </section>;
 }
 
@@ -153,7 +148,7 @@ function FollowUpPanel({ report }: ReportProps) {
   const selected = series[filter];
   const groupSize = (row: FollowUp) => outcomes.reduce((sum, [key]) => sum + row[key], 0);
   const total = groupSize(selected);
-  const options = ["all", "flagged", ...continuityGroups, "absent"] as const;
+  const options = ["all", ...continuityGroups, "absent"] as const;
   return <section className="practice-panel">
     <div className="practice-line">
       <h2><CalendarCheck2 size={19} /> Six weeks after the period</h2>
@@ -226,15 +221,71 @@ function Distributions({ report }: ReportProps) {
   </div>;
 }
 
+type Trace = { token: string; start: number; lines: string[] };
+
+function Diagnostics({ trace, status }: { trace: Trace; status: string }) {
+  const [server, setServer] = useState("Waiting for the Vite trace…");
+  const [copied, setCopied] = useState(false);
+  const { token, start, lines } = trace;
+  useEffect(() => {
+    let stopped = false;
+    let timer: number;
+    async function poll() {
+      let summary: string;
+      try {
+        const response = await fetch(`${appointmentsApiPath}?continuityTrace=1`, {
+          cache: "no-store", headers: { "x-continuity-trace": token }, signal: AbortSignal.timeout(2500),
+        });
+        const data = await response.json().catch(() => null);
+        summary = response.ok && Array.isArray(data?.lines) ? data.lines.join("\n")
+          : `No matching Vite trace · HTTP ${response.status}`;
+      } catch {
+        summary = "Trace lookup failed or timed out";
+      }
+      if (stopped) return;
+      setServer(summary);
+      if (status === "loading") timer = window.setTimeout(poll, 1500);
+    }
+    void poll();
+    return () => { stopped = true; window.clearTimeout(timer); };
+  }, [token, status]);
+  const text = [`Continuity · local development · ${status}`, new Date(start).toISOString(),
+    "Browser", ...lines, "", "Vite / Zanda", server].join("\n");
+  return <details className="practice-panel" open={status !== "ready"}>
+    <summary style={{ cursor: "pointer" }}>Continuity diagnostics · {status}</summary>
+    <pre style={{ whiteSpace: "pre-wrap", fontSize: ".8rem", userSelect: "text" }}>{text}</pre>
+    <button type="button" onClick={async () => {
+      try { await navigator.clipboard.writeText(text); setCopied(true); }
+      catch { setCopied(false); }
+    }}>{copied ? "Copied" : "Copy diagnostics"}</button>
+  </details>;
+}
+
 export default function ContinuityPage() {
   const picker = useReportPeriod();
   const { start, end } = picker.period;
   const read = useCallback((body: unknown) => readContinuityReport(body, start, end), [start, end]);
-  const { status, data, retry, explanation } = useZandaResource(appointmentsApiUrls.continuity(picker.period), read);
+  const [trace, setTrace] = useState<Trace>();
+  const beginTrace = useCallback((refresh: boolean) => {
+    const token = crypto.randomUUID();
+    const start = Date.now();
+    setTrace({ token, start, lines: [`+0 ms  Sending ${refresh ? "refresh" : "initial"} request`] });
+    return {
+      headers: { "x-continuity-trace": token },
+      log(event: string) {
+        setTrace(last => last?.token === token
+          ? { ...last, lines: [...last.lines, `+${Date.now() - start} ms  ${event}`] } : last);
+      },
+    };
+  }, []);
+  const { status, data, retry, explanation } = useZandaResource(
+    appointmentsApiUrls.continuity(picker.period), read, false, import.meta.env.DEV ? beginTrace : undefined,
+  );
   return <DashboardShell title="Client continuity" status={status} onRefresh={retry}>
     <div className="practice-report continuity">
       <Link to={`${privateRoutePaths.practice}?start=${start}&end=${end}`}><ArrowLeft size={15} /> Practice report</Link>
       <PeriodPicker title="Client continuity" {...picker} />
+      {import.meta.env.DEV && trace && <Diagnostics key={trace.token} trace={trace} status={status} />}
       {data ? <>
         <Headline report={data} />
         <ClientMovement report={data} />
@@ -242,7 +293,7 @@ export default function ContinuityPage() {
         <FollowUpPanel report={data} key={`${start}-${end}`} />
         <Distributions report={data} />
       </> : <section className="practice-panel practice-status">
-        {status === "loading" ? <><LoaderCircle size={20} /> Checking session history and later bookings…</>
+        {status === "loading" ? <><LoaderCircle size={20} /> Checking sessions and later bookings…</>
           : <><span>Couldn’t load client continuity. {explanation}</span>
             <button type="button" onClick={retry}>Try again</button></>}
       </section>}
