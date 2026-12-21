@@ -42,7 +42,7 @@ export function createZandaClient(dependencies: ZandaDependencies) {
     getOutstanding: (options?: ReadOptions) => loadOutstanding(read(options)),
     getPracticeReview: (options?: ReadOptions) => loadPracticeReview(read(options)),
     getPracticeReport: (period: PracticePeriod, options?: ReadOptions) => loadPracticeReport(read(options), period),
-    getContinuityReport: (period: PracticePeriod, options?: ReadOptions) => loadContinuityReport(read(options), period),
+    getContinuityReport: (period: HistoryPeriod, options?: ReadOptions) => loadContinuityReport(read(options), period),
     getCurrentContinuity: (options?: ReadOptions) => loadCurrentContinuity(read(options), statusCheck),
     getCaseloadSummary: (options?: ReadOptions) => loadCaseloadSummary(read(options)),
     changeFollowUpStatus: (change: StatusChange) => changeFollowUpStatus(read({ refresh: true }), statusCheck, change),

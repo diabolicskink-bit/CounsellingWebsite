@@ -16,9 +16,9 @@ import "./continuityHistory.css";
 
 const presetMonths: readonly number[] = [3, 6, maxHistoryMonths];
 
-type PeriodProps = { period: HistoryPeriod; today: string; onChange: (range: HistoryPeriod) => void };
+type PeriodProps = { period: HistoryPeriod; today: string; starts: boolean; onChange: (range: HistoryPeriod) => void };
 
-export function HistoryPicker({ period, today, onChange }: PeriodProps) {
+export function HistoryPicker({ period, today, starts, onChange }: PeriodProps) {
   const [editing, setEditing] = useState(false);
   const [invalid, setInvalid] = useState(false);
   const yesterday = shiftDateKey(today, -1);
@@ -42,6 +42,7 @@ export function HistoryPicker({ period, today, onChange }: PeriodProps) {
   const laterEnd = shiftMonthKey(lastMonth, length);
   return <header className="practice-heading history-picker">
     <div className="practice-dates">
+      {starts && <span>Clients who started</span>}
       <button type="button" aria-label="Earlier months" onClick={() => showMonthsEnding(shiftMonthKey(firstMonth, -1), length)}>
         <ChevronLeft size={17} /></button>
       <strong>{formatDate(period.start, true)} – {formatDate(period.end, true)}</strong>

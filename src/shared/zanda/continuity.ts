@@ -1,114 +1,115 @@
 import { isDateKey } from "../dates.ts";
 import { sum } from "../statistics.ts";
+import { historyMonths, observationDays, type HistoryPeriod } from "./continuityHistory.ts";
 import { isCount, isRecord } from "./validation.ts";
 
-export const initialWindowDays = 28;
-/** Upper bounds of the session-count bands: 1, 2, 3, 4 and 5 or more. */
-export const frequencyBands = [1, 2, 3, 4] as const;
-/** Upper bounds of the gap bands in days: 0–7, 8–14, 15–21, 22–28 and 29 or more. */
-export const gapBands = [7, 14, 21, 28] as const;
-export const continuityGroups = ["initial", "continuing", "other"] as const;
-export type ContinuityGroup = typeof continuityGroups[number];
+export const retentionDays = [28, observationDays, 180] as const;
+export const trackedSessions = 6;
+export const waitBands = [7, 14, 28, 42] as const;
 
-/** One client profile contributes at most one flagged start to each period. */
-export type InitialSessions = {
-  total: number;
-  observed: number;
-  second: number;
-  third: number;
-  recent: number;
-  recentReturned: number;
-  recentThird: number;
-  recentBooked: number;
+type Recent = { returned: number; booked: number; waiting: number; waitingSinceCutoff: number; unknown: number };
+
+export type StartMonth = {
+  month: string;
+  starts: number;
+  recent: Recent;
   incomplete: number;
+  /** Clients reaching at least one, two, … six completed sessions by the same deadline. */
+  reached: number[];
 };
 
-type Distribution = [number, number, number, number, number];
+export type ReturnStep = {
+  medianWait: number | null;
+  waits: number[];
+  /** Clients with at least one cancellation or no-show before the next session or the deadline. */
+  interrupted: number;
+  resumed: number;
+};
 
-export type ContinuityPeriod = {
-  clients: number;
-  sessions: number;
+export type RetentionWindow = {
+  days: number;
+  months: StartMonth[];
+  steps: ReturnStep[];
+  medianRepeatDays: number | null;
+};
+
+export type ContinuityReport = HistoryPeriod & {
+  windows: RetentionWindow[];
+  asOf: string;
+  through: string;
   unlinked: number;
-  /** One, two, three, four or at least five sessions. */
-  frequency: Distribution;
-  initials: InitialSessions;
-};
-
-export type GroupTotals = { clients: number; sessions: number; repeat: number };
-export type FollowUp = { attended: number; booked: number; unresolved: number; none: number };
-export type ContinuityReport = {
-  start: string;
-  end: string;
-  current: ContinuityPeriod;
-  previous: ContinuityPeriod;
-  /** Includes clients marked initial this period who also attended in the preceding period. */
-  overlap: number;
-  groups: Record<ContinuityGroup, GroupTotals>;
-  /** Sessions are paired across both periods, with the later session in the selected one. */
-  gaps: { median: number | null; counts: Distribution };
-  /** Absent means previous period only. */
-  after: Record<ContinuityGroup | "absent", FollowUp> | null;
+  unresolvedStarts: number;
+  followUpUnavailable: boolean;
+  diaryUnavailable: boolean;
 };
 export type ContinuityResponse = { report: ContinuityReport };
 
-function isDistribution(value: unknown, bands: readonly number[]): value is Distribution {
-  return Array.isArray(value) && value.length === bands.length + 1 && value.every(isCount);
+export function recentCount({ returned, booked, waiting, unknown }: Recent) {
+  return returned + booked + waiting + unknown;
 }
 
-function isInitials(value: unknown): value is InitialSessions {
-  if (!isRecord(value)) return false;
-  const { total, observed, second, third, recent, recentReturned, recentThird, recentBooked, incomplete } = value;
-  return isCount(total) && isCount(observed) && isCount(second) && isCount(third)
-    && isCount(recent) && isCount(recentReturned) && isCount(recentThird) && isCount(recentBooked) && isCount(incomplete)
-    && total === observed + recent + incomplete && third <= second && second <= observed
-    && recentThird <= recentReturned && recentReturned + recentBooked <= recent;
+export function retentionTotals(months: StartMonth[]) {
+  const recentSum = (field: keyof Recent) => sum(months.map(month => month.recent[field]));
+  return {
+    starts: sum(months.map(month => month.starts)),
+    recent: {
+      returned: recentSum("returned"), booked: recentSum("booked"), waiting: recentSum("waiting"),
+      waitingSinceCutoff: recentSum("waitingSinceCutoff"), unknown: recentSum("unknown"),
+    },
+    incomplete: sum(months.map(month => month.incomplete)),
+    reached: Array.from({ length: trackedSessions }, (_, i) => sum(months.map(month => month.reached[i]))),
+  };
 }
 
-function isPeriod(value: unknown): value is ContinuityPeriod {
-  if (!isRecord(value)) return false;
-  const { clients, sessions, frequency, initials } = value;
-  // A client in band `i` held at least `i + 1` sessions.
-  return isCount(clients) && isCount(sessions) && isCount(value.unlinked)
-    && isInitials(initials) && initials.total <= clients && isDistribution(frequency, frequencyBands)
-    && sum(frequency) === clients
-    && sum(frequency.map((count, band) => count * (band + 1))) <= sessions;
+function isRecent(value: unknown): value is Recent {
+  return isRecord(value) && isCount(value.returned) && isCount(value.booked) && isCount(value.unknown)
+    && isCount(value.waiting) && isCount(value.waitingSinceCutoff) && value.waitingSinceCutoff <= value.waiting;
 }
 
-function isGroup(value: unknown): value is GroupTotals {
-  return isRecord(value) && isCount(value.clients) && isCount(value.sessions)
-    && isCount(value.repeat) && value.repeat <= value.clients && value.sessions >= value.clients + value.repeat;
+function isMonth(value: unknown, month: string): value is StartMonth {
+  if (!isRecord(value) || value.month !== month) return false;
+  const { starts, recent, incomplete, reached } = value;
+  return isCount(starts) && isRecent(recent) && isCount(incomplete)
+    && Array.isArray(reached) && reached.length === trackedSessions
+    && reached.every((count, i) => isCount(count) && (!i || count <= reached[i - 1]))
+    && reached[0] + recentCount(recent) + incomplete === starts;
 }
 
-function isGroups(value: unknown): value is Record<ContinuityGroup, GroupTotals> {
-  return isRecord(value) && continuityGroups.every(key => isGroup(value[key]));
+function validMedian(value: unknown, count: number, days: number) {
+  return count ? typeof value === "number" && value >= 0 && value <= days : value === null;
 }
 
-function isFollowUp(value: unknown, clients: number) {
-  return isRecord(value) && isCount(value.attended) && isCount(value.booked) && isCount(value.unresolved)
-    && isCount(value.none) && value.attended + value.booked + value.unresolved + value.none === clients;
+function isWindow(value: unknown, days: number, keys: string[]): value is RetentionWindow {
+  if (!isRecord(value) || value.days !== days) return false;
+  const { months, steps } = value;
+  if (!Array.isArray(months) || months.length !== keys.length || !months.every((item, i) => isMonth(item, keys[i]))) return false;
+  const total = retentionTotals(months);
+  return validMedian(value.medianRepeatDays, total.reached[1], days)
+    && Array.isArray(steps) && steps.length === trackedSessions - 1 && steps.every((step, i) => {
+      const next = total.reached[i + 1];
+      return isRecord(step) && validMedian(step.medianWait, next, days)
+        && Array.isArray(step.waits) && step.waits.length === waitBands.length + 1
+        && step.waits.every(isCount) && sum(step.waits) === next
+        && isCount(step.interrupted) && isCount(step.resumed)
+        && step.resumed <= next && step.resumed <= step.interrupted
+        && step.interrupted - step.resumed <= total.reached[i] - next;
+    });
 }
 
-function isReport(report: unknown): report is ContinuityReport {
-  if (!isRecord(report)) return false;
-  const { current, previous, overlap, groups, gaps, after } = report;
-  if (!isPeriod(current) || !isPeriod(previous) || !isGroups(groups) || !isCount(overlap)
-    || !isRecord(gaps) || !isDistribution(gaps.counts, gapBands) || (after !== null && !isRecord(after))) return false;
-  const rows = continuityGroups.map(key => groups[key]);
-  const intervals = current.sessions - current.clients + overlap;
-  return groups.initial.clients === current.initials.total
-    && overlap >= groups.continuing.clients && overlap <= groups.continuing.clients + groups.initial.clients
-    && overlap <= previous.clients
-    && sum(gaps.counts) === intervals
-    && (intervals ? typeof gaps.median === "number" && Number.isFinite(gaps.median) && gaps.median >= 0 : gaps.median === null)
-    && sum(rows.map(row => row.clients)) === current.clients
-    && sum(rows.map(row => row.sessions)) === current.sessions
-    && sum(rows.map(row => row.repeat)) === current.clients - current.frequency[0]
-    && (after === null || (isFollowUp(after.absent, previous.clients - overlap)
-      && continuityGroups.every(key => isFollowUp(after[key], groups[key].clients))));
+function isReport(value: unknown, period: HistoryPeriod): value is ContinuityReport {
+  if (!isRecord(value) || value.start !== period.start || value.end !== period.end
+    || !isDateKey(value.asOf) || !isDateKey(value.through) || value.through < period.end || value.through >= value.asOf
+    || typeof value.followUpUnavailable !== "boolean" || typeof value.diaryUnavailable !== "boolean"
+    || !isCount(value.unlinked) || !isCount(value.unresolvedStarts)) return false;
+  const keys = historyMonths(period);
+  const { windows } = value;
+  return Array.isArray(windows) && windows.length === retentionDays.length
+    && windows.every((row, i) => isWindow(row, retentionDays[i], keys)
+      && row.months.every((month, index) => month.starts === windows[0].months[index].starts));
 }
 
 export function readContinuityReport(body: unknown, start: string, end: string): ContinuityReport | undefined {
   if (!isRecord(body) || !isDateKey(start) || !isDateKey(end) || start > end
-    || !isReport(body.report) || body.report.start !== start || body.report.end !== end) return;
+    || !isReport(body.report, { start, end })) return;
   return body.report;
 }

@@ -14,7 +14,7 @@ export type AppointmentsApiRequest =
   | { type: "personal" }
   | { type: "review" }
   | { type: "practice"; period: PracticePeriod }
-  | { type: "continuity"; period: PracticePeriod }
+  | { type: "continuity"; period: HistoryPeriod }
   | { type: "currentContinuity" }
   | { type: "caseloadSummary" }
   | { type: "continuityHistory"; period: HistoryPeriod }
@@ -42,7 +42,7 @@ export const appointmentsApiUrls = {
   personal: `${appointmentsApiPath}?personal=1`,
   review: `${appointmentsApiPath}?review=1`,
   practice: ({ start, end }: PracticePeriod) => `${appointmentsApiPath}?practice=1&start=${start}&end=${end}`,
-  continuity: ({ start, end }: PracticePeriod) => `${appointmentsApiPath}?continuity=1&start=${start}&end=${end}`,
+  continuity: ({ start, end }: HistoryPeriod) => `${appointmentsApiPath}?continuity=retention&start=${start}&end=${end}`,
   currentContinuity: `${appointmentsApiPath}?continuity=current`,
   caseloadSummary: `${appointmentsApiPath}?continuity=overview`,
   continuityHistory: ({ start, end }: HistoryPeriod) =>
@@ -86,12 +86,10 @@ export function readAppointmentsRequest(
       if (query.continuity === "overview") return { type: "caseloadSummary" };
       return query.continuity === "current" ? { type: "currentContinuity" } : null;
     case "continuity&end&start": {
-      if (query.continuity === "history") {
-        const period = historyPeriod(query.start, query.end, getPerthDateKey());
-        return period ? { type: "continuityHistory", period } : null;
-      }
-      const period = practicePeriod(query.start, query.end, getPerthDateKey());
-      return query.continuity === "1" && period ? { type: "continuity", period } : null;
+      const period = historyPeriod(query.start, query.end, getPerthDateKey());
+      if (!period) return null;
+      if (query.continuity === "history") return { type: "continuityHistory", period };
+      return query.continuity === "retention" ? { type: "continuity", period } : null;
     }
     case "end&practice&start": {
       const period = practicePeriod(query.start, query.end, getPerthDateKey());

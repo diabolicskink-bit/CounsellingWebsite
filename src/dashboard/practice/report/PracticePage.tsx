@@ -15,13 +15,14 @@ import { DashboardShell } from "../../DashboardShell";
 import { plural, shiftDateKey, shiftMonthKey } from "../../format";
 import { useContinuityResource } from "../ContinuityDiagnostics";
 import useZandaResource from "../useZandaResource";
-import { ContinuityFollowUp } from "./ContinuityFollowUp";
 import { ContinuityHistoryView, HistoryPicker } from "./ContinuityHistory";
 import { Attendance, Continuity, SessionMix } from "./PracticeDetails";
 import { Change, PracticeTrend } from "./PracticeTrend";
 import { PeriodPicker, useReportPeriod } from "./ReportPeriod";
+import { Retention } from "./Retention";
 import "./practice.css";
 import "./continuity.css";
+import "./retention.css";
 
 function enquiries(totals: WebsiteActivityTotals) {
   return totals.forms + totals.phoneClicks + totals.emailClicks;
@@ -57,12 +58,12 @@ function WebsiteNumbers({ report, compare }: { report: PracticeAnalyticsReport; 
 
 const reportViews = [
   { key: "summary", label: "Summary", icon: ChartNoAxesCombined, loading: "Checking appointments, invoices and payments…" },
-  { key: "retention", label: "Retention", icon: CalendarCheck2, loading: "Checking sessions and later bookings…" },
+  { key: "retention", label: "Retention", icon: CalendarCheck2, loading: "Following clients from their first flagged session…" },
   { key: "history", label: "History", icon: ChartColumn, loading: "Reading monthly sessions and linked invoices…" },
 ] as const;
 type ReportView = typeof reportViews[number];
 
-/** Practice reports. Summary and Retention share the period in `start` and `end`. History uses `from` and `to`. */
+/** Retention and History share months so the same flagged starts can be explored in either report. */
 export default function ReportsPage() {
   const [params, setParams] = useSearchParams();
   const picker = useReportPeriod();
@@ -90,7 +91,8 @@ function Reports({ view: { key: view, loading }, history, picker, onChange }: Re
   const { period, today } = picker;
   const { start, end } = period;
   const readSummary = useCallback((body: unknown) => readPracticeReport(body, start, end), [start, end]);
-  const readRetention = useCallback((body: unknown) => readContinuityReport(body, start, end), [start, end]);
+  const readRetention = useCallback((body: unknown) => readContinuityReport(body, history.start, history.end),
+    [history.start, history.end]);
   const readHistory = useCallback((body: unknown) => readContinuityHistory(body, history.start, history.end),
     [history.start, history.end]);
   // Each tab reads Zanda only once it is opened, then keeps its result while another tab is shown.
@@ -98,7 +100,7 @@ function Reports({ view: { key: view, loading }, history, picker, onChange }: Re
   const websiteCutoff = shiftDateKey(today, -364);
   const showWebsite = view === "summary" && start >= websiteCutoff;
   const website = useAnalyticsReport(`/api/analytics?report=practice&start=${start}&end=${end}`, "practice", { enabled: showWebsite });
-  const retention = useContinuityResource(view === "retention", appointmentsApiUrls.continuity(period), readRetention);
+  const retention = useContinuityResource(view === "retention", appointmentsApiUrls.continuity(history), readRetention);
   const historyReport = useContinuityResource(view === "history", appointmentsApiUrls.continuityHistory(history), readHistory);
   const selected = view === "summary" ? summary : view === "retention" ? retention : historyReport;
   const diagnostics = view === "retention" ? retention.diagnostics : view === "history" ? historyReport.diagnostics : null;
@@ -117,8 +119,9 @@ function Reports({ view: { key: view, loading }, history, picker, onChange }: Re
             aria-pressed={view === key} onClick={() => view !== key && onChange({ view: key })}><Icon size={16} />{label}</button>)}
         </div>
       </header>
-      {view === "history"
-        ? <HistoryPicker period={history} today={today} onChange={({ start, end }) => onChange({ from: start, to: end })} />
+      {view !== "summary"
+        ? <HistoryPicker key={view} period={history} today={today} starts={view === "retention"}
+          onChange={({ start, end }) => onChange({ from: start, to: end })} />
         : <PeriodPicker period={period} today={today} onChange={(start, end) => onChange({ start, end })} />}
       {selected.status !== "ready" && diagnostics}
       {!selected.data && <section className="practice-panel practice-status">
@@ -130,7 +133,7 @@ function Reports({ view: { key: view, loading }, history, picker, onChange }: Re
         {summary.data && <PracticeSummary report={summary.data} period={period} />}
         <WebsiteActivity website={website} period={period} cutoff={websiteCutoff} />
       </>}
-      {view === "retention" && retention.data && <ContinuityFollowUp report={retention.data} />}
+      {view === "retention" && retention.data && <Retention report={retention.data} />}
       {view === "history" && historyReport.data && <ContinuityHistoryView report={historyReport.data} />}
       {selected.status === "ready" && diagnostics}
     </div>

@@ -11,11 +11,10 @@ import {
 import { soleClientId, type Appointment } from "../endpoints/appointments.ts";
 import type { ZandaResources } from "../endpoints/index.ts";
 import type { Result } from "../errors.ts";
-import type { DateRange } from "../models.ts";
+import { reportAppointments, scanWindows } from "./reportAppointments.ts";
 import { readReportInvoices, sessionInvoices } from "./reportInvoices.ts";
 
 const invoiceDeadlineMs = 25_000;
-const scanWindowDays = 120;
 
 /** Days since the epoch, so date keys compare and subtract as whole numbers. */
 const dayNumber = (date: string) => Date.parse(date) / 86_400_000;
@@ -24,31 +23,19 @@ type Visit = { booking: Appointment; client: number | null; date: string; comple
 /** The income totals that each completed session's fees belong to. */
 type FeeTargets = Map<Appointment, HistoryIncome[]>;
 
-/** Up to 120 days each, so every read keeps its own pagination limit. */
-function scanWindows(since: string, until: string) {
-  const windows: DateRange[] = [];
-  for (let start = since; start <= until; start = shiftDateKey(start, scanWindowDays)) {
-    const last = shiftDateKey(start, scanWindowDays - 1);
-    windows.push({ since: start, until: last < until ? last : until });
-  }
-  return windows;
-}
-
 /** Ended client sessions of 30 minutes or more that were held or still await an outcome. */
 async function readVisits(zanda: ZandaResources, since: string, until: string): Promise<Result<{ visits: Visit[] }>> {
-  const lists = await Promise.all(scanWindows(since, until).map(range => zanda.appointments.list(range)));
+  const list = await reportAppointments(zanda, since, until);
+  if (list.type === "failed") return list;
   const now = Date.now();
   const visits: Visit[] = [];
-  for (const list of lists) {
-    if (list.type === "failed") return list;
-    for (const booking of list.records) {
-      const { date, attendanceState, flag } = booking.fields;
-      if (booking.personal || withdrawnAttendanceStates.has(attendanceState) || attendanceState === "No Show") continue;
-      const { minutes, finish } = sessionTimes(booking.fields);
-      if (minutes < reviewMinimumMinutes || finish > now) continue;
-      const completed = attendanceState === "Completed";
-      visits.push({ booking, client: soleClientId(booking), date, completed, initial: completed && isInitialAppointment(flag) });
-    }
+  for (const booking of list.records) {
+    const { date, attendanceState, flag } = booking.fields;
+    if (booking.personal || withdrawnAttendanceStates.has(attendanceState) || attendanceState === "No Show") continue;
+    const { minutes, finish } = sessionTimes(booking.fields);
+    if (minutes < reviewMinimumMinutes || finish > now) continue;
+    const completed = attendanceState === "Completed";
+    visits.push({ booking, client: soleClientId(booking), date, completed, initial: completed && isInitialAppointment(flag) });
   }
   return { type: "loaded", visits };
 }

@@ -25,6 +25,7 @@ Consequential decisions and milestones that help later work. Git retains detaile
 ## 2026-12-21 - Client Continuity
 
 - [Clients and Reports](../reference/SYSTEM.md#private-dashboard) separate day-to-day follow-up from analysis. Overview shares the Clients follow-up rules. Reports groups Summary, Retention and History. The owner uses invoiced fees for average income per client.
+- [Retention](../plans/ZANDA-API-CONNECTIVITY.md#retention) follows clients for 28, 90 or 180 days from their first flagged session in the selected months. The owner wanted to understand returns beyond adjacent date comparisons. Keeping recent starts separate gives clients the same opportunity to return before they enter a rate.
 - The owner follows up proactively. Show eligible clients without a next booking immediately after a completed session and give them more prominence after three days. The usual interval informs the owner's judgement without delaying a reminder.
 - The owner can mark a break or ending with [On Hold or Closed in Zanda](../plans/ZANDA-API-CONNECTIVITY.md#follow-up-status). This is the dashboard’s first write to Zanda. It requires individual confirmation and removes the client from follow-up on Clients and Overview while preserving session tasks and reporting.
 
@@ -32,7 +33,7 @@ Consequential decisions and milestones that help later work. Git retains detaile
 
 - The [practice report](../plans/ZANDA-API-CONNECTIVITY.md#practice-report) compares complete Perth days. The owner confirmed both invoice items and client type distinguish individual and couples sessions. The report prefers the session's invoice item because a profile's current type may change.
 - The report separates session fees from receipts and shows aggregate website enquiries alongside practice activity. It makes no client-to-visitor matches. Local checks used synthetic records. Live labels and amounts remain unverified.
-- The owner confirmed that the `Initial Appointment` flag alone identifies initial clients, even though initial sessions also have a distinct invoice item. Practice and [continuity](../plans/ZANDA-API-CONNECTIVITY.md#client-continuity) count each flagged profile once per period. This removes per-client history lookups. Follow-up rates allow 28 complete days after the first flagged completion in each period.
+- The owner confirmed that the `Initial Appointment` flag alone identifies initial clients, even though initial sessions also have a distinct invoice item. Practice and [continuity](../plans/ZANDA-API-CONNECTIVITY.md#client-continuity) count each flagged profile once per period. This removes per-client history lookups. The original 28-day follow-up was expanded on 21 December.
 
 ## 2026-12-16 - Morning Appointments And Website Activity
 

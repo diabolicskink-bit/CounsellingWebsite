@@ -1,160 +1,166 @@
 import { daysBetween, getPerthDateKey, shiftDateKey } from "../../../shared/dates.ts";
-import type { PracticePeriod } from "../../../shared/practicePeriod.ts";
 import { bandIndex, median } from "../../../shared/statistics.ts";
 import {
-  frequencyBands, gapBands, initialWindowDays, type ContinuityGroup, type ContinuityPeriod, type ContinuityReport,
-  type ContinuityResponse, type FollowUp, type GroupTotals, type InitialSessions,
+  retentionDays, trackedSessions, waitBands,
+  type ContinuityResponse, type RetentionWindow, type ReturnStep, type StartMonth,
 } from "../../../shared/zanda/continuity.ts";
+import { historyMonths, type HistoryPeriod } from "../../../shared/zanda/continuityHistory.ts";
+import { followUpDays } from "../../../shared/zanda/currentContinuity.ts";
 import {
-  isInitialAppointment, reviewDaysAhead, reviewMinimumMinutes, sessionTimes, withdrawnAttendanceStates,
+  isInitialAppointment, reviewDaysAhead, reviewMinimumMinutes, sessionTimes,
 } from "../../../shared/zanda/session.ts";
 import { soleClientId, type Appointment } from "../endpoints/appointments.ts";
 import type { ZandaResources } from "../endpoints/index.ts";
 import type { Result } from "../errors.ts";
+import { reportAppointments } from "./reportAppointments.ts";
 
-type Visit = { date: string; initial: boolean; outcome: "attended" | "booked" | "unresolved" };
+type Visit = { date: string; outcome: "held" | "missed" | "unknown" | "booked" };
+type Starts = Map<number, Visit[]>;
+const longest = retentionDays[retentionDays.length - 1];
 
-function emptyPeriod(): ContinuityPeriod {
-  return {
-    clients: 0, sessions: 0, unlinked: 0, frequency: [0, 0, 0, 0, 0],
-    initials: {
-      total: 0, observed: 0, second: 0, third: 0, recent: 0, recentReturned: 0, recentThird: 0, recentBooked: 0, incomplete: 0,
-    },
-  };
+function visitOutcome({ fields }: Appointment, now: number): Visit["outcome"] | null {
+  const state = fields.attendanceState;
+  const { minutes, finish } = sessionTimes(fields);
+  if (minutes < reviewMinimumMinutes || state === "Rescheduled") return null;
+  if (state === "Cancelled" || state === "Late Cancellation" || state === "No Show") return "missed";
+  if (finish > now) return "booked";
+  return state === "Completed" ? "held" : "unknown";
 }
 
-function emptyGroup(): GroupTotals {
-  return { clients: 0, sessions: 0, repeat: 0 };
+/** Read in appointment order. A single profile can enter only at its first completed flag in the selection. */
+function collectStarts(period: HistoryPeriod, now: number) {
+  const starts: Starts = new Map();
+  let unlinked = 0;
+  let unresolvedStarts = 0;
+  let lastStart = "";
+  function add(records: Appointment[]) {
+    for (const booking of records) {
+      if (booking.personal) continue;
+      const outcome = visitOutcome(booking, now);
+      if (!outcome) continue;
+      const { date, flag } = booking.fields;
+      const initial = date <= period.end && isInitialAppointment(flag);
+      if (initial && outcome === "unknown") unresolvedStarts++;
+      const client = soleClientId(booking);
+      if (!client) {
+        if (outcome === "held") unlinked++;
+        continue;
+      }
+      if (initial && outcome === "held" && !starts.has(client)) {
+        starts.set(client, []);
+        lastStart = date;
+      }
+      starts.get(client)?.push({ date, outcome });
+    }
+  }
+  return { add, starts, get lastStart() { return lastStart; }, counts: () => ({ unlinked, unresolvedStarts }) };
 }
 
-function emptyOutcomes(): FollowUp {
-  return { attended: 0, booked: 0, unresolved: 0, none: 0 };
+function emptyStep(): ReturnStep {
+  return { medianWait: null, waits: waitBands.map(() => 0).concat(0), interrupted: 0, resumed: 0 };
 }
 
-/**
- * Each profile's visits in appointment order, including open outcomes. Attended sessions without a
- * single client are counted in each period's `unlinked` instead.
- */
-function clientVisits(
-  bookings: Appointment[], period: PracticePeriod, current: ContinuityPeriod, previous: ContinuityPeriod, now: number,
+/** Count each gap once, even if multiple appointments were missed before a client returned. */
+function recordPath(
+  visits: Visit[], month: StartMonth, steps: ReturnStep[], waits: number[][], spans: number[],
 ) {
-  const clients = new Map<number, Visit[]>();
-  for (const booking of bookings) {
-    const { date, flag, attendanceState } = booking.fields;
-    if (booking.personal || withdrawnAttendanceStates.has(attendanceState) || attendanceState === "No Show") continue;
-    const { minutes, finish } = sessionTimes(booking.fields);
-    if (minutes < reviewMinimumMinutes) continue;
-    const outcome = finish > now ? "booked" : attendanceState === "Completed" ? "attended" : "unresolved";
-    const client = soleClientId(booking);
-    if (!client) {
-      if (date <= period.end && outcome === "attended") (date >= period.start ? current : previous).unlinked++;
+  let held = 0;
+  let previous = visits[0].date;
+  let missed = false;
+  for (const { date, outcome } of visits) {
+    if (outcome === "missed") {
+      missed = true;
       continue;
     }
-    const visits = clients.get(client) ?? [];
-    visits.push({ date, initial: isInitialAppointment(flag), outcome });
-    clients.set(client, visits);
+    if (held > 0 && held < trackedSessions) {
+      const step = steps[held - 1];
+      const gap = daysBetween(previous, date);
+      waits[held - 1].push(gap);
+      step.waits[bandIndex(gap, waitBands)]++;
+      if (missed) {
+        step.interrupted++;
+        step.resumed++;
+      }
+    }
+    if (held < trackedSessions) month.reached[held]++;
+    held++;
+    previous = date;
+    missed = false;
   }
-  return clients;
+  if (missed && held < trackedSessions) steps[held - 1].interrupted++;
+  if (held > 1) spans.push(daysBetween(visits[0].date, previous));
 }
 
-/** Follow from the first flagged completion in this period, regardless of prior attendance. */
-function countInitial(
-  totals: InitialSessions, initial: Visit, visits: Visit[], availableThrough: string, today: string,
-) {
-  totals.total++;
-  const deadline = shiftDateKey(initial.date, initialWindowDays);
-  const later = visits.slice(visits.indexOf(initial) + 1).filter(visit => visit.date <= deadline);
-  const attended = later.filter(visit => visit.outcome === "attended").length;
-  if (deadline > availableThrough || later.some(visit => visit.outcome === "unresolved")) {
-    totals.incomplete++;
-  } else if (deadline >= today) {
-    totals.recent++;
-    if (attended) totals.recentReturned++;
-    else if (later.some(visit => visit.outcome === "booked")) totals.recentBooked++;
-    if (attended >= 2) totals.recentThird++;
-  } else {
-    totals.observed++;
-    if (attended >= 1) totals.second++;
-    if (attended >= 2) totals.third++;
+function retentionWindow(
+  keys: string[], starts: Starts, days: number, through: string, today: string, diaryUnavailable: boolean,
+): RetentionWindow {
+  const months = keys.map(month => ({
+    month, starts: 0, incomplete: 0, reached: Array<number>(trackedSessions).fill(0),
+    recent: { returned: 0, booked: 0, waiting: 0, waitingSinceCutoff: 0, unknown: 0 },
+  }));
+  const steps = Array.from({ length: trackedSessions - 1 }, emptyStep);
+  const waits = steps.map((): number[] => []);
+  const spans: number[] = [];
+  const missingDays = through < shiftDateKey(today, -1);
+  for (const visits of starts.values()) {
+    const first = visits[0].date;
+    const month = months[keys.indexOf(first.slice(0, 7))];
+    month.starts++;
+    const deadline = shiftDateKey(first, days);
+    // Open windows get a separate live snapshot. Bookings never count as attendance.
+    if (deadline >= today) {
+      const { recent } = month;
+      const later = visits.slice(1);
+      if (later.some(visit => visit.outcome === "held")) recent.returned++;
+      else if (diaryUnavailable || missingDays || later.some(visit => visit.outcome === "unknown")) recent.unknown++;
+      else if (later.some(visit => visit.outcome === "booked")) recent.booked++;
+      else {
+        recent.waiting++;
+        if (daysBetween(first, today) >= followUpDays) recent.waitingSinceCutoff++;
+      }
+      continue;
+    }
+    const observed = visits.filter(visit => visit.date <= deadline);
+    if (deadline > through || observed.some(visit => visit.outcome === "unknown" || visit.outcome === "booked")) {
+      month.incomplete++;
+      continue;
+    }
+    recordPath(observed, month, steps, waits, spans);
   }
+  steps.forEach((step, index) => { step.medianWait = median(waits[index]); });
+  return { days, months, steps, medianRepeatDays: median(spans) };
 }
 
-/** Add one client's sessions in a period. Returns whether one of them carried the initial flag. */
-function countPeriod(
-  totals: ContinuityPeriod, held: Visit[], visits: Visit[], availableThrough: string, today: string,
-) {
-  if (!held.length) return false;
-  totals.clients++;
-  totals.sessions += held.length;
-  totals.frequency[bandIndex(held.length, frequencyBands)]++;
-  const first = held.find(visit => visit.initial);
-  if (first) countInitial(totals.initials, first, visits, availableThrough, today);
-  return !!first;
-}
-
-function gapDistribution(days: number[]): ContinuityReport["gaps"] {
-  const counts: ContinuityReport["gaps"]["counts"] = [0, 0, 0, 0, 0];
-  for (const gap of days) counts[bandIndex(gap, gapBands)]++;
-  return { counts, median: median(days) };
-}
-
-/** An attended session takes precedence over a further booking, so a client is counted just once. */
-function laterOutcome(visits: Visit[]): keyof FollowUp {
-  if (visits.some(visit => visit.outcome === "attended")) return "attended";
-  if (visits.some(visit => visit.outcome === "booked")) return "booked";
-  return visits.length ? "unresolved" : "none";
-}
-
-/** Only the flag identifies an initial client. Period overlap measures attendance independently. */
 export async function loadContinuityReport(
-  zanda: ZandaResources, period: PracticePeriod,
+  zanda: ZandaResources, period: HistoryPeriod,
 ): Promise<Result<ContinuityResponse>> {
-  const { previousStart, start, end } = period;
-  const until = shiftDateKey(end, reviewDaysAhead);
-  const [comparison, following] = await Promise.all([
-    zanda.appointments.list({ since: previousStart, until: end }),
-    zanda.appointments.list({ since: shiftDateKey(end, 1), until }),
-  ]);
-  if (comparison.type === "failed") return comparison;
-  const now = Date.now();
-  const today = getPerthDateKey(new Date(now));
-  const current = emptyPeriod();
-  const previous = emptyPeriod();
-  const groups = { initial: emptyGroup(), continuing: emptyGroup(), other: emptyGroup() };
-  const after = following.type === "loaded" ? {
-    initial: emptyOutcomes(), continuing: emptyOutcomes(), other: emptyOutcomes(), absent: emptyOutcomes(),
-  } : null;
-  const availableThrough = after ? until : end;
-  const bookings = following.type === "loaded" ? comparison.records.concat(following.records) : comparison.records;
-  const clients = clientVisits(bookings, period, current, previous, now);
-  const intervals: number[] = [];
-  let overlap = 0;
-  for (const visits of clients.values()) {
-    const held = visits.filter(visit => visit.outcome === "attended" && visit.date <= end);
-    if (!held.length) continue;
-    const prior = held.filter(visit => visit.date < start);
-    const selected = held.slice(prior.length);
-    countPeriod(previous, prior, visits, availableThrough, today);
-    const outcome = laterOutcome(visits.filter(visit => visit.date > end));
-    if (!selected.length) {
-      if (after) after.absent[outcome]++;
-      continue;
-    }
-    if (prior.length) overlap++;
-    const initial = countPeriod(current, selected, visits, availableThrough, today);
-    const kind: ContinuityGroup = initial ? "initial" : prior.length ? "continuing" : "other";
-    const group = groups[kind];
-    group.clients++;
-    group.sessions += selected.length;
-    if (selected.length > 1) group.repeat++;
-    if (after) after[kind][outcome]++;
-    let last = prior.at(-1);
-    for (const visit of selected) {
-      if (last) intervals.push(daysBetween(last.date, visit.date));
-      last = visit;
-    }
-  }
+  const { start, end } = period;
+  const today = getPerthDateKey();
+  const yesterday = shiftDateKey(today, -1);
+  const main = await reportAppointments(zanda, start, end);
+  if (main.type === "failed") return main;
+  const cohort = collectStarts(period, Date.now());
+  cohort.add(main.records);
+
+  // Only read past the selection if a flagged start needs it. A failed extension must not
+  // count against returns, or hide shorter windows already covered by the main read.
+  const limit = cohort.lastStart ? shiftDateKey(cohort.lastStart, longest) : end;
+  const until = limit < yesterday ? limit : yesterday;
+  const later = until > end ? await reportAppointments(zanda, shiftDateKey(end, 1), until) : null;
+  const through = later?.type === "loaded" ? until : end;
+  if (later?.type === "loaded") cohort.add(later.records);
+
+  const needDiary = limit >= today && through === yesterday && [...cohort.starts.values()].some(visits =>
+    shiftDateKey(visits[0].date, longest) >= today && !visits.slice(1).some(visit => visit.outcome === "held"));
+  const diary = needDiary ? await reportAppointments(zanda, today, shiftDateKey(today, reviewDaysAhead - 1)) : null;
+  if (diary?.type === "loaded") cohort.add(diary.records);
+  const diaryUnavailable = diary?.type === "failed";
+  const keys = historyMonths(period);
+  const windows = retentionDays.map(days => retentionWindow(keys, cohort.starts, days, through, today, diaryUnavailable));
   return {
-    type: "loaded", report: { start, end, current, previous, overlap, groups, after, gaps: gapDistribution(intervals) },
+    type: "loaded",
+    report: {
+      start, end, windows, asOf: today, through, ...cohort.counts(), followUpUnavailable: later?.type === "failed", diaryUnavailable,
+    },
   };
 }
