@@ -5,6 +5,7 @@ import { createZandaClient } from "../../../src/server/zanda/client.ts";
 import { practicePeriod } from "../../../src/shared/practicePeriod.ts";
 import { appointmentsApiUrls, readAppointmentsRequest } from "../../../src/shared/zanda/api.ts";
 import { readContinuityReport } from "../../../src/shared/zanda/continuity.ts";
+import { readContinuityHistory } from "../../../src/shared/zanda/continuityHistory.ts";
 import { createResponse } from "../support/http-response.mjs";
 
 const period = practicePeriod("2027-01-01", "2027-01-07", "2027-01-08");
@@ -157,4 +158,63 @@ test("empty periods have no median or initial clients", async context => {
   assert.equal(report.previous.clients, 0);
   assert.equal(report.gaps.median, null);
   assert.equal(report.groups.initial.clients, 0);
+});
+
+test("history allows up to twelve calendar months through yesterday in Perth, independently of the Practice dates", context => {
+  context.mock.timers.enable({ apis: ["Date"], now: Date.parse("2028-03-01T00:00:00+08:00") });
+  const annual = { continuity: "history", start: "2027-03-01", end: "2028-02-29" };
+  assert.deepEqual(readAppointmentsRequest(annual), {
+    type: "continuityHistory", period: { start: annual.start, end: annual.end },
+  });
+  for (const change of [
+    { start: "2027-02-01" }, { end: "2028-02-28" }, { end: "2028-03-01" }, { start: "2027-03-02" },
+    { start: ["2027-03-01"] }, { start: "2028-03-01" }, { continuity: "current" }, { continuity: "1" },
+    { id: "33" }, { client: "33" }, { practice: "1" },
+  ]) assert.equal(readAppointmentsRequest({ ...annual, ...change }), null);
+  assert.equal(readAppointmentsRequest(annual, "cursor"), null);
+});
+
+test("a year of paged appointment and invoice reads reaches the dashboard as anonymous monthly totals", async context => {
+  context.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-21T08:00:00+08:00") });
+  const selection = { start: "2026-01-01", end: "2026-12-20" };
+  const url = new URL(appointmentsApiUrls.continuityHistory(selection), "https://example.test");
+  const visits = [
+    session(1, 81001, "2026-01-09", initial), session(2, 81001, "2026-01-23"),
+    session(3, 81002, "2026-12-20", initial),
+  ].map((row, i) => ({ ...row, invoices: [{ id: 70001 + i }] }));
+  const invoices = visits.map(({ id, invoices, date }) => ({
+    id: invoices[0].id, isActive: true, invoiceDate: date, invoiceNumber: "private",
+    appointment: { id }, totalCharges: 200, totalPayments: 150,
+  }));
+  const requests = [];
+  const client = createZandaClient({ apiKey: "synthetic", fetch: async address => {
+    const { pathname, searchParams } = new URL(address);
+    requests.push(pathname);
+    const appointments = pathname === "/api/v1/appointments";
+    const since = searchParams.get(appointments ? "dateFrom" : "invoiceDateFrom").slice(0, 10);
+    const until = searchParams.get(appointments ? "dateTo" : "invoiceDateTo").slice(0, 10);
+    const records = (appointments ? visits : invoices).filter(item => {
+      const date = item.date ?? item.invoiceDate;
+      return date >= since && date <= until;
+    });
+    const offset = Number(searchParams.get("cursor"));
+    return Response.json({
+      items: records.slice(offset, offset + 1).map(data => ({ data })),
+      pageSize: 1, hasNextPage: records.length > offset + 1, nextCursor: String(offset + 1),
+    }, { headers: { "Content-Type": "application/vnd.zandaapi+json" } });
+  } });
+  const { result, response } = createResponse();
+  await createAppointmentsHandler(() => client)({ method: "GET", query: Object.fromEntries(url.searchParams) }, response);
+  assert.equal(result.statusCode, 200);
+  assert.equal(result.headers["cache-control"], "private, no-store");
+  assert.ok(requests.every(path => ["/api/v1/appointments", "/api/v1/invoices"].includes(path)));
+  assert.doesNotMatch(JSON.stringify(result.body), /private|clientId|appointmentId|invoiceId|notes|8100\d|9000\d|7000\d/);
+  const report = readContinuityHistory(result.body, selection.start, selection.end);
+  assert.equal(report.months.length, 12);
+  assert.equal(report.totals.invoiced, 60000);
+  assert.equal(report.totals.clients, 2);
+  assert.equal(report.lifespan.observed, 1);
+  assert.equal(report.lifespan.recent, 1);
+  assert.equal(report.lifespan.frequency[0], 0);
+  assert.equal(report.lifespan.invoiced, 40000);
 });

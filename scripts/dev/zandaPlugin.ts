@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { loadEnv, type Connect, type Plugin } from "vite";
-import { createAppointmentsHandler } from "../../api/analytics/appointments.ts";
+import { createAppointmentsHandler, statusBodyLimit } from "../../api/analytics/appointments.ts";
 import { appointmentsApiPath, billingCursorHeader, zandaRefreshHeader } from "../../src/shared/zanda/api.ts";
 import type { AnalyticsRequest, AnalyticsResponse } from "../../src/server/http/analytics.ts";
 import { createZandaClient } from "../../src/server/zanda/client.ts";
@@ -19,7 +19,9 @@ function mark(trace: Trace, event: string) {
 const tracedFetch: typeof fetch = async (input, init) => {
   const trace = activeTrace.getStore();
   if (!trace) return globalThis.fetch(input, init);
-  const label = `Appointment list #${++trace.calls}`;
+  const path = new URL(String(input)).pathname;
+  const resource = path.includes("/invoices") ? "Invoice" : path.includes("/client-profiles") ? "Profile" : "Appointment list";
+  const label = `${resource} #${++trace.calls}`;
   mark(trace, `${label} started`);
   try {
     const result = await globalThis.fetch(input, init);
@@ -35,7 +37,7 @@ const loopbackHostPattern = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i;
 const loopbackAddresses = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
 
 /**
- * Locally there is no dashboard authentication, and the Zanda key reads clinical records. Answer only
+ * Locally there is no dashboard authentication, and the Zanda key can change client status. Answer only
  * the dashboard itself: a same-origin fetch addressed to, and arriving from, this machine.
  */
 function isSameOriginLoopbackRequest({ headers, socket }: IncomingMessage) {
@@ -80,7 +82,7 @@ export function createLocalAppointmentsMiddleware(handler: AppointmentsHandler):
     const localResponse = toAnalyticsResponse(response);
     if (!isSameOriginLoopbackRequest(request)) {
       localResponse.setHeader("Cache-Control", "no-store");
-      localResponse.status(403).json({ error: "Only the dashboard on localhost can read appointments." });
+      localResponse.status(403).json({ error: "Only the dashboard on localhost can access appointments." });
       return;
     }
     const params = new URLSearchParams(url.slice(appointmentsApiPath.length));
@@ -93,13 +95,32 @@ export function createLocalAppointmentsMiddleware(handler: AppointmentsHandler):
       return;
     }
     const input = toAnalyticsRequest(request.method, params);
+    if (request.method === "PATCH") {
+      const change = async () => {
+        const chunks: Buffer[] = [];
+        let bytes = 0;
+        for await (const chunk of request.iterator({ destroyOnReturn: false })) {
+          bytes += chunk.length;
+          if (bytes > statusBodyLimit) {
+            request.resume();
+            localResponse.setHeader("Cache-Control", "private, no-store");
+            localResponse.status(413).json({ error: "Invalid status request." });
+            return;
+          }
+          chunks.push(chunk);
+        }
+        await handler({ ...input, headers: request.headers, body: Buffer.concat(chunks).toString("utf8") }, localResponse);
+      };
+      change().catch(next);
+      return;
+    }
     const headers: Record<string, string | string[]> = {};
     for (const name of [billingCursorHeader, zandaRefreshHeader]) {
       const value = request.headers[name];
       if (value !== undefined) headers[name] = value;
     }
     const run = () => handler(Object.keys(headers).length ? { ...input, headers } : input, localResponse);
-    if (traceId && params.get("continuity") === "1") {
+    if (traceId && params.has("continuity")) {
       const trace: Trace = { start: Date.now(), lines: [], calls: 0 };
       if (traces.size >= 8) traces.delete(traces.keys().next().value!);
       traces.set(traceId, trace);

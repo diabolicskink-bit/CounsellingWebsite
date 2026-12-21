@@ -1,8 +1,13 @@
+import { createHmac } from "node:crypto";
 import { createResources } from "./endpoints/index.ts";
 import { listDayAppointments, listPersonalAppointments, listUpcomingAppointments, loadAppointment } from "./services/agenda.ts";
 import { loadBillingBatch, loadOutstanding } from "./services/billing.ts";
 import { loadClientFile, loadClientNote } from "./services/clientFile.ts";
 import { loadContinuityReport } from "./services/continuity.ts";
+import { loadContinuityHistory } from "./services/continuityHistory.ts";
+import { changeFollowUpStatus, loadCurrentContinuity, type StatusCheck } from "./services/currentContinuity.ts";
+import type { StatusChange } from "../../shared/zanda/currentContinuity.ts";
+import type { HistoryPeriod } from "../../shared/zanda/continuityHistory.ts";
 import { loadPracticeReview } from "./services/practiceReview.ts";
 import { loadPracticeReport } from "./services/practiceReport.ts";
 import type { PracticePeriod } from "../../shared/practicePeriod.ts";
@@ -11,10 +16,15 @@ import { createZandaTransport, type ZandaDependencies } from "./transport.ts";
 /** Refresh bypasses completed cache entries for this read and its linked records. */
 type ReadOptions = { refresh?: boolean };
 
-/** Named, read-only operations for the dashboard and morning briefing. */
+/** Named operations for the dashboard and morning briefing. */
 export function createZandaClient(dependencies: ZandaDependencies) {
   const transport = createZandaTransport(dependencies);
   const { read, checkConnection } = createResources(transport);
+  // Bind the confirmation to this day's review without sending profile IDs or current statuses.
+  const statusCheck: StatusCheck = (today, appointmentId, profile) =>
+    createHmac("sha256", dependencies.apiKey!)
+      .update(JSON.stringify(["follow-up", today, appointmentId, profile.id, profile.name, profile.status]))
+      .digest("hex");
 
   return {
     clearCache: transport.clearCache,
@@ -32,6 +42,9 @@ export function createZandaClient(dependencies: ZandaDependencies) {
     getPracticeReview: (options?: ReadOptions) => loadPracticeReview(read(options)),
     getPracticeReport: (period: PracticePeriod, options?: ReadOptions) => loadPracticeReport(read(options), period),
     getContinuityReport: (period: PracticePeriod, options?: ReadOptions) => loadContinuityReport(read(options), period),
+    getCurrentContinuity: (options?: ReadOptions) => loadCurrentContinuity(read(options), statusCheck),
+    changeFollowUpStatus: (change: StatusChange) => changeFollowUpStatus(read({ refresh: true }), statusCheck, change),
+    getContinuityHistory: (period: HistoryPeriod, options?: ReadOptions) => loadContinuityHistory(read(options), period),
   };
 }
 

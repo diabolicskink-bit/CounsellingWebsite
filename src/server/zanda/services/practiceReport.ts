@@ -1,13 +1,13 @@
 import type { PracticePeriod } from "../../../shared/practicePeriod.ts";
 import type {
-  PracticeResponse, PracticeTotals, SessionFigures, SessionType,
+  PracticeResponse, PracticeTotals, SessionFigures,
 } from "../../../shared/zanda/practiceReport.ts";
 import { isInitialAppointment, reviewMinimumMinutes, sessionTimes } from "../../../shared/zanda/session.ts";
 import type { Appointment } from "../endpoints/appointments.ts";
 import type { ZandaResources } from "../endpoints/index.ts";
 import type { Invoice } from "../endpoints/invoices.ts";
 import type { Result } from "../errors.ts";
-import { readReportInvoices } from "./reportInvoices.ts";
+import { readReportInvoices, sessionInvoices, sessionType } from "./reportInvoices.ts";
 
 type InvoiceTotals = NonNullable<Invoice["totals"]>;
 const maxProfileReads = 48;
@@ -25,46 +25,6 @@ function emptyPeriod(length: number, paymentsAvailable: boolean): PracticeTotals
     clients: { once: 0, twice: 0, more: 0, initial: 0, unlinked: 0 },
     short: 0, late: 0, noShows: 0, cancelled: 0, unresolved: 0, missedMinutes: 0, fromProfile: 0,
   };
-}
-
-/** A conflicting description stays unclassified. Only a missing signal permits a profile fallback. */
-function sessionType(labels: string[]): SessionType | null {
-  const individual = labels.some(label => /\bindividuals?\b/i.test(label));
-  const couples = labels.some(label => /\bcouples?\b/i.test(label));
-  if (individual && couples) return "other";
-  return individual ? "individual" : couples ? "couples" : null;
-}
-
-/** A duplicate link on one booking counts once. A shared invoice needs a matching backlink. */
-function sessionInvoices(bookings: Appointment[], invoices: Map<number, Invoice>) {
-  const shared = new Set<number>();
-  const seen = new Set<number>();
-  for (const booking of bookings) {
-    for (const id of new Set(booking.invoiceIds)) {
-      if (id === null) continue;
-      if (seen.has(id)) shared.add(id);
-      seen.add(id);
-    }
-  }
-  return bookings.map(booking => {
-    const linked: InvoiceTotals[] = [];
-    const labels: string[] = [];
-    let unchecked = booking.invoiceIds === null;
-    for (const id of new Set(booking.invoiceIds)) {
-      const invoice = id === null ? undefined : invoices.get(id);
-      if (invoice && !invoice.active) continue;
-      if (!invoice?.totals || id === null || ((invoice.hasAppointment || shared.has(id))
-        && (!booking.id || invoice.appointmentId !== booking.id))) {
-        unchecked = true;
-        continue;
-      }
-      linked.push(invoice.totals);
-      labels.push(...invoice.items);
-    }
-    const type = sessionType(labels);
-    const client = booking.clientIds.length === 1 ? booking.clientIds[0] : null;
-    return { booking, linked, unchecked, type, client };
-  });
 }
 
 function addInvoices(group: SessionFigures, linked: InvoiceTotals[], unchecked: boolean) {

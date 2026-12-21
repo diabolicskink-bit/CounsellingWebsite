@@ -2,10 +2,12 @@ import type { AppointmentRequest, AppointmentResponse, PersonalResponse, ReviewR
 import type { BillingBatch, BillingRequest, OutstandingSummary } from "./billing.ts";
 import type { ClientFileRequest, ClientFileResponse, ClientNoteRequest, ClientNoteResponse } from "./client.ts";
 import { isBillingCursor, isRecord, parseZandaId } from "./validation.ts";
-import { getPerthDateKey } from "../dates.ts";
+import { getPerthDateKey, isDateKey, shiftDateKey } from "../dates.ts";
 import { practicePeriod, type PracticePeriod } from "../practicePeriod.ts";
 import type { PracticeResponse } from "./practiceReport.ts";
 import type { ContinuityResponse } from "./continuity.ts";
+import type { CurrentContinuityResponse } from "./currentContinuity.ts";
+import type { ContinuityHistoryResponse, HistoryPeriod } from "./continuityHistory.ts";
 
 export type AppointmentsApiRequest =
   | { type: "upcoming" }
@@ -13,6 +15,8 @@ export type AppointmentsApiRequest =
   | { type: "review" }
   | { type: "practice"; period: PracticePeriod }
   | { type: "continuity"; period: PracticePeriod }
+  | { type: "currentContinuity" }
+  | { type: "continuityHistory"; period: HistoryPeriod }
   | { type: "outstanding" }
   | ({ type: "billing" } & BillingRequest)
   | ({ type: "appointment" } & AppointmentRequest)
@@ -21,7 +25,7 @@ export type AppointmentsApiRequest =
 
 export type AppointmentsApiResponse =
   | UpcomingResponse | PersonalResponse | ReviewResponse | PracticeResponse | ContinuityResponse | OutstandingSummary | BillingBatch
-  | AppointmentResponse | ClientFileResponse | ClientNoteResponse;
+  | CurrentContinuityResponse | ContinuityHistoryResponse | AppointmentResponse | ClientFileResponse | ClientNoteResponse;
 
 /** Request paths and headers for the private Zanda dashboard. */
 export const appointmentsApiPath = "/api/analytics/appointments";
@@ -35,6 +39,9 @@ export const appointmentsApiUrls = {
   review: `${appointmentsApiPath}?review=1`,
   practice: ({ start, end }: PracticePeriod) => `${appointmentsApiPath}?practice=1&start=${start}&end=${end}`,
   continuity: ({ start, end }: PracticePeriod) => `${appointmentsApiPath}?continuity=1&start=${start}&end=${end}`,
+  currentContinuity: `${appointmentsApiPath}?continuity=current`,
+  continuityHistory: ({ start, end }: HistoryPeriod) =>
+    `${appointmentsApiPath}?continuity=history&start=${start}&end=${end}`,
   outstanding: `${appointmentsApiPath}?outstanding=1`,
   billing: `${appointmentsApiPath}?billing=1`,
   appointment: ({ appointmentId }: AppointmentRequest) => `${appointmentsApiPath}?id=${appointmentId}`,
@@ -43,6 +50,16 @@ export const appointmentsApiUrls = {
   note: ({ appointmentId, clientId, noteId }: ClientNoteRequest) =>
     `${appointmentsApiPath}?id=${appointmentId}&client=${clientId}&note=${noteId}`,
 };
+
+/** Up to twelve calendar months. The current month stops at the end of yesterday in Perth. */
+export function historyPeriod(start: unknown, end: unknown, today: string): HistoryPeriod | null {
+  if (!isDateKey(start) || !isDateKey(end) || !start.endsWith("-01") || start > end || end >= today) return null;
+  const next = shiftDateKey(end, 1);
+  if (next !== today && !next.endsWith("-01")) return null;
+  const months = (Number(end.slice(0, 4)) - Number(start.slice(0, 4))) * 12
+    + Number(end.slice(5, 7)) - Number(start.slice(5, 7)) + 1;
+  return months <= 12 ? { start, end } : null;
+}
 
 /**
  * Each view has one exact query shape, matching `appointmentsApiUrls`. A billing continuation
@@ -61,11 +78,19 @@ export function readAppointmentsRequest(
       return query.personal === "1" ? { type: "personal" } : null;
     case "review":
       return query.review === "1" ? { type: "review" } : null;
-    case "continuity&end&start":
+    case "continuity":
+      return query.continuity === "current" ? { type: "currentContinuity" } : null;
+    case "continuity&end&start": {
+      if (query.continuity === "history") {
+        const period = historyPeriod(query.start, query.end, getPerthDateKey());
+        return period ? { type: "continuityHistory", period } : null;
+      }
+      const period = practicePeriod(query.start, query.end, getPerthDateKey());
+      return query.continuity === "1" && period ? { type: "continuity", period } : null;
+    }
     case "end&practice&start": {
       const period = practicePeriod(query.start, query.end, getPerthDateKey());
-      const type = keys === "continuity&end&start" ? "continuity" : "practice";
-      return query[type] === "1" && period ? { type, period } : null;
+      return query.practice === "1" && period ? { type: "practice", period } : null;
     }
     case "outstanding":
       return query.outstanding === "1" ? { type: "outstanding" } : null;

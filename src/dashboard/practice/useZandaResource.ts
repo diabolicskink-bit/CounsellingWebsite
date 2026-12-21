@@ -15,6 +15,8 @@ export type ZandaResource<Data> = {
   data: Data | undefined;
   explanation: string;
   retry: () => void;
+  /** Repeat a read while allowing the server to reuse records it already checked. */
+  reload: () => void;
   /** Child reads started by this result should also refresh their cached records. */
   refreshed: boolean;
 };
@@ -76,12 +78,17 @@ export default function useZandaResource<Data>(
   requestUrl: string | null,
   readData: (body: unknown) => Data | undefined,
   refreshOnLoad = false,
-  beginTrace?: (refresh: boolean) => RequestTrace,
+  { enabled = true, beginTrace }: {
+    enabled?: boolean;
+    beginTrace?: (refresh: boolean) => RequestTrace;
+  } = {},
 ): ZandaResource<Data> {
   const [loaded, setLoaded] = useState<LoadedResult<Data>>();
   const current = loaded?.requestUrl === requestUrl ? loaded.result : undefined;
 
   useEffect(() => {
+    // A hidden report can reuse its result on return without reading another set of pages.
+    if (!enabled) return;
     if (current && current.status !== "refresh") return;
     // Drop the previous request's data even if the next URL is invalid.
     if (!current) setLoaded(undefined);
@@ -115,7 +122,7 @@ export default function useZandaResource<Data>(
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [current, readData, requestUrl, refreshOnLoad, beginTrace]);
+  }, [current, readData, requestUrl, refreshOnLoad, beginTrace, enabled]);
 
   const status = requestUrl === null ? "error"
     : !current || current.status === "refresh" ? "loading" : current.status;
@@ -123,6 +130,7 @@ export default function useZandaResource<Data>(
   return {
     data: current?.status === "ready" ? current.data : undefined,
     explanation: current?.status === "error" ? explainZandaFailure(current.reason) : "",
+    reload: () => setLoaded(undefined),
     retry: () => {
       if (requestUrl) setLoaded({ requestUrl, result: { status: "refresh" } });
     },

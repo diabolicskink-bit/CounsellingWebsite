@@ -2,7 +2,7 @@
 
 **Vive Counselling · 17 December 2026**
 
-The [read-only server client](../../src/server/zanda/client.ts) supplies the practice schedule, review, [practice report](#practice-report), client pages, billing and [morning email](../reference/SYSTEM.md#morning-briefing) for one Australian practice. The separate [manual connection check](../../scripts/qa/check-zanda.mjs) requests at most one practice location and reads no client records.
+The [server client](../../src/server/zanda/client.ts) supplies the practice schedule, review, [practice report](#practice-report), client pages, billing and [morning email](../reference/SYSTEM.md#morning-briefing) for one Australian practice. Its only write is a confirmed [follow-up status](#follow-up-status) change. The separate [manual connection check](../../scripts/qa/check-zanda.mjs) requests at most one practice location and reads no client records.
 
 ## Where the connection belongs
 
@@ -15,7 +15,7 @@ scripts/qa/check-zanda.mjs    middleware.ts Basic Auth       scripts/dev/zandaPl
          |                             +----------+----------+
          |                                        v
          |                     api/analytics/appointments.ts
-         |                     validates the query, returns the contract or a failure category
+         |                     validates the request, returns the contract or a failure category
          | checkConnection()                      | named operation
          +------------------+---------------------+
                             v
@@ -25,7 +25,7 @@ scripts/qa/check-zanda.mjs    middleware.ts Basic Auth       scripts/dev/zandaPl
                             |
                   src/server/zanda/transport.ts
                   checks envelopes and applies each endpoint’s raw cache policy
-                            | GET over HTTPS
+                            | GET or client status PATCH over HTTPS
                             v
                   Zanda Australian API v1
 ```
@@ -38,7 +38,7 @@ Each [endpoint module](../../src/server/zanda/endpoints/index.ts) owns its reque
 | --- | --- |
 | [Appointments](../../src/server/zanda/endpoints/appointments.ts) | Read one booking, linked bookings, a Perth date range or a client’s history. Keep seconds for ordering and preserve unavailable links. |
 | [Personal appointments](../../src/server/zanda/endpoints/personalAppointments.ts) | Read active blocks by Perth start date from the [separate personal calendar endpoint](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json). The Overview schedule uses times and titles. The morning email uses only the start and title. |
-| [Profiles](../../src/server/zanda/endpoints/profiles.ts) | Read one or more client profiles. Separate the API ID from the number staff use and interpret names, contact details and custom fields. |
+| [Profiles](../../src/server/zanda/endpoints/profiles.ts) | Read client profiles, resolve active custom statuses and update a client’s status. Separate the API ID from the number staff use and interpret names, contact details and custom fields. |
 | [Invoices](../../src/server/zanda/endpoints/invoices.ts) | Read linked invoices, invoices by issue date, a practice batch or a client’s unpaid invoices. Calculate totals in cents and convert session timestamps to Perth time. |
 | [Payments](../../src/server/zanda/endpoints/payments.ts) | List active payments by inclusive [receipt dates](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json). Keep each payment once by ID and return only its date and signed cents. These pages are uncached. |
 | [Notes](../../src/server/zanda/endpoints/notes.ts) | List client or practice notes and read one note’s text fields. Leave attachments and drawings out. |
@@ -88,7 +88,36 @@ The [report service](../../src/server/zanda/services/practiceReport.ts) reads ac
 
 ## Client continuity
 
-The [continuity report](../../src/server/zanda/services/continuity.ts) uses the Practice appointment rules and [date picker](../../src/dashboard/practice/report/ReportPeriod.tsx). All matching uses a single linked Zanda profile. Only [counts and summary figures](../../src/shared/zanda/continuity.ts) leave the server. It reads two paginated appointment lists, one for both comparison periods and one for follow-up. It makes no per-client history requests.
+The [continuity dashboard](../../src/dashboard/practice/report/ContinuityPage.tsx) loads each view separately. All three use date-range reads and a single linked Zanda profile per client session of at least 30 minutes. They never request individual appointment histories. Only the `Initial Appointment` flag marks an initial session. Shared couples profiles count once.
+
+### Today
+
+The [current report](../../src/server/zanda/services/currentContinuity.ts) counts active clients over 42 Perth dates ending today and bookings over 42 dates beginning today, including sessions underway. Its six consecutive seven-day blocks include future clients. Forward coverage uses only clients who have attended in the active window.
+
+- **Worth reviewing** shows each client immediately after a completed session when no further booking appears in the diary. From the third Perth calendar day after the last completed visit, the row appears first with other highlighted clients. A new booking removes the row. Missing outcomes withhold suggestions.
+- Missed and cancelled appointments appear once their time passes. They retain the last completed visit as the starting point when available, otherwise their own date. The median of up to six intervals between distinct attendance dates gives context only. An older read extends the lookback to 180 days. A failure hides usual gaps while preserving the list. The owner judges whether a gap was planned.
+- Check profiles in priority order, including those with names on the booking. Limit new profile requests to 48 per load and start no further batches after 20 seconds. A page reload can reuse cached profiles to reach later clients. Unchecked appointments appear separately with dates and available links. Only checked review rows carry names.
+
+### Follow-up status
+
+Today and Overview exclude **On Hold** and **Closed** from their individual follow-up lists. Changes made directly in Zanda appear on a fresh read. A client who returns to Active can qualify again. The profile status has no effect on attendance or booking totals, historical results, billing or tasks for incomplete sessions.
+
+1. **Set status** opens a confirmation for one named client on Today. The dashboard sends a same-origin JSON `PATCH /api/analytics/appointments` containing the appointment ID, target label and a server-issued check bound to the Perth day, booking, profile ID, display name and current status. Hosted requests require dashboard authentication. Vite also requires a local loopback connection.
+2. The server rechecks the current diary and profile. A new booking, a different last appointment, a changed profile or an archived record stops the action. It resolves exactly one active matching label from `GET /api/v1/custom-statuses`, ignoring case and surrounding spaces.
+3. The only field sent to [Zanda’s client update endpoint](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json) at `PATCH /api/v1/client-profiles/clients/{id}` is `customStatusId`. After an attempt the server invalidates that profile in its local cache. The dashboard removes the row only after the response confirms the client, status ID and name. There is no automatic retry. Check uncertain outcomes directly in Zanda.
+
+### History
+
+The [history report](../../src/server/zanda/services/continuityHistory.ts) defaults to 12 calendar months through yesterday in Perth. It reads appointments and invoices in paginated windows of up to 120 days. Only aggregates reach the dashboard.
+
+- **Seen** counts clients with a completed session in the month. **Active** counts clients seen over the 42 dates ending at the monthly cutoff. **Back after a gap** counts those inactive at the start who attended without a flagged initial that month. **Became inactive** counts those active at the start and inactive at the cutoff. Inactivity alone cannot establish that counselling ended.
+- Income per client divides invoiced fees on completed linked sessions by distinct clients seen in the range. The [Practice invoice reader](../../src/server/zanda/services/reportInvoices.ts) checks invoice membership and attribution. Confirmed sessions without active invoices contribute zero fees. Missing checks suppress affected amounts, including when the invoice scan reaches 25 seconds from the start of the request.
+- Each client's first flagged completion within the selected dates starts follow-up, which can extend beyond those dates up to yesterday or day 365. Only complete 90-day observations with known outcomes contribute to the single-visit share, visit distribution, median first-to-last span and average fees per starter. A single visit spans zero days. A separate median covers repeat visits only.
+- The longer view reports time observed so far, including recent starts. Each milestone checks attendance in the 30 days ending on day 30, 60, 90, 180 or 365. Each denominator requires that entire window and known outcomes. Incomplete later reads preserve the monthly report.
+
+### Follow-up
+
+The [follow-up report](../../src/server/zanda/services/continuity.ts) uses the Practice [date picker](../../src/dashboard/practice/report/ReportPeriod.tsx). It reads two paginated appointment lists, one for both comparison periods and one for follow-up. Only [counts and summary figures](../../src/shared/zanda/continuity.ts) leave the server.
 
 - Group initial clients first. Split the remaining clients by whether they also attended in the preceding period. **Seen again** measures all clients seen in both periods, including anyone with a flagged initial session.
 - For each client take the first completed booking flagged `Initial Appointment` in each period. The [appointment response](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json) includes this label directly. Count subsequent completed sessions through day 28 after that booking. Second and third session rates require all 28 Perth days to have ended and outcomes to be available. Show early returns and pending second appointments separately.
@@ -102,13 +131,13 @@ The [review operation](../../src/server/zanda/services/practiceReview.ts) suppor
 - An ended client booking still `Pending`, `Confirmed`, `Arrived` or `Undetermined` has no outcome. Client pages prepare from the last `Completed` session, so this also keeps the next catch-up accurate.
 - A `Completed` booking of at least 30 minutes needs a completed clinical note linked to that appointment, and at least one linked invoice. Zanda's null invoice collection means none; a missing collection is unknown and not flagged. Shorter bookings, such as a free consult, are checked for an outcome only.
 - Personal appointments are ignored. The practice runs no group appointments, so the review has no group handling.
-- A client is unbooked when their latest ended, non-withdrawn booking is in the review period and no later booking exists through the end of the period ahead.
+- A client is unbooked when their latest ended, non-withdrawn booking is in the review period and no later booking exists through the end of the period ahead. Apply the [follow-up status](#follow-up-status) exclusions and report the count of unchecked profiles separately.
 
 Profiles are read, through the shared profile cache, only for clients the result names. The review uses the uncached notes listing to match clinical notes to appointments. The API IDs match the booking and client. Staff links use the [profile’s `clientNumber` and the draft’s `noteNumber`](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json) in `/Profile/{clientNumber}/Notes#cp{noteNumber}`. Without a unique matching draft and a valid note number, Overview omits the fragment. Without a single identifiable client and a valid client number, it keeps the client page link. This requires no note-detail request or note text.
 
 ## Credential boundary
 
-[Zanda permits one active key per practice](https://zandahealth.com/support/integrations/zanda-api/). That key can read clinical material and change records. Restricting the client to GET limits what Vive's code does. Anyone who obtains the key retains its wider privileges.
+[Zanda permits one active key per practice](https://zandahealth.com/support/integrations/zanda-api/). That key can read clinical material and change records. Vive restricts writes to the [follow-up status](#follow-up-status) operation. Anyone who obtains the key retains its wider privileges.
 
 | Context | Handling of `ZANDA_API_KEY` |
 | --- | --- |
@@ -173,6 +202,7 @@ Use the [client tests](../../tests/node/zanda/client.test.mjs), [client file tes
 - Verify that missing configuration makes zero requests. Check the exact destination, GET method, required headers, redirect policy and deadline with a fake key.
 - Exercise empty and populated pages, including a page with a next cursor. The connection check and a client's unpaid invoices read a single page each. The weekly list and a client's bookings and notes must follow valid cursors or fail if incomplete. Billing can resume after five pages.
 - Verify the private handler and local access checks, appointment identity, time boundaries, linked record failures and billing totals.
+- Exercise [status changes](../../tests/node/zanda/follow-up-status.test.mjs) with simulated responses. Check both lists, stale confirmations, the exact outgoing PATCH body and partial failures.
 - Simulate denied access, rate limiting with and without a delay, redirects, server failure and a stalled body. Assert the failure category and absence of retries.
 - Put distinct synthetic secrets and record values in headers, bodies and thrown errors. Confirm none appear in the result, console output or error stream.
 

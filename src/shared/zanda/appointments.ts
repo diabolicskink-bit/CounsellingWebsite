@@ -89,6 +89,7 @@ export type PracticeReview = {
   notesChecked: boolean;
   /** Most recently seen first. */
   unbooked: UnbookedClient[];
+  uncheckedStatuses: number;
   /** Ended individual bookings by outcome. Minutes are the total for completed sessions. */
   attendance: { completed: number; minutes: number; noShow: number; lateCancellation: number; cancelled: number };
 };
@@ -179,7 +180,7 @@ export function readPracticeReview(body: unknown): PracticeReview | undefined {
   const { since, until, sessions, notesChecked, unbooked, attendance } = review;
   if (!isDateKey(since) || !isDateKey(until) || since > until || typeof notesChecked !== "boolean"
     || !Array.isArray(sessions) || !sessions.every(isReviewSession)
-    || !Array.isArray(unbooked) || !unbooked.every(isUnbookedClient)
+    || !isCount(review.uncheckedStatuses) || !Array.isArray(unbooked) || !unbooked.every(isUnbookedClient)
     || !isRecord(attendance) || !["completed", "minutes", "noShow", "lateCancellation", "cancelled"]
       .every(key => isCount(attendance[key]))) return;
   return review as PracticeReview;

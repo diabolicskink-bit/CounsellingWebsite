@@ -6,6 +6,7 @@ import {
 import type { Appointment } from "../endpoints/appointments.ts";
 import type { ZandaResources } from "../endpoints/index.ts";
 import type { Note } from "../endpoints/notes.ts";
+import { excludedFromFollowUp } from "../endpoints/profiles.ts";
 import type { Result } from "../errors.ts";
 import { resolveLinked, toClientSummary } from "./agenda.ts";
 
@@ -123,9 +124,11 @@ export async function loadPracticeReview(zanda: ZandaResources): Promise<Result<
           noteTarget: noteTargetFor(clientId, clientNumber ?? null, drafts),
         };
       }),
-      unbooked: unbooked.map(({ clientId, booking }) => {
+      uncheckedStatuses: unbooked.filter(({ clientId }) => !profiles.has(clientId)).length,
+      unbooked: unbooked.flatMap(({ clientId, booking }) => {
         const profile = profiles.get(clientId);
-        return { client: profile ? toClientSummary(profile) : null, last: { id: booking.id, ...booking.fields } };
+        if (!profile || excludedFromFollowUp(profile.status)) return [];
+        return [{ client: toClientSummary(profile), last: { id: booking.id, ...booking.fields } }];
       }),
       attendance,
     },

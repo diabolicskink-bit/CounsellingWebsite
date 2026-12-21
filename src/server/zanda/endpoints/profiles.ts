@@ -1,5 +1,8 @@
 import { australianRegionLabels } from "../../../shared/australianRegions.ts";
+import { followUpStatuses, type FollowUpStatus } from "../../../shared/zanda/currentContinuity.ts";
 import { isRecord, parseZandaId } from "../../../shared/zanda/validation.ts";
+import { zandaFailure } from "../errors.ts";
+import { listPages } from "../pagination.ts";
 import type { ReadContext, ZandaTransport } from "../transport.ts";
 import { dateOf, linkedId, nameOf, optionalNumberOrText, optionalString, text } from "../values.ts";
 
@@ -131,13 +134,48 @@ function normalise(row: RawProfile) {
 
 export type Profile = ReturnType<typeof normalise>;
 
+export function excludedFromFollowUp(status: string | null) {
+  return followUpStatuses.some(label => label.toLowerCase() === status?.trim().toLowerCase());
+}
+
+type RawStatus = { id: number | string; isActive: boolean; name: string };
+
+function isStatus(row: Record<string, unknown>): row is RawStatus {
+  return linkedId(row) !== null && typeof row.isActive === "boolean" && !!text(row.name);
+}
+
 export function createProfiles(transport: ZandaTransport) {
   const profiles = transport.record({
     path: "client-profiles", accepts: isProfile, normalise,
     cache: { ttlSeconds: 120, maxEntries: 100 }, reusable: hasName,
   });
+  const statuses = transport.collection({ path: "custom-statuses", accepts: isStatus, normalise: row => row });
+
+  async function setStatus(context: ReadContext, clientId: number, status: FollowUpStatus) {
+    const list = await listPages(cursor => statuses(context, { isActive: "true" }, cursor));
+    if (list.type === "failed") return list;
+    const matches = list.records.filter(row => row.isActive && row.name.trim().toLowerCase() === status.toLowerCase());
+    const id = matches.length === 1 ? linkedId(matches[0]) : null;
+    if (!id) return { type: "status_unavailable" as const };
+
+    const result = await transport.updateClientStatus(context, clientId, id);
+    // A lost response can still mean a successful write. Never reuse the old profile.
+    profiles.invalidate(clientId);
+    if (result.type === "failed") return result;
+    const profile = isRecord(result.body) && result.body.data;
+    if (!isRecord(profile) || linkedId(profile) !== clientId || linkedId(profile.customStatus) !== id
+      || nameOf(profile.customStatus)?.toLowerCase() !== status.toLowerCase()) return zandaFailure("invalid_response");
+    return { type: "loaded" as const, status };
+  }
+
   return (context: ReadContext) => ({
     get: (clientId: number) => profiles.get(context, clientId),
-    getMany: (ids: readonly (number | null)[]) => profiles.getMany(context, ids),
+    getFresh: (clientId: number) => {
+      profiles.invalidate(clientId);
+      return profiles.get(context, clientId, true);
+    },
+    getMany: (ids: readonly (number | null)[], deadline?: number, maxReads?: number) =>
+      profiles.getMany(context, ids, deadline, maxReads),
+    setStatus: (clientId: number, status: FollowUpStatus) => setStatus(context, clientId, status),
   });
 }

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { Readable } from "node:stream";
 import { test } from "node:test";
 import { createAppointmentsHandler } from "../../../api/analytics/appointments.ts";
 import { createLocalAppointmentsMiddleware } from "../../../scripts/dev/zandaPlugin.ts";
@@ -21,7 +22,7 @@ const appointment = {
 };
 
 const review = {
-  since: "2026-12-04", until: "2027-02-12", sessions: [], notesChecked: true, unbooked: [],
+  since: "2026-12-04", until: "2027-02-12", sessions: [], notesChecked: true, unbooked: [], uncheckedStatuses: 0,
   attendance: { completed: 0, minutes: 0, noShow: 0, lateCancellation: 0, cancelled: 0 },
 };
 
@@ -204,7 +205,7 @@ test("other methods and queries are refused before Zanda is contacted", async ()
 
   const post = await invoke(handler, { method: "POST", query: {} });
   assert.equal(post.statusCode, 405);
-  assert.equal(post.headers.allow, "GET");
+  assert.equal(post.headers.allow, "GET, PATCH");
 
   for (const query of [
     { raw: "1" }, { id: "0" }, { id: "019" }, { id: "../client-profiles/42" },
@@ -301,4 +302,29 @@ test("each dashboard request URL reaches its operation through the local server"
   assert.deepEqual(calls, [
     ["list"], ["review"], ["outstanding"], ["billing", undefined], ["get", 19], ["client", 19, 42], ["note", 19, 42, 70],
   ]);
+});
+
+test("the dev adapter forwards bounded status JSON only from the local dashboard", async () => {
+  const changes = [];
+  const handler = createAppointmentsHandler(() => ({
+    async changeFollowUpStatus(change) {
+      changes.push(change);
+      return { type: "loaded", status: change.status };
+    },
+  }));
+  const body = { appointmentId: 12, status: "On Hold", statusCheck: "1".repeat(64) };
+  const patch = async (text, headers = {}) => {
+    const input = localRequest({ url: "/api/analytics/appointments", headers: {
+      "content-type": "application/json", origin: "http://127.0.0.1:5173", ...headers,
+    } });
+    const stream = Readable.from([Buffer.from(text.slice(0, 12)), Buffer.from(text.slice(12))]);
+    const { response } = await serveLocally(Object.assign(stream, input, { method: "PATCH" }), handler);
+    return response.statusCode;
+  };
+  assert.equal(await patch(JSON.stringify(body)), 200);
+  assert.equal(await patch(JSON.stringify(body), { origin: "https://elsewhere.test" }), 403);
+  assert.equal(await patch(JSON.stringify(body), { "sec-fetch-site": "cross-site" }), 403);
+  assert.equal(await patch("x".repeat(513)), 413);
+  assert.equal(await patch("{"), 400);
+  assert.deepEqual(changes, [body]);
 });

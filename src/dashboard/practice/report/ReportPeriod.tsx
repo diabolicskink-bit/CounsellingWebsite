@@ -18,7 +18,7 @@ export function useReportPeriod() {
 }
 
 type PeriodPickerProps = {
-  title: string;
+  title?: string;
   period: PracticePeriod;
   today: string;
   onChange: (start: string, end: string) => void;
@@ -52,7 +52,7 @@ function PeriodControls({ title, period, today, onChange }: PeriodPickerProps) {
   }
   return (
     <header className="practice-heading">
-      <h1>{title}</h1>
+      {title && <h1>{title}</h1>}
       <div className="practice-ranges">
         {options.map(option => <button key={option.label} type="button" aria-pressed={option === selected && !editing}
           onClick={() => apply(option.start, option.end)}>{option.label}</button>)}

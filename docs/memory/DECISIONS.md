@@ -22,6 +22,12 @@ Consequential decisions and milestones that help later work. Git retains detaile
 - When adding the first entry for a new month, move completed months to `archive/DECISIONS-YYYY-MM.md` and update the archive index. Preserve links to moved entries or update their incoming references.
 - Condense older history around decisions, outcomes and consequential transitions. Git preserves routine detail. Retain meaningful dates and tracker IDs; replace superseded pending statements with the recorded later outcome, and ensure unresolved work remains discoverable through its current owner. Routine log maintenance does not need its own milestone.
 
+## 2026-12-21 - Client Continuity
+
+- [Continuity](../plans/ZANDA-API-CONNECTIVITY.md#client-continuity) separates the current caseload, historical engagement and period follow-up. The owner uses invoiced fees for average income per client.
+- The owner follows up proactively. Show eligible clients without a next booking immediately after a completed session and give them more prominence after three days. The usual interval informs the owner's judgement without delaying a reminder.
+- The owner can mark a break or ending with [On Hold or Closed in Zanda](../plans/ZANDA-API-CONNECTIVITY.md#follow-up-status). This is the dashboard’s first write to Zanda. It requires individual confirmation and removes the client from follow-up on Today and Overview while preserving session tasks and reporting.
+
 ## 2026-12-17 - Practice Reporting
 
 - The [practice report](../plans/ZANDA-API-CONNECTIVITY.md#practice-report) compares complete Perth days. The owner confirmed both invoice items and client type distinguish individual and couples sessions. The report prefers the session's invoice item because a profile's current type may change.

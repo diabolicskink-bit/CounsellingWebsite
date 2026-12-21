@@ -6,7 +6,7 @@ import type { PracticeReview } from "../../shared/zanda/appointments";
 import type { OutstandingSummary } from "../../shared/zanda/billing";
 import { privateRoutePaths } from "../../app/routes";
 import { formatCents, clientPath, clientName, formatMinutes } from "../practice/appointmentFormat";
-import { formatDayLabel, relativeDay } from "../format";
+import { formatDayLabel, plural, relativeDay } from "../format";
 import type { ZandaResource } from "../practice/useZandaResource";
 
 function Unavailable({ status, explanation, retry, what }: Omit<ZandaResource<unknown>, "data"> & { what: string }) {
@@ -95,11 +95,14 @@ export function Caseload({ data: review, today, ...state }: ZandaResource<Practi
                 );
               })}
             </ul>
-          ) : <p className="overview-note">Everyone seen recently has a session booked.</p>}
+          ) : <p className="overview-note">No clients to follow up from the profiles checked.</p>}
+          {review.uncheckedStatuses > 0 && <p className="overview-note">
+            Couldn’t check the status of {plural(review.uncheckedStatuses, "client")}. Refresh to check again.
+          </p>}
           {unbooked.length > visibleClients && <button type="button" className="overview-more" onClick={() => setExpanded(!expanded)}>
             {expanded ? "Show fewer" : `Show ${unbooked.length - visibleClients} more`}
           </button>}
-          <p className="overview-footnote">Bookings checked through {formatDayLabel(review.until)}.</p>
+          <p className="overview-footnote">Bookings checked through {formatDayLabel(review.until)}. Excludes On Hold and Closed.</p>
         </>
       ) : <Unavailable {...state} what="caseload" />}
     </section>

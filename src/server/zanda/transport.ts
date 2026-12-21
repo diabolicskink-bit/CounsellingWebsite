@@ -19,7 +19,7 @@ export type ZandaDependencies = {
 };
 
 /** One shared stop signal for all linked reads in a dashboard operation. */
-export type ReadContext = { refresh?: boolean; blocked?: ZandaFailure };
+export type ReadContext = { refresh?: boolean; blocked?: ZandaFailure; reads?: number };
 type ResponseBody<T> = Result<{ body: T }>;
 
 type Endpoint<Raw extends Record<string, unknown>, Model> = {
@@ -79,7 +79,7 @@ export function createZandaTransport({ apiKey, fetch }: ZandaDependencies) {
     retryAt = Math.max(retryAt, Date.now() + (seconds === undefined ? rateWindowMs : seconds * 1000));
   }
 
-  async function fetchJson(url: URL, key: string): Promise<ResponseBody<unknown>> {
+  async function fetchJson(url: URL, key: string, customStatusId?: number): Promise<ResponseBody<unknown>> {
     const delay = reserveRequest();
     if (delay > 0) return { type: "failed", reason: "rate_limited", retryAfterSeconds: delay };
 
@@ -87,8 +87,10 @@ export function createZandaTransport({ apiKey, fetch }: ZandaDependencies) {
     const timer = setTimeout(() => controller.abort(), requestTimeoutMs);
     try {
       const response = await fetch(url.href, {
-        method: "GET",
+        method: customStatusId === undefined ? "GET" : "PATCH",
+        ...(customStatusId === undefined ? {} : { body: JSON.stringify({ customStatusId }) }),
         headers: {
+          ...(customStatusId === undefined ? {} : { "Content-Type": "application/json" }),
           Accept: mediaType,
           "X-API-Key": key,
           "X-Time-Zone": zandaTimeZone,
@@ -120,6 +122,14 @@ export function createZandaTransport({ apiKey, fetch }: ZandaDependencies) {
     }
   }
 
+  /** The only write supported by this transport. No caller-supplied path or extra profile fields. */
+  async function updateClientStatus(context: ReadContext, id: number, customStatusId: number) {
+    if (context.blocked) return context.blocked;
+    if (!key) return zandaFailure("configuration");
+    if (!isZandaId(id) || !isZandaId(customStatusId)) return zandaFailure("rejected");
+    return fetchJson(new URL(`${baseUrl}/client-profiles/clients/${id}`), key, customStatusId);
+  }
+
   /** Only validated raw JSON enters the cache. Each caller gets its own normalised model. */
   function reader<T>(
     policy: CachePolicy | undefined,
@@ -129,11 +139,12 @@ export function createZandaTransport({ apiKey, fetch }: ZandaDependencies) {
     const cache = policy && createRequestCache<ResponseBody<T>>(policy);
     if (cache) caches.push(cache);
 
-    return async (context: ReadContext, url: URL, idOrSize: number, live = false): Promise<ResponseBody<T>> => {
+    async function read(context: ReadContext, url: URL, idOrSize: number, live = false): Promise<ResponseBody<T>> {
       if (context.blocked) return context.blocked;
       if (!key) return zandaFailure("configuration");
       url.searchParams.sort();
       const load = async (): Promise<ResponseBody<T>> => {
+        context.reads = (context.reads ?? 0) + 1;
         const result = await fetchJson(url, key);
         if (result.type === "failed") return result;
         return accepts(result.body, idOrSize)
@@ -148,11 +159,12 @@ export function createZandaTransport({ apiKey, fetch }: ZandaDependencies) {
         context.blocked = result;
       }
       return result;
-    };
+    }
+    return { read, invalidate: (url: URL) => cache?.invalidate(url.href) };
   }
 
   function record<Raw extends Record<string, unknown>, Model>(endpoint: Endpoint<Raw, Model>) {
-    const read = reader<Resource<Raw>>(
+    const { read, invalidate } = reader<Resource<Raw>>(
       endpoint.cache,
       (body, id): body is Resource<Raw> => isResource(body, endpoint.accepts, id),
       ({ data }, query) => linkedId(data) !== null && (endpoint.reusable?.(data, query) ?? true),
@@ -164,24 +176,29 @@ export function createZandaTransport({ apiKey, fetch }: ZandaDependencies) {
       return result.type === "failed" ? result : { type: "loaded", record: endpoint.normalise(result.body.data) };
     }
 
-    /** Missing links are left out of the map. Stop launching batches on access or rate refusal. */
-    async function getMany(context: ReadContext, ids: readonly (number | null)[]) {
+    /** A cache hit or shared in-flight read leaves the caller's request budget available for later IDs. */
+    async function getMany(context: ReadContext, ids: readonly (number | null)[], deadline = Infinity, maxReads = Infinity) {
       const unique = [...new Set(ids.filter(isZandaId))];
       const records = new Map<number, Model>();
-      for (let start = 0; start < unique.length && !context.blocked; start += linkedRecordConcurrency) {
-        await Promise.all(unique.slice(start, start + linkedRecordConcurrency).map(async id => {
+      const limit = (context.reads ?? 0) + maxReads;
+      let start = 0;
+      while (start < unique.length && !context.blocked && Date.now() < deadline) {
+        const size = Math.min(linkedRecordConcurrency, limit - (context.reads ?? 0));
+        if (size <= 0) break;
+        await Promise.all(unique.slice(start, start + size).map(async id => {
           const result = await get(context, id);
           if (result.type === "loaded") records.set(id, result.record);
         }));
+        start += size;
       }
       return records;
     }
 
-    return { get, getMany };
+    return { get, getMany, invalidate: (id: number) => invalidate(new URL(`${baseUrl}/${endpoint.path}/${id}`)) };
   }
 
   function collection<Raw extends Record<string, unknown>, Model>(endpoint: Endpoint<Raw, Model>) {
-    const read = reader<Page<Raw>>(
+    const { read } = reader<Page<Raw>>(
       endpoint.cache,
       (body, size): body is Page<Raw> => isPage(body, endpoint.accepts, size),
       // Cursor walks should never combine snapshots from different loads.
@@ -202,7 +219,7 @@ export function createZandaTransport({ apiKey, fetch }: ZandaDependencies) {
     };
   }
 
-  return { record, collection, clearCache };
+  return { record, collection, updateClientStatus, clearCache };
 }
 
 export type ZandaTransport = ReturnType<typeof createZandaTransport>;

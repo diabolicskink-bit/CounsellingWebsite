@@ -2,13 +2,40 @@ import {
   billingCursorHeader, readAppointmentsRequest, zandaRefreshHeader, type AppointmentsApiFailure, type AppointmentsApiResponse,
 } from "../../src/shared/zanda/api.ts";
 import type { AnalyticsRequest, AnalyticsResponse } from "../../src/server/http/analytics.ts";
+import { getJsonPayloadBody, getJsonRequestBodyBlock, type BodyRequest } from "../../src/server/http/request-body.ts";
+import { getCrossSiteBlockReason } from "../../src/server/http/request-origin.ts";
+import { isStatusChange } from "../../src/shared/zanda/currentContinuity.ts";
 import { createZandaClient, type ZandaClient } from "../../src/server/zanda/client.ts";
 import type { ZandaFailure } from "../../src/server/zanda/errors.ts";
 
-type AppointmentsRequest = AnalyticsRequest & { headers?: Record<string, string | string[] | undefined> };
+type AppointmentsRequest = AnalyticsRequest & BodyRequest;
+export const statusBodyLimit = 512;
 
 function sendFailure(response: AnalyticsResponse, status: number, body: AppointmentsApiFailure) {
   return response.status(status).json(body);
+}
+
+async function changeStatus(request: AppointmentsRequest, response: AnalyticsResponse, getClient: () => ZandaClient) {
+  const { headers } = request;
+  if (headers?.["sec-fetch-site"] !== "same-origin" || !headers.origin || !headers.host
+    || getCrossSiteBlockReason(request, {}, { allowIpv6Loopback: true })) {
+    return sendFailure(response, 403, { error: "Use the dashboard to change a status." });
+  }
+  const block = getJsonRequestBodyBlock(request, statusBodyLimit);
+  if (block) return sendFailure(response, block.status, { error: "Invalid status request." });
+  const change = getJsonPayloadBody(request);
+  if (Object.keys(request.query ?? {}).length || !isStatusChange(change)) {
+    return sendFailure(response, 400, { error: "Invalid status request." });
+  }
+
+  const result = await getClient().changeFollowUpStatus(change);
+  if (result.type === "stale") return sendFailure(response, 409, { error: "Refresh the follow-up list." });
+  if (result.type === "status_unavailable") return sendFailure(response, 422, { error: "Status unavailable." });
+  if (result.type === "failed") {
+    return sendFailure(response, result.reason === "configuration" ? 503 : 502,
+      { error: "Status change unconfirmed.", reason: result.reason });
+  }
+  return response.status(200).json({ status: result.status });
 }
 
 /** Only the failure category reaches the owner; provider detail never leaves the Zanda client. */
@@ -41,8 +68,9 @@ function configuredClientProvider() {
 export function createAppointmentsHandler(getClient: () => ZandaClient = configuredClientProvider()) {
   return async function handler(request: AppointmentsRequest, response: AnalyticsResponse) {
     response.setHeader("Cache-Control", "private, no-store");
+    if (request.method === "PATCH") return changeStatus(request, response, getClient);
     if (request.method !== "GET") {
-      response.setHeader("Allow", "GET");
+      response.setHeader("Allow", "GET, PATCH");
       return sendFailure(response, 405, { error: "Method not allowed." });
     }
 
@@ -78,6 +106,10 @@ export function createAppointmentsHandler(getClient: () => ZandaClient = configu
         return send(response, client.getPracticeReport(selection.period, options), ({ report }) => ({ report }));
       case "continuity":
         return send(response, client.getContinuityReport(selection.period, options), ({ report }) => ({ report }));
+      case "currentContinuity":
+        return send(response, client.getCurrentContinuity(options), ({ report }) => ({ report }));
+      case "continuityHistory":
+        return send(response, client.getContinuityHistory(selection.period, options), ({ report }) => ({ report }));
     }
   };
 }
