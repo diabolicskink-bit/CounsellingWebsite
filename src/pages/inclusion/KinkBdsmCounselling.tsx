@@ -1,15 +1,16 @@
-import type { CSSProperties, ReactNode } from "react";
-import { ArrowRight } from "lucide-react";
+import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import Container from "../../components/Container";
 import ContactInvitation from "../../components/ContactInvitation";
 import { getRouteMetadata } from "../../app/routeMetadata";
 import { publicRoutePaths } from "../../app/routes";
 import useDocumentMetadata from "../../app/useDocumentMetadata";
-import { articleMetadata, getArticlePath } from "../../content/articles/manifest";
+import { getArticlePath, getPublishedArticle } from "../../content/articles/manifest";
 import "./specialist-sections.css";
 import "./kink-bdsm.css";
 import SpecialistCounsellingHero from "./SpecialistCounsellingHero";
+import SpecialistPortrait, { type SpecialistPortraitImage } from "./SpecialistPortrait";
+import SpecialistQuestions, { type SpecialistQuestion, type SpecialistReadingLink } from "./SpecialistQuestions";
 
 type TitledText = {
   title: string;
@@ -28,25 +29,8 @@ type SituationCard = {
   situations: TitledText[];
 };
 
-type Question = {
-  question: string;
-  answer: ReactNode;
-};
-
-type ReadingLink = {
-  href: string;
-  title: string;
-  description: string;
-};
-
 const pageMetadata = getRouteMetadata(publicRoutePaths.kinkBdsm);
-const kinkArticle = articleMetadata.find((article) => article.slug === "kink-aware-therapy");
-
-// The introduction refers to this article, so a missing entry should fail the prerendered build
-// rather than quietly drop the link.
-if (!kinkArticle) {
-  throw new Error("The Kink and BDSM page links to the kink-aware-therapy article, which is missing from the manifest.");
-}
+const kinkArticle = getPublishedArticle("kink-aware-therapy");
 
 const pageContent = {
   hero: {
@@ -70,7 +54,7 @@ const pageContent = {
       alt: "Joel Griffiths",
       width: 600,
       height: 690,
-    },
+    } satisfies SpecialistPortraitImage,
   },
   regular: {
     heading: "What “regular therapy” means.",
@@ -197,7 +181,7 @@ const pageContent = {
         answer:
           "You don’t have to take a website’s word for it. You can ask me direct questions, tell me what went wrong last time and take your time deciding what to share. The free 15-minute consult is a good place to start.",
       },
-    ] satisfies Question[],
+    ] satisfies SpecialistQuestion[],
     reading: {
       heading: "Further reading",
       links: [
@@ -212,7 +196,7 @@ const pageContent = {
           title: "Working with Joel",
           description: "My background, qualifications and how I work in counselling.",
         },
-      ] satisfies ReadingLink[],
+      ] satisfies SpecialistReadingLink[],
     },
   },
 };
@@ -227,23 +211,13 @@ export default function KinkBdsmCounselling() {
 
       <section className="site-section-warm" aria-labelledby="kink-introduction-heading">
         <Container className="kink-page__introduction">
-          <figure className="kink-page__portrait">
-            <div className="kink-page__portrait-frame">
-              <img
-                src={introduction.portrait.src}
-                alt={introduction.portrait.alt}
-                width={introduction.portrait.width}
-                height={introduction.portrait.height}
-                decoding="async"
-              />
-            </div>
-          </figure>
+          <SpecialistPortrait image={introduction.portrait} tilt="left" />
 
           <div className="kink-page__introduction-copy">
             <h2 className="specialist-title kink-page__introduction-title" id="kink-introduction-heading">
               {introduction.heading}
             </h2>
-            <p className="kink-page__standfirst">{introduction.standfirst}</p>
+            <p className="specialist-standfirst">{introduction.standfirst}</p>
             {introduction.body.map((paragraph) => (
               <p className="site-reading" key={paragraph}>{paragraph}</p>
             ))}
@@ -256,7 +230,7 @@ export default function KinkBdsmCounselling() {
           <h2 className="specialist-title kink-page__regular-title" id="kink-regular-heading">
             {regular.heading}
           </h2>
-          <p className="kink-page__standfirst kink-page__regular-lead">{regular.lead}</p>
+          <p className="specialist-standfirst kink-page__regular-lead">{regular.lead}</p>
           <p className="site-reading kink-page__regular-editing">{regular.editing}</p>
 
           {/* Illustrates the paragraph beside it: the real words struck out, the euphemisms written in. */}
@@ -276,7 +250,7 @@ export default function KinkBdsmCounselling() {
             </p>
           </figure>
 
-          <p className="kink-page__standfirst kink-page__regular-turn">{regular.turn}</p>
+          <p className="specialist-standfirst kink-page__regular-turn">{regular.turn}</p>
           <p className="site-reading kink-page__regular-close">{regular.close}</p>
         </Container>
       </section>
@@ -313,42 +287,12 @@ export default function KinkBdsmCounselling() {
         </Container>
       </section>
 
-      <section className="specialist-section-sage" aria-labelledby="kink-questions-heading">
-        <Container className="kink-page__questions">
-          <h2 className="specialist-title kink-page__questions-title" id="kink-questions-heading">
-            {questions.heading}
-          </h2>
-
-          <div className="kink-page__question-list">
-            {questions.items.map((item) => (
-              <details className="kink-page__question" key={item.question}>
-                <summary>
-                  <span>{item.question}</span>
-                  <span className="kink-page__question-marker" aria-hidden="true" />
-                </summary>
-                <p className="site-reading">{item.answer}</p>
-              </details>
-            ))}
-          </div>
-
-          <aside className="kink-page__reading" aria-labelledby="kink-reading-heading">
-            <h2 className="kink-page__reading-title" id="kink-reading-heading">{questions.reading.heading}</h2>
-            <ul className="kink-page__reading-list">
-              {questions.reading.links.map((link) => (
-                <li key={link.href}>
-                  <Link className="kink-page__reading-link" to={link.href}>
-                    <span className="kink-page__reading-link-text">
-                      <span className="kink-page__reading-link-title">{link.title}</span>
-                      <span className="kink-page__reading-link-description">{link.description}</span>
-                    </span>
-                    <ArrowRight size={18} aria-hidden="true" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </aside>
-        </Container>
-      </section>
+      <SpecialistQuestions
+        heading={questions.heading}
+        questions={questions.items}
+        reading={questions.reading}
+        surface="sage"
+      />
 
       <ContactInvitation />
     </main>

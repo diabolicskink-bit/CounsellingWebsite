@@ -143,7 +143,7 @@ Outside this palette: the private dashboard owns its visual tokens under [Analyt
 - `Contract`: Dark chocolate portrait material (`#6b5146`) for the outer frame around identified-person media.
 - `Boundary`: It is not a generic brown surface, action colour, or substitute for the site's green action tokens. Light text `#fcfcfa` on the panel has a 7.07:1 contrast ratio.
 - `Implementation`: Defined on `:root` in `src/design-system/foundations.css`.
-- `Verified consumers`: Home `.home-about__portrait`, Working with Joel `.working-with-joel-page__intro-note`, Kink and BDSM `.kink-page__portrait`, and ENM and polyamory `.enm-page__portrait`.
+- `Verified consumers`: Home `.home-about__portrait`, Working with Joel `.working-with-joel-page__intro-note`, and the Kink and BDSM and ENM and polyamory `<SpecialistPortrait />` (`.specialist-portrait`).
 - `Promoted`: 2026-08-05 — shared portrait-colour promotion under `DEBT-37`.
 
 ### `--portrait-frame`
@@ -151,7 +151,7 @@ Outside this palette: the private dashboard owns its visual tokens under [Analyt
 - `Contract`: Pale warm backing (`#e4d9cc`) immediately around identified-person imagery inside `--portrait-panel`.
 - `Boundary`: It is a non-text media material rather than a general page, card, or content surface.
 - `Implementation`: Defined on `:root` in `src/design-system/foundations.css`.
-- `Verified consumers`: Home `.home-about__portrait-frame`, Working with Joel `.working-with-joel-page__portrait-frame`, Kink and BDSM `.kink-page__portrait-frame`, and ENM and polyamory `.enm-page__portrait-frame`.
+- `Verified consumers`: Home `.home-about__portrait-frame`, Working with Joel `.working-with-joel-page__portrait-frame`, and `.specialist-portrait__frame` on the Kink and BDSM and ENM and polyamory pages.
 - `Promoted`: 2026-08-05 — shared portrait-colour promotion under `DEBT-37`.
 
 ### `--portrait-shadow`
@@ -159,7 +159,7 @@ Outside this palette: the private dashboard owns its visual tokens under [Analyt
 - `Contract`: Deep chocolate (`#201511`, channel `--portrait-shadow-rgb`) used only translucently for the borders, rings, shadows and interaction tints of portrait media.
 - `Boundary`: It belongs to the portrait materials and is not a general shadow colour; dark-green surfaces use `--cedar-dark` and light surfaces `--ink`.
 - `Implementation`: Defined on `:root` in `src/design-system/foundations.css`.
-- `Verified consumers`: Home `.home-about__portrait`, its frame and link; Working with Joel `.working-with-joel-page__intro-note` and its portrait frame; Kink and BDSM `.kink-page__portrait`; and ENM and polyamory `.enm-page__portrait`.
+- `Verified consumers`: Home `.home-about__portrait`, its frame and link; Working with Joel `.working-with-joel-page__intro-note` and its portrait frame; and `.specialist-portrait` on the Kink and BDSM and ENM and polyamory pages.
 - `Promoted`: 2026-10-17 — owner-authorized site palette promotion under `DEBT-37`.
 
 ### `--portrait-footer-tint`

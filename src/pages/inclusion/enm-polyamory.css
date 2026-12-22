@@ -2,18 +2,6 @@
   background: var(--section-warm);
 }
 
-/* Serif opening paragraphs. Two classes outrank the global .site-page paragraph colour. */
-.enm-page .enm-page__standfirst {
-  max-width: 34ch;
-  color: var(--ink);
-  font-family: var(--font-serif);
-  font-size: clamp(1.38rem, 1.95vw, 1.62rem);
-  font-weight: 500;
-  letter-spacing: -0.012em;
-  line-height: 1.32;
-  text-wrap: pretty;
-}
-
 /* Who's coming to therapy: choose one, as a couple or more, and see what that looks like. */
 
 .enm-page__arrangements-header {
@@ -208,6 +196,12 @@
   text-decoration-color: currentColor;
 }
 
+.enm-page__arrangement-sessions a:focus-visible {
+  border-radius: 2px;
+  outline: 3px solid rgb(var(--cedar-rgb) / 0.4);
+  outline-offset: 3px;
+}
+
 .enm-page__arrangement-situations {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -242,7 +236,7 @@
   text-wrap: pretty;
 }
 
-/* No side to take: the stance beside a portrait, tilted the other way to the kink page's. */
+/* No side to take: the stance beside a portrait that leans the other way to the kink page's. */
 
 .enm-page__stance {
   display: grid;
@@ -251,31 +245,10 @@
   align-items: center;
 }
 
-.enm-page__portrait {
+/* The portrait comes first in the markup so it leads on narrow screens; wide screens move it right. */
+.enm-page__stance-portrait {
   grid-column: 2;
   grid-row: 1;
-  margin: 0;
-  padding: clamp(12px, 1.3vw, 16px);
-  border: 1px solid rgb(var(--portrait-shadow-rgb) / 0.32);
-  background: var(--portrait-panel);
-  box-shadow:
-    0 24px 54px rgb(var(--portrait-shadow-rgb) / 0.16),
-    0 5px 12px rgb(var(--portrait-shadow-rgb) / 0.1);
-  transform: rotate(1.5deg);
-}
-
-.enm-page__portrait-frame {
-  overflow: hidden;
-  aspect-ratio: 4 / 4.6;
-  padding: 1px;
-  border: 1px solid rgb(var(--chalk-rgb) / 0.74);
-  background: var(--portrait-frame);
-}
-
-.enm-page__portrait-frame img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
 }
 
 .enm-page__stance-copy {
@@ -295,171 +268,10 @@
   text-wrap: pretty;
 }
 
-/* Declared after the standfirst so its deep green wins at the same specificity. */
-.enm-page .enm-page__stance-close {
+.enm-page__stance-close {
+  --specialist-standfirst-color: var(--cedar-dark);
+
   margin-top: 8px;
-  color: var(--cedar-dark);
-}
-
-/* Questions: disclosure answers beside a quiet further-reading column. Both titles share the
-   first row and both lists start on the same rule in the second, through the reading subgrid. */
-
-.enm-page__questions {
-  display: grid;
-  grid-template-areas:
-    "title reading"
-    "list reading";
-  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.65fr);
-  gap: 36px clamp(56px, 7vw, 110px);
-  align-items: start;
-}
-
-.enm-page__questions-title {
-  grid-area: title;
-  align-self: last baseline;
-}
-
-.enm-page__question-list {
-  grid-area: list;
-  border-top: 1px solid var(--line);
-}
-
-.enm-page__question {
-  border-bottom: 1px solid var(--line);
-}
-
-.enm-page__question summary {
-  display: flex;
-  gap: 24px;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 64px;
-  padding: 18px 0;
-  color: var(--ink);
-  font-family: var(--font-serif);
-  font-size: clamp(1.14rem, 1.45vw, 1.3rem);
-  font-weight: 500;
-  line-height: 1.3;
-  list-style: none;
-  cursor: pointer;
-}
-
-.enm-page__question summary::-webkit-details-marker {
-  display: none;
-}
-
-.enm-page__question summary:hover {
-  color: var(--cedar);
-}
-
-.enm-page__question summary:focus-visible {
-  border-radius: 2px;
-  outline: 3px solid rgb(var(--cedar-rgb) / 0.4);
-  outline-offset: 4px;
-}
-
-/* A plus that turns into a minus when the answer is open. */
-.enm-page__question-marker {
-  position: relative;
-  flex: 0 0 auto;
-  width: 14px;
-  height: 14px;
-}
-
-.enm-page__question-marker::before,
-.enm-page__question-marker::after {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  width: 14px;
-  height: 2px;
-  background: var(--cedar);
-  content: "";
-  transform: translateY(-50%);
-}
-
-.enm-page__question-marker::after {
-  transform: translateY(-50%) rotate(90deg);
-}
-
-.enm-page__question[open] .enm-page__question-marker::after {
-  transform: translateY(-50%);
-}
-
-.enm-page__question p {
-  max-width: 62ch;
-  padding: 0 38px 24px 0;
-  text-wrap: pretty;
-}
-
-.enm-page__reading {
-  display: grid;
-  grid-area: reading;
-  grid-template-rows: subgrid;
-}
-
-.enm-page__reading-title {
-  align-self: last baseline;
-  font-size: clamp(1.4rem, 1.9vw, 1.65rem);
-  letter-spacing: -0.015em;
-  line-height: 1.15;
-}
-
-/* Sits at the top of its row so opening answers in the taller question list doesn't stretch it. */
-.enm-page__reading-list {
-  display: grid;
-  align-self: start;
-  margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--line);
-  list-style: none;
-}
-
-.enm-page__reading-list li {
-  border-bottom: 1px solid var(--line);
-}
-
-.enm-page__reading-link {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 20px;
-  align-items: center;
-  padding: 18px 0 20px;
-  color: var(--cedar-dark);
-}
-
-.enm-page__reading-link-text {
-  display: grid;
-  gap: 4px;
-}
-
-.enm-page__reading-link-title {
-  font-family: var(--font-serif);
-  font-size: clamp(1.08rem, 1.3vw, 1.18rem);
-  font-weight: 500;
-  line-height: 1.25;
-}
-
-.enm-page__reading-link-description {
-  color: var(--muted);
-  font-size: var(--type-small);
-  line-height: 1.5;
-}
-
-.enm-page__reading-link:is(:hover, :focus-visible) {
-  color: var(--cedar);
-}
-
-.enm-page__reading-link:is(:hover, :focus-visible) .enm-page__reading-link-title {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.2em;
-}
-
-.enm-page__reading-link:focus-visible {
-  border-radius: 2px;
-  outline: 3px solid rgb(var(--cedar-rgb) / 0.4);
-  outline-offset: 5px;
 }
 
 @media (max-width: 980px) {
@@ -500,33 +312,9 @@
     gap: 40px;
     align-items: start;
   }
-
-  .enm-page__questions {
-    grid-template-areas:
-      "title"
-      "list"
-      "reading";
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 32px;
-  }
-
-  .enm-page__question-list,
-  .enm-page__reading {
-    max-width: 70ch;
-  }
-
-  .enm-page__reading {
-    grid-template-rows: none;
-    gap: 18px;
-    margin-top: 24px;
-  }
 }
 
 @media (max-width: 700px) {
-  .enm-page .enm-page__standfirst {
-    font-size: 1.3rem;
-  }
-
   .enm-page__arrangements-title,
   .enm-page__stance-title {
     max-width: 13ch;
@@ -567,35 +355,16 @@
     gap: 36px;
   }
 
-  .enm-page__portrait,
+  .enm-page__stance-portrait,
   .enm-page__stance-copy {
     grid-column: 1;
     grid-row: auto;
   }
-
-  .enm-page__portrait {
-    width: min(68%, 260px);
-  }
-
-  .enm-page__question summary {
-    gap: 18px;
-  }
-
-  .enm-page__question p {
-    padding-right: 0;
-  }
-
-  .enm-page__reading-link {
-    gap: 18px;
-  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .enm-page__option,
-  .enm-page__question summary,
-  .enm-page__reading-link {
+  .enm-page__option {
     transition:
-      color 160ms ease,
       background-color 160ms ease,
       border-color 160ms ease;
   }
@@ -604,14 +373,5 @@
     transition:
       fill 180ms ease,
       stroke 180ms ease;
-  }
-
-  .enm-page__question-marker::after,
-  .enm-page__reading-link svg {
-    transition: transform 180ms ease;
-  }
-
-  .enm-page__reading-link:is(:hover, :focus-visible) svg {
-    transform: translateX(4px);
   }
 }

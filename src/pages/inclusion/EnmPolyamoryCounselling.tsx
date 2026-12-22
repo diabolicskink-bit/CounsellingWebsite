@@ -1,15 +1,16 @@
 import type { ReactNode } from "react";
-import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import Container from "../../components/Container";
 import ContactInvitation from "../../components/ContactInvitation";
 import { getRouteMetadata } from "../../app/routeMetadata";
 import { publicRoutePaths } from "../../app/routes";
 import useDocumentMetadata from "../../app/useDocumentMetadata";
-import { articleMetadata, getArticlePath } from "../../content/articles/manifest";
+import { getArticlePath, getPublishedArticle } from "../../content/articles/manifest";
 import "./specialist-sections.css";
 import "./enm-polyamory.css";
 import SpecialistCounsellingHero from "./SpecialistCounsellingHero";
+import SpecialistPortrait, { type SpecialistPortraitImage } from "./SpecialistPortrait";
+import SpecialistQuestions, { type SpecialistQuestion, type SpecialistReadingLink } from "./SpecialistQuestions";
 
 type TitledText = {
   title: string;
@@ -34,25 +35,8 @@ type Constellation = {
   links: Array<[from: number, to: number]>;
 };
 
-type Question = {
-  question: string;
-  answer: ReactNode;
-};
-
-type ReadingLink = {
-  href: string;
-  title: string;
-  description: string;
-};
-
 const pageMetadata = getRouteMetadata(publicRoutePaths.enmPolyamory);
-const enmArticle = articleMetadata.find((article) => article.slug === "why-people-choose-ethical-non-monogamy");
-
-// The page links to this article, so a missing entry should fail the prerendered build rather than
-// quietly drop the link.
-if (!enmArticle) {
-  throw new Error("The ENM page links to the why-people-choose-ethical-non-monogamy article, which is missing from the manifest.");
-}
+const enmArticle = getPublishedArticle("why-people-choose-ethical-non-monogamy");
 
 const pageContent = {
   hero: {
@@ -144,7 +128,7 @@ const pageContent = {
       alt: "Joel Griffiths",
       width: 600,
       height: 690,
-    },
+    } satisfies SpecialistPortraitImage,
   },
   questions: {
     heading: "Questions",
@@ -174,7 +158,7 @@ const pageContent = {
         answer:
           "You don’t have to take a website’s word for it. You can ask me direct questions, tell me what happened last time and take your time deciding what to share. The free 15-minute consult is a good place to start.",
       },
-    ] satisfies Question[],
+    ] satisfies SpecialistQuestion[],
     reading: {
       heading: "Further reading",
       links: [
@@ -188,7 +172,7 @@ const pageContent = {
           title: "Working with Joel",
           description: "My background, qualifications and how I work in counselling.",
         },
-      ] satisfies ReadingLink[],
+      ] satisfies SpecialistReadingLink[],
     },
   },
 };
@@ -260,67 +244,27 @@ export default function EnmPolyamoryCounselling() {
 
       <section className="specialist-section-sage" aria-labelledby="enm-stance-heading">
         <Container className="enm-page__stance">
-          <figure className="enm-page__portrait">
-            <div className="enm-page__portrait-frame">
-              <img
-                src={stance.portrait.src}
-                alt={stance.portrait.alt}
-                width={stance.portrait.width}
-                height={stance.portrait.height}
-                decoding="async"
-              />
-            </div>
-          </figure>
+          <SpecialistPortrait image={stance.portrait} tilt="right" className="enm-page__stance-portrait" />
 
           <div className="enm-page__stance-copy">
             <h2 className="specialist-title enm-page__stance-title" id="enm-stance-heading">
               {stance.heading}
             </h2>
-            <p className="enm-page__standfirst">{stance.standfirst}</p>
+            <p className="specialist-standfirst">{stance.standfirst}</p>
             {stance.body.map((paragraph) => (
               <p className="site-reading" key={paragraph}>{paragraph}</p>
             ))}
-            <p className="enm-page__standfirst enm-page__stance-close">{stance.close}</p>
+            <p className="specialist-standfirst enm-page__stance-close">{stance.close}</p>
           </div>
         </Container>
       </section>
 
-      <section className="site-section-warm" aria-labelledby="enm-questions-heading">
-        <Container className="enm-page__questions">
-          <h2 className="specialist-title enm-page__questions-title" id="enm-questions-heading">
-            {questions.heading}
-          </h2>
-
-          <div className="enm-page__question-list">
-            {questions.items.map((item) => (
-              <details className="enm-page__question" key={item.question}>
-                <summary>
-                  <span>{item.question}</span>
-                  <span className="enm-page__question-marker" aria-hidden="true" />
-                </summary>
-                <p className="site-reading">{item.answer}</p>
-              </details>
-            ))}
-          </div>
-
-          <aside className="enm-page__reading" aria-labelledby="enm-reading-heading">
-            <h2 className="enm-page__reading-title" id="enm-reading-heading">{questions.reading.heading}</h2>
-            <ul className="enm-page__reading-list">
-              {questions.reading.links.map((link) => (
-                <li key={link.href}>
-                  <Link className="enm-page__reading-link" to={link.href}>
-                    <span className="enm-page__reading-link-text">
-                      <span className="enm-page__reading-link-title">{link.title}</span>
-                      <span className="enm-page__reading-link-description">{link.description}</span>
-                    </span>
-                    <ArrowRight size={18} aria-hidden="true" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </aside>
-        </Container>
-      </section>
+      <SpecialistQuestions
+        heading={questions.heading}
+        questions={questions.items}
+        reading={questions.reading}
+        surface="warm"
+      />
 
       <ContactInvitation />
     </main>
