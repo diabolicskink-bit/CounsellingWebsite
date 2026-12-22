@@ -11,15 +11,7 @@ test.describe("progressive enhancement", () => {
   test.use({ javaScriptEnabled: false });
 
   test("submits a consult through the native form without JavaScript", async ({ page }) => {
-    let submittedMethod = "";
-    await page.route("**/api/enquiry", async (route) => {
-      submittedMethod = route.request().method();
-      await route.fulfill({
-        body: "<!doctype html><html><body><h1>Native submission received</h1></body></html>",
-        contentType: "text/html",
-        status: 200,
-      });
-    });
+    await page.route("**/api/enquiry", route => route.fulfill({ contentType: "text/html", body: "Received" }));
     await page.goto("/contact");
 
     const form = page.getByRole("form");
@@ -30,40 +22,47 @@ test.describe("progressive enhancement", () => {
     await form.locator('[name="availability"]').fill("Weekday afternoons");
     await form.locator('[name="mobile"]').fill("0412 345 678");
     await form.locator('[name="timeZone"]').selectOption("AWST");
-    await form.locator('button[type="submit"]').click();
+    const submission = page.waitForRequest("**/api/enquiry");
+    await form.locator('button[type="submit"]').press("Enter");
 
-    await expect(page.getByRole("heading", { name: "Native submission received" })).toBeVisible();
-    expect(submittedMethod).toBe("POST");
+    const request = await submission;
+    expect(request.method()).toBe("POST");
+    expect(request.postDataJSON()).toMatchObject({
+      contactPath: "consult", email: "alex@example.com", availability: "Weekday afternoons",
+      mobile: "0412 345 678", timeZone: "AWST",
+    });
   });
 });
 
 test.describe("enquiry form", () => {
   test("prevents duplicate sends and focuses a successful response", async ({ page }) => {
-    let releaseRequest: (() => void) | undefined;
     let requestCount = 0;
-    await page.route("**/api/enquiry", async (route) => {
-      requestCount += 1;
-      await new Promise<void>((resolve) => { releaseRequest = resolve; });
-      await route.fulfill({ body: JSON.stringify({ ok: true }), contentType: "application/json", status: 200 });
+    let releaseRequest!: () => void;
+    const pending = new Promise<void>(resolve => { releaseRequest = resolve; });
+    await page.route("**/api/enquiry", async route => {
+      requestCount++;
+      await pending;
+      await route.fulfill({ json: { ok: true } });
     });
     await page.goto("/contact");
 
     const form = page.getByRole("form");
     await completeQuestionEnquiry(form);
-    await form.locator('button[type="submit"]').click();
-    await form.evaluate((element) => (element as HTMLFormElement).requestSubmit());
-    await expect.poll(() => requestCount).toBe(1);
-    releaseRequest?.();
+    const submit = form.locator('button[type="submit"]');
+    await submit.click();
+    await expect(submit).toBeDisabled();
+    await form.evaluate(element => (element as HTMLFormElement).requestSubmit());
+    releaseRequest();
 
     const success = page.getByRole("status");
     await expect(success).toBeVisible();
     await expect(success).toBeFocused();
+    expect(requestCount).toBe(1);
   });
 
   test("shows a safe public error without technical details", async ({ page }) => {
     await page.route("**/api/enquiry", async (route) => route.fulfill({
-      body: JSON.stringify({ details: "Missing Vercel env vars: RESEND_API_KEY.", error: "Email delivery is not configured yet." }),
-      contentType: "application/json",
+      json: { details: "Missing RESEND_API_KEY", error: "Provider configuration failed." },
       status: 502,
     }));
     await page.goto("/contact");
@@ -74,6 +73,6 @@ test.describe("enquiry form", () => {
 
     const alert = form.getByRole("alert");
     await expect(alert).toBeVisible();
-    await expect(alert).not.toContainText("RESEND_API_KEY");
+    await expect(alert).not.toContainText(/RESEND_API_KEY|Provider configuration/);
   });
 });

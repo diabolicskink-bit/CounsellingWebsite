@@ -1,9 +1,10 @@
 import { lazy, Suspense, useLayoutEffect, type ComponentType } from "react";
-import { Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import ScrollToTop from "./ScrollToTop";
 import Layout from "../components/Layout";
 import { articleRedirects, getArticlePath } from "../content/articles/manifest";
-import { devRoutePaths, privateRoutePaths, publicRedirectRoutes, publicRoutePaths } from "../data/routes";
+import { dashboardRoutes } from "../dashboard/routes";
+import { devRoutes } from "../dev/routes";
 import Contact from "../pages/contact/Contact";
 import CrisisSupport from "../pages/crisis-support/CrisisSupport";
 import EnmPolyamoryCounselling from "../pages/inclusion/EnmPolyamoryCounselling";
@@ -14,9 +15,10 @@ import LgbtqiaCounselling from "../pages/inclusion/LgbtqiaCounselling";
 import NotFound from "../pages/not-found/NotFound";
 import PrivacyPolicy from "../pages/privacy-policy/PrivacyPolicy";
 import WorkingWithJoel from "../pages/working-with-joel/WorkingWithJoel";
-import { hasThirdPartyAnalyticsLoaded } from "../tracking/analytics";
-import SiteAnalytics from "../tracking/SiteAnalytics";
-import VisitRecorder from "../tracking/VisitRecorder";
+import { hasThirdPartyAnalyticsLoaded } from "../tracking/third-party/analytics";
+import SiteAnalytics from "../tracking/third-party/SiteAnalytics";
+import VisitRecorder from "../tracking/visits/VisitRecorder";
+import { publicRedirectRoutes, publicRoutePaths } from "./routes";
 
 export type ArticlePageComponents = Readonly<{
   Index: ComponentType;
@@ -28,79 +30,6 @@ export type AppProps = {
   initialRenderAt: string;
 };
 
-type LazyRoute = Readonly<{
-  path: string;
-  Page: ComponentType;
-}>;
-
-const analyticsRoutes: readonly LazyRoute[] = [
-  {
-    path: privateRoutePaths.analytics,
-    Page: lazy(() => import("../pages/analytics/DailyAnalyticsPage")),
-  },
-  {
-    path: privateRoutePaths.analyticsEnquiries,
-    Page: lazy(() => import("../pages/analytics/EnquiriesAnalyticsPage")),
-  },
-  {
-    path: privateRoutePaths.analyticsExcluded,
-    Page: lazy(() => import("../pages/analytics/ExcludedAnalyticsPage")),
-  },
-  {
-    path: privateRoutePaths.analyticsJourney,
-    Page: lazy(() => import("../pages/analytics/VisitorJourneyPage")),
-  },
-  {
-    path: privateRoutePaths.analyticsKeywords,
-    Page: lazy(() => import("../pages/analytics/KeywordsAnalyticsPage")),
-  },
-  {
-    path: privateRoutePaths.analyticsPageViews,
-    Page: lazy(() => import("../pages/analytics/PageViewsAnalyticsPage")),
-  },
-  {
-    path: privateRoutePaths.analyticsReferrers,
-    Page: lazy(() => import("../pages/analytics/ReferrersAnalyticsPage")),
-  },
-];
-
-const devRoutes: readonly LazyRoute[] = import.meta.env.DEV
-  ? [
-      {
-        path: devRoutePaths.articleEditor,
-        Page: lazy(() => import("../pages/dev/article-editor/ArticleEditor")),
-      },
-      {
-        path: devRoutePaths.codexTestBed,
-        Page: lazy(() => import("../pages/dev/test-beds/CodexTB")),
-      },
-      {
-        path: devRoutePaths.designSystem,
-        Page: lazy(() => import("../pages/dev/design-system/DesignSystem")),
-      },
-      {
-        path: devRoutePaths.designSystemComponents,
-        Page: lazy(() => import("../pages/dev/design-system/DesignSystemComponents")),
-      },
-      {
-        path: devRoutePaths.designSystemFoundations,
-        Page: lazy(() => import("../pages/dev/design-system/DesignSystemFoundations")),
-      },
-      {
-        path: devRoutePaths.designSystemPatterns,
-        Page: lazy(() => import("../pages/dev/design-system/DesignSystemPatterns")),
-      },
-      {
-        path: devRoutePaths.documents,
-        Page: lazy(() => import("../pages/dev/documents/Documents")),
-      },
-      {
-        path: devRoutePaths.opusTestBed,
-        Page: lazy(() => import("../pages/dev/test-beds/OpusTB")),
-      },
-    ]
-  : [];
-
 function LazyPage({ Page }: { Page: ComponentType }) {
   return (
     <Suspense fallback={null}>
@@ -109,9 +38,11 @@ function LazyPage({ Page }: { Page: ComponentType }) {
   );
 }
 
+const DashboardWorkspace = lazy(() => import("../dashboard/DashboardWorkspace"));
+
 // Private pages must never share a document with third-party trackers, so arriving here by
 // client-side navigation from a tracked public page forces a full load of a clean document.
-function AnalyticsRoute() {
+function DashboardRoute() {
   const requiresCleanDocument = hasThirdPartyAnalyticsLoaded();
 
   useLayoutEffect(() => {
@@ -126,7 +57,7 @@ function AnalyticsRoute() {
 
   return (
     <Suspense fallback={null}>
-      <Outlet />
+      <DashboardWorkspace />
     </Suspense>
   );
 }
@@ -136,8 +67,8 @@ export default function App({ articlePages, initialRenderAt }: AppProps) {
     <>
       <ScrollToTop />
       <Routes>
-        <Route element={<AnalyticsRoute />}>
-          {analyticsRoutes.map(({ path, Page }) => (
+        <Route element={<DashboardRoute />}>
+          {dashboardRoutes.map(({ path, Page }) => (
             <Route key={path} path={path} element={<Page />} />
           ))}
         </Route>

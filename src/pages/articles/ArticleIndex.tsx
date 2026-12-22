@@ -6,9 +6,9 @@ import {
   formatArticleDate,
   getArticlePath,
 } from "../../content/articles/manifest";
-import { getRouteMetadata } from "../../data/routeMetadata";
-import { publicRoutePaths } from "../../data/routes";
-import useDocumentMetadata from "../../hooks/useDocumentMetadata";
+import { getRouteMetadata } from "../../app/routeMetadata";
+import { publicRoutePaths } from "../../app/routes";
+import useDocumentMetadata from "../../app/useDocumentMetadata";
 import "./article-index.css";
 
 const articlesMetadata = getRouteMetadata(publicRoutePaths.articles);

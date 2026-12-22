@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import Container from "../../components/Container";
-import { publicRoutePaths } from "../../data/routes";
+import { publicRoutePaths } from "../../app/routes";
 import { formatArticleDate, type ArticleMetadata } from "../../content/articles/manifest";
 
 type ArticleHeroProps = Readonly<{

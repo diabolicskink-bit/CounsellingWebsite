@@ -1,0 +1,41 @@
+.continuity-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+.continuity-metrics span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: .85rem;
+  color: var(--report-muted);
+  font-weight: 640;
+}
+.continuity-metrics strong {
+  display: block;
+  font-size: clamp(1.8rem, 3.3vw, 2.55rem);
+  letter-spacing: -.045em;
+  line-height: 1.12;
+  margin: 6px 0;
+}
+.continuity-track { background: #e6e6f2; border-radius: 6px; }
+.continuity-track i, .continuity-bars i { display: block; height: 10px; background: var(--report-purple); border-radius: 6px; }
+.continuity-bars { display: grid; gap: 12px; margin: 23px 0; }
+.continuity-bars > div {
+  display: grid;
+  grid-template-columns: 95px minmax(0, 1fr) 76px;
+  align-items: center;
+  gap: 10px;
+  font-size: .85rem;
+  min-height: 24px;
+}
+.continuity-bars strong { text-align: right; }
+.continuity-bars small { display: inline; margin-left: 3px; }
+.continuity-bars .continuity-track { background: #eaf2ee; }
+.continuity-bars .continuity-track i { background: var(--mint); }
+
+@media (max-width: 760px) {
+  .continuity-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 10px; }
+  .continuity-metrics span { font-size: .77rem; }
+  .continuity-bars > div { grid-template-columns: 80px minmax(0, 1fr) 69px; gap: 6px; font-size: .8rem; }
+}

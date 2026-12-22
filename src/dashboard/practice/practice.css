@@ -1,0 +1,97 @@
+.practice-report {
+  --mint: #178568;
+  --coral: #db6574;
+  --lavender: #d1cef9;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.practice-report :is(h1, h2, p) { margin: 0; }
+.practice-report small { display: block; color: var(--report-muted); font-weight: 520; font-size: .78rem; }
+.practice-report h2 { font-size: 1.12rem; font-weight: 730; letter-spacing: -.025em; }
+.practice-report h2 svg { color: var(--report-purple-dark); }
+.practice-report :is(button, input) {
+  border: 1px solid var(--report-line);
+  border-radius: 9px;
+  color: var(--report-ink);
+  background: white;
+  font-size: .84rem;
+  padding: 8px 12px;
+}
+.practice-report button { font-weight: 650; cursor: pointer; }
+.practice-report button:disabled { opacity: .4; cursor: default; }
+.practice-report button:hover:not(:disabled) { border-color: var(--report-purple); }
+.practice-heading, .practice-dates, .practice-ranges, .practice-heading form, .practice-line,
+.practice-report h2, .practice-report a, .practice-status, .practice-heading button,
+.practice-legend, .practice-legend span, .practice-measures button > span, .practice-highlight {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.practice-heading, .practice-heading form, .practice-dates, .practice-line, .practice-status { flex-wrap: wrap; }
+.practice-heading, .practice-line { justify-content: space-between; gap: 12px; }
+.practice-heading form, .practice-dates { flex-basis: 100%; font-size: .85rem; color: var(--report-muted); }
+.practice-dates strong { color: var(--report-ink); font-size: .96rem; }
+.practice-dates button { padding: 5px; }
+.practice-dates span { margin-left: 6px; }
+.practice-ranges {
+  padding: 4px;
+  border-radius: 13px;
+  background: #ffffffde;
+  box-shadow: 0 4px 16px #37345f0b;
+  gap: 2px;
+}
+.practice-ranges button { color: var(--report-muted); background: transparent; border-color: transparent; }
+.practice-ranges button[aria-pressed="true"], .practice-heading form button {
+  color: white;
+  background: var(--report-purple-dark);
+}
+.practice-heading form { padding: 14px; border-radius: 14px; background: #ffffffb0; gap: 14px; }
+.practice-heading input { margin-left: 4px; }
+.practice-panel {
+  min-width: 0;
+  padding: var(--pad);
+  background: white;
+  border: 1px solid var(--report-line);
+  border-radius: var(--panel-radius);
+  box-shadow: var(--report-shadow);
+}
+.practice-report a { gap: 4px; color: var(--report-purple-dark); text-decoration: none; font-size: .83rem; font-weight: 680; }
+.practice-report a:hover { text-decoration: underline; }
+.practice-report .practice-note, .practice-report .practice-caution {
+  font-size: .8rem;
+  line-height: 1.55;
+  color: var(--report-muted);
+  margin-top: 15px;
+}
+.practice-report .practice-caution { color: #88510c; background: #fff6e1; padding: 10px 14px; border-radius: 10px; }
+.practice-status { margin-top: 14px; color: var(--report-muted); font-size: .9rem; }
+.practice-panel.practice-status { justify-content: center; margin-top: 0; min-height: 180px; }
+
+.practice-legend { gap: 8px 18px; flex-wrap: wrap; color: var(--report-muted); font-size: .78rem; font-weight: 560; }
+.practice-legend span { gap: 6px; }
+.practice-legend span::before, .practice-mix th i {
+  content: "";
+  display: inline-block;
+  border-radius: 3px;
+  width: 10px;
+  height: 10px;
+  background: var(--report-purple);
+}
+.practice-legend span + span::before { background: var(--lavender); }
+.practice-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+
+@media (max-width: 880px), (min-width: 961px) and (max-width: 1100px) {
+  .practice-pair { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 680px) {
+  .practice-report, .practice-pair { gap: 14px; }
+  .practice-ranges { width: 100%; flex-wrap: wrap; }
+  .practice-ranges button { flex: auto; padding: 8px 5px; font-size: .75rem; justify-content: center; }
+  .practice-ranges svg { display: none; }
+  .practice-dates { gap: 6px; }
+  .practice-dates strong { font-size: .83rem; }
+  .practice-dates span { margin: 0; width: 100%; font-size: .78rem; }
+}

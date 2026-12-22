@@ -1,9 +1,9 @@
 import { timingSafeEqual } from "node:crypto";
 import { next } from "@vercel/functions";
 
-export type AnalyticsAuthState = "authorized" | "misconfigured" | "unauthorized";
+export type DashboardAuthState = "authorized" | "misconfigured" | "unauthorized";
 
-export type AnalyticsCredentials = {
+export type DashboardCredentials = {
   password?: string;
   username?: string;
 };
@@ -28,10 +28,10 @@ function getBasicToken(authorization: string | null) {
   return match?.[1] ?? "";
 }
 
-export function getAnalyticsAuthState(
+export function getDashboardAuthState(
   authorization: string | null,
-  credentials: AnalyticsCredentials,
-): AnalyticsAuthState {
+  credentials: DashboardCredentials,
+): DashboardAuthState {
   const { password, username } = credentials;
 
   if (!username || !password) {
@@ -54,7 +54,7 @@ const protectedResponseHeaders = {
 };
 
 function sendUnavailable() {
-  return new Response("Analytics is unavailable.", {
+  return new Response("Dashboard is unavailable.", {
     status: 503,
     headers: protectedResponseHeaders,
   });
@@ -65,13 +65,13 @@ function requestAuthentication() {
     status: 401,
     headers: {
       ...protectedResponseHeaders,
-      "WWW-Authenticate": 'Basic realm="Vive analytics", charset="UTF-8"',
+      "WWW-Authenticate": 'Basic realm="Vive dashboard", charset="UTF-8"',
     },
   });
 }
 
-export default function protectAnalytics(request: Request) {
-  const authState = getAnalyticsAuthState(
+export default function protectDashboard(request: Request) {
+  const authState = getDashboardAuthState(
     request.headers.get("authorization"),
     {
       password: process.env.ANALYTICS_PASSWORD,
@@ -80,7 +80,7 @@ export default function protectAnalytics(request: Request) {
   );
 
   if (authState === "misconfigured") {
-    console.error("Analytics authentication is not configured.");
+    console.error("Dashboard authentication is not configured.");
     return sendUnavailable();
   }
 
@@ -92,6 +92,6 @@ export default function protectAnalytics(request: Request) {
 }
 
 export const config = {
-  matcher: ["/analytics/:path*", "/api/analytics/:path*"],
+  matcher: ["/dashboard/:path*", "/api/analytics/:path*"],
   runtime: "nodejs",
 };

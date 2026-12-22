@@ -42,7 +42,7 @@ The latest [root visual guidance](../guidance/DESIGN.md#visual-direction) and [g
 | Promoted API | [Foundations](../design-system/FOUNDATIONS.md), [components](../design-system/COMPONENTS.md), [patterns](../design-system/PATTERNS.md) | Supported reusable implementation and its boundaries. |
 | Permitted inherited basics | [Compatibility baseline](../guidance/DESIGN.md#public-identity-compatibility-baseline) | Existing fonts/type roles, selected text/canvas colours, shell, containment and standard actions. |
 | Inherited implementation evidence | [Legacy register](../design-system/legacy/README.md) | Source-backed records that do not independently grant reuse or removal permission. |
-| Rendered examples | [Design-system workspace](../../src/pages/dev/design-system/DesignSystem.tsx) | Development-only demonstrations of promoted API. |
+| Rendered examples | [Design-system workspace](../../src/dev/design-system/DesignSystem.tsx) | Development-only demonstrations of promoted API. |
 | Maintenance memory | [Project debt](../memory/DEBT.md), [CSS review](../checklists/CSS-REVIEW.md) | Outstanding pressure and dated review evidence, subject to the current task. |
 
 The distinctions are useful. In particular, compatibility permission does not silently promote everything in the global stylesheet. Conversely, a new page now has an explicit way to use ordinary identity primitives without copying their literal values.
@@ -116,9 +116,9 @@ Severity reflects practical impact in this repository. P2 means a meaningful too
 
 ### DS1: The rendered workspace still teaches the previous promotion policy
 
-**Evidence.** [DesignSystem.tsx](../../src/pages/dev/design-system/DesignSystem.tsx), lines 32-33, presents an “Authorize shared scope” step and says promotion only happens when the task explicitly includes shared-system work. The current [governance](../guidance/DESIGN.md#ownership-and-authority) instead authorizes directly needed, proportionate shared variants or extractions during ordinary page work.
+**Evidence.** [DesignSystem.tsx](../../src/dev/design-system/DesignSystem.tsx), lines 32-33, presents an “Authorize shared scope” step and says promotion only happens when the task explicitly includes shared-system work. The current [governance](../guidance/DESIGN.md#ownership-and-authority) instead authorizes directly needed, proportionate shared variants or extractions during ordinary page work.
 
-[DesignSystemWorkspace.tsx](../../src/pages/dev/design-system/DesignSystemWorkspace.tsx) also presents “Item record decides reuse” as the whole first step of its authority explanation. That is incomplete now that governance separately permits the compatibility baseline.
+[DesignSystemWorkspace.tsx](../../src/dev/design-system/DesignSystemWorkspace.tsx) also presents “Item record decides reuse” as the whole first step of its authority explanation. That is incomplete now that governance separately permits the compatibility baseline.
 
 **Consequence.** Someone following the workspace can reintroduce the approval obstacle just removed from the written instructions. They can also miss the permitted fonts, controls and containment because these are intentionally absent from the promoted specimen list.
 
@@ -130,7 +130,7 @@ Avoid reproducing the full governance procedure in the interface. A short explan
 
 ### DS2: The document viewer loses the section links used by the guidance
 
-**Evidence.** In [Documents.tsx](../../src/pages/dev/documents/Documents.tsx), `resolveMarkdownPath` returns only the pathname, discarding the hash. Its link renderer then creates a `/documents?doc=...` destination without restoring that hash. Local `#...` links are passed through, but the current Markdown renderer does not assign IDs to headings.
+**Evidence.** In [Documents.tsx](../../src/dev/documents/Documents.tsx), `resolveMarkdownPath` returns only the pathname, discarding the hash. Its link renderer then creates a `/documents?doc=...` destination without restoring that hash. Local `#...` links are passed through, but the current Markdown renderer does not assign IDs to headings.
 
 Focused local execution confirmed both parts:
 
@@ -145,7 +145,7 @@ Focused local execution confirmed both parts:
 
 ### DS3: Full-page components are rendered inside a stage with different width assumptions
 
-**Evidence.** The workspace has a 246px side rail, a substantial column gap and a padded specimen stage in [workspace CSS](../../src/pages/dev/design-system/design-system-workspace.css), particularly lines 130-136 and 439-444.
+**Evidence.** The workspace has a 246px side rail, a substantial column gap and a padded specimen stage in [workspace CSS](../../src/dev/design-system/design-system-workspace.css), particularly lines 130-136 and 439-444.
 
 [ContactInvitation CSS](../../src/design-system/components.css) retains a two-column layout with a 390px minimum second column until the browser viewport reaches 980px. The specimen may be far narrower than that viewport. At a nominal 1,000px viewport, the declared workspace widths leave approximately 634px for the working field, 534px after stage padding, and 494px inside the component's `Container`. Its desktop second column and 80px gap then leave only about 24px for the first column. This is arithmetic from the declared CSS, not a browser measurement.
 
@@ -191,7 +191,7 @@ Where repeated override friction is demonstrated, consider lower-specificity def
 
 ### DS6: The workspace's duplicated inventory has already drifted
 
-**Evidence.** [DesignSystem.tsx](../../src/pages/dev/design-system/DesignSystem.tsx), line 7, advertises eight foundations. [DesignSystemWorkspace.tsx](../../src/pages/dev/design-system/DesignSystemWorkspace.tsx) repeats `08` and a total of 13 specimens. The foundation page actually renders 12 specimens; the three pages together render 17. The written catalogues contain 18 records.
+**Evidence.** [DesignSystem.tsx](../../src/dev/design-system/DesignSystem.tsx), line 7, advertises eight foundations. [DesignSystemWorkspace.tsx](../../src/dev/design-system/DesignSystemWorkspace.tsx) repeats `08` and a total of 13 specimens. The foundation page actually renders 12 specimens; the three pages together render 17. The written catalogues contain 18 records.
 
 Roles, consumer lists, colour labels and contrast facts are also repeated between Markdown records and the foundation/component/pattern TSX files. Actual swatches correctly use production tokens, but their displayed facts and descriptions are independent text.
 

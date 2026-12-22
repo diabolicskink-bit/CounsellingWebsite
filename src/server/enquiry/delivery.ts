@@ -1,5 +1,5 @@
-import type { EnquiryFailureReason } from "../../contracts/visitEventContract.ts";
-import { enquiryEmail } from "../../data/enquiry.ts";
+import type { EnquiryFailureReason } from "../../shared/visits/events.ts";
+import { enquiryEmail } from "../../shared/enquiry/contact.ts";
 import { buildEnquiryEmail } from "./email.ts";
 import type { ValidatedEnquiry } from "./validation.ts";
 

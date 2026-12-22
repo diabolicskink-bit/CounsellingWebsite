@@ -1,18 +1,15 @@
 import type {
   AnalyticsExclusionsApiResponse,
   AnalyticsExclusionUpdateApiResponse,
-} from "../../src/contracts/analyticsContract.ts";
+} from "../../src/shared/reporting/reports.ts";
 import { AnalyticsDataUnavailableError } from "../../src/server/reporting/database.ts";
 import {
   readExcludedVisitors,
   setVisitorExclusion,
   UnknownAnalyticsVisitorError,
 } from "../../src/server/reporting/exclusions.ts";
-import {
-  parseExclusionUpdate,
-  type AnalyticsExclusionRequest,
-  type AnalyticsResponse,
-} from "../../src/server/reporting/request.ts";
+import { parseExclusionUpdate, type AnalyticsExclusionRequest } from "../../src/server/reporting/request.ts";
+import type { AnalyticsResponse } from "../../src/server/http/analytics.ts";
 
 const publicFailureMessage = "Analytics exclusions are unavailable.";
 

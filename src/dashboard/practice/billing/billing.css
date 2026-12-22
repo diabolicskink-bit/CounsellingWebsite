@@ -1,0 +1,42 @@
+.billing .practice-caution, .billing .practice-status { margin-top: 0; }
+.billing .practice-caution button { margin-left: 10px; }
+.billing-sort {
+  padding: 9px 12px;
+  border: 1px solid var(--report-line);
+  border-radius: 9px;
+  background: white;
+  color: var(--report-ink);
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 610;
+  cursor: pointer;
+}
+.billing .queue-summary { scroll-margin-top: 22px; }
+.billing-ledger { table-layout: fixed; }
+.billing-ledger th:first-child { width: 28%; }
+.billing-ledger th:nth-child(2), .billing-ledger th:last-child { width: 15%; }
+.billing-ledger :is(th, td):last-child { text-align: right; }
+.billing-ledger td .billing-overdue { color: #a03048; font-weight: 660; }
+.billing-sent, .billing-pending, .billing-pages button { display: inline-flex; align-items: center; gap: 6px; }
+.billing-sent { color: #12604e; }
+.billing-pending {
+  border-radius: 7px;
+  padding: 4px 9px;
+  background: #fff2cf;
+  color: #88500e;
+  font-weight: 650;
+  font-size: .8rem;
+}
+.billing-pages {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 15px;
+  border-top: 1px solid var(--report-line);
+}
+
+@container (max-width: 770px) {
+  .billing-ledger td:nth-child(2) a { margin-left: auto; }
+  .billing-ledger td:nth-child(4) { grid-column: 1; }
+  .billing-ledger td:last-child { grid-column: 2; grid-row: 3; }
+  .billing-ledger td:last-child::before { content: "Balance "; color: var(--report-muted); }
+}

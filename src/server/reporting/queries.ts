@@ -1,4 +1,4 @@
-import { enquiryEventTypes } from "../../contracts/analyticsContract.ts";
+import { enquiryEventTypes } from "../../shared/reporting/reports.ts";
 import { paidAttributionCtes } from "./paid-attribution.ts";
 
 // These literals come only from the shared reporting contract, never request input.
@@ -214,6 +214,136 @@ SELECT
     INNER JOIN attributed_enquiries
       ON attributed_enquiries.paid_visit_id = paid_visits.visit_id
   ) AS "paidVisitsWithEnquiry";
+`;
+
+// $1 is the last Perth date and $2 the number of days. Identified bots, excluded visitors and
+// excluded enquiries are left out. Visits count on their start date, enquiries on their own date.
+const overviewCtes = `
+${paidAttributionCtes},
+overview_days AS (
+  SELECT ($1::DATE - day_offset) AS report_date
+  FROM GENERATE_SERIES(0, $2::INTEGER - 1) AS day_offset
+),
+overview_bounds AS (
+  SELECT
+    (($1::DATE - ($2::INTEGER - 1))::TIMESTAMP AT TIME ZONE 'Australia/Perth') AS start_at,
+    (($1::DATE + 1)::TIMESTAMP AT TIME ZONE 'Australia/Perth') AS end_at
+),
+overview_visits AS (
+  SELECT
+    ledger.visit_id,
+    ledger.visitor_id,
+    ledger.visit_number,
+    ledger.reporting_traffic_source,
+    (ledger.started_at AT TIME ZONE 'Australia/Perth')::DATE AS report_date
+  FROM attributed_visits AS ledger
+  CROSS JOIN overview_bounds AS bounds
+  WHERE ledger.started_at >= bounds.start_at
+    AND ledger.started_at < bounds.end_at
+    AND ledger.is_bot IS DISTINCT FROM TRUE
+    AND NOT EXISTS (
+      SELECT 1
+      FROM analytics_excluded_visitors AS exclusions
+      WHERE exclusions.visitor_id = ledger.visitor_id
+    )
+),
+overview_events AS (
+  SELECT
+    visit_events.id,
+    visit_events.event_type,
+    visit_events.occurred_at,
+    (visit_events.occurred_at AT TIME ZONE 'Australia/Perth')::DATE AS report_date,
+    ledger.visit_id,
+    ledger.visitor_id,
+    ledger.reporting_traffic_source,
+    ledger.landing_path,
+    ledger.referrer_host
+  FROM site_visit_events AS visit_events
+  INNER JOIN attributed_visits AS ledger
+    ON ledger.visit_id = visit_events.visit_id
+  CROSS JOIN overview_bounds AS bounds
+  WHERE visit_events.event_type IN (${enquiryEventTypesSql}, 'enquiry_failed')
+    AND NOT ${enquiryExcludedSql}
+    AND visit_events.occurred_at >= bounds.start_at
+    AND visit_events.occurred_at < bounds.end_at
+    AND ledger.is_bot IS DISTINCT FROM TRUE
+    AND NOT EXISTS (
+      SELECT 1
+      FROM analytics_excluded_visitors AS exclusions
+      WHERE exclusions.visitor_id = ledger.visitor_id
+    )
+)
+`;
+
+// Shared by Practice and the morning email. Aggregate separately so multiple page views
+// and multiple enquiries on the same visit cannot multiply one another.
+export const websiteActivitySql = `
+WITH ${overviewCtes}
+SELECT *
+FROM (
+  SELECT
+    COUNT(DISTINCT visitor_id) AS visitors,
+    COUNT(*) AS visits,
+    COUNT(*) FILTER (WHERE visit_number > 1) AS "returning",
+    COUNT(*) FILTER (WHERE reporting_traffic_source = 'paid') AS paid,
+    COUNT(*) FILTER (WHERE reporting_traffic_source = 'repeat_paid') AS "repeatPaid",
+    COUNT(*) FILTER (WHERE reporting_traffic_source = 'direct') AS direct,
+    COUNT(*) FILTER (WHERE reporting_traffic_source = 'referral') AS referral,
+    COUNT(*) FILTER (WHERE reporting_traffic_source = 'internal') AS internal
+  FROM overview_visits
+) AS traffic
+CROSS JOIN (
+  SELECT COUNT(*) AS "pageViews", COALESCE(SUM(active_seconds), 0) AS "activeSeconds"
+  FROM site_page_views
+  INNER JOIN overview_visits USING (visit_id)
+) AS pages
+CROSS JOIN (
+  SELECT
+    COUNT(*) FILTER (WHERE event_type = 'enquiry_sent') AS forms,
+    COUNT(*) FILTER (WHERE event_type = 'email_link_clicked') AS "emailClicks",
+    COUNT(*) FILTER (WHERE event_type = 'phone_link_clicked') AS "phoneClicks",
+    COUNT(*) FILTER (WHERE event_type = 'enquiry_failed') AS failures
+  FROM overview_events
+) AS outcomes;
+`;
+
+export const overviewDaysSql = `
+WITH ${overviewCtes}
+SELECT
+  TO_CHAR(days.report_date, 'YYYY-MM-DD') AS "date",
+  (
+    SELECT COUNT(*)::INTEGER FROM overview_visits AS visit
+    WHERE visit.report_date = days.report_date
+  ) AS "visits",
+  (
+    SELECT COUNT(*)::INTEGER FROM overview_visits AS visit
+    WHERE visit.report_date = days.report_date
+      AND visit.reporting_traffic_source = 'paid'
+  ) AS "paidVisits",
+  (
+    SELECT COUNT(*)::INTEGER FROM overview_events AS enquiry
+    WHERE enquiry.report_date = days.report_date
+      AND enquiry.event_type <> 'enquiry_failed'
+  ) AS "enquiries"
+FROM overview_days AS days
+ORDER BY days.report_date;
+`;
+
+// Failed sends stay in the list so the dashboard can tell whether the visitor tried again.
+export const overviewEnquiriesSql = `
+WITH ${overviewCtes}
+SELECT
+  overview_events.id::TEXT AS "eventId",
+  overview_events.event_type AS "eventType",
+  overview_events.occurred_at AS "occurredAt",
+  overview_events.visit_id::TEXT AS "visitId",
+  overview_events.visitor_id::TEXT AS "visitorId",
+  overview_events.reporting_traffic_source AS "trafficSource",
+  overview_events.landing_path AS "landingPath",
+  overview_events.referrer_host AS "referrerHost"
+FROM overview_events
+ORDER BY overview_events.occurred_at DESC, overview_events.id DESC
+LIMIT 100;
 `;
 
 export const pageViewsAnalyticsSql = `

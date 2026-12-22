@@ -3,8 +3,8 @@ import {
   getCrossSiteBlockReason,
   getHeader,
   enquiryOriginPolicy,
-} from "../request-origin.ts";
-import { getJsonPayloadBody, getMediaType } from "../request-body.ts";
+} from "../http/request-origin.ts";
+import { getJsonPayloadBody, getMediaType } from "../http/request-body.ts";
 
 export type EnquiryRequest = {
   body?: unknown;
