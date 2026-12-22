@@ -23,7 +23,7 @@ export default function ContactInvitation() {
       <Container className="contact-invitation__inner">
         <div className="contact-invitation__primary">
           <h2 className="contact-invitation__heading" id="contact-invitation-heading">
-            <span>Let’s start with</span>
+            <span>Let’s start with</span>{" "}
             <em>a conversation.</em>
           </h2>
 

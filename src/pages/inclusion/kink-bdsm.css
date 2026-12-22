@@ -2,88 +2,620 @@
   background: var(--section-warm);
 }
 
-.kink-page__fluency-title {
-  max-width: 10ch;
+/* Introduction: the portrait beside a first-person opening. The image file is cropped to the frame. */
+
+.kink-page__introduction {
+  display: grid;
+  grid-template-columns: minmax(230px, 0.4fr) minmax(0, 1fr);
+  gap: clamp(48px, 7vw, 112px);
+  align-items: center;
 }
 
-.kink-page__misread-title {
-  max-width: 12ch;
+.kink-page__portrait {
+  margin: 0;
+  padding: clamp(12px, 1.3vw, 16px);
+  border: 1px solid rgb(var(--portrait-shadow-rgb) / 0.32);
+  background: var(--portrait-panel);
+  box-shadow:
+    0 24px 54px rgb(var(--portrait-shadow-rgb) / 0.16),
+    0 5px 12px rgb(var(--portrait-shadow-rgb) / 0.1);
+  transform: rotate(-1.5deg);
 }
 
-.kink-page__more-title {
-  max-width: 9ch;
+.kink-page__portrait-frame {
+  overflow: hidden;
+  aspect-ratio: 4 / 4.6;
+  padding: 1px;
+  border: 1px solid rgb(var(--chalk-rgb) / 0.74);
+  background: var(--portrait-frame);
 }
 
-.kink-page__fluency-copy,
-.kink-page__misread-copy,
-.kink-page__more-copy {
+.kink-page__portrait-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.kink-page__introduction-copy {
   display: grid;
   gap: 20px;
   max-width: 64ch;
-  padding: 4px 0 4px 30px;
 }
 
-.kink-page__fluency-copy p,
-.kink-page__misread-copy p,
-.kink-page__more-copy p {
+.kink-page__introduction-title {
+  max-width: 12ch;
+  margin-bottom: 6px;
+}
+
+.kink-page .kink-page__standfirst {
+  max-width: 34ch;
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: clamp(1.38rem, 1.95vw, 1.62rem);
+  font-weight: 500;
+  letter-spacing: -0.012em;
+  line-height: 1.32;
   text-wrap: pretty;
 }
 
-.kink-page__fluency-copy {
-  border-left: 1px solid rgb(var(--cedar-rgb) / 0.34);
+.kink-page__introduction-copy .site-reading {
+  text-wrap: pretty;
 }
 
-.kink-page__misread-copy {
-  margin-top: 4px;
-  border-left: 1px solid var(--line);
+/* What regular therapy means: spoken to the reader on sage, with an edited sentence beside the editing. */
+
+.kink-page__regular-layout {
+  display: grid;
+  grid-template-areas:
+    "title lead"
+    "example editing"
+    "example turn"
+    "example close";
+  grid-template-columns: minmax(300px, 0.82fr) minmax(0, 1.18fr);
+  /* If the note outgrows the text beside it, the spare height goes below the last paragraph. */
+  grid-template-rows: auto auto auto 1fr;
+  gap: 26px clamp(64px, 8vw, 120px);
 }
 
-.kink-page__misread-copy p + p {
-  padding-top: 20px;
+.kink-page__regular-title {
+  grid-area: title;
+  max-width: 10ch;
+}
+
+/* Type comes from the shared standfirst; this only places the paragraph. */
+.kink-page__regular-lead {
+  grid-area: lead;
+  padding-top: 6px;
+}
+
+.kink-page__regular-layout > .site-reading {
+  max-width: 62ch;
+  text-wrap: pretty;
+}
+
+.kink-page__regular-editing {
+  grid-area: editing;
+}
+
+.kink-page__regular-close {
+  grid-area: close;
+}
+
+/* The turn of the section: standfirst type in deep green. */
+.kink-page .kink-page__regular-turn {
+  grid-area: turn;
+  margin-top: 8px;
+  color: var(--cedar-dark);
+}
+
+/* A slip of paper holding the sentence someone might tell a therapist, edited in place. */
+.kink-page__example {
+  grid-area: example;
+  align-self: start;
+  max-width: 430px;
+  margin: 18px 0 0;
+  padding: 22px 28px 26px;
+  background: var(--paper);
+  box-shadow:
+    0 24px 48px rgb(var(--cedar-dark-rgb) / 0.18),
+    0 5px 12px rgb(var(--cedar-dark-rgb) / 0.12);
+  transform: rotate(-1.5deg);
+}
+
+.kink-page__example-label {
+  margin-bottom: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: var(--type-caption);
+  font-weight: 760;
+  letter-spacing: 0.065em;
+  line-height: 1.35;
+  text-transform: uppercase;
+}
+
+.kink-page .kink-page__example-sentence {
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: clamp(1.24rem, 1.55vw, 1.4rem);
+  line-height: 2.2;
+}
+
+.kink-page__edit {
+  position: relative;
+  display: inline-block;
+}
+
+.kink-page__edit-original {
+  position: relative;
+  color: rgb(var(--ink-rgb) / 0.5);
+}
+
+.kink-page__edit-original::after {
+  position: absolute;
+  top: 54%;
+  right: -3px;
+  left: -3px;
+  height: 2px;
+  background: var(--cedar);
+  content: "";
+}
+
+/* The euphemism, written in above the struck words like a proofreading correction. */
+.kink-page__edit-replacement {
+  position: absolute;
+  top: 0.02em;
+  left: 0.1em;
+  color: var(--cedar);
+  font-size: 0.68em;
+  font-style: italic;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* What you can bring: a deck of cards that stack as you scroll, deepening towards harm. */
+
+.kink-page__bring-title {
+  max-width: 10ch;
+}
+
+.kink-page__deck {
+  display: grid;
+  gap: 28px;
+  margin-top: clamp(38px, 4.5vw, 56px);
+}
+
+.kink-page__card {
+  --kink-card-cut: 30px;
+
+  filter:
+    drop-shadow(0 -6px 18px rgb(var(--ink-rgb) / 0.08))
+    drop-shadow(0 20px 34px rgb(var(--ink-rgb) / 0.1));
+}
+
+.kink-page__card--light {
+  --kink-card-surface: var(--chalk);
+  --kink-card-orb: rgb(var(--section-sage-rgb) / 0.8);
+}
+
+.kink-page__card--sage {
+  --kink-card-surface: var(--section-sage);
+  --kink-card-orb: var(--sage-deep);
+}
+
+.kink-page__card--dark {
+  --kink-card-surface: linear-gradient(132deg, var(--cedar-dark) 58%, var(--cedar) 100%);
+  --kink-card-orb: rgb(var(--sage-glow-rgb) / 0.18);
+}
+
+/* The cut corner echoes the topic cards on Home and the orb sits behind the content.
+   clip-path only clips painting, so overflow also stops the orb widening the page. */
+.kink-page__card-surface {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(220px, 0.62fr) minmax(0, 1.38fr);
+  gap: clamp(32px, 4.5vw, 72px);
+  padding: clamp(32px, 4vw, 52px);
+  background: var(--kink-card-surface);
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--kink-card-cut)) 0,
+    100% var(--kink-card-cut),
+    100% 100%,
+    0 100%
+  );
+}
+
+.kink-page__card-surface::before {
+  position: absolute;
+  z-index: -1;
+  right: -90px;
+  bottom: -130px;
+  width: 260px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--kink-card-orb);
+  content: "";
+}
+
+.kink-page__card-title {
+  max-width: 12ch;
+  font-size: clamp(1.75rem, 2.6vw, 2.3rem);
+  letter-spacing: -0.03em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
+.kink-page__card-situations {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px clamp(28px, 3.5vw, 48px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kink-page__card-situations li {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding-top: 16px;
   border-top: 1px solid var(--line);
 }
 
-.kink-page__more-copy {
-  border-left: 1px solid var(--section-dark-rule);
+/* An odd last example spans both columns rather than leaving a gap. */
+.kink-page__card-situations li:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 
-/* Two classes outrank the global .site-page p colour. */
-.kink-page .kink-page__more-copy p {
+.kink-page__card-situations h4 {
+  margin: 0;
+  color: var(--color-heading);
+  font-family: var(--font-serif);
+  font-size: clamp(1.14rem, 1.35vw, 1.24rem);
+  font-weight: 500;
+  line-height: 1.22;
+}
+
+.kink-page__card-situations p {
+  max-width: 58ch;
+  text-wrap: pretty;
+}
+
+/* Two classes outrank the global .site-page heading and paragraph colours. */
+.kink-page .kink-page__card--dark :is(h3, h4) {
+  color: var(--chalk);
+}
+
+.kink-page .kink-page__card--dark p {
   color: rgb(var(--mist-rgb) / 0.86);
 }
 
+.kink-page__card--dark .kink-page__card-situations li {
+  border-top-color: var(--section-dark-rule);
+}
+
+/* Stack only where a whole card fits beneath the sticky header. */
+@media (min-width: 981px) and (min-height: 700px) {
+  .kink-page__card {
+    position: sticky;
+    top: calc(var(--site-header-height) + 28px + var(--kink-card-index) * 22px);
+  }
+}
+
+/* Questions: disclosure answers beside a quiet further-reading column. Both titles share the
+   first row and both lists start on the same rule in the second, through the reading subgrid. */
+
+.kink-page__questions {
+  display: grid;
+  grid-template-areas:
+    "title reading"
+    "list reading";
+  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.65fr);
+  gap: 36px clamp(56px, 7vw, 110px);
+  align-items: start;
+}
+
+.kink-page__questions-title {
+  grid-area: title;
+  align-self: last baseline;
+}
+
+.kink-page__question-list {
+  grid-area: list;
+  border-top: 1px solid var(--line);
+}
+
+.kink-page__question {
+  border-bottom: 1px solid var(--line);
+}
+
+.kink-page__question summary {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 64px;
+  padding: 18px 0;
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: clamp(1.14rem, 1.45vw, 1.3rem);
+  font-weight: 500;
+  line-height: 1.3;
+  list-style: none;
+  cursor: pointer;
+}
+
+.kink-page__question summary::-webkit-details-marker {
+  display: none;
+}
+
+.kink-page__question summary:hover {
+  color: var(--cedar);
+}
+
+.kink-page__question summary:focus-visible {
+  border-radius: 2px;
+  outline: 3px solid rgb(var(--cedar-rgb) / 0.4);
+  outline-offset: 4px;
+}
+
+/* A plus that turns into a minus when the answer is open. */
+.kink-page__question-marker {
+  position: relative;
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+}
+
+.kink-page__question-marker::before,
+.kink-page__question-marker::after {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 14px;
+  height: 2px;
+  background: var(--cedar);
+  content: "";
+  transform: translateY(-50%);
+}
+
+.kink-page__question-marker::after {
+  transform: translateY(-50%) rotate(90deg);
+}
+
+.kink-page__question[open] .kink-page__question-marker::after {
+  transform: translateY(-50%);
+}
+
+.kink-page__question p {
+  max-width: 62ch;
+  padding: 0 38px 24px 0;
+  text-wrap: pretty;
+}
+
+.kink-page__question a {
+  color: var(--cedar-dark);
+  text-decoration: underline;
+  text-decoration-color: rgb(var(--cedar-dark-rgb) / 0.48);
+  text-underline-offset: 0.2em;
+}
+
+.kink-page__question a:hover {
+  color: var(--cedar);
+  text-decoration-color: currentColor;
+}
+
+.kink-page__question a:focus-visible {
+  border-radius: 2px;
+  outline: 3px solid rgb(var(--cedar-rgb) / 0.4);
+  outline-offset: 3px;
+}
+
+.kink-page__reading {
+  display: grid;
+  grid-area: reading;
+  grid-template-rows: subgrid;
+}
+
+.kink-page__reading-title {
+  align-self: last baseline;
+  font-size: clamp(1.4rem, 1.9vw, 1.65rem);
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+}
+
+/* Sits at the top of its row so opening answers in the taller question list doesn't stretch it. */
+.kink-page__reading-list {
+  display: grid;
+  align-self: start;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.kink-page__reading-list li {
+  border-bottom: 1px solid var(--line);
+}
+
+.kink-page__reading-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 20px;
+  align-items: center;
+  padding: 18px 0 20px;
+  color: var(--cedar-dark);
+}
+
+.kink-page__reading-link-text {
+  display: grid;
+  gap: 4px;
+}
+
+.kink-page__reading-link-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.08rem, 1.3vw, 1.18rem);
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.kink-page__reading-link-description {
+  color: var(--muted);
+  font-size: var(--type-small);
+  line-height: 1.5;
+}
+
+.kink-page__reading-link:is(:hover, :focus-visible) {
+  color: var(--cedar);
+}
+
+.kink-page__reading-link:is(:hover, :focus-visible) .kink-page__reading-link-title {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.kink-page__reading-link:focus-visible {
+  border-radius: 2px;
+  outline: 3px solid rgb(var(--cedar-rgb) / 0.4);
+  outline-offset: 5px;
+}
+
 @media (max-width: 980px) {
-  .kink-page__fluency-title,
-  .kink-page__more-title {
+  .kink-page__introduction {
+    grid-template-columns: minmax(180px, 0.42fr) minmax(0, 1fr);
+    gap: 40px;
+    align-items: start;
+  }
+
+  .kink-page__regular-title,
+  .kink-page__bring-title {
     max-width: 14ch;
   }
 
-  .kink-page__fluency-copy,
-  .kink-page__misread-copy,
-  .kink-page__more-copy {
+  .kink-page__regular-layout {
+    grid-template-areas:
+      "title"
+      "lead"
+      "editing"
+      "example"
+      "turn"
+      "close";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+
+  .kink-page__regular-lead {
+    padding-top: 0;
+  }
+
+  .kink-page__example {
+    margin: 12px 0 14px 4px;
+  }
+
+  .kink-page__card-surface {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  .kink-page__card-title {
+    max-width: 16ch;
+  }
+
+  .kink-page__questions {
+    grid-template-areas:
+      "title"
+      "list"
+      "reading";
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 32px;
+  }
+
+  .kink-page__question-list,
+  .kink-page__reading {
     max-width: 70ch;
+  }
+
+  .kink-page__reading {
+    grid-template-rows: none;
+    gap: 18px;
+    margin-top: 24px;
   }
 }
 
 @media (max-width: 700px) {
-  .kink-page__fluency-title,
-  .kink-page__misread-title,
-  .kink-page__more-title {
+  .kink-page__introduction {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+  }
+
+  .kink-page__portrait {
+    width: min(68%, 260px);
+  }
+
+  .kink-page .kink-page__standfirst {
+    font-size: 1.3rem;
+  }
+
+  .kink-page__regular-title,
+  .kink-page__bring-title {
     max-width: 13ch;
   }
 
-  .kink-page__fluency-copy,
-  .kink-page__misread-copy,
-  .kink-page__more-copy {
+  .kink-page__example {
+    padding: 20px 20px 24px;
+  }
+
+  .kink-page .kink-page__example-sentence {
+    font-size: 1.18rem;
+  }
+
+  .kink-page__deck {
+    gap: 20px;
+  }
+
+  .kink-page__card {
+    --kink-card-cut: 22px;
+  }
+
+  .kink-page__card-surface {
+    padding: 30px 22px 32px;
+  }
+
+  .kink-page__card-situations {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+
+  .kink-page__question summary {
     gap: 18px;
-    padding: 0 0 0 20px;
   }
 
-  .kink-page__misread-copy {
-    margin-top: 0;
+  .kink-page__question p {
+    padding-right: 0;
   }
 
-  .kink-page__misread-copy p + p {
-    padding-top: 18px;
+  .kink-page__reading-link {
+    gap: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kink-page__question summary,
+  .kink-page__reading-link {
+    transition: color 160ms ease;
+  }
+
+  .kink-page__question-marker::after,
+  .kink-page__reading-link svg {
+    transition: transform 180ms ease;
+  }
+
+  .kink-page__reading-link:is(:hover, :focus-visible) svg {
+    transform: translateX(4px);
   }
 }
