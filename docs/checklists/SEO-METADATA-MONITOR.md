@@ -93,7 +93,7 @@ Use the relevant combination of metadata source, generated HTML, served route re
   - **Data:** `https://vivecounselling.com.au/og-vive-counselling.png`; `Vive Counselling social preview card featuring Joel Griffiths.`
 
 - `Not checked` Structured data is valid and aligned with current public claims.
-  - **Data:** A linked graph containing `WebSite`, `Organization`, `Person`, and the umbrella counselling `Service`, including online enquiry and the AUD 120 standard 50-minute session offer.
+  - **Data:** A linked graph containing `WebSite`, `Organization`, `Person`, and the umbrella counselling `Service`, including online enquiry and the AUD 120 individual and AUD 150 couples 50-minute session offers.
 
 - `Pass` Generated initial HTML/head metadata matches expected route metadata.
 
@@ -226,7 +226,7 @@ Use the relevant combination of metadata source, generated HTML, served route re
   - **Data:** `Polyamory & ENM Counselling Online | Vive Counselling`
 
 - `Not checked` Meta description is present, human-readable, and matches visible page content.
-  - **Data:** `Polyamory and ENM counselling online across Australia for individuals, couples and polycules, with every relationship taken seriously and no agenda.`
+  - **Data:** `Online counselling for polyamory, open relationships and ethical non-monogamy across Australia. For individuals, couples and polycules, with no side taken.`
 
 - `Not checked` Canonical URL resolves to this route on the intended public origin.
   - **Data:** `https://vivecounselling.com.au/polyamory-enm-counselling`

@@ -53,7 +53,7 @@ const pageContent = {
   arrangements: {
     heading: "Who’s coming to therapy?",
     introduction:
-      "Non-monogamy doesn’t come in one shape, and neither does therapy for it. Sessions are online, so it doesn’t matter where in Australia each of you lives.",
+      "Polyamory and ENM don’t come in one shape, and neither does therapy for them. Sessions are online, so it doesn’t matter where in Australia each of you lives.",
     options: [
       {
         id: "individual",
@@ -120,7 +120,7 @@ const pageContent = {
     body: [
       "That matters, because non-monogamy is easy to get wrong in therapy. Jealousy gets taken as proof it isn’t working, a second partner becomes the explanation for everything, or the couple in the room is treated as the relationship and everyone else as a threat.",
       "It cuts both ways. If one of you would rather be monogamous, that counts just as much. My job isn’t to decide which structure wins. It’s to understand what each of you wants and what’s actually happening.",
-      "I’m also part of Perth’s non-monogamy community, so you won’t need to explain nesting partners, metamours or kitchen-table arrangements before we get to what matters.",
+      "I’m also part of Perth’s non-monogamy community, so you won’t need to explain nesting partners, metamours, kitchen-table arrangements or relationship anarchy before we get to what matters.",
     ],
     close: "Every relationship you mention counts, including the ones that aren’t in the room.",
     portrait: {

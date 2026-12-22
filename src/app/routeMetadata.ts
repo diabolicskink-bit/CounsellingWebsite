@@ -70,12 +70,12 @@ export type SiteMetadata = {
       name: string;
       url: string;
     };
-    offer: {
+    offers: Array<{
       name: string;
       price: string;
       priceCurrency: string;
       url: string;
-    };
+    }>;
   };
   specialistServices: Record<string, { name: string; serviceType: string[] }>;
   socialImage: string;
