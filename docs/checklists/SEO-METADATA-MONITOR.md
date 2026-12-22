@@ -223,10 +223,10 @@ Use the relevant combination of metadata source, generated HTML, served route re
   - **Data:** `Polyamory and ethical non-monogamy counselling and therapy`
 
 - `Not checked` Page title is non-empty, unique among public routes, and accurate to the route purpose.
-  - **Data:** `Polyamory & Open Relationship Counselling | Vive Counselling`
+  - **Data:** `Polyamory & ENM Counselling Online | Vive Counselling`
 
 - `Not checked` Meta description is present, human-readable, and matches visible page content.
-  - **Data:** `Online counselling for polyamory and ENM across Australia. Support with jealousy, agreements and change, without assuming monogamy is the answer.`
+  - **Data:** `Polyamory and ENM counselling online across Australia for individuals, couples and polycules, with every relationship taken seriously and no agenda.`
 
 - `Not checked` Canonical URL resolves to this route on the intended public origin.
   - **Data:** `https://vivecounselling.com.au/polyamory-enm-counselling`

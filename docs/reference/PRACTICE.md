@@ -39,7 +39,8 @@ established part of the practice.
 
 His work in these areas is informed by extensive lived experience within the
 relevant communities. He is a shibari performer and part of Perth's kink
-community.
+community. He is also part of Perth's non-monogamy community and has lived in
+both monogamous and non-monogamous relationships.
 
 Joel is committed to working with people who may have had difficulty finding
 suitable therapy because their sexuality, gender, identity, relationships,
