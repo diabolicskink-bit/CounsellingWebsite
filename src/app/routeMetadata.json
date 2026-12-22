@@ -78,12 +78,20 @@
         "name": "Online counselling",
         "url": "/contact"
       },
-      "offer": {
-        "name": "50-minute individual counselling session",
-        "price": "120",
-        "priceCurrency": "AUD",
-        "url": "/contact"
-      }
+      "offers": [
+        {
+          "name": "50-minute individual counselling session",
+          "price": "120",
+          "priceCurrency": "AUD",
+          "url": "/contact"
+        },
+        {
+          "name": "50-minute couples counselling session",
+          "price": "150",
+          "priceCurrency": "AUD",
+          "url": "/contact"
+        }
+      ]
     },
     "specialistServices": {
       "/kink-bdsm-counselling": {
@@ -97,7 +105,8 @@
         "name": "Counselling and therapy for polyamory, open relationships and ethical non-monogamy",
         "serviceType": [
           "Counselling and therapy for ethical non-monogamy (ENM)",
-          "Counselling and therapy for polyamory and open relationships"
+          "Counselling and therapy for polyamory and open relationships",
+          "Relationship counselling for couples, triads and polycules"
         ]
       },
       "/lgbtqia-affirming-counselling": {
@@ -137,8 +146,8 @@
       "breadcrumbParent": "/inclusive-counselling"
     },
     "/polyamory-enm-counselling": {
-      "title": "Polyamory & Open Relationship Counselling | Vive Counselling",
-      "description": "Online counselling for polyamory and ENM across Australia. Support with jealousy, agreements and change, without assuming monogamy is the answer.",
+      "title": "Polyamory & ENM Counselling Online | Vive Counselling",
+      "description": "Online counselling for polyamory, open relationships and ethical non-monogamy across Australia. For individuals, couples and polycules, with no side taken.",
       "breadcrumbName": "ENM & polyamory counselling",
       "breadcrumbParent": "/inclusive-counselling"
     },

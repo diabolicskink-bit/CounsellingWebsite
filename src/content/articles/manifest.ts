@@ -152,6 +152,17 @@ export const articleMetadata: readonly (ArticleMetadata & { slug: ArticleSlug })
   ...publishedArticleMetadata,
 ].sort((left, right) => right.publishedAt.localeCompare(left.publishedAt));
 
+/** A published article by slug. The slug type makes a removed article a type error wherever it is linked. */
+export function getPublishedArticle(slug: ArticleSlug) {
+  const article = articleMetadata.find((candidate) => candidate.slug === slug);
+
+  if (!article) {
+    throw new Error(`Published article is missing from the manifest: ${slug}`);
+  }
+
+  return article;
+}
+
 export function getArticlePath(slug: string) {
   return `/articles/${slug}`;
 }
