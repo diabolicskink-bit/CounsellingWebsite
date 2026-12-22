@@ -21,7 +21,21 @@ export type HistoryIncome = {
   unchecked: number;
 };
 export type HistoryFigures = HistoryIncome & { clients: number; initial: number; sessions: number };
-export type HistoryMonth = HistoryFigures & { month: string; active: number; returning: number; inactive: number };
+export type HistoryMonth = HistoryFigures & {
+  month: string;
+  /** Active immediately before the month, and at the end of the selected days in this month. */
+  opening: number;
+  active: number;
+  returning: number;
+  inactive: number;
+};
+
+/** Initial flags can recur on already-active profiles. Only changes in the active group count here. */
+export function caseloadMovement(row: Pick<HistoryMonth, "active" | "opening" | "inactive" | "returning">) {
+  const net = row.active - row.opening;
+  const joined = net + row.inactive;
+  return { net, joined, flagged: joined - row.returning };
+}
 type Duration = { medianDays: number | null; medianRepeatDays: number | null };
 
 /** The frequency and money measures use only clients with 90 complete days after a flagged start. */
@@ -89,9 +103,11 @@ function isLifespan(value: unknown, starts: number): value is Lifespan {
 
 function isMonth(value: unknown): value is HistoryMonth {
   if (!isRecord(value)) return false;
-  const { active, inactive, returning } = value;
-  return isFigures(value) && isCount(active) && active >= value.clients
-    && isCount(returning) && returning + value.initial <= value.clients && isCount(inactive);
+  const { active, opening, inactive, returning } = value;
+  if (!isFigures(value) || !isCount(active) || !isCount(opening) || !isCount(inactive)
+    || !isCount(returning) || inactive > opening || active < value.clients || returning + value.initial > value.clients) return false;
+  const { flagged } = caseloadMovement({ active, opening, inactive, returning });
+  return flagged >= 0 && flagged <= value.initial;
 }
 
 function isHistory(report: unknown, start: string, end: string): report is ContinuityHistory {
@@ -104,7 +120,8 @@ function isHistory(report: unknown, start: string, end: string): report is Conti
     || !Array.isArray(months) || months.length > maxHistoryMonths || !months.every(isMonth)) return false;
   const keys = historyMonths({ start, end });
   return months.length === keys.length
-    && months.every((row, i) => row.month === keys[i] && row.clients <= totals.clients && row.initial <= totals.initial)
+    && months.every((row, i) => row.month === keys[i] && row.clients <= totals.clients && row.initial <= totals.initial
+      && (i === 0 || row.opening === months[i - 1].active))
     && totals.clients <= sum(months.map(row => row.clients))
     && totals.initial <= sum(months.map(row => row.initial))
     && (["sessions", "withoutInvoice", "unchecked", "invoiced"] as const)

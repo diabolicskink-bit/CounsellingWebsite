@@ -1,6 +1,6 @@
-import type {
-  ClientFile, ClientFileRequest, ClientFileResponse, ClientInvoice, ClientNote, ClientNoteRequest, ClientNoteResponse,
-  ClientProfile, ClientSession, SessionNote,
+import {
+  clinicalNotesByBooking, type ClientFile, type ClientFileRequest, type ClientFileResponse, type ClientInvoice,
+  type ClientNote, type ClientNoteRequest, type ClientNoteResponse, type ClientProfile, type ClientSession, type SessionNote,
 } from "../../../shared/zanda/client.ts";
 import { isZandaId } from "../../../shared/zanda/validation.ts";
 import type { ZandaResources } from "../endpoints/index.ts";
@@ -68,7 +68,8 @@ async function readNote(zanda: ZandaResources, clientId: number, noteId: number)
   if (!supported(note)) return zandaFailure("invalid_response");
   const { name, author, status } = note;
   const sections = note.sections.flatMap(section => {
-    const fields = section.fields.filter(field => !confidentialityDiscussed.test(field.label ?? section.label ?? ""));
+    if (confidentialityDiscussed.test(section.label ?? "")) return [];
+    const fields = section.fields.filter(field => !confidentialityDiscussed.test(field.label ?? ""));
     return fields.length ? [{ label: section.label, fields }] : [];
   });
   return { type: "loaded", note: { name, author, status, sections } };
@@ -83,10 +84,12 @@ async function unpaidInvoices(zanda: ZandaResources, clientId: number) {
     const { id, totals, localStart, issued, number, due, emailed, appointmentId } = invoice;
     if (!id || invoice.clientId !== clientId) return null;
     if (!invoice.active || invoices.has(id)) continue;
-    if (!totals || invoice.invalidEmailDate) return null;
+    if (!totals || invoice.invalidEmailDate || (invoice.hasAppointment && appointmentId === null)) return null;
     if (totals.balance <= 0) continue;
     invoices.set(id, {
-      number, date: localStart?.slice(0, 10) ?? issued, due, balance: totals.balance, emailed, appointmentId,
+      number, date: appointmentId === null ? issued : localStart?.slice(0, 10) ?? null,
+      due, balance: totals.balance, emailed, appointmentId,
+      ...(invoice.invalidDueDate && { invalidDueDate: true }),
     });
   }
   return [...invoices.values()].sort((a, b) => (a.date ?? "").localeCompare(b.date ?? ""));
@@ -104,7 +107,9 @@ export async function loadClientFile(zanda: ZandaResources, request: ClientFileR
   ]);
 
   const { date } = booking.record.fields;
-  const target = notes?.find(note => note.type === "Clinical" && (note.date ?? "") <= date);
+  // A note entered after the session still belongs to it. Unlinked undated notes need manual selection.
+  const target = notes && (clinicalNotesByBooking(notes).get(appointmentId)
+    ?? notes.find(note => note.type === "Clinical" && note.date !== null && note.date <= date));
   let opening: ClientFile["opening"] = null;
   if (target) {
     const result = await readNote(zanda, clientId, target.id);

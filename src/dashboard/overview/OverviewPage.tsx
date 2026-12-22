@@ -1,19 +1,20 @@
-import { ArrowRight, CheckCheck, Clock3, Globe2, MapPin, Tag } from "lucide-react";
+import { ArrowRight, ChartNoAxesCombined, CheckCheck, Globe2, MapPin, Tag } from "lucide-react";
 import { Link } from "react-router-dom";
+import { privateRoutePaths } from "../../app/routes";
 import { getPerthDateKey } from "../../shared/dates";
 import { overviewDaysAhead } from "../../shared/zanda/session";
-import { readPersonalAppointments, readPracticeReview, readUpcomingAppointments } from "../../shared/zanda/appointments";
+import { readPracticeReview } from "../../shared/zanda/appointments";
 import { readOutstanding } from "../../shared/zanda/billing";
 import { appointmentsApiUrls } from "../../shared/zanda/api";
 import { readCaseloadSummary } from "../../shared/zanda/currentContinuity";
-import { formatDate, formatTime, shiftDateKey, formatDayLabel, plural, relativeDay } from "../format";
+import { formatDate, shiftDateKey, formatDayLabel, plural, relativeDay } from "../format";
 import { bookingName, clientPath, formatMinutes } from "../practice/appointmentFormat";
 import { DashboardShell } from "../DashboardShell";
 import { appointmentTiming, clientSessionTime, otherTimeZone } from "../practice/sessionTime";
-import { Agenda } from "./OverviewAgenda";
+import { TodayAgenda, useSchedule } from "./OverviewAgenda";
 import { Billing, Caseload } from "./OverviewPractice";
-import { daySummary, overviewSchedule, type SessionSlot } from "./overviewSchedule";
-import { Tasks, type OverviewCheck } from "./OverviewTasks";
+import { daySummary, type SessionSlot } from "./overviewSchedule";
+import { FailedEnquiries, Tasks } from "./OverviewTasks";
 import { Website } from "./OverviewWebsite";
 import useAnalyticsReport from "../analytics/reports/useAnalyticsReport";
 import useNow from "../useNow";
@@ -61,7 +62,7 @@ function NextSession({ slot, following, today, now }: FocusProps) {
       )}
       {slot.current && <div className="overview-progress"><i style={{ width: `${slot.progress * 100}%` }} /></div>}
       <div className="overview-focus-actions">
-        {slot.id && <Link to={clientPath(slot.id)}>Open client <ArrowRight size={16} /></Link>}
+        {slot.id && <Link to={clientPath(slot.id)}>{slot.current ? "Open client" : "Prepare for session"} <ArrowRight size={16} /></Link>}
         {following && (
           <span className="overview-then">
             Then {following.date === slot.date ? "" : `${relativeDay(following.date, today)} `}{following.startAt} · {bookingName(following)}
@@ -75,43 +76,35 @@ function NextSession({ slot, following, today, now }: FocusProps) {
 function summarizeDay(slots: SessionSlot[], today: string, focus?: SessionSlot) {
   const { count, minutes, remaining, finish } = daySummary(slots, today);
   if (!count) return focus ? `No sessions today. Next: ${relativeDay(focus.date, today)} at ${focus.startAt}.` : "No sessions today.";
-  const progress = remaining ? `${remaining} still to come, finishing at ${finish?.endAt}` : "all finished";
+  const progress = finish ? `${remaining} remaining, finishing at ${finish.endAt}${finish.overnight && finish.date === today ? " tomorrow" : ""}` : "all finished";
   return `${plural(count, "session")} today · ${formatMinutes(minutes)} booked · ${progress}`;
 }
 
 type OverviewProps = { now: number; today: string };
 
 function PracticeOverview({ now, today }: OverviewProps) {
-  const appointments = useZandaResource(appointmentsApiUrls.upcoming, readUpcomingAppointments);
-  const personal = useZandaResource(appointmentsApiUrls.personal, readPersonalAppointments);
+  const calendar = useSchedule(now);
+  const { appointments, personal, slots, focus, following } = calendar;
   const review = useZandaResource(appointmentsApiUrls.review, readPracticeReview);
   const caseload = useZandaResource(appointmentsApiUrls.caseloadSummary, readCaseloadSummary);
   const billing = useZandaResource(appointmentsApiUrls.outstanding, readOutstanding);
   const website = useAnalyticsReport(websiteReportUrl, "overview");
-  const { slots, focus, following } = overviewSchedule(appointments.data ?? [], now);
-
-  const checks: OverviewCheck[] = [
-    { label: "the schedule", ...appointments },
-    { label: "recent sessions", ...review },
-    { label: "billing", ...billing },
-    { label: "website enquiries", status: website.status, retry: website.retry },
-  ];
-  const loading = [personal, caseload, ...checks].some(source => source.status === "loading");
-  const refresh = () => {
-    checks.forEach(check => check.retry());
-    caseload.retry();
-    personal.retry();
-  };
+  const sources = [appointments, personal, review, caseload, billing, website];
+  const loading = sources.some(source => source.status === "loading");
+  const refresh = () => sources.forEach(source => source.retry());
 
   return (
-    <DashboardShell title="Overview" status={loading ? "loading" : "ready"} onRefresh={refresh}>
+    <DashboardShell title="Today" status={loading ? "loading" : "ready"} onRefresh={refresh}>
       <div className="overview">
         <header className="overview-heading">
           <div>
-            <p>{formatDate(today)} <span><Clock3 size={14} /> {formatTime(now)} Perth</span></p>
-            <h1>Overview</h1>
+            <p className="dashboard-kicker">{formatDate(today)} · Perth</p>
+            <h1 className="dashboard-title">Today</h1>
             {appointments.data && <p className="overview-summary">{summarizeDay(slots, today, focus)}</p>}
           </div>
+          <Link className="overview-head-link" to={privateRoutePaths.practice}>
+            <ChartNoAxesCombined size={16} /> Practice reports <ArrowRight size={15} />
+          </Link>
         </header>
 
         <div className="overview-main">
@@ -124,16 +117,14 @@ function PracticeOverview({ now, today }: OverviewProps) {
               </>}
             </section>
           )}
-          {(appointments.data || personal.data) && (
-            <Agenda slots={slots} today={today} now={now} personal={personal} clientStatus={appointments.status} />
-          )}
-          <Caseload {...caseload} />
+          <TodayAgenda calendar={calendar} today={today} now={now} />
           <Website report={website.report} status={website.status} retry={website.retry} today={today} />
         </div>
 
         <div className="overview-side">
-          <Tasks today={today} review={review.data} billing={billing.data} checks={checks}
-            failedSends={website.report ? unansweredFailures(website.report.enquiries, now) : []} />
+          <FailedEnquiries today={today} failed={website.report ? unansweredFailures(website.report.enquiries, now) : []} />
+          <Tasks today={today} review={review} slots={slots} onRefresh={refresh} />
+          <Caseload {...caseload} />
           <Billing {...billing} />
         </div>
       </div>

@@ -12,9 +12,7 @@ import { soleClientId, type Appointment } from "../endpoints/appointments.ts";
 import type { ZandaResources } from "../endpoints/index.ts";
 import type { Result } from "../errors.ts";
 import { reportAppointments, scanWindows } from "./reportAppointments.ts";
-import { readReportInvoices, sessionInvoices } from "./reportInvoices.ts";
-
-const invoiceDeadlineMs = 25_000;
+import { invoiceDeadlineMs, readReportInvoices, sessionInvoices } from "./reportInvoices.ts";
 
 /** Days since the epoch, so date keys compare and subtract as whole numbers. */
 const dayNumber = (date: string) => Date.parse(date) / 86_400_000;
@@ -53,15 +51,19 @@ function countActivity(
   if (selected.length) totals.clients++;
   if (first) totals.initial++;
   totals.sessions += selected.length;
+  // The opening lookback spans exactly 42 days. Carry the last visit into each following month.
+  let last = completed.filter(visit => visit.date < period.start).at(-1);
+  let active = !!last;
   for (const [index, row] of months.entries()) {
-    const start = dayNumber(`${row.month}-01`);
     const next = months[index + 1];
     const end = next ? dayNumber(`${next.month}-01`) - 1 : dayNumber(period.end);
-    const seenWithin = (from: number, to: number) => completed.some(({ date }) => dayNumber(date) > from && dayNumber(date) <= to);
-    const activeAtStart = seenWithin(start - 1 - reviewDaysAhead, start - 1);
-    if (seenWithin(end - reviewDaysAhead, end)) row.active++;
-    else if (activeAtStart) row.inactive++;
     const held = selected.filter(visit => visit.date.startsWith(row.month));
+    const activeAtStart = active;
+    if (activeAtStart) row.opening++;
+    last = held.at(-1) ?? last;
+    active = !!last && dayNumber(last.date) > end - reviewDaysAhead;
+    if (active) row.active++;
+    else if (activeAtStart) row.inactive++;
     if (!held.length) continue;
     row.clients++;
     row.sessions += held.length;
@@ -196,7 +198,9 @@ export async function loadContinuityHistory(
     clients.set(client, visits);
   }
 
-  const months = historyMonths(period).map(month => ({ ...emptyFigures(), month, active: 0, returning: 0, inactive: 0 }));
+  const months = historyMonths(period).map(month => ({
+    ...emptyFigures(), month, opening: 0, active: 0, returning: 0, inactive: 0,
+  }));
   const totals = emptyFigures();
   const feeTargets: FeeTargets = new Map();
   const starts: Visit[][] = [];

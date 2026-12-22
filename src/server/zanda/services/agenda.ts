@@ -3,7 +3,8 @@ import { type AppointmentInvoice, invoiceStatus } from "../../../shared/zanda/bi
 import type {
   AppointmentClientDetail, AppointmentClientSummary, AppointmentResponse, PersonalResponse, UpcomingResponse,
 } from "../../../shared/zanda/appointments.ts";
-import { overviewDaysAhead, withdrawnAttendanceStates } from "../../../shared/zanda/session.ts";
+import { overviewDaysAhead, sessionTimes, withdrawnAttendanceStates } from "../../../shared/zanda/session.ts";
+import type { DateRange } from "../models.ts";
 import type { ZandaResources } from "../endpoints/index.ts";
 import type { Appointment } from "../endpoints/appointments.ts";
 import type { Invoice } from "../endpoints/invoices.ts";
@@ -44,7 +45,7 @@ function toAppointmentInvoice(invoice: Invoice, appointmentId: number): Appointm
   if (invoice.hasAppointment && invoice.appointmentId !== appointmentId) return null;
   if (!invoice.active) return { status: "Deleted" };
   const { totals, number, payer, client, issued, due, emailed, items } = invoice;
-  if (!totals) return null;
+  if (!totals || invoice.invalidEmailDate) return null;
   return { status: invoiceStatus(totals), ...totals, number, payer: payer ?? client, issued, due, emailed, items };
 }
 
@@ -58,10 +59,13 @@ function isClientBooking(booking: Appointment) {
   return !booking.personal && !withdrawnAttendanceStates.has(booking.fields.attendanceState);
 }
 
-export async function listUpcomingAppointments(zanda: ZandaResources): Promise<Result<UpcomingResponse>> {
-  const result = await zanda.appointments.list(overviewRange());
+export async function listUpcomingAppointments(zanda: ZandaResources, range = overviewRange()): Promise<Result<UpcomingResponse>> {
+  // A session can carry over from the previous night into Today or the first day of a diary week.
+  const result = await zanda.appointments.list({ since: shiftDateKey(range.since, -1), until: range.until });
   if (result.type === "failed") return result;
-  const scheduled = result.records.filter(isClientBooking);
+  const midnight = perthTimestamp(`${range.since}T00:00`);
+  const scheduled = result.records.filter(row => isClientBooking(row)
+    && (row.fields.date >= range.since || sessionTimes(row.fields).finish > midnight));
   const profiles = await zanda.profiles.getMany(scheduled.flatMap(({ clientIds }) => clientIds));
   return {
     type: "loaded",
@@ -71,8 +75,8 @@ export async function listUpcomingAppointments(zanda: ZandaResources): Promise<R
   };
 }
 
-export async function listPersonalAppointments(zanda: ZandaResources): Promise<Result<PersonalResponse>> {
-  const { since, until } = overviewRange();
+export async function listPersonalAppointments(zanda: ZandaResources, week?: DateRange): Promise<Result<PersonalResponse>> {
+  const { since, until } = week ?? overviewRange();
   const midnight = perthTimestamp(`${since}T00:00`);
   // Zanda filters by start, so include the previous week to catch blocks still in progress.
   const result = await zanda.personalAppointments.list({ since: shiftDateKey(since, -7), until });

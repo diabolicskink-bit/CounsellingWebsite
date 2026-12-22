@@ -1,76 +1,18 @@
-import { useState } from "react";
+import { useRef } from "react";
 import {
-  CalendarCheck2, CalendarRange, ChevronLeft, ChevronRight, CircleDollarSign, Flag,
+  ArrowUpRight, CalendarCheck2, CircleDollarSign, Flag,
   Hourglass, Milestone, Repeat2, Table2, UsersRound,
 } from "lucide-react";
-import { isDateKey } from "../../../shared/dates";
-import { historyPeriod } from "../../../shared/zanda/api";
+import { Link, useSearchParams } from "react-router-dom";
 import {
-  historyMonths, maxHistoryMonths, milestoneWindowDays, observationDays, visitBands,
-  type ContinuityHistory, type HistoryFigures, type HistoryMonth, type HistoryPeriod, type Lifespan,
+  caseloadMovement, milestoneWindowDays, observationDays, visitBands,
+  type ContinuityHistory, type HistoryFigures, type HistoryMonth, type Lifespan,
 } from "../../../shared/zanda/continuityHistory";
 import { initialFlag, reviewDaysAhead, reviewMinimumMinutes } from "../../../shared/zanda/session";
 import { cssPercent, formatDate, formatMonth, formatShortMonth, plural, shiftDateKey, shiftMonthKey } from "../../format";
-import { money, percent, sessionBandLabels } from "./reportNumbers";
+import { reportSearch } from "./reportNavigation";
+import { money, percent, sessionBandLabels, signed } from "./reportNumbers";
 import "./continuityHistory.css";
-
-const presetMonths: readonly number[] = [3, 6, maxHistoryMonths];
-
-type PeriodProps = { period: HistoryPeriod; today: string; starts: boolean; onChange: (range: HistoryPeriod) => void };
-
-export function HistoryPicker({ period, today, starts, onChange }: PeriodProps) {
-  const [editing, setEditing] = useState(false);
-  const [invalid, setInvalid] = useState(false);
-  const yesterday = shiftDateKey(today, -1);
-  const latestMonth = yesterday.slice(0, 7);
-  const firstMonth = period.start.slice(0, 7);
-  const lastMonth = period.end.slice(0, 7);
-  const length = historyMonths(period).length;
-  function apply(from: string, to: string) {
-    const valid = isDateKey(`${from}-01`) && isDateKey(`${to}-01`) && to <= latestMonth;
-    const range = valid && historyPeriod(`${from}-01`,
-      to === latestMonth ? yesterday : shiftDateKey(`${shiftMonthKey(to, 1)}-01`, -1), today);
-    if (!range) {
-      setInvalid(true);
-      return;
-    }
-    setEditing(false);
-    setInvalid(false);
-    onChange(range);
-  }
-  const showMonthsEnding = (end: string, count: number) => apply(shiftMonthKey(end, 1 - count), end);
-  const laterEnd = shiftMonthKey(lastMonth, length);
-  return <header className="practice-heading history-picker">
-    <div className="practice-dates">
-      {starts && <span>Clients who started</span>}
-      <button type="button" aria-label="Earlier months" onClick={() => showMonthsEnding(shiftMonthKey(firstMonth, -1), length)}>
-        <ChevronLeft size={17} /></button>
-      <strong>{formatDate(period.start, true)} – {formatDate(period.end, true)}</strong>
-      <button type="button" disabled={lastMonth === latestMonth} aria-label="Later months"
-        onClick={() => showMonthsEnding(laterEnd > latestMonth ? latestMonth : laterEnd, length)}><ChevronRight size={17} /></button>
-    </div>
-    <div className="practice-ranges">
-      {presetMonths.map(count => <button type="button" key={count}
-        aria-pressed={!editing && length === count && lastMonth === latestMonth}
-        onClick={() => showMonthsEnding(latestMonth, count)}>{count} months</button>)}
-      <button type="button" aria-expanded={editing}
-        aria-pressed={editing || lastMonth !== latestMonth || !presetMonths.includes(length)}
-        onClick={() => { setEditing(!editing); setInvalid(false); }}><CalendarRange size={16} />Choose months</button>
-    </div>
-    {editing && <form key={firstMonth + lastMonth} onSubmit={event => {
-      event.preventDefault();
-      const data = new FormData(event.currentTarget);
-      apply(String(data.get("from")), String(data.get("to")));
-    }}>
-      <label>From <input type="month" required name="from" max={latestMonth} defaultValue={firstMonth} placeholder="YYYY-MM" /></label>
-      <label>To <input type="month" required name="to" max={latestMonth} defaultValue={lastMonth} placeholder="YYYY-MM" /></label>
-      <button type="submit">Apply</button>
-      <span role="status">
-        {invalid && "Check the dates. "}Select up to {maxHistoryMonths} months. The current month runs through yesterday.
-      </span>
-    </form>}
-  </header>;
-}
 
 type HistoryProps = { report: ContinuityHistory };
 const amount = (cents: number | null) => cents === null ? "—" : money(cents);
@@ -90,24 +32,27 @@ const measures = {
   active: { icon: UsersRound, label: "Active clients" },
   initial: { icon: Flag, label: "Initial clients" },
   sessions: { icon: CalendarCheck2, label: "Sessions" },
-  average: { icon: CircleDollarSign, label: "Income per client" },
+  average: { icon: CircleDollarSign, label: "Fees per client" },
 };
 type Measure = keyof typeof measures;
+const measureKeys = Object.keys(measures) as Measure[];
 
 function Caseload({ report }: HistoryProps) {
   const { months, totals } = report;
   const latest = months.at(-1)!;
-  const [measure, setMeasure] = useState<Measure>("active");
-  const [selected, setSelected] = useState(latest.month);
-  const focus = months.find(row => row.month === selected) ?? latest;
+  const [params, setParams] = useSearchParams();
+  const chart = useRef<HTMLDivElement>(null);
+  const measure = measureKeys.find(key => key === params.get("metric")) ?? "active";
+  const focus = months.find(row => row.month === params.get("month")) ?? latest;
+  const selectMonth = (month: string) => setParams(reportSearch(params, { month }), { replace: true });
   const values = months.map(row => measure === "average" ? average(row.invoiced, row.clients) : row[measure]);
   const min = Math.min(0, ...values.map(n => n ?? 0));
   const max = Math.max(0, ...values.map(n => n ?? 0));
   const span = max - min || 1;
   const format = (value: number | null) => measure === "average" ? amount(value) : String(value);
   const headline: Record<Measure, [value: string | number, detail: string]> = {
-    active: [latest.active, `On ${formatDate(report.end, true)}`],
-    initial: [totals.initial, "Flagged in these months"],
+    active: [latest.active, `${signed(latest.active - months[0].opening)} since ${formatDate(report.start, true)}`],
+    initial: [totals.initial, "Distinct flagged profiles"],
     sessions: [totals.sessions, `${plural(totals.clients, "client")} seen`],
     average: [amount(average(totals.invoiced, totals.clients)), totals.invoiced === null
       ? "Invoice check incomplete" : `${amount(totals.invoiced)} invoiced in total`],
@@ -115,15 +60,16 @@ function Caseload({ report }: HistoryProps) {
   return <>
     <section className="practice-panel practice-trend">
       <div className="practice-measures">
-        {(Object.keys(measures) as Measure[]).map(key => {
+        {measureKeys.map(key => {
           const { icon: Icon, label } = measures[key];
-          return <button key={key} type="button" aria-pressed={key === measure} onClick={() => setMeasure(key)}>
+          return <button key={key} type="button" aria-pressed={key === measure}
+            onClick={() => setParams(reportSearch(params, { metric: key }), { replace: true })}>
             <span><Icon size={17} />{label}</span>
             <strong>{headline[key][0]}</strong><small>{headline[key][1]}</small>
           </button>;
         })}
       </div>
-      <div className="practice-timeline">
+      <div className="practice-timeline" ref={chart}>
         <div className="practice-line">
           <h2>Caseload over time</h2>
           <span className="history-point">{formatMonth(focus.month)} · {measures[measure].label}
@@ -138,8 +84,8 @@ function Caseload({ report }: HistoryProps) {
               const value = values[i];
               return <button type="button" key={row.month} aria-pressed={focus === row}
                 aria-label={`${formatMonth(row.month)} · ${format(value)}`}
-                onMouseEnter={() => setSelected(row.month)} onFocus={() => setSelected(row.month)}
-                onClick={() => setSelected(row.month)}>
+                title={`${formatMonth(row.month)} · ${format(value)}`}
+                onClick={() => selectMonth(row.month)}>
                 {value === null ? <em>—</em> : <i style={{
                   height: `${Math.abs(value) * 100 / span}%`,
                   bottom: `${(Math.min(0, value) - min) * 100 / span}%`,
@@ -149,16 +95,46 @@ function Caseload({ report }: HistoryProps) {
             })}
           </div>
         </div>
-        <div className="history-caption">
-          <b>{formatMonth(focus.month)}</b>
-          <span>{focus.clients} seen</span><span>{focus.initial} initial</span>
-          <span>{focus.returning} back after a gap</span><span>{focus.inactive} became inactive</span>
-          <span>{focus.sessions} sessions</span><span>{amount(focus.invoiced)} invoiced</span>
-        </div>
+        <MonthlyMovement month={focus} end={report.end} />
       </div>
     </section>
-    <MonthlyBreakdown report={report} focus={focus} onSelect={setSelected} />
+    <MonthlyBreakdown report={report} focus={focus} onSelect={month => {
+      selectMonth(month);
+      chart.current?.scrollIntoView({ block: "nearest" });
+    }} />
   </>;
+}
+
+function MonthlyMovement({ month, end }: { month: HistoryMonth; end: string }) {
+  const [params] = useSearchParams();
+  const { opening, active, inactive, returning } = month;
+  const { joined, flagged, net } = caseloadMovement(month);
+  const from = `${month.month}-01`;
+  const last = month.month === end.slice(0, 7) ? end : shiftDateKey(`${shiftMonthKey(month.month, 1)}-01`, -1);
+  const summary = reportSearch(params, { view: "summary", start: from, end: last });
+  const retention = reportSearch(params, { view: "retention", from, to: last });
+  return <div className="history-movement">
+    <div className="practice-line">
+      <h3>{formatMonth(month.month)} · Active clients</h3>
+      <div className="report-links">
+        <Link to={{ search: summary }}>Session summary <ArrowUpRight size={14} /></Link>
+        <Link to={{ search: retention }}>Retention for {plural(month.initial, "start")} <ArrowUpRight size={14} /></Link>
+      </div>
+    </div>
+    <dl>
+      <div><dt>Opening</dt><dd>{opening}</dd></div>
+      <div><dt>Became active</dt><dd>{signed(joined)}</dd></div>
+      <div><dt>Became inactive</dt><dd>{signed(-inactive)}</dd></div>
+      <div><dt>At {formatDate(last, true)}</dt><dd>{active}</dd></div>
+      <div><dt>Net change</dt><dd>{signed(net)}</dd></div>
+    </dl>
+    <small>
+      {joined ? <>{plural(joined, "client")} became active. {flagged} had an initial flag and {returning} had none.</>
+        : "No clients became active this month."}{" "}
+      {month.initial > flagged && <>{plural(month.initial - flagged, "already active client")} had an initial flag. </>}
+      Select another month on the chart or in the table.
+    </small>
+  </div>;
 }
 
 function MonthlyBreakdown({ report, focus, onSelect }: HistoryProps & {
@@ -174,20 +150,21 @@ function MonthlyBreakdown({ report, focus, onSelect }: HistoryProps & {
     <div className="practice-scroll">
       <table>
         <thead><tr>
-          <th scope="col">Month</th><th scope="col">Active</th><th scope="col">Seen</th><th scope="col">Initial</th>
-          <th scope="col">Back after a gap</th><th scope="col">Became inactive</th><th scope="col">Sessions</th>
+          <th scope="col">Month</th><th scope="col">Active</th><th scope="col">Net</th><th scope="col">Seen</th><th scope="col">Initial</th>
+          <th scope="col">Back after gap</th><th scope="col">Became inactive</th><th scope="col">Sessions</th>
           <th scope="col">Invoiced</th><th scope="col">Per client</th>
         </tr></thead>
         <tbody>{months.map(row => <tr key={row.month} data-selected={row === focus}>
           <th scope="row"><button type="button" onClick={() => onSelect(row.month)} aria-pressed={row === focus}>
             {formatShortMonth(row.month)} {row.month.slice(0, 4)}
           </button></th>
-          <td>{row.active}</td><td>{row.clients}</td><td>{row.initial}</td><td>{row.returning}</td>
+          <td>{row.active}</td><td>{signed(caseloadMovement(row).net)}</td><td>{row.clients}</td><td>{row.initial}</td><td>{row.returning}</td>
           <td>{row.inactive}</td><td>{row.sessions}</td><td>{amount(row.invoiced)}</td>
           <td>{amount(average(row.invoiced, row.clients))}</td>
         </tr>)}</tbody>
         <tfoot><tr>
-          <th scope="row">Whole range</th><td>—</td><td>{totals.clients}</td><td>{totals.initial}</td>
+          <th scope="row">Whole range</th><td>{months.at(-1)!.active}</td><td>{signed(months.at(-1)!.active - months[0].opening)}</td>
+          <td>{totals.clients}</td><td>{totals.initial}</td>
           <td>—</td><td>—</td><td>{totals.sessions}</td><td>{amount(totals.invoiced)}</td>
           <td>{amount(average(totals.invoiced, totals.clients))}</td>
         </tr></tfoot>
@@ -195,11 +172,11 @@ function MonthlyBreakdown({ report, focus, onSelect }: HistoryProps & {
     </div>
     <p className="practice-note">
       <b>Active</b> means seen in the {reviewDaysAhead} days up to the end of each month or the last date shown.
-      {" "}<b>Back after a gap</b> counts clients who were inactive at the start of the month and returned without an initial flag.
+      {" "}<b>Net</b> shows the change since the start. <b>Back after gap</b> counts clients who were inactive at the start of the month and returned without an initial flag.
       {" "}<b>Became inactive</b> counts those active at the start who fell outside that window.
     </p>
     <p className="practice-note">
-      Income per client divides fees invoiced for completed sessions of {reviewMinimumMinutes}+ minutes by the clients seen.
+      For fees per client we divide invoiced fees on completed sessions of {reviewMinimumMinutes}+ minutes by the clients seen.
       Each profile counts once across the whole range, including shared couples profiles.
     </p>
     <IncomeNote figures={totals} />
@@ -226,7 +203,7 @@ function LifespanBars({ figures }: { figures: Lifespan }) {
       <h2><Milestone size={19} /> Attendance after starting</h2>
       <div className="continuity-bars">
         {milestones.map(({ days, attended, eligible }) => <div key={days}>
-          <span>Month {Math.round(days / 30)}</span>
+          <span>Days {days - milestoneWindowDays + 1}–{days}</span>
           <div className="continuity-track"><i style={{ width: cssPercent(attended, eligible) }} /></div>
           <strong>{eligible ? <>{percent(attended, eligible)} <small>{attended}/{eligible}</small></> : "—"}</strong>
         </div>)}
@@ -240,20 +217,22 @@ function LifespanBars({ figures }: { figures: Lifespan }) {
 }
 
 function ClientLifespan({ report }: HistoryProps) {
+  const [params] = useSearchParams();
+  const retention = reportSearch(params, { view: "retention", days: String(observationDays) });
   const { totals, lifespan, through, followUpUnavailable } = report;
   const { observed, recent, incomplete, frequency, medianDays, medianRepeatDays, toDate } = lifespan;
   if (!totals.initial) return <section className="practice-panel">
-    <h2><Hourglass size={19} /> Client lifespan</h2>
+    <h2><Hourglass size={19} /> After an initial session</h2>
     <p className="practice-note">No completed sessions carried the {initialFlag} flag in these months.</p>
   </section>;
   return <>
     <section className="practice-panel history-lifespan">
       <div className="practice-line">
-        <h2><Hourglass size={19} /> Client lifespan</h2>
-        <small>{plural(totals.initial, "initial client")} · follow-up through {formatDate(through, true)}</small>
+        <h2><Hourglass size={19} /> After an initial session</h2>
+        <Link to={{ search: retention }}>See the {observationDays}-day return path <ArrowUpRight size={15} /></Link>
       </div>
       <p className="practice-note">
-        We follow each client from their first completed session marked <b>{initialFlag}</b> in these months.
+        Follow-up covers each first completed <b>{initialFlag}</b> in these months through {formatDate(through, true)}, up to a year per client.
         {" "}{observed} of {totals.initial} had a full {observationDays} days of recorded follow-up.
         {recent > 0 && ` ${recent} started more recently.`}
         {incomplete > 0 && ` Records were incomplete for ${plural(incomplete, "client")}.`}

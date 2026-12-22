@@ -45,7 +45,7 @@ const note = {
     { label: "Discussed", type: "checkbox", value: false },
     { label: "Confidentiality Discussed", type: "checkbox", value: true },
     { type: "fileUpload", value: ["omit this file"] },
-  ] }],
+  ] }, { label: "Confidentiality Discussed?", fields: [{ label: "Date", type: "text", value: "omit this field" }] }],
   attachments: ["omit this attachment"],
 };
 const profile = {
@@ -123,6 +123,7 @@ test("the client file gathers profile, every booking, every note, unpaid invoice
 
   // The newest clinical note opens, not the newer admin note.
   assert.equal(file.opening.noteId, 70);
+  assert.equal(readClientFile({ file: { ...file, notes: [] } }, 19, 42), undefined);
   assert.deepEqual(file.opening.note.sections[0].fields.map(field => field.text), ["Example\nsecond line", "A, B", "No"]);
   assert.deepEqual(file.unpaid, [
     { number: "515", date: "2026-12-20", due: "2027-01-04", balance: 10015, emailed: null, appointmentId: 14 },
@@ -220,15 +221,36 @@ test("unverifiable notes and invoices are unavailable rather than leaked or show
   assert.equal(partial.file.notes, null);
   assert.equal(partial.file.sessions, null);
   assert.equal(partial.file.opening, null);
+
+  const broken = fakeZanda(context, { invoices: [invoice(18, { appointment: { id: "bad" } })] });
+  assert.equal((await broken.client.getClientFile(19, 42)).file.unpaid, null);
 });
 
-test("a past booking opens the newest clinical note up to its date, and a first session opens none", async context => {
-  const completed = fakeZanda(context);
+test("a malformed due date flags the deadline without hiding a verified unpaid balance", async context => {
+  const { client } = fakeZanda(context, { invoices: [invoice(18, { invoiceDueDate: "bad" })] });
+  const file = readClientFile(await client.getClientFile(19, 42), 19, 42);
+  assert.equal(file.unpaid[0].balance, 10015);
+  assert.equal(file.unpaid[0].invalidDueDate, true);
+  assert.equal(file.unpaid[0].due, null);
+});
+
+test("a booking prioritises its completed clinical note, even if written later and followed by a draft", async context => {
+  const completed = fakeZanda(context, { notes: [
+    listed(72, 14, { activityDate: "2026-12-23", status: "Draft" }),
+    listed(70, 14, { activityDate: "2026-12-22" }),
+    listed(73, 31, { activityDate: "2026-12-13" }),
+  ] });
   assert.equal((await completed.client.getClientFile(14, 42)).file.opening.noteId, 70);
+});
+
+test("without a linked clinical note only a known activity date through the booking can open automatically", async context => {
   const earlier = fakeZanda(context, { "appointments/19": { ...booking, date: "2026-12-14" }, "notes/73": { ...note, ...listed(73, 31) } });
   assert.equal((await earlier.client.getClientFile(19, 42)).file.opening.noteId, 73);
 
-  const first = fakeZanda(context, { appointments: [visit(19, "2027-01-10", "Pending")], notes: [] });
+  const first = fakeZanda(context, {
+    appointments: [visit(19, "2027-01-10", "Pending")],
+    notes: [listed(70, null, { activityDate: null }), listed(73, null, { activityDate: "2027-01-11" })],
+  });
   const { file } = await first.client.getClientFile(19, 42);
   assert.equal(file.opening, null);
   assert.equal(first.calls.some(call => call.path.startsWith("notes/")), false);

@@ -57,6 +57,7 @@ function normalise(row: RawInvoice) {
   const appointment: RawAppointmentLink | null = isRecord(row.appointment) ? row.appointment : null;
   const start = zandaTimestamp(appointment?.appointmentStart);
   const emailed = dateOf(row.emailedAt);
+  const due = dateOf(row.invoiceDueDate);
   return {
     id: linkedId(row),
     active: row.isActive,
@@ -66,7 +67,8 @@ function normalise(row: RawInvoice) {
     client: nameOf(row.providedTo),
     payer: text(row.payableBy),
     issued: dateOf(row.invoiceDate),
-    due: dateOf(row.invoiceDueDate),
+    due,
+    invalidDueDate: row.invoiceDueDate != null && !due,
     emailed,
     invalidEmailDate: row.emailedAt != null && !emailed,
     items: Array.isArray(row.invoiceItems) ? row.invoiceItems.map(nameOf).filter(item => item !== null) : [],

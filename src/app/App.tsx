@@ -1,5 +1,5 @@
-import { Suspense, useLayoutEffect, type ComponentType } from "react";
-import { Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { lazy, Suspense, useLayoutEffect, type ComponentType } from "react";
+import { Navigate, Route, Routes } from "react-router-dom";
 import ScrollToTop from "./ScrollToTop";
 import Layout from "../components/Layout";
 import { articleRedirects, getArticlePath } from "../content/articles/manifest";
@@ -38,6 +38,8 @@ function LazyPage({ Page }: { Page: ComponentType }) {
   );
 }
 
+const DashboardWorkspace = lazy(() => import("../dashboard/DashboardWorkspace"));
+
 // Private pages must never share a document with third-party trackers, so arriving here by
 // client-side navigation from a tracked public page forces a full load of a clean document.
 function DashboardRoute() {
@@ -55,7 +57,7 @@ function DashboardRoute() {
 
   return (
     <Suspense fallback={null}>
-      <Outlet />
+      <DashboardWorkspace />
     </Suspense>
   );
 }

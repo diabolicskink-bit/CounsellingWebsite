@@ -1,201 +1,57 @@
-import { useState, type ReactNode } from "react";
-import {
-  CheckCheck, ChevronRight, ClipboardPen, ExternalLink, ListTodo, LoaderCircle, Mail, MailWarning, Receipt,
-  RotateCw,
-} from "lucide-react";
+import { ArrowRight, CheckCheck, ChevronRight, ClipboardList, MailWarning } from "lucide-react";
 import { Link } from "react-router-dom";
+import { privateRoutePaths } from "../../app/routes";
 import type { OverviewEnquiryEvent } from "../../shared/reporting/reports";
-import { sum } from "../../shared/statistics";
-import { zandaInvoiceUrl, zandaNotesUrl } from "../practice/zandaLinks";
-import { billingPath } from "../practice/billing/invoiceFilters";
-import type { PracticeReview, ReviewIssue } from "../../shared/zanda/appointments";
-import type { OutstandingSummary } from "../../shared/zanda/billing";
-import { formatCents, bookingName, clientPath } from "../practice/appointmentFormat";
-import { formatDate, plural, relativeDay, relativeTimestamp } from "../format";
+import type { PracticeReview } from "../../shared/zanda/appointments";
+import { formatDate, formatTime, plural, relativeTimestamp } from "../format";
 import { sourceLabel } from "../analytics/visits/visitFormat";
-import type { LoadStatus } from "../DashboardShell";
 import { journeyLink } from "../analytics/journey/journeyNavigation";
+import type { ZandaResource } from "../practice/useZandaResource";
+import { SessionTask } from "./SessionTask";
+import type { SessionSlot } from "./overviewSchedule";
 
-const visibleRows = 3;
-
-const issueLabels: Record<ReviewIssue, { label: string; detail: string }> = {
-  outcome: { label: "No outcome", detail: "Attendance hasn't been recorded in Zanda" },
-  note: { label: "No note", detail: "No clinical note is linked to this session" },
-  draft: { label: "Draft note", detail: "The clinical note is still a draft" },
-  invoice: { label: "Not invoiced", detail: "No invoice is linked to this session" },
-};
-
-type Tone = "critical" | "warning" | "info";
-
-function SessionTask({ session, today }: { session: PracticeReview["sessions"][number]; today: string }) {
-  const { id, issues, noteTarget } = session;
-  const client = clientPath(id);
-  return (
-    <li>
-      <div className="overview-task-row">
-        <Link className="overview-session-link" to={client}>
-          <strong>{bookingName(session)}</strong>
-          <small>{relativeDay(session.date, today)} · {session.startAt}</small>
-        </Link>
-        <span className="overview-issues">
-          {issues.map(issue => {
-            const { label, detail } = issueLabels[issue];
-            if (noteTarget && (issue === "note" || issue === "draft")) {
-              const title = noteTarget.noteNumber ? "Open draft note in Zanda" : "Open client notes in Zanda";
-              return (
-                <a key={issue} data-issue={issue} href={zandaNotesUrl(noteTarget)} title={title}
-                  target="_blank" rel="noopener noreferrer">
-                  {label} <ExternalLink size={12} />
-                </a>
-              );
-            }
-            return <Link key={issue} data-issue={issue} to={client} title={detail}>{label}</Link>;
-          })}
-        </span>
-      </div>
-    </li>
-  );
+export function FailedEnquiries({ failed, today }: { failed: OverviewEnquiryEvent[]; today: string }) {
+  if (!failed.length) return null;
+  return <section className="overview-card overview-failures">
+    <div className="overview-card-head"><h2><MailWarning size={18} /> Enquiry form didn’t send</h2></div>
+    <p className="overview-note">No later enquiry was recorded from the same browser. They may have phoned or emailed instead.</p>
+    <ul>{failed.map(event => <li key={event.eventId}>
+      <Link className="overview-task-row" {...journeyLink(event, "Today")}>
+        <span><strong>{relativeTimestamp(event.occurredAt, today)}</strong>
+          <small>{sourceLabel(event.trafficSource)} visit · {event.landingPath}</small></span>
+        <ChevronRight size={16} />
+      </Link>
+    </li>)}</ul>
+  </section>;
 }
 
-function TaskGroup({ icon, title, summary, tone, hint, rows }: {
-  icon: ReactNode; title: string; summary?: ReactNode; tone: Tone; hint?: ReactNode; rows: ReactNode[];
+export function Tasks({ today, review, slots, onRefresh }: {
+  today: string; review: ZandaResource<PracticeReview>; slots: SessionSlot[]; onRefresh: () => void;
 }) {
-  const [expanded, setExpanded] = useState(false);
-  return (
-    <section className="overview-task" data-tone={tone}>
-      <h3>{icon} {title} <span>{summary ?? rows.length}</span></h3>
-      {hint && <p>{hint}</p>}
-      <ul>{expanded ? rows : rows.slice(0, visibleRows)}</ul>
-      {rows.length > visibleRows && <button type="button" className="overview-more" onClick={() => setExpanded(!expanded)}>
-        {expanded ? "Show fewer" : `Show ${rows.length - visibleRows} more`}
-      </button>}
-    </section>
-  );
-}
-
-/** One data source behind the list, so an empty list is never mistaken for a complete check. */
-export type OverviewCheck = {
-  label: string;
-  status: LoadStatus;
-  explanation?: string;
-  retry: () => void;
-};
-
-type TasksProps = {
-  today: string;
-  review?: PracticeReview;
-  billing?: OutstandingSummary;
-  failedSends: OverviewEnquiryEvent[];
-  checks: OverviewCheck[];
-};
-
-export function Tasks({ today, review, billing, failedSends, checks }: TasksProps) {
-  const groups: ReactNode[] = [];
-  let itemCount = 0;
-  const add = (group: ReactNode, count: number) => {
-    groups.push(group);
-    itemCount += count;
-  };
-
-  if (failedSends.length) add(
-    <TaskGroup key="failed" tone="critical" icon={<MailWarning size={17} />} title="Enquiry form didn't send"
-      hint="No later enquiry was recorded from the same browser. They may have phoned or emailed instead."
-      rows={failedSends.map(failed => (
-        <li key={failed.eventId}>
-          <Link className="overview-task-row" {...journeyLink(failed, "Overview")}>
-            <span><strong>{relativeTimestamp(failed.occurredAt, today)}</strong>
-              <small>{sourceLabel(failed.trafficSource)} visit · {failed.landingPath}</small></span>
-            <ChevronRight size={16} />
-          </Link>
-        </li>
-      ))} />, failedSends.length,
-  );
-
-  if (review?.sessions.length) add(
-    <TaskGroup key="sessions" tone="warning" icon={<ClipboardPen size={17} />} title="Sessions to close off"
-      rows={review.sessions.map(session => <SessionTask key={session.id} session={session} today={today} />)} />,
-    review.sessions.length,
-  );
-
-  const unsent = billing?.unsent ?? [];
-  if (unsent.length) add(
-    <TaskGroup key="unsent" tone="warning" icon={<Mail size={17} />} title="Invoices not emailed"
-      summary={formatCents(sum(unsent.map(invoice => invoice.balance)))}
-      rows={unsent.map(({ number, client, date, balance }) => {
-        const url = zandaInvoiceUrl(number);
-        const label = (
-          <>
-            <span><strong>{client ?? "Client unavailable"}</strong>
-              <small>#{number} · {formatDate(date, true)}</small></span>
-            <span className="overview-owing">{formatCents(balance)} {url && <ExternalLink size={13} />}</span>
-          </>
-        );
-        return (
-          <li key={number}>
-            {url ? <a className="overview-task-row" href={url} target="_blank" rel="noopener noreferrer"
-              title="Open invoice in Zanda">{label}</a> : <div className="overview-task-row">{label}</div>}
-          </li>
-        );
-      })} />, unsent.length,
-  );
-
-  if (billing?.overdue) add(
-    <TaskGroup key="overdue" tone="critical" icon={<Receipt size={17} />} title="Overdue invoices"
-      rows={[
-        <li key="overdue">
-          <Link className="overview-task-row" to={billingPath("overdue")}>
-            <span><strong>{plural(billing.overdue, "invoice")} past due</strong>
-              <small>Of {billing.count} unpaid · Review in Billing status</small></span>
-            <ChevronRight size={16} />
-          </Link>
-        </li>,
-      ]} summary={billing.overdue} />, billing.overdue,
-  );
-
-  const loading = checks.filter(check => check.status === "loading");
-  const failed = checks.filter(check => check.status === "error");
-  const checked = checks.length - loading.length - failed.length;
-  const notesUnavailable = review?.notesChecked === false;
-  const incomplete = notesUnavailable || billing?.incomplete || failed.length > 0;
-  // Sources failing for the same reason, such as a missing Zanda key, share one message and retry.
-  const failures = [...new Set(failed.map(check => check.explanation ?? ""))].map(explanation => {
-    const group = failed.filter(check => (check.explanation ?? "") === explanation);
-    return { explanation, labels: group.map(check => check.label), retry: () => group.forEach(check => check.retry()) };
-  });
-
-  return (
-    <section className="overview-card overview-tasks">
-      <div className="overview-card-head">
-        <h2><ListTodo size={19} /> To do</h2>
-        {itemCount > 0 && <span className="overview-count">{itemCount}</span>}
-      </div>
-      {groups}
-      {!groups.length && !loading.length && checked > 0 && (
-        <div className="overview-clear">
-          <CheckCheck size={18} />
-          <span>
-            <strong>{incomplete ? "Nothing found in the checks that finished" : "Nothing waiting"}</strong>
-            {review?.notesChecked && <small>Sessions since {formatDate(review.since, true)} are closed off.</small>}
-          </span>
-        </div>
-      )}
-      {(loading.length > 0 || incomplete) && (
-        <footer className="overview-checks">
-          {notesUnavailable && <p>Clinical notes couldn’t be checked this time.</p>}
-          {billing?.incomplete && <p>Some invoices still need checking. See Billing status.</p>}
-          {loading.length > 0 && <p><LoaderCircle size={14} /> Checking {listOf(loading.map(check => check.label))}…</p>}
-          {failures.map(({ explanation, labels, retry }) => (
-            <p key={labels.join()} data-failed>
-              <span>Couldn’t check {listOf(labels)}. {explanation}</span>
-              <button type="button" onClick={retry}><RotateCw size={13} /> Retry</button>
-            </p>
-          ))}
-        </footer>
-      )}
-    </section>
-  );
-}
-
-function listOf(labels: string[]) {
-  return labels.length > 1 ? `${labels.slice(0, -1).join(", ")} or ${labels.at(-1)}` : labels[0];
+  const { data, status, explanation, retry } = review;
+  const needsRefresh = data && slots.some(slot => slot.past && slot.finish > data.asOf);
+  return <section className="overview-card overview-tasks">
+    <div className="overview-card-head">
+      <h2><ClipboardList size={19} /> Session tasks</h2>
+      <Link className="overview-head-link" to={privateRoutePaths.tasks}>Review all <ArrowRight size={14} /></Link>
+    </div>
+    {data ? <>
+      {needsRefresh && <p className="overview-note">A booking ended after the {formatTime(data.asOf)} check.{" "}
+        <button type="button" className="overview-link-button" onClick={onRefresh}>Refresh Today</button>
+      </p>}
+      {data.sessions.length ? <>
+        <p className="overview-note">{plural(data.sessions.length, "session")} to close off · Most recent first</p>
+        <ul>{data.sessions.slice(0, 3).map(session =>
+          <SessionTask key={session.id} session={session} today={today} />)}</ul>
+      </> : data.notesChecked && !data.unverified.length
+        ? !needsRefresh && <div className="overview-clear"><CheckCheck size={18} /> All clear from {formatDate(data.since, true)} to {formatTime(data.asOf)} today</div>
+        : <p className="overview-note">No tasks found in completed checks.</p>}
+      {!data.notesChecked && <p className="overview-note">Couldn’t check clinical notes.{" "}
+        <button type="button" className="overview-link-button" onClick={retry}>Retry</button></p>}
+      {data.unverified.length > 0 && <Link className="overview-card-link" to={privateRoutePaths.tasks}>
+        {plural(data.unverified.length, "booking")} with incomplete checks <ArrowRight size={14} /></Link>}
+    </> : <p className="overview-note">{status === "loading" ? "Checking sessions and notes…" : <>
+      Couldn’t load session tasks. {explanation} <button type="button" className="overview-link-button" onClick={retry}>Retry</button>
+    </>}</p>}
+  </section>;
 }

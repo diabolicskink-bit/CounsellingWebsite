@@ -22,6 +22,12 @@ Consequential decisions and milestones that help later work. Git retains detaile
 - When adding the first entry for a new month, move completed months to `archive/DECISIONS-YYYY-MM.md` and update the archive index. Preserve links to moved entries or update their incoming references.
 - Condense older history around decisions, outcomes and consequential transitions. Git preserves routine detail. Retain meaningful dates and tracker IDs; replace superseded pending statements with the recorded later outcome, and ensure unresolved work remains discoverable through its current owner. Routine log maintenance does not need its own milestone.
 
+## 2026-12-21 - Practice Dashboard
+
+- [Today, Schedule and Session tasks](../reference/SYSTEM.md#private-dashboard) separate preparation for the next appointment from reviewing a week or closing off older work. Links connect the six-week diary to actual bookings and return from client files to the originating list. The client finder searches the current caseload on demand. Search terms stay in memory.
+- The [client file](../../src/dashboard/practice/client/ClientPage.tsx) uses the same 30-minute attendance threshold and usual gap calculation as the caseload. Short bookings remain visible. Linked clinical notes take precedence over date proximity so notes written later can still appear on the right booking.
+- [Reports](../plans/ZANDA-API-CONNECTIVITY.md#practice-report) separates changes in session count and average invoiced fees. Monthly caseload movement reconciles opening and closing counts. Return checkpoints compare the same group within each observation window.
+
 ## 2026-12-21 - Client Continuity
 
 - [Clients and Reports](../reference/SYSTEM.md#private-dashboard) separate day-to-day follow-up from analysis. Overview shares the Clients follow-up rules. Reports groups Summary, Retention and History. The owner uses invoiced fees for average income per client.

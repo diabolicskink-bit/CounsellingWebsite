@@ -1,5 +1,5 @@
 import { getPerthDateKey, shiftDateKey } from "../../../shared/dates.ts";
-import type { ReviewIssue, ReviewNoteTarget, ReviewResponse } from "../../../shared/zanda/appointments.ts";
+import type { ReviewIssue, ReviewNoteTarget, ReviewResponse, UnverifiedBooking } from "../../../shared/zanda/appointments.ts";
 import {
   awaitingOutcomeStates, reviewDaysBack, reviewMinimumMinutes, sessionTimes, withdrawnAttendanceStates,
 } from "../../../shared/zanda/session.ts";
@@ -32,26 +32,39 @@ function noteTargetFor(clientId: number | null, clientNumber: number | null, dra
 function sessionsToCloseOff(bookings: Appointment[], notes: Note[] | null, now: number) {
   const byAppointment = notes && clinicalNotesByAppointment(notes);
   const sessions: { id: number; booking: Appointment; issues: ReviewIssue[]; drafts: Note[] | null }[] = [];
+  const unverified: UnverifiedBooking[] = [];
   for (const booking of bookings) {
-    const { attendanceState } = booking.fields;
+    const { date, startAt, attendanceState } = booking.fields;
     const { finish, minutes } = sessionTimes(booking.fields);
-    if (booking.personal || booking.id === null || finish > now || withdrawnAttendanceStates.has(attendanceState)) continue;
+    if (booking.personal || finish > now || withdrawnAttendanceStates.has(attendanceState) || attendanceState === "No Show") continue;
+    if (booking.id === null || (attendanceState !== "Completed" && !awaitingOutcomeStates.has(attendanceState))) {
+      unverified.push({ date, startAt, reason: booking.id === null ? "booking" : "outcome" });
+      continue;
+    }
     const issues: ReviewIssue[] = [];
     let drafts: Note[] | null = null;
     if (awaitingOutcomeStates.has(attendanceState)) issues.push("outcome");
     if (attendanceState === "Completed" && minutes >= reviewMinimumMinutes) {
+      let reason: UnverifiedBooking["reason"] | undefined;
+      if (!booking.invoiceIds || booking.invoiceIds.includes(null)) reason = "invoice";
       if (byAppointment) {
         const clinical = byAppointment.get(booking.id) ?? [];
-        if (!clinical.some(note => note.status === "Completed")) {
+        const clientId = soleClientId(booking);
+        if (clinical.some(note => note.status === "Completed" && note.clientId && note.clientId !== clientId)) {
+          // A note filed against a different client cannot establish completion for this booking.
+          reason = reason ? "links" : "note";
+        } else if (!clinical.some(note => note.status === "Completed")) {
           drafts = clinical.filter(note => note.status === "Draft");
           issues.push(drafts.length ? "draft" : "note");
         }
       }
+      if (reason) unverified.push({ date, startAt, reason });
       if (booking.invoiceIds?.length === 0) issues.push("invoice");
     }
     if (issues.length) sessions.push({ id: booking.id, booking, issues, drafts });
   }
-  return sessions.sort((a, b) => b.booking.start.localeCompare(a.booking.start));
+  sessions.sort((a, b) => b.booking.start.localeCompare(a.booking.start));
+  return { sessions, unverified };
 }
 
 /**
@@ -68,13 +81,15 @@ export async function loadPracticeReview(zanda: ZandaResources): Promise<Result<
   ]);
   if (appointments.type === "failed") return appointments;
 
-  const sessions = sessionsToCloseOff(appointments.records, notes.type === "loaded" ? notes.records : null, now);
+  const { sessions, unverified } = sessionsToCloseOff(appointments.records, notes.type === "loaded" ? notes.records : null, now);
   const profiles = await zanda.profiles.getMany(sessions.flatMap(({ booking }) => booking.clientIds));
 
   return {
     type: "loaded",
     review: {
+      asOf: now,
       since,
+      unverified,
       notesChecked: notes.type === "loaded",
       sessions: sessions.map(({ id, booking, issues, drafts }) => {
         const clientId = soleClientId(booking);

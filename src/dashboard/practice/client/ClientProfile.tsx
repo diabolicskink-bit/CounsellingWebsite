@@ -1,4 +1,4 @@
-import { CalendarDays, Check, Copy, ExternalLink, Globe2, Mail, MapPin, Phone, UserRound } from "lucide-react";
+import { CalendarDays, Check, ClipboardList, Copy, ExternalLink, Globe2, Mail, MapPin, Phone, UserRound } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { getPerthDateKey } from "../../../shared/dates";
 import { zandaNotesUrl } from "../zandaLinks";
@@ -45,7 +45,7 @@ export function ClientHero({ booking, client, profile, sessionNumber, now }: {
   const status = sessionStatus(booking, now);
   const name = client?.name ?? (booking.clients.length ? "Name unavailable" : "No client linked");
   const facts = [
-    client?.pronouns, client && client.age !== null && `Age ${client.age}`, profile?.genderIdentity,
+    client?.pronouns, client && client.age !== null && `Age ${client.age} at booking`,
     client?.clientType, client?.status,
   ].filter(Boolean);
   const elsewhere = otherTimeZone(client);
@@ -53,30 +53,23 @@ export function ClientHero({ booking, client, profile, sessionNumber, now }: {
   return (
     <header className="client-hero">
       <div className="client-who">
-        <p className="client-eyebrow">
+        <p className="dashboard-kicker">
           {[profile?.clientNumber && `Client #${profile.clientNumber}`, client?.since && `Added ${formatDate(client.since, true)}`]
             .filter(Boolean).join(" · ") || "Client"}
         </p>
-        <h1>{name}</h1>
+        <h1 className="dashboard-title">{name}</h1>
         {facts.length > 0 && <p className="client-facts-line">{facts.join(" · ")}</p>}
         <div className="client-reach">
           {client?.phone && <ContactValue type="phone" value={client.phone} />}
           {client?.email && <ContactValue type="email" value={client.email} />}
           {client && !client.phone && !client.email && <span className="client-muted">No phone or email recorded</span>}
-          {elsewhere && (
-            <span className="client-contact" title={elsewhere}>
-              <Globe2 size={15} /> Their time {clientSessionTime(booking, elsewhere)}
-            </span>
-          )}
-        </div>
-        <div className="client-chips">
-          {profile?.archived && <span data-tone="warning">Archived in Zanda</span>}
           {profile?.clientNumber && (
             <a href={zandaNotesUrl({ clientNumber: profile.clientNumber, noteNumber: null })} target="_blank" rel="noopener noreferrer">
               Notes in Zanda <ExternalLink size={12} />
             </a>
           )}
         </div>
+        {profile?.archived && <p data-tone="warning">Archived in Zanda</p>}
       </div>
       <aside className="client-session" data-current={status.current}>
         <p className="client-session-eyebrow">
@@ -84,16 +77,29 @@ export function ClientHero({ booking, client, profile, sessionNumber, now }: {
         </p>
         <strong>{booking.startAt}–{booking.endAt}{status.overnight && <small> +1 day</small>}</strong>
         <p>{appointmentTiming(booking, now)} · {formatMinutes(status.minutes)} · Perth time</p>
+        {elsewhere && <p className="client-contact" title={elsewhere}>
+          <Globe2 size={15} /> Their time {clientSessionTime(booking, elsewhere)}
+        </p>}
         {status.current && <div className="client-progress"><i style={{ width: `${status.progress * 100}%` }} /></div>}
         <div className="client-session-tags">
           {status.label && <span className="client-status" data-state={status.label}>{status.label}</span>}
           {booking.location && <span><MapPin size={13} /> {booking.location}</span>}
           {booking.flag && <span>{booking.flag}</span>}
           {booking.recurring && <span>Recurring</span>}
-          {!status.past && booking.reminder === false && <span>No reminder scheduled</span>}
+          {!status.past && !status.closed && booking.reminder === false && <span>No reminder scheduled</span>}
         </div>
       </aside>
     </header>
+  );
+}
+
+function Details({ rows }: { rows: [string, ReactNode][] }) {
+  const recorded = rows.filter(([, value]) => value);
+  if (!recorded.length) return <p className="client-muted">No details recorded.</p>;
+  return (
+    <dl className="client-about">
+      {recorded.map(([label, value], i) => <div key={i}><dt>{label}</dt><dd>{value}</dd></div>)}
+    </dl>
   );
 }
 
@@ -101,33 +107,40 @@ export function ClientHero({ booking, client, profile, sessionNumber, now }: {
 export function About({ booking, client, profile }: {
   booking: AppointmentDetail; client: AppointmentClientDetail | null; profile: ClientProfile | null;
 }) {
-  const rows: [string, ReactNode][] = [];
-  const add = (label: string, value: ReactNode) => { if (value) rows.push([label, value]); };
-  add("Name", profile?.fullName);
-  add("Preferred name", profile?.preferredName);
-  add("Born", profile?.birthDate && formatDate(profile.birthDate, true));
-  add("Gender identity", profile?.genderIdentity);
-  add("Identity", profile?.identity);
-  add("Occupation", profile?.occupation);
-  for (const { label, number } of profile?.phones ?? []) add(`${label} phone`, number);
-  add("Email", client?.email);
-  add("Address", profile?.address);
-  if (client?.timeZone) add("Time zone", clientTimeZoneLabel(booking, client.timeZone));
-  add("Found us via", profile?.source);
-  add("Classification", profile?.classifications.join(", "));
-  add("Insurance", profile?.insurers.join(", "));
-  for (const { name, value } of profile?.fields ?? []) add(name, value);
-  add("Added", client?.since && formatDate(client.since, true));
+  if (!profile) return <p className="client-message">More profile details unavailable.</p>;
+  const personal: [string, ReactNode][] = [
+    ["Name", profile.fullName],
+    ["Preferred name", profile.preferredName],
+    ["Born", profile.birthDate && formatDate(profile.birthDate, true)],
+    ["Gender identity", profile.genderIdentity],
+    ["Identity", profile.identity],
+    ["Occupation", profile.occupation],
+  ];
+  for (const { label, number } of profile.phones) personal.push([`${label} phone`, <ContactValue value={number} type="phone" />]);
+  if (client?.email) personal.push(["Email", <ContactValue value={client.email} type="email" />]);
+  personal.push(["Address", profile.address]);
+  if (client?.timeZone) personal.push(["Time zone", clientTimeZoneLabel(booking, client.timeZone)]);
+
+  const practice: [string, ReactNode][] = [
+    ["Added", client?.since && formatDate(client.since, true)],
+    ["Client type", client?.clientType],
+    ["Status", client?.status],
+    ["Found us via", profile.source],
+    ["Classification", profile.classifications.join(", ")],
+    ["Insurance", profile.insurers.join(", ")],
+  ];
+  for (const { name, value } of profile.fields) practice.push([name, value]);
 
   return (
-    <section className="client-panel">
-      <h2><UserRound /> About</h2>
-      {!profile && <p className="client-muted">More profile details unavailable.</p>}
-      {rows.length > 0 && (
-        <dl className="client-about">
-          {rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
-        </dl>
-      )}
-    </section>
+    <div className="client-profile">
+      <section className="client-panel">
+        <h2><UserRound /> Personal details</h2>
+        <Details rows={personal} />
+      </section>
+      <section className="client-panel">
+        <h2><ClipboardList /> Practice record</h2>
+        <Details rows={practice} />
+      </section>
+    </div>
   );
 }

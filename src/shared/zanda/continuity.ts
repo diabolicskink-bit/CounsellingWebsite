@@ -1,11 +1,11 @@
 import { isDateKey } from "../dates.ts";
-import { sum } from "../statistics.ts";
+import { bandIndex, sum } from "../statistics.ts";
 import { historyMonths, observationDays, type HistoryPeriod } from "./continuityHistory.ts";
 import { isCount, isRecord } from "./validation.ts";
 
 export const retentionDays = [28, observationDays, 180] as const;
 export const trackedSessions = 6;
-export const waitBands = [7, 14, 28, 42] as const;
+export const waitBands = [7, 14, 28, 42, observationDays] as const;
 
 type Recent = { returned: number; booked: number; waiting: number; waitingSinceCutoff: number; unknown: number };
 
@@ -61,6 +61,14 @@ export function retentionTotals(months: StartMonth[]) {
   };
 }
 
+/** Use one cohort for every checkpoint. A shorter window on its own can include newer clients. */
+export function secondVisitsByDay({ days, steps }: RetentionWindow) {
+  const { waits } = steps[0];
+  return retentionDays.filter(day => day <= days).map(day => ({
+    day, count: sum(waits.slice(0, bandIndex(day, waitBands) + 1)),
+  }));
+}
+
 function isRecent(value: unknown): value is Recent {
   return isRecord(value) && isCount(value.returned) && isCount(value.booked) && isCount(value.unknown)
     && isCount(value.waiting) && isCount(value.waitingSinceCutoff) && value.waitingSinceCutoff <= value.waiting;
@@ -90,6 +98,7 @@ function isWindow(value: unknown, days: number, keys: string[]): value is Retent
       return isRecord(step) && validMedian(step.medianWait, next, days)
         && Array.isArray(step.waits) && step.waits.length === waitBands.length + 1
         && step.waits.every(isCount) && sum(step.waits) === next
+        && step.waits.slice(bandIndex(days, waitBands) + 1).every(count => count === 0)
         && isCount(step.interrupted) && isCount(step.resumed)
         && step.resumed <= next && step.resumed <= step.interrupted
         && step.interrupted - step.resumed <= total.reached[i] - next;

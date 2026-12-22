@@ -43,7 +43,8 @@ export async function loadBillingBatch(
     }
     if (totals.balance <= 0 && (unpaidOnly || emailed)) continue;
 
-    const row = { number, client, payer, appointmentId, emailed, due, ...totals };
+    const row: Candidate = { number, client, payer, appointmentId, emailed, due, ...totals };
+    if (invoice.invalidDueDate && totals.balance > 0) row.invalidDueDate = true;
     // A session starting within the past day could still be running.
     if (start !== null && start <= now - dayMs && localStart) add(row, localStart);
     else if (appointmentId) pending.push({ ...row, appointmentId });
@@ -59,7 +60,7 @@ export async function loadBillingBatch(
   return { type: "loaded", batch };
 }
 
-/** The balance and unsent invoices on Overview share one bounded scan. */
+/** The balance and unsent invoices on Today share one bounded scan. */
 export async function loadOutstanding(zanda: ZandaResources): Promise<Result<{ summary: OutstandingSummary }>> {
   const result = await loadBillingBatch(zanda, { unpaidOnly: true });
   if (result.type === "failed") return result;
@@ -68,9 +69,11 @@ export async function loadOutstanding(zanda: ZandaResources): Promise<Result<{ s
   const unique = new Map(invoices.map(invoice => [invoice.number, invoice]));
   let balance = 0;
   let overdue = 0;
+  let incomplete = unverified > 0 || nextCursor !== null;
   for (const invoice of unique.values()) {
     balance += invoice.balance;
     if (isOverdue(invoice, today)) overdue++;
+    if (invoice.invalidDueDate) incomplete = true;
   }
   const unsent = [...unique.values()]
     .filter(invoice => !invoice.emailed)
@@ -78,6 +81,6 @@ export async function loadOutstanding(zanda: ZandaResources): Promise<Result<{ s
     .map(({ number, client, date, balance }) => ({ number, client, date, balance }));
   return {
     type: "loaded",
-    summary: { balance, count: unique.size, overdue, unsent, incomplete: unverified > 0 || nextCursor !== null },
+    summary: { balance, count: unique.size, overdue, unsent, incomplete },
   };
 }

@@ -62,7 +62,7 @@ test("upcoming appointments look up each client once and return only their name,
   assert.equal(readUpcomingAppointments(result), result.appointments);
   const query = {
     pathname: "/api/v1/appointments", pageSize: "100", isActive: "true", sort: "dateFrom:asc",
-    dateFrom: "2027-01-01T00:00:00", dateTo: "2027-01-08T23:59:59",
+    dateFrom: "2026-12-31T00:00:00", dateTo: "2027-01-08T23:59:59",
   };
   assert.deepEqual(queries, [query, { ...query, cursor: "next+page" }]);
   assert.deepEqual(profiles, ["/api/v1/client-profiles/42"]);

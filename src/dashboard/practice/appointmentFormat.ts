@@ -23,6 +23,6 @@ export function bookingName({ clients }: { clients: (AppointmentClientSummary | 
 }
 
 /** The client page, opened at one of their bookings. */
-export function clientPath(sessionId: number) {
-  return `${privateRoutePaths.client}?session=${sessionId}`;
+export function clientPath(sessionId: number, view?: "notes" | "billing" | "history" | "profile") {
+  return `${privateRoutePaths.client}?session=${sessionId}${view ? `&view=${view}` : ""}`;
 }

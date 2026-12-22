@@ -47,6 +47,8 @@ export function isAppointmentInvoice(row: unknown): row is AppointmentInvoice {
 /** One practice invoice for a past appointment. All amounts are whole cents. */
 export type BillingInvoice = InvoiceDetails & {
   number: string;
+  /** The balance is known but the supplied deadline wasn't a date. */
+  invalidDueDate?: true;
   client: string | null;
   appointmentId: number | null;
   date: string;
@@ -73,13 +75,20 @@ export function readOutstanding(body: unknown): OutstandingSummary | undefined {
   const { balance, count, overdue, unsent, incomplete } = body;
   if (!isCount(balance) || !isCount(count) || !isCount(overdue) || overdue > count || typeof incomplete !== "boolean") return;
   if (!Array.isArray(unsent) || unsent.length > count || !unsent.every(row => isRecord(row)
-    && typeof row.number === "string" && isNullableString(row.client)
+    && typeof row.number === "string" && row.number.trim().length > 0 && isNullableString(row.client)
     && isDateKey(row.date) && isCount(row.balance) && row.balance > 0)) return;
+  if (new Set(unsent.map(row => row.number)).size !== unsent.length) return;
+  // Each remaining unpaid invoice must account for at least one cent.
+  const sentCount = count - unsent.length;
+  const sentBalance = balance - unsent.reduce((total, row) => total + row.balance, 0);
+  if (sentCount === 0 ? sentBalance !== 0 : sentBalance < sentCount) return;
   return { balance, count, overdue, unsent, incomplete };
 }
 
 function isBillingInvoice(row: unknown): row is BillingInvoice {
-  return isRecord(row) && hasInvoiceDetails(row) && typeof row.number === "string"
+  return isRecord(row) && hasInvoiceDetails(row) && typeof row.number === "string" && row.number.trim().length > 0
+    && (row.invalidDueDate === undefined || (row.invalidDueDate === true && row.due === null))
+    && (row.balance > 0 || row.emailed === null)
     && isNullableString(row.client) && isNullableId(row.appointmentId)
     && isDateKey(row.date) && isAppointmentTime(row.startAt);
 }

@@ -1,15 +1,17 @@
 import { useState } from "react";
 import { ArrowUpRight, CalendarClock, ChartNoAxesColumn, ChevronRight, Flag, Repeat2 } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
-import { privateRoutePaths } from "../../../app/routes";
-import { bandLabels, sum } from "../../../shared/statistics";
+import { bandLabels } from "../../../shared/statistics";
 import {
-  recentCount, retentionTotals, trackedSessions, waitBands, type ContinuityReport, type RetentionWindow, type ReturnStep,
+  recentCount, retentionTotals, secondVisitsByDay, trackedSessions, waitBands,
+  type ContinuityReport, type RetentionWindow, type ReturnStep,
 } from "../../../shared/zanda/continuity";
 import { observationDays } from "../../../shared/zanda/continuityHistory";
 import { followUpDays } from "../../../shared/zanda/currentContinuity";
 import { initialFlag, reviewDaysAhead, reviewMinimumMinutes } from "../../../shared/zanda/session";
 import { cssPercent, formatDate, formatMonth, plural, shiftDateKey, shiftMonthKey } from "../../format";
+import { clientsPath } from "../clients/rosterFilters";
+import { reportSearch } from "./reportNavigation";
 import { percent } from "./reportNumbers";
 
 type Totals = ReturnType<typeof retentionTotals>;
@@ -19,9 +21,9 @@ const duration = (days: number | null) => days === null ? "—" : plural(days, "
 function Headline({ data, totals }: { data: RetentionWindow; totals: Totals }) {
   const [observed, returned, , four] = totals.reached;
   const once = observed - returned;
-  const { days, medianRepeatDays, steps } = data;
-  // Compare exactly the same clients at both deadlines, even when the shorter view includes newer starts.
-  const late = sum(steps[0].waits.slice(waitBands.indexOf(28) + 1));
+  const { days, medianRepeatDays } = data;
+  const checkpoints = secondVisitsByDay(data);
+  const late = returned - checkpoints[0].count;
   return <>
     <div className="retention-headline">
       <div>
@@ -45,9 +47,19 @@ function Headline({ data, totals }: { data: RetentionWindow; totals: Totals }) {
         <small>Median first to last visit among returners</small>
       </div>
     </div>
-    {days > 28 && once + late > 0 && <div className="retention-insight">
-      <Repeat2 size={18} />
-      <span>Of the {once + late} who had only attended once by day 28, <b>{late} came back by day {days}.</b></span>
+    {checkpoints.length > 1 && <div className="retention-insight">
+      <div>
+        <h3><Repeat2 size={16} /> Second visits among the same {plural(observed, "client")}</h3>
+        <small>{once + late === 0 ? "All had returned by day 28."
+          : `Of the ${once + late} who hadn’t returned by day 28, ${late} came back by day ${days}.`}</small>
+      </div>
+      <div className="retention-checkpoints">
+        {checkpoints.map(({ day, count }) => <div key={day}>
+          <span>By day {day}</span>
+          <span className="continuity-track"><i style={{ width: cssPercent(count, observed) }} /></span>
+          <b>{count} · {percent(count, observed)}</b>
+        </div>)}
+      </div>
     </div>}
   </>;
 }
@@ -128,7 +140,7 @@ function RecentStarts({ days, recent, today }: { days: number; recent: Totals["r
   return <section className="practice-panel retention-recent">
     <div className="practice-line">
       <h2><CalendarClock size={19} />Still within the first {days} days</h2>
-      <Link to={privateRoutePaths.clients}>Review follow-ups in Clients <ArrowUpRight size={15} /></Link>
+      <Link to={clientsPath("second")}>Current second-visit follow-ups <ArrowUpRight size={15} /></Link>
     </div>
     <p className="practice-note">{plural(recentCount(recent), "recent start")} · Return rates exclude these clients until the full {days} days have passed.</p>
     <div className="retention-snapshot">
@@ -140,7 +152,7 @@ function RecentStarts({ days, recent, today }: { days: number; recent: Totals["r
       {unknown > 0 && <span><b>{unknown}</b> Can’t confirm</span>}
     </div>
     <small>As of {formatDate(today, true)}. Bookings cover {reviewDaysAhead} days including today. These counts include all statuses.
-      The follow-up list in Clients leaves out On Hold and Closed profiles.</small>
+      Clients checks the latest {reviewDaysAhead} days of attendance and leaves out On Hold and Closed profiles from follow-up.</small>
   </section>;
 }
 
@@ -192,10 +204,7 @@ function EarlierStarts({ today, data }: { today: string; data: RetentionWindow }
   const firstTooRecent = shiftDateKey(today, -data.days);
   const end = shiftDateKey(`${firstTooRecent.slice(0, 7)}-01`, -1);
   const start = `${shiftMonthKey(end.slice(0, 7), 1 - data.months.length)}-01`;
-  const earlier = new URLSearchParams(params);
-  earlier.set("from", start);
-  earlier.set("to", end);
-  return <Link to={{ search: earlier.toString() }}>
+  return <Link to={{ search: reportSearch(params, { from: start, to: end }) }}>
     See {plural(data.months.length, "full month")} ending {formatDate(end, true)} <ArrowUpRight size={15} />
   </Link>;
 }
@@ -207,8 +216,7 @@ export function Retention({ report }: { report: ContinuityReport }) {
   const totals = retentionTotals(data.months);
   const early = recentCount(totals.recent);
   const observed = totals.reached[0];
-  const history = new URLSearchParams(params);
-  history.set("view", "history");
+  const history = reportSearch(params, { view: "history" });
   const { unlinked, unresolvedStarts, diaryUnavailable, followUpUnavailable } = report;
   return <>
     <section className="practice-panel retention-summary">
@@ -216,11 +224,9 @@ export function Retention({ report }: { report: ContinuityReport }) {
         <h2>After the first session</h2>
         <div className="practice-ranges" role="group" aria-label="Days to follow each client from their first session">
           {report.windows.map(item => <button type="button" key={item.days} aria-pressed={data.days === item.days}
-            onClick={() => {
-              const next = new URLSearchParams(params);
-              next.set("days", String(item.days));
-              setParams(next);
-            }}>{item.days} days</button>)}
+            onClick={() => item.days !== data.days && setParams(reportSearch(params, { days: String(item.days) }))}>
+            {item.days} days
+          </button>)}
         </div>
       </div>
       {totals.starts ? <>
@@ -249,7 +255,7 @@ export function Retention({ report }: { report: ContinuityReport }) {
     <div className="practice-panel retention-method">
       <div className="practice-line">
         <h2>How clients are counted</h2>
-        <Link to={{ search: history.toString() }}>See 90-day fees per client in History <ArrowUpRight size={15} /></Link>
+        <Link to={{ search: history }}>See {observationDays}-day fees per client in History <ArrowUpRight size={15} /></Link>
       </div>
       <p className="practice-note">
         Each profile starts once, at its first completed “{initialFlag}” in these months. A shared couples profile counts as one.

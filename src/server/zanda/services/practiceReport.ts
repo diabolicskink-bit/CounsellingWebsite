@@ -6,9 +6,12 @@ import { isInitialAppointment, reviewMinimumMinutes, sessionTimes } from "../../
 import type { Appointment } from "../endpoints/appointments.ts";
 import type { ZandaResources } from "../endpoints/index.ts";
 import type { Result } from "../errors.ts";
-import { readReportInvoices, sessionInvoices, sessionType } from "./reportInvoices.ts";
+import { reportAppointments, scanWindows } from "./reportAppointments.ts";
+import { invoiceDeadlineMs, readReportInvoices, sessionInvoices, sessionType } from "./reportInvoices.ts";
 
 const maxProfileReads = 48;
+// A final profile request can take five seconds. Keep session figures even if type hints run out.
+const profileReadBudgetMs = 20_000;
 
 function emptyFigures(): SessionFigures {
   return { held: 0, minutes: 0, invoiced: 0, paid: 0, owing: 0, credit: 0, withoutInvoice: 0, unchecked: 0 };
@@ -53,9 +56,10 @@ function summariseClients(totals: PracticeTotals, clients: Map<number, ClientAtt
 /** Only aggregate figures leave the server. Sessions and payments have independent date bases. */
 export async function loadPracticeReport(zanda: ZandaResources, period: PracticePeriod): Promise<Result<PracticeResponse>> {
   const { start, end, days, previousStart } = period;
+  const started = Date.now();
   const range = { since: previousStart, until: end };
   const [appointments, payments] = await Promise.all([
-    zanda.appointments.list(range),
+    reportAppointments(zanda, previousStart, end),
     zanda.payments.list(range),
   ]);
   if (appointments.type === "failed") return appointments;
@@ -103,14 +107,14 @@ export async function loadPracticeReport(zanda: ZandaResources, period: Practice
     }
   }
 
-  const invoices = await readReportInvoices(zanda, [range], completed);
+  const invoices = await readReportInvoices(zanda, scanWindows(previousStart, end), completed, started + invoiceDeadlineMs);
   const sessions = sessionInvoices(completed, invoices);
   // Newest first, to prefer the selected period. Leave room in Zanda's rolling allowance for the other reads.
   const untyped = new Set<number>();
   for (const { type, client } of [...sessions].reverse()) {
     if (!type && client) untyped.add(client);
   }
-  const profiles = await zanda.profiles.getMany([...untyped].slice(0, maxProfileReads));
+  const profiles = await zanda.profiles.getMany([...untyped].slice(0, maxProfileReads), started + profileReadBudgetMs);
   for (const { booking, client, linked, unchecked, type } of sessions) {
     const { date, flag } = booking.fields;
     const { totals, clients } = periodFor(date);

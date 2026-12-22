@@ -31,7 +31,7 @@ export function appointmentTiming(booking: AppointmentSchedule, now: number) {
 export function sessionStatus(booking: AppointmentSchedule, now: number) {
   const times = sessionTimes(booking);
   const past = times.finish <= now;
-  const closed = concludedAttendanceStates.has(booking.attendanceState);
+  const closed = concludedAttendanceStates.has(booking.attendanceState) || withdrawnAttendanceStates.has(booking.attendanceState);
   const current = !past && !closed && times.start <= now;
   const awaiting = awaitingOutcomeStates.has(booking.attendanceState);
   const unrecorded = past && awaiting;

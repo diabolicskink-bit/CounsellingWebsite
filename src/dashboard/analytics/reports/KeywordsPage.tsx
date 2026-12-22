@@ -5,14 +5,12 @@ import {
   ArrowUpDown,
   Search,
 } from "lucide-react";
-import { useSearchParams } from "react-router-dom";
-import { getPerthDateKey, isDateKey } from "../../../shared/dates";
 import type { KeywordAnalyticsReport, KeywordAnalyticsSummary } from "../../../shared/reporting/reports";
 import { ReportDateRangeForm } from "./AnalyticsControls";
 import { AnalyticsShell, ReportState } from "../AnalyticsShell";
 import { formatActiveTime, formatLongActiveTime, matchTypeLabel } from "../visits/visitFormat";
-import { formatDate, parseDateKey, shiftDateKey } from "../../format";
-import useAnalyticsReport from "./useAnalyticsReport";
+import { formatDate, formatPerthDate } from "../../format";
+import { useRangeReport } from "./useRangeReport";
 
 type KeywordSortKey = "activeTime" | "enquiries" | "latest" | "pageDepth" | "visits";
 
@@ -20,31 +18,6 @@ type KeywordSortState = {
   direction: "ascending" | "descending";
   key: KeywordSortKey;
 };
-
-const millisecondsPerDay = 86_400_000;
-
-function getSelectedRange(searchParams: URLSearchParams, todayKey: string) {
-  const requestedStartDate = searchParams.get("start");
-  const requestedEndDate = searchParams.get("end");
-  const requestedRangeLength = isDateKey(requestedStartDate)
-    && isDateKey(requestedEndDate)
-    ? Math.round(
-        (parseDateKey(requestedEndDate).getTime() - parseDateKey(requestedStartDate).getTime())
-          / millisecondsPerDay,
-      )
-    : -1;
-  const hasValidRange = requestedRangeLength >= 0
-    && requestedRangeLength < 366
-    && requestedEndDate !== null
-    && requestedEndDate <= todayKey;
-
-  return {
-    endDate: hasValidRange && requestedEndDate ? requestedEndDate : todayKey,
-    startDate: hasValidRange && requestedStartDate
-      ? requestedStartDate
-      : shiftDateKey(todayKey, -29),
-  };
-}
 
 function KeywordReport({
   includeBots,
@@ -269,7 +242,7 @@ function KeywordReport({
                         <small>{enquiryRate}% of visits</small>
                       </td>
                       <td className="keyword-report__latest">
-                        {formatDate(getPerthDateKey(new Date(keyword.latestVisitAt)), true)}
+                        {formatPerthDate(keyword.latestVisitAt)}
                       </td>
                     </tr>
                   );
@@ -304,45 +277,7 @@ function KeywordReport({
 }
 
 export default function KeywordsPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const [todayKey, setTodayKey] = useState(getPerthDateKey);
-  const includeBots = searchParams.get("bots") === "include";
-  const { endDate, startDate } = getSelectedRange(searchParams, todayKey);
-  const requestParams = new URLSearchParams({
-    end: endDate,
-    report: "keywords",
-    start: startDate,
-  });
-  if (includeBots) requestParams.set("bots", "include");
-  const { report, retry, status } = useAnalyticsReport(
-    `/api/analytics?${requestParams.toString()}`,
-    "keywords",
-  );
-
-  function refreshReport() {
-    setTodayKey(getPerthDateKey());
-    retry();
-  }
-
-  function updateIncludeBots(nextIncludeBots: boolean) {
-    const nextParams = new URLSearchParams(searchParams);
-    if (nextIncludeBots) nextParams.set("bots", "include");
-    else nextParams.delete("bots");
-    setSearchParams(nextParams);
-  }
-
-  function updateRange(nextStartDate: string, nextEndDate: string) {
-    if (!isDateKey(nextStartDate) || !isDateKey(nextEndDate)) return;
-    const rangeLength = Math.round(
-      (parseDateKey(nextEndDate).getTime() - parseDateKey(nextStartDate).getTime())
-        / millisecondsPerDay,
-    );
-    if (rangeLength < 0 || rangeLength >= 366 || nextEndDate > todayKey) return;
-
-    const nextParams = new URLSearchParams({ end: nextEndDate, start: nextStartDate });
-    if (includeBots) nextParams.set("bots", "include");
-    setSearchParams(nextParams);
-  }
+  const { todayKey, report, status, includeBots, updateIncludeBots, refreshReport, updateRange } = useRangeReport("keywords");
 
   return (
     <AnalyticsShell

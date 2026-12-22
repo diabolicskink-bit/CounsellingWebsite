@@ -88,9 +88,9 @@ export function createAppointmentsHandler(getClient: () => ZandaClient = configu
     const client = getClient();
     switch (selection.type) {
       case "upcoming":
-        return send(response, client.listUpcomingAppointments(options), ({ appointments }) => ({ appointments }));
+        return send(response, client.listUpcomingAppointments(options, selection.week), ({ appointments }) => ({ appointments }));
       case "personal":
-        return send(response, client.listPersonalAppointments(options), ({ personal }) => ({ personal }));
+        return send(response, client.listPersonalAppointments(options, selection.week), ({ personal }) => ({ personal }));
       case "appointment":
         return send(response, client.getAppointment(selection.appointmentId, options),
           ({ appointment }) => ({ appointment }));

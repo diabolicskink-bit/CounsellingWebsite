@@ -1,4 +1,5 @@
-import { isDateKey } from "../dates.ts";
+import { isDateKey, shiftDateKey } from "../dates.ts";
+import { reviewDaysAhead, reviewDaysBack } from "./session.ts";
 import {
   isAppointmentTime, isCount, isNullableDate, isNullableId, isNullableString, isRecord, isZandaId,
 } from "./validation.ts";
@@ -9,6 +10,17 @@ export type AppointmentResponse = { appointment: AppointmentDetail };
 export type UpcomingResponse = { appointments: UpcomingAppointment[] };
 export type PersonalResponse = { personal: PersonalAppointment[] };
 export type ReviewResponse = { review: PracticeReview };
+
+/** Read one week at a time, within the session review and forward diary windows. */
+export function scheduleBounds(today: string) {
+  return { first: shiftDateKey(today, -reviewDaysBack), last: shiftDateKey(today, reviewDaysAhead - 7) };
+}
+
+export function scheduleWeek(start: unknown, today: string) {
+  const { first, last } = scheduleBounds(today);
+  return isDateKey(start) && start >= first && start <= last
+    ? { since: start, until: shiftDateKey(start, 6) } : null;
+}
 
 /** Personal blocks may span several days. Both endpoints are epoch milliseconds. */
 export type PersonalAppointment = { start: number; finish: number; title: string | null };
@@ -62,7 +74,7 @@ export type AppointmentDetail = AppointmentSchedule & {
  * Follow-up for an ended session: no attendance outcome, no completed clinical note (`draft` when
  * only a draft exists) or no linked invoice.
  */
-const reviewIssues = ["outcome", "note", "draft", "invoice"] as const;
+export const reviewIssues = ["outcome", "note", "draft", "invoice"] as const;
 export type ReviewIssue = (typeof reviewIssues)[number];
 
 export type ReviewNoteTarget = { clientNumber: number; noteNumber: number | null };
@@ -74,9 +86,18 @@ type ReviewSession = AppointmentSchedule & {
   noteTarget: ReviewNoteTarget | null;
 };
 
-/** Sessions that ended between the Perth date `since` and now and still need closing off. */
+export type UnverifiedBooking = {
+  date: string;
+  startAt: string;
+  reason: "booking" | "outcome" | "note" | "invoice" | "links";
+};
+
+/** Sessions that ended from the start of the Perth date `since` through the check at `asOf`. */
 export type PracticeReview = {
+  asOf: number;
   since: string;
+  /** Ended bookings where incomplete links or unfamiliar attendance prevent a conclusive check. */
+  unverified: UnverifiedBooking[];
   /** Newest first. */
   sessions: ReviewSession[];
   /** False when clinical notes could not be read, so no session carries a note issue. */
@@ -162,7 +183,11 @@ export function readPracticeReview(body: unknown): PracticeReview | undefined {
   const review = isRecord(body) ? body.review : undefined;
   if (!isRecord(review)) return;
   const { since, sessions, notesChecked } = review;
-  if (!isDateKey(since) || typeof notesChecked !== "boolean"
+  if (!isDateKey(since) || !isCount(review.asOf) || !Number.isFinite(new Date(review.asOf).valueOf())
+    || !Array.isArray(review.unverified)
+    || !review.unverified.every(row => isRecord(row) && isDateKey(row.date) && isAppointmentTime(row.startAt)
+      && typeof row.reason === "string" && ["booking", "outcome", "note", "invoice", "links"].includes(row.reason))
+    || typeof notesChecked !== "boolean"
     || !Array.isArray(sessions) || !sessions.every(isReviewSession)) return;
   return review as PracticeReview;
 }

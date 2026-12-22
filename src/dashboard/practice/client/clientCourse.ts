@@ -1,11 +1,8 @@
-import { daysBetween } from "../../../shared/dates.ts";
-import { median } from "../../../shared/statistics.ts";
 import type { AppointmentSchedule } from "../../../shared/zanda/appointments.ts";
-import type { ClientNote, ClientSession } from "../../../shared/zanda/client.ts";
-import { awaitingOutcomeStates, sessionTimes, withdrawnAttendanceStates } from "../../../shared/zanda/session.ts";
-
-/** Recent gaps describe the current rhythm better than the whole history. */
-const recentGaps = 6;
+import type { ClientSession } from "../../../shared/zanda/client.ts";
+import {
+  awaitingOutcomeStates, reviewMinimumMinutes, sessionTimes, usualGap, withdrawnAttendanceStates,
+} from "../../../shared/zanda/session.ts";
 
 type Anchor = AppointmentSchedule & { id: number };
 
@@ -23,46 +20,44 @@ export function sessionOutcome(session: AppointmentSchedule, now: number): Sessi
   return awaitingOutcomeStates.has(attendanceState) ? "unrecorded" : "other";
 }
 
-/** The newest clinical note linked to the booking. */
-export function clinicalNote(notes: readonly ClientNote[], sessionId: number) {
-  return notes.find(note => note.type === "Clinical" && note.appointmentId === sessionId) ?? null;
-}
-
 /**
- * The client's course of sessions around one booking. `number` counts completed sessions before
- * the booking, plus the booking itself unless it was missed or withdrawn. `next` is the first
- * booking still on after both the booking and now.
+ * Attendance and session numbers follow the practice report's duration rule. Keep short bookings
+ * visible in the diary, including when the next appointment is a short call.
  */
 export function courseSummary(sessions: readonly ClientSession[], anchor: Anchor, now: number) {
   const counts: Record<SessionOutcome, number> = {
     completed: 0, noShow: 0, late: 0, withdrawn: 0, unrecorded: 0, upcoming: 0, other: 0,
   };
+  const anchorTime = sessionTimes(anchor);
+  let next: ClientSession | null = null;
+  let earlierBooking = false;
   const completed: ClientSession[] = [];
   for (const session of sessions) {
     const outcome = sessionOutcome(session, now);
+    const { start, finish, minutes } = sessionTimes(session);
+    if (!next && session.id !== anchor.id && start > anchorTime.start && outcome === "upcoming") next = session;
+    if (minutes < reviewMinimumMinutes) continue;
+    if (outcome === "upcoming" && start < anchorTime.start) earlierBooking = true;
+    if (finish > now && outcome !== "upcoming" && outcome !== "withdrawn") continue;
     counts[outcome]++;
-    if (session.attendanceState === "Completed") completed.push(session);
+    if (outcome === "completed") completed.push(session);
   }
 
-  const anchorStart = sessionTimes(anchor).start;
   const anchorOutcome = sessionOutcome(anchor, now);
-  const before = completed.filter(session => session.id !== anchor.id && sessionTimes(session).start < anchorStart);
-  const counted = anchorOutcome === "completed" || anchorOutcome === "upcoming" || anchorOutcome === "unrecorded";
-
-  const gaps = completed.slice(1).map((session, i) => daysBetween(completed[i].date, session.date)).slice(-recentGaps);
-  const usualGap = median(gaps);
+  const before = completed.filter(session => session.id !== anchor.id && sessionTimes(session).start < anchorTime.start);
+  // Only the first upcoming booking has a meaningful session number yet.
+  const counted = !earlierBooking && anchorTime.minutes >= reviewMinimumMinutes
+    && (anchorOutcome === "completed" || anchorOutcome === "upcoming" || anchorOutcome === "unrecorded");
   const attended = counts.completed + counts.noShow + counts.late;
-  const after = Math.max(anchorStart, now);
 
   return {
     counts,
     attendance: attended ? counts.completed / attended : null,
-    usualGap: usualGap === null ? null : Math.round(usualGap),
+    usualGap: usualGap(completed.map(session => session.date)),
     first: completed[0] ?? null,
     number: counted ? before.length + 1 : null,
     previous: before.at(-1) ?? null,
-    next: sessions.find(session => session.id !== anchor.id && !withdrawnAttendanceStates.has(session.attendanceState)
-      && sessionTimes(session).start > after) ?? null,
+    next,
   };
 }
 

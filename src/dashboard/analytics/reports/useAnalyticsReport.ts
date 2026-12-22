@@ -27,7 +27,8 @@ export default function useAnalyticsReport<Type extends AnalyticsReportType>(
         const response = await fetch(requestUrl, {
           credentials: "same-origin",
           headers: { Accept: "application/json" },
-          signal: controller.signal,
+          // A stalled website read must not leave the whole Today or Summary refresh disabled.
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30_000)]),
         });
         const body: unknown = await response.json();
 

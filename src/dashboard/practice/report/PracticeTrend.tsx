@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { Banknote, CalendarCheck2, Clock3, ReceiptText } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
 import type { PracticeReport } from "../../../shared/zanda/practiceReport";
 import type { PracticePeriod } from "../../../shared/practicePeriod";
 import { reviewMinimumMinutes } from "../../../shared/zanda/session";
 import { formatShortDate, shiftDateKey } from "../../format";
 import { formatMinutes } from "../appointmentFormat";
-import { money, sumDays, trendBuckets, type Measure } from "./reportNumbers";
+import { reportSearch } from "./reportNavigation";
+import { money, signed, sumDays, trendBuckets, type Measure } from "./reportNumbers";
 
 const measures = {
   held: { label: "Sessions held", icon: CalendarCheck2, format: String },
@@ -13,6 +15,7 @@ const measures = {
   invoiced: { label: "Session fees invoiced", icon: ReceiptText, format: money },
   received: { label: "Payments received", icon: Banknote, format: money },
 };
+const measureKeys = Object.keys(measures) as Measure[];
 
 export function Change({ value, prior, format = String }: {
   value: number | null; prior: number | null; format?: (n: number) => string;
@@ -20,7 +23,7 @@ export function Change({ value, prior, format = String }: {
   if (value === null || prior === null) return <small>Comparison unavailable</small>;
   const difference = value - prior;
   return <small className="practice-change">
-    {difference === 0 ? "No change" : <b>{difference > 0 ? "+" : "−"}{format(Math.abs(difference))}</b>}
+    {difference === 0 ? "No change" : <b>{signed(difference, format)}</b>}
     {" "}from {format(prior)}
   </small>;
 }
@@ -95,16 +98,18 @@ function Timeline({ report, period, measure }: {
 }
 
 export function PracticeTrend({ report, period }: { report: PracticeReport; period: PracticePeriod }) {
-  const [measure, setMeasure] = useState<Measure>("held");
+  const [params, setParams] = useSearchParams();
+  const measure = measureKeys.find(key => key === params.get("trend")) ?? "held";
   return (
     <section className="practice-panel practice-trend">
       <div className="practice-measures">
-        {(Object.keys(measures) as Measure[]).map(key => {
+        {measureKeys.map(key => {
           const { label, icon: Icon, format } = measures[key];
           const current = sumDays(report.current.days, key);
           const previous = sumDays(report.previous.days, key);
           return (
-            <button type="button" key={key} aria-pressed={key === measure} onClick={() => setMeasure(key)}>
+            <button type="button" key={key} aria-pressed={key === measure}
+              onClick={() => setParams(reportSearch(params, { trend: key }), { replace: true })}>
               <span><Icon size={17} /> {label}</span>
               <strong>{current === null ? "—" : format(current)}</strong>
               {current === null ? <small>{key === "invoiced" ? "Invoice check incomplete" : "Payments unavailable"}</small>

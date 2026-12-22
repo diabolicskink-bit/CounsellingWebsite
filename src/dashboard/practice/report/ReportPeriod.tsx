@@ -1,80 +1,104 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { CalendarRange, ChevronLeft, ChevronRight } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
-import { getPerthDateKey } from "../../../shared/dates";
-import { maxPracticeDays, practicePeriod, type PracticePeriod } from "../../../shared/practicePeriod";
-import { formatDate, shiftDateKey, shiftMonthKey } from "../../format";
-import useNow from "../../useNow";
+import { maxPracticeDays, practicePeriod } from "../../../shared/practicePeriod";
+import { historyMonths, maxHistoryMonths, type HistoryPeriod } from "../../../shared/zanda/continuityHistory";
+import { formatDate, plural, shiftDateKey, shiftMonthKey } from "../../format";
+import { monthRange, reportSearch, type reportPeriods, type reportView } from "./reportNavigation";
 
-/** The period in the page's `start` and `end` parameters, or the last 28 complete days. */
-export function useReportPeriod() {
-  const [params] = useSearchParams();
-  const today = getPerthDateKey(new Date(useNow()));
-  const start = params.get("start");
-  const end = params.get("end");
-  const period = useMemo(() => practicePeriod(start, end, today)
-    ?? practicePeriod(shiftDateKey(today, -28), shiftDateKey(today, -1), today)!, [start, end, today]);
+type PickerProps = ReturnType<typeof reportPeriods> & { view: ReturnType<typeof reportView> };
+type DateOption = HistoryPeriod & { label: string };
 
-  return { period, today };
+function dateRange({ start, end }: HistoryPeriod) {
+  return start === end ? formatDate(start, true) : `${formatDate(start, true)} – ${formatDate(end, true)}`;
 }
 
-type PeriodPickerProps = {
-  period: PracticePeriod;
-  today: string;
-  onChange: (start: string, end: string) => void;
-};
-
-export function PeriodPicker(props: PeriodPickerProps) {
-  const { start, end } = props.period;
-  return <PeriodControls key={`${start}-${end}`} {...props} />;
-}
-
-function PeriodControls({ period, today, onChange }: PeriodPickerProps) {
-  const [editing, setEditing] = useState(false);
-  const [invalid, setInvalid] = useState(false);
+function dayOptions({ period, today }: PickerProps) {
   const { start, end, days, previousStart, previousEnd } = period;
   const yesterday = shiftDateKey(today, -1);
-  const month = today.slice(0, 7);
-  const options = [
-    { label: "7 days", start: shiftDateKey(today, -7), end: yesterday },
-    { label: "28 days", start: shiftDateKey(today, -28), end: yesterday },
-    { label: "12 weeks", start: shiftDateKey(today, -84), end: yesterday },
-    { label: "Last month", start: `${shiftMonthKey(month, -1)}-01`, end: shiftDateKey(`${month}-01`, -1) },
-  ];
-  const selected = options.find(option => start === option.start && end === option.end);
-  function apply(first: string, last: string) {
-    if (!practicePeriod(first, last, today)) {
-      setInvalid(true);
-      return;
-    }
+  const lastMonth = shiftMonthKey(today.slice(0, 7), -1);
+  const earlier = { start: previousStart, end: previousEnd };
+  const laterEnd = shiftDateKey(end, days);
+  const options: DateOption[] = [7, 28, 84].map(n => ({
+    label: n === 84 ? "12 weeks" : `${n} days`,
+    start: shiftDateKey(today, -n), end: yesterday,
+  }));
+  options.push({ label: "Last month", ...monthRange(lastMonth, lastMonth, today)! });
+  return {
+    options, earlier, label: "Sessions & receipts", range: period,
+    later: laterEnd < today ? { start: shiftDateKey(start, days), end: laterEnd } : null,
+    detail: `Compared with ${dateRange(earlier)} · ${plural(days, "day")} each`,
+  };
+}
+
+function monthOptions({ history, today, view }: PickerProps) {
+  const latest = shiftDateKey(today, -1).slice(0, 7);
+  const first = history.start.slice(0, 7);
+  const last = history.end.slice(0, 7);
+  const length = historyMonths(history).length;
+  const ending = (month: string, count: number) => monthRange(shiftMonthKey(month, 1 - count), month, today)!;
+  const laterEnd = shiftMonthKey(last, length);
+  const options = [1, 3, 6, maxHistoryMonths].map(n => ({ label: plural(n, "month"), ...ending(latest, n) }));
+  return {
+    options, label: view === "retention" ? "Clients who started" : "Practice activity", range: history,
+    earlier: ending(shiftMonthKey(first, -1), length),
+    later: last === latest ? null : ending(laterEnd > latest ? latest : laterEnd, length),
+    detail: view === "retention"
+      ? "Each client’s follow-up can extend beyond these months."
+      : "Each month ends on its final day or yesterday in Perth.",
+  };
+}
+
+/** Summary compares equal numbers of days. History and Retention share a calendar-month selection. */
+export function ReportPeriod(props: PickerProps) {
+  const [params, setParams] = useSearchParams();
+  const [editing, setEditing] = useState(false);
+  const [invalid, setInvalid] = useState(false);
+  const { view, today } = props;
+  const monthly = view !== "summary";
+  const { options, earlier, later, range, label, detail } = monthly ? monthOptions(props) : dayOptions(props);
+  const { start, end } = range;
+  const selected = options.find(item => start === item.start && end === item.end);
+  const inputValue = (date: string) => monthly ? date.slice(0, 7) : date;
+  const type = monthly ? "month" : "date";
+  const max = inputValue(shiftDateKey(today, -1));
+
+  function apply(next: HistoryPeriod | null) {
+    if (!next) return setInvalid(true);
     setEditing(false);
-    onChange(first, last);
+    setInvalid(false);
+    if (next.start === start && next.end === end) return;
+    setParams(reportSearch(params, monthly ? { from: next.start, to: next.end } : { start: next.start, end: next.end }));
   }
-  return (
-    <header className="practice-heading">
-      <div className="practice-ranges">
-        {options.map(option => <button key={option.label} type="button" aria-pressed={option === selected && !editing}
-          onClick={() => apply(option.start, option.end)}>{option.label}</button>)}
-        <button type="button" aria-pressed={!selected || editing} aria-expanded={editing}
-          onClick={() => { setEditing(!editing); setInvalid(false); }}><CalendarRange size={15} /> Custom</button>
-      </div>
+  return <section className="practice-heading report-period">
+    <div>
       <div className="practice-dates">
-        <button type="button" aria-label="Previous period" onClick={() => apply(previousStart, previousEnd)}><ChevronLeft size={17} /></button>
-        <strong>{formatDate(start, true)}{start !== end && ` – ${formatDate(end, true)}`}</strong>
-        <button type="button" aria-label="Next period" disabled={shiftDateKey(end, days) >= today}
-          onClick={() => apply(shiftDateKey(start, days), shiftDateKey(end, days))}><ChevronRight size={17} /></button>
-        <span>Compared with {formatDate(previousStart, true)}{previousStart !== previousEnd && ` – ${formatDate(previousEnd, true)}`}</span>
+        <button type="button" aria-label="Previous period" onClick={() => apply(earlier)}><ChevronLeft size={17} /></button>
+        <div><small>{label}</small><strong>{dateRange(range)}</strong></div>
+        <button type="button" aria-label="Next period" disabled={!later} onClick={() => apply(later)}><ChevronRight size={17} /></button>
       </div>
-      {editing && <form onSubmit={event => {
-        event.preventDefault();
-        const data = new FormData(event.currentTarget);
-        apply(String(data.get("start")), String(data.get("end")));
-      }}>
-        <label>From <input type="date" name="start" required defaultValue={start} max={yesterday} /></label>
-        <label>To <input type="date" name="end" required defaultValue={end} max={yesterday} /></label>
-        <button type="submit">Apply dates</button>
-        <span role="status">{invalid ? "Check the date order and range. " : ""}Choose up to {maxPracticeDays} complete days.</span>
-      </form>}
-    </header>
-  );
+      <small>{detail}</small>
+    </div>
+    <div className="practice-ranges">
+      {options.map(option => <button key={option.label} type="button" aria-pressed={option === selected && !editing}
+        onClick={() => apply(option)}>{option.label}</button>)}
+      <button type="button" aria-expanded={editing} aria-pressed={!selected || editing}
+        onClick={() => { setEditing(!editing); setInvalid(false); }}><CalendarRange size={15} /> Custom</button>
+    </div>
+    {editing && <form onSubmit={event => {
+      event.preventDefault();
+      const data = new FormData(event.currentTarget);
+      const from = String(data.get("from"));
+      const to = String(data.get("to"));
+      apply(monthly ? monthRange(from, to, today) : practicePeriod(from, to, today));
+    }}>
+      <label>From <input type={type} name="from" required defaultValue={inputValue(start)} max={max} /></label>
+      <label>To <input type={type} name="to" required defaultValue={inputValue(end)} max={max} /></label>
+      <button type="submit">Apply</button>
+      <span role="status">
+        {invalid && "Check the date order and range. "}
+        Choose up to {monthly ? `${maxHistoryMonths} months` : `${maxPracticeDays} complete days`}.
+      </span>
+    </form>}
+  </section>;
 }

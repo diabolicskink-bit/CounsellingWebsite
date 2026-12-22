@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { readBillingBatch, type BillingInvoice } from "../../../shared/zanda/billing";
 import { appointmentsApiUrls, billingCursorHeader, type ZandaFailureReason } from "../../../shared/zanda/api";
 import type { LoadStatus } from "../../DashboardShell";
-import { fetchZandaResource } from "../useZandaResource";
+import { fetchZandaResource, requestTimeoutMs } from "../useZandaResource";
 
 type BillingReport = {
   /** Keyed by invoice number, so a repeated invoice counts once. */
@@ -35,12 +35,15 @@ export default function useBillingStatus() {
     const controller = new AbortController();
 
     async function loadNextBatch(): Promise<BillingReport> {
+      const timeout = AbortSignal.timeout(requestTimeoutMs);
       const result = await fetchZandaResource(appointmentsApiUrls.billing, readBillingBatch, {
         headers: report.cursor ? { [billingCursorHeader]: report.cursor } : {},
         refresh: report.forceRefresh,
-        signal: controller.signal,
+        signal: AbortSignal.any([controller.signal, timeout]),
       });
-      if (result.status === "error") return { ...report, status: "error", failure: result.reason };
+      if (result.status === "error") {
+        return { ...report, status: "error", failure: timeout.aborted ? "timeout" : result.reason };
+      }
 
       const batch = result.data;
       if (batch.nextCursor && report.seen.has(batch.nextCursor)) {
@@ -60,7 +63,10 @@ export default function useBillingStatus() {
       };
     }
 
-    void loadNextBatch().then((next) => {
+    // Wait out Strict Mode's immediate first cleanup before starting a scan.
+    queueMicrotask(async () => {
+      if (controller.signal.aborted) return;
+      const next = await loadNextBatch();
       if (!controller.signal.aborted) setReport(next);
     });
     return () => controller.abort();

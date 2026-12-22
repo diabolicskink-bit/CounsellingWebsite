@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createAppointmentsHandler } from "../../../api/analytics/appointments.ts";
 import { followUpDetail } from "../../../src/dashboard/practice/clients/followUpLabels.ts";
+import { clientFilter, clientsPath, matchesName, rosterLists } from "../../../src/dashboard/practice/clients/rosterFilters.ts";
 import { createZandaClient } from "../../../src/server/zanda/client.ts";
 import { shiftDateKey } from "../../../src/shared/dates.ts";
 import { appointmentsApiUrls, readAppointmentsRequest } from "../../../src/shared/zanda/api.ts";
@@ -118,6 +119,8 @@ test("booking coverage follows recent clients while the six-week diary includes 
   ]);
   assert.doesNotMatch(JSON.stringify(report), /Client [56]/);
   assert.equal(readCurrentContinuity({ report: { ...report, booked: report.booked.slice(2) } }), undefined);
+  // A missing first visit would leave the recent-attendee counts intact but make name search incomplete.
+  assert.equal(readCurrentContinuity({ report: { ...report, booked: report.booked.filter(row => !row.firstSession) } }), undefined);
   const tampered = report.booked.map((row, i) => i ? row : { ...row, upcoming: 0 });
   assert.equal(readCurrentContinuity({ report: { ...report, booked: tampered } }), undefined);
   assert.equal(readCurrentContinuity({ report: { ...report, active: 4 } }), undefined);
@@ -147,6 +150,14 @@ test("every unbooked completion is visible, with separate reasons for interrupti
   assert.equal(report.review.find(row => row.reason === "missed").lastCompleted, null);
   assert.equal(report.unresolved, 1);
   assert.deepEqual(report.booked.map(row => row.name), ["Client 9"]);
+  const lists = rosterLists(report.review, report.booked, today);
+  const filter = new URL(clientsPath("second"), "https://example.test").searchParams.get("filter");
+  assert.deepEqual(lists[clientFilter(filter)].map(row => row.appointmentId), [1, 2, 12]);
+  assert.deepEqual(lists.interrupted.map(row => row.appointmentId), [12, 13]);
+  assert.equal(lists.followUp.length, 8);
+  assert.equal(lists.all.at(-1).name, "Client 9");
+  assert.ok(matchesName(lists.all.at(-1).name, "9  cli"));
+  assert.equal(matchesName(null, "9"), false);
   assert.equal(paths.length, 2 + report.review.length + report.booked.length);
   assert.equal(readCurrentContinuity({ report: { ...report, review: [{ ...report.review[0], appointmentId: -1 }] } }), undefined);
 });

@@ -1,4 +1,5 @@
 import { getPerthDateKey, isDateKey, shiftDateKey } from "../dates.ts";
+import { sum } from "../statistics.ts";
 import { reviewDaysAhead } from "./session.ts";
 import { isAppointmentTime, isCount, isNullableId, isNullableString, isRecord, isZandaId } from "./validation.ts";
 
@@ -164,9 +165,15 @@ export function readCaseloadSummary(body: unknown): CaseloadSummary | undefined 
 }
 
 function isCurrentContinuity(value: unknown): value is CurrentContinuity {
-  return isCaseloadSummary(value) && "booked" in value
-    && Array.isArray(value.booked) && value.booked.length >= value.oneBooking + value.multipleBookings
-    && value.booked.every(row => isBooked(row, value.today, value.until, value.historyAvailable));
+  if (!isCaseloadSummary(value) || !("booked" in value) || !Array.isArray(value.booked)
+    || !value.booked.every(row => isBooked(row, value.today, value.until, value.historyAvailable))) return false;
+
+  // Coverage counts recent attendees only. The diary and roster also include first visits and returning clients.
+  const recent = value.booked.filter(row => row.lastSeen !== null && row.lastSeen >= value.since);
+  return recent.length === value.oneBooking + value.multipleBookings
+    && recent.filter(row => row.upcoming === 1).length === value.oneBooking
+    && value.booked.filter(row => row.awaitingSecond).length === value.initialBooked
+    && sum(value.booked.map(row => row.upcoming)) === sum(value.weeks.map(week => week.initial + week.other));
 }
 
 export function readCurrentContinuity(body: unknown): CurrentContinuity | undefined {

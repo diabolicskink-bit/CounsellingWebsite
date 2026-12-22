@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createAppointmentsHandler } from "../../../api/analytics/appointments.ts";
 import {
-  attendanceRate, sumDays, totalFigures, trendBuckets, weekdayTotals,
+  attendanceRate, feeChange, sumDays, totalFigures, trendBuckets, weekdayTotals,
 } from "../../../src/dashboard/practice/report/reportNumbers.ts";
+import { monthRange, reportPeriods, reportSearch, reportView } from "../../../src/dashboard/practice/report/reportNavigation.ts";
 import { createZandaClient } from "../../../src/server/zanda/client.ts";
 import { practicePeriod } from "../../../src/shared/practicePeriod.ts";
 import { appointmentsApiUrls, readAppointmentsRequest } from "../../../src/shared/zanda/api.ts";
@@ -162,4 +163,28 @@ test("long comparisons keep the last partial week aligned and preserve unavailab
   const buckets = trendBuckets(days, prior, "received");
   assert.deepEqual(buckets[0], { start: 0, end: 6, current: 700, previous: null });
   assert.deepEqual(buckets.at(-1), { start: 28, end: 31, current: 400, previous: -80 });
+});
+
+test("fee changes reconcile to the cent and exclude periods with missing invoice checks or unbilled sessions", () => {
+  const current = { held: 5, invoiced: 90000, unchecked: 0, withoutInvoice: 0 };
+  const previous = { ...current, held: 3, invoiced: 50000 };
+  assert.deepEqual(feeChange(current, previous), {
+    average: 18000, previousAverage: 16667, volume: 33333, fee: 6667,
+  });
+  assert.equal(feeChange({ ...current, unchecked: 1 }, previous), null);
+  assert.equal(feeChange(current, { ...previous, withoutInvoice: 1 }), null);
+  assert.equal(feeChange(current, { ...previous, held: 0 }), null);
+});
+
+test("report links keep separate calendars and month-to-date follows Perth rollover without resetting the range", () => {
+  const params = new URLSearchParams("view=retention&from=2027-12-01&to=2028-02-20&days=180");
+  const target = reportSearch(params, { view: "summary", start: period.start, end: period.end });
+  const next = new URLSearchParams(target);
+  assert.equal(reportView(next), "summary");
+  assert.equal(next.get("days"), "180");
+  assert.deepEqual(reportPeriods(next, "2028-02-23").period, period);
+  assert.deepEqual(reportPeriods(next, "2028-02-23").history, { start: "2027-12-01", end: "2028-02-22" });
+  assert.deepEqual(reportPeriods(next, "2028-03-04").history, { start: "2027-12-01", end: "2028-02-29" });
+  assert.equal(monthRange("2027-01", "2028-01", "2028-02-01"), null);
+  assert.equal(monthRange("2028-02", "2028-02", "2028-02-01"), null);
 });

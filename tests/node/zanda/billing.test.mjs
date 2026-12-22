@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { billingPath, invoiceFilter, invoiceLists } from "../../../src/dashboard/practice/billing/invoiceFilters.ts";
+import { billingPath, invoiceFilter, invoiceLists, invoiceSort } from "../../../src/dashboard/practice/billing/invoiceFilters.ts";
 import { readBillingBatch, readOutstanding } from "../../../src/shared/zanda/billing.ts";
 import { createZandaClient } from "../../../src/server/zanda/client.ts";
 import { zandaPage, zandaResponse } from "../support/zanda-responses.mjs";
@@ -30,6 +30,24 @@ test("the overdue shortcut shows only positive past-due balances, oldest session
   assert.deepEqual(lists.email.map(row => row.number), ["2", "3", "4", "5"]);
   assert.deepEqual(invoiceLists(rows, "2026-12-17").overdue.map(row => row.number), ["5", "1", "2"]);
   assert.equal(invoiceFilter("unknown"), "all");
+});
+
+test("the unpaid-and-not-emailed shortcut follows Today, with sorting independent of invoice eligibility", () => {
+  const today = "2026-12-16";
+  const rows = [
+    { number: "1", date: "2026-12-12", due: "2026-12-18", balance: 100, emailed: null },
+    { number: "2", date: "2026-12-14", due: null, balance: 800, emailed: null },
+    { number: "3", date: "2026-12-13", due: "2026-12-15", balance: 300, emailed: null },
+    { number: "4", date: "2026-12-11", due: "2026-12-12", balance: 0, emailed: null },
+    { number: "5", date: "2026-12-10", due: "2026-12-14", balance: 200, emailed: "2026-12-11" },
+  ];
+  const params = new URL(billingPath("unsent", "due"), "https://example.test").searchParams;
+  const filter = invoiceFilter(params.get("filter"));
+  const sort = invoiceSort(params.get("sort"));
+  assert.deepEqual(invoiceLists(rows, today)[filter].map(row => row.number), ["2", "3", "1"]);
+  assert.deepEqual(invoiceLists(rows, today, sort)[filter].map(row => row.number), ["3", "1", "2"]);
+  assert.deepEqual(invoiceLists(rows, today, "balance").unpaid.map(row => row.number), ["2", "3", "5", "1"]);
+  assert.equal(invoiceSort("arbitrary"), undefined);
 });
 
 function billingClient(context, fetch) {
@@ -88,6 +106,23 @@ test("Overview counts unpaid balances once and only lists unsent invoices with m
     ],
   });
   assert.deepEqual(readOutstanding(summary), summary);
+  assert.equal(readOutstanding({ ...summary, balance: 1 }), undefined);
+  assert.equal(readOutstanding({ ...summary, unsent: [summary.unsent[0], summary.unsent[0]] }), undefined);
+});
+
+test("a malformed deadline leaves a known balance visible and marks overdue checks incomplete", async context => {
+  const client = billingClient(context, async () => zandaPage([
+    { ...invoice, invoiceDueDate: "2026-02-30" },
+    { ...invoice, invoiceNumber: 102, invoiceDueDate: null },
+  ]));
+  const { batch } = await client.getBillingStatus();
+  assert.deepEqual(readBillingBatch(batch).invoices.map(row => [row.due, row.invalidDueDate]), [
+    [null, true], [null, undefined],
+  ]);
+  const { summary } = await client.getOutstanding();
+  assert.equal(summary.balance, 30020);
+  assert.equal(summary.incomplete, true);
+  assert.equal(summary.overdue, 0);
 });
 
 test("Overview flags an incomplete balance when the bounded scan ends early", async context => {

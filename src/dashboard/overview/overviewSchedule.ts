@@ -21,25 +21,32 @@ type DayEntry =
   | { kind: "personal"; slot: PersonalAppointment }
   | { kind: "free"; minutes: number };
 
-/** Only the Schedule card combines both calendars. Clip multi-day personal blocks to each Perth day. */
+/** Clip both calendars to the Perth day. Retain the original session date for client links and local times. */
 export function agendaDay(date: string, sessions: SessionSlot[], personal: PersonalAppointment[]) {
   const midnight = perthTimestamp(`${date}T00:00`);
   const tomorrow = perthTimestamp(`${shiftDateKey(date, 1)}T00:00`);
-  const blocks = personal.filter(item => item.start < tomorrow && item.finish > midnight)
-    .map(({ start, finish, title }) => ({
-      title, start: Math.max(start, midnight), finish: Math.min(finish, tomorrow),
-    }));
-  const bookings = [...sessions.filter(slot => slot.date === date), ...blocks]
+  const bookings = [...sessions, ...personal]
+    .filter(item => item.start < tomorrow && item.finish > midnight)
+    .map(item => ({ ...item, start: Math.max(item.start, midnight), finish: Math.min(item.finish, tomorrow) }))
     .sort((a, b) => a.start - b.start);
 
   // Count overlapping time once, even if a personal block contains a whole session.
   let busyUntil = midnight;
   let minutes = 0;
+  const overlaps = new Set<ScheduleSlot>();
+  let latestEnd: ScheduleSlot | undefined;
   for (const slot of bookings) {
+    if (latestEnd && slot.start < busyUntil && slot.finish > slot.start) {
+      overlaps.add(latestEnd);
+      overlaps.add(slot);
+    }
     minutes += Math.max(0, slot.finish - Math.max(busyUntil, slot.start)) / 60_000;
-    busyUntil = Math.max(busyUntil, slot.finish);
+    if (slot.finish > busyUntil) {
+      busyUntil = slot.finish;
+      latestEnd = slot;
+    }
   }
-  return { date, bookings, minutes: Math.round(minutes) };
+  return { date, bookings, overlaps, minutes: Math.round(minutes) };
 }
 
 /** Only show free time once both calendars are available. */
@@ -55,13 +62,16 @@ export function dayEntries(slots: ScheduleSlot[], showFree = true): DayEntry[] {
   return entries;
 }
 
-/** Today's bookings, how many are still to start or under way, and when the last one ends. */
+/** Count a booking on each day it occupies, with only that day's minutes. */
 export function daySummary(slots: SessionSlot[], today: string) {
-  const day = slots.filter(slot => slot.date === today);
+  const start = perthTimestamp(`${today}T00:00`);
+  const end = perthTimestamp(`${shiftDateKey(today, 1)}T00:00`);
+  const day = slots.filter(slot => slot.start < end && slot.finish > start);
+  const remaining = day.filter(slot => !slot.past && !slot.closed);
   return {
     count: day.length,
-    minutes: sum(day.map(slot => slot.minutes)),
-    remaining: day.filter(slot => !slot.past && !slot.closed).length,
-    finish: day.reduce<SessionSlot | undefined>((last, slot) => !last || slot.finish > last.finish ? slot : last, undefined),
+    minutes: sum(day.map(slot => (Math.min(slot.finish, end) - Math.max(slot.start, start)) / 60_000)),
+    remaining: remaining.length,
+    finish: remaining.reduce<SessionSlot | undefined>((last, slot) => !last || slot.finish > last.finish ? slot : last, undefined),
   };
 }

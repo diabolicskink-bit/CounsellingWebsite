@@ -1,41 +1,16 @@
 import type { CSSProperties } from "react";
-import { useState } from "react";
 import {
   ArrowLeft,
   Radio,
 } from "lucide-react";
-import { Link, useSearchParams } from "react-router-dom";
-import { getPerthDateKey, isDateKey } from "../../../shared/dates";
+import { Link } from "react-router-dom";
 import type { ReferrersAnalyticsReport } from "../../../shared/reporting/reports";
 import { privateRoutePaths } from "../../../app/routes";
 import { ReportDateRangeForm } from "./AnalyticsControls";
 import { AnalyticsShell, ReportState } from "../AnalyticsShell";
 import { formatActiveTime } from "../visits/visitFormat";
-import { formatDate, parseDateKey } from "../../format";
-import useAnalyticsReport from "./useAnalyticsReport";
-
-const millisecondsPerDay = 86_400_000;
-
-function getSelectedRange(searchParams: URLSearchParams, todayKey: string) {
-  const requestedStartDate = searchParams.get("start");
-  const requestedEndDate = searchParams.get("end");
-  const requestedRangeLength = isDateKey(requestedStartDate)
-    && isDateKey(requestedEndDate)
-    ? Math.round(
-        (parseDateKey(requestedEndDate).getTime() - parseDateKey(requestedStartDate).getTime())
-          / millisecondsPerDay,
-      )
-    : -1;
-  const hasValidRange = requestedRangeLength >= 0
-    && requestedRangeLength < 366
-    && requestedEndDate !== null
-    && requestedEndDate <= todayKey;
-
-  return {
-    endDate: hasValidRange && requestedEndDate ? requestedEndDate : todayKey,
-    startDate: hasValidRange && requestedStartDate ? requestedStartDate : todayKey,
-  };
-}
+import { formatDate } from "../../format";
+import { useRangeReport } from "./useRangeReport";
 
 function ReferrersReport({
   includeBots,
@@ -182,41 +157,7 @@ function ReferrersReport({
 }
 
 export default function ReferrersPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const [todayKey, setTodayKey] = useState(getPerthDateKey);
-  const includeBots = searchParams.get("bots") === "include";
-  const { endDate, startDate } = getSelectedRange(searchParams, todayKey);
-  const requestParams = new URLSearchParams({ end: endDate, report: "referrers", start: startDate });
-  if (includeBots) requestParams.set("bots", "include");
-  const { report, retry, status } = useAnalyticsReport(
-    `/api/analytics?${requestParams.toString()}`,
-    "referrers",
-  );
-
-  function refreshReport() {
-    setTodayKey(getPerthDateKey());
-    retry();
-  }
-
-  function updateIncludeBots(nextIncludeBots: boolean) {
-    const nextParams = new URLSearchParams(searchParams);
-    if (nextIncludeBots) nextParams.set("bots", "include");
-    else nextParams.delete("bots");
-    setSearchParams(nextParams);
-  }
-
-  function updateRange(nextStartDate: string, nextEndDate: string) {
-    if (!isDateKey(nextStartDate) || !isDateKey(nextEndDate)) return;
-    const rangeLength = Math.round(
-      (parseDateKey(nextEndDate).getTime() - parseDateKey(nextStartDate).getTime())
-        / millisecondsPerDay,
-    );
-    if (rangeLength < 0 || rangeLength >= 366 || nextEndDate > todayKey) return;
-
-    const nextParams = new URLSearchParams({ end: nextEndDate, start: nextStartDate });
-    if (includeBots) nextParams.set("bots", "include");
-    setSearchParams(nextParams);
-  }
+  const { todayKey, report, status, includeBots, updateIncludeBots, refreshReport, updateRange } = useRangeReport("referrers");
 
   return (
     <AnalyticsShell

@@ -35,6 +35,19 @@ export type ClientNote = {
   author: string | null;
 };
 
+/** Notes arrive newest first. A later draft does not undo a completed session note. */
+export function clinicalNotesByBooking(notes: readonly ClientNote[]) {
+  const byBooking = new Map<number, ClientNote>();
+  for (const note of notes) {
+    if (note.type !== "Clinical" || note.appointmentId === null) continue;
+    const current = byBooking.get(note.appointmentId);
+    if (!current || (current.status === "Draft" && note.status === "Completed")) {
+      byBooking.set(note.appointmentId, note);
+    }
+  }
+  return byBooking;
+}
+
 export type ClientProfile = {
   /** The number in the staff site's profile URLs. */
   clientNumber: number | null;
@@ -63,6 +76,7 @@ export type ClientInvoice = {
   /** The session date, or the invoice date when no session is linked. */
   date: string | null;
   due: string | null;
+  invalidDueDate?: true;
   /** Whole cents, always positive. */
   balance: number;
   emailed: string | null;
@@ -80,7 +94,7 @@ export type ClientFile = ClientFileRequest & {
   sessions: ClientSession[] | null;
   /** Clinical and admin notes, latest activity first. */
   notes: ClientNote[] | null;
-  /** The newest clinical note dated up to the booking, read with the file. */
+  /** The booking's own clinical note, or the latest clinical note dated through that day. */
   opening: { noteId: number; note: SessionNote | "unavailable" } | null;
   /** Unpaid invoices, oldest first. */
   unpaid: ClientInvoice[] | null;
@@ -124,6 +138,7 @@ function isClientProfile(value: unknown) {
 function isClientInvoice(value: unknown) {
   return isRecord(value) && isNullableString(value.number) && isCount(value.balance) && value.balance > 0
     && isNullableDate(value.date) && isNullableDate(value.due) && isNullableDate(value.emailed)
+    && (value.invalidDueDate === undefined || (value.invalidDueDate === true && value.due === null))
     && isNullableId(value.appointmentId);
 }
 
@@ -141,6 +156,7 @@ export function readClientFile(body: unknown, appointmentId: number, clientId: n
     && isListOrNull(file.notes, isClientNote)
     && isListOrNull(file.unpaid, isClientInvoice)
     && (opening === null || (isRecord(opening) && isZandaId(opening.noteId)
+      && Array.isArray(file.notes) && file.notes.some(note => note.id === opening.noteId && note.type === "Clinical")
       && (opening.note === "unavailable" || isSessionNote(opening.note))));
   return valid ? file as ClientFile : undefined;
 }

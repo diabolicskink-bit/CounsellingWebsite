@@ -1,10 +1,9 @@
 import { daysBetween, getPerthDateKey, shiftDateKey } from "../../../shared/dates.ts";
-import { median } from "../../../shared/statistics.ts";
 import {
   diaryWeeks, excludedFromFollowUp, isStatusChange, readyForFollowUp, type StatusChange,
   type BookedClient, type ContinuityReview, type CurrentContinuity, type CurrentContinuityResponse,
 } from "../../../shared/zanda/currentContinuity.ts";
-import { isInitialAppointment, reviewDaysAhead, reviewMinimumMinutes, sessionTimes } from "../../../shared/zanda/session.ts";
+import { isInitialAppointment, reviewDaysAhead, reviewMinimumMinutes, sessionTimes, usualGap } from "../../../shared/zanda/session.ts";
 import { soleClientId, type Appointment } from "../endpoints/appointments.ts";
 import type { ZandaResources } from "../endpoints/index.ts";
 import type { Profile } from "../endpoints/profiles.ts";
@@ -32,14 +31,6 @@ type ClientActivity = {
 };
 
 type SummaryWindow = Pick<CurrentContinuity, "today" | "since" | "until" | "historyAvailable">;
-
-/** The rounded median of up to six gaps between distinct days. A single gap is too little evidence. */
-function usualGap(completed: string[]) {
-  const dates = [...new Set(completed)].slice(-7);
-  const gaps = dates.slice(1).map((date, i) => daysBetween(dates[i], date));
-  const gap = gaps.length > 1 ? median(gaps) : null;
-  return gap === null ? null : Math.round(gap);
-}
 
 /** Recent attendance is enough to review an unbooked client, regardless of their usual gap. */
 function reviewRowFor(client: ClientActivity, initialOnly: boolean, { today, historyAvailable }: SummaryWindow) {

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { zandaNotesUrl } from "../../../src/dashboard/practice/zandaLinks.ts";
+import { clientReturn } from "../../../src/dashboard/practice/navigation.ts";
 import { readPracticeReview } from "../../../src/shared/zanda/appointments.ts";
 import { createZandaClient } from "../../../src/server/zanda/client.ts";
 import { zandaPage, zandaResponse } from "../support/zanda-responses.mjs";
@@ -81,6 +82,34 @@ test("the review flags ended sessions missing an outcome, a completed note or an
   assert.deepEqual(requests.map(({ pathname }) => pathname).filter(path => path.includes("profiles")).sort(), [
     "/api/v1/client-profiles/2", "/api/v1/client-profiles/3", "/api/v1/client-profiles/4", "/api/v1/client-profiles/6",
   ]);
+});
+
+test("a conflicting completed note and unknown invoice links keep the session review visibly incomplete", async context => {
+  const { client } = reviewClient(context, {
+    appointments: [
+      { ...session, id: 1, clients: [{ id: 2 }] },
+      { ...session, id: 2, invoices: undefined, startAt: "11:00", endAt: "11:50" },
+    ],
+    notes: [note(1), note(2)],
+  });
+  const { review } = await client.getPracticeReview();
+  assert.equal(readPracticeReview({ review }), review);
+  assert.deepEqual(review.unverified, [
+    { date: session.date, startAt: "10:00", reason: "note" },
+    { date: session.date, startAt: "11:00", reason: "invoice" },
+  ]);
+  assert.deepEqual(review.sessions, []);
+});
+
+test("a client file returns to known filters and never follows an arbitrary history destination", () => {
+  assert.equal(clientReturn({ from: "tasks", issue: "draft" }).to, "/dashboard/tasks?issue=draft");
+  assert.equal(clientReturn({ from: "schedule", start: "2027-01-01", day: "2027-01-03" }).to,
+    "/dashboard/schedule?start=2027-01-01&day=2027-01-03");
+  assert.equal(clientReturn({ from: "clients", filter: "second" }).to, "/dashboard/clients?filter=second");
+  assert.equal(clientReturn({ from: "billing", filter: "overdue", sort: "due" }).to, "/dashboard/billing?filter=overdue&sort=due");
+  assert.equal(clientReturn({ from: "billing", filter: "name=private", sort: "bad" }).to, "/dashboard/billing");
+  assert.equal(clientReturn({ from: "https://example.test" }).to, "/dashboard");
+  assert.equal(clientReturn(null).to, "/dashboard");
 });
 
 test("ambiguous or missing staff numbers never fall back to API IDs", async context => {

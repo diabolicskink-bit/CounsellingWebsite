@@ -7,6 +7,8 @@ import type { Invoice } from "../endpoints/invoices.ts";
 import type { DateRange } from "../models.ts";
 
 const maxDirectReads = 12;
+/** Keep the verified part of the report before the 30-second browser deadline. */
+export const invoiceDeadlineMs = 25_000;
 
 /**
  * Scan each issue-date window for the invoices linked to these bookings, then look up a few

@@ -1,15 +1,15 @@
-import { CalendarClock, FileText } from "lucide-react";
+import { ArrowRight, CalendarClock, FileText, History } from "lucide-react";
 import { useState } from "react";
-import { getPerthDateKey } from "../../../shared/dates";
+import { Link, useLocation } from "react-router-dom";
 import type { AppointmentDetail } from "../../../shared/zanda/appointments";
-import type { ClientNote, ClientSession } from "../../../shared/zanda/client";
-import { formatDate, plural, relativeDay } from "../../format";
+import { clinicalNotesByBooking, type ClientFile, type ClientSession } from "../../../shared/zanda/client";
+import { reviewMinimumMinutes } from "../../../shared/zanda/session";
+import { formatDate, plural } from "../../format";
+import { clientPath, formatMinutes } from "../appointmentFormat";
 import { sessionStatus } from "../sessionTime";
-import { clinicalNote, sessionOutcome, type CourseSummary, type SessionOutcome } from "./clientCourse";
+import { sessionOutcome, type CourseSummary, type SessionOutcome } from "./clientCourse";
 
 const stripLimit = 60;
-const listedSessions = 8;
-
 const outcomeLabels: Record<SessionOutcome, string> = {
   completed: "Completed",
   noShow: "No show",
@@ -20,95 +20,123 @@ const outcomeLabels: Record<SessionOutcome, string> = {
   other: "Other",
 };
 
+/** The strip shows all types of bookings, oldest to newest. A dot reopens that booking. */
 function SessionStrip({ sessions, anchorId, now }: { sessions: ClientSession[]; anchorId: number; now: number }) {
+  const { state } = useLocation();
   const shown = sessions.slice(-stripLimit);
-  const counts = new Map<SessionOutcome, number>();
-  for (const session of sessions) {
-    const outcome = sessionOutcome(session, now);
-    counts.set(outcome, (counts.get(outcome) ?? 0) + 1);
-  }
+  const outcomes = new Set<SessionOutcome>();
   return (
     <div className="client-strip-wrap">
       <div className="client-strip">
         {sessions.length > shown.length && <span>+{sessions.length - shown.length}</span>}
         {shown.map(session => {
           const outcome = sessionOutcome(session, now);
+          outcomes.add(outcome);
+          const current = session.id === anchorId;
+          const label = `${formatDate(session.date, true)} ${session.startAt} · ${outcomeLabels[outcome]}${current ? " · this booking" : ""}`;
           return (
-            <i key={session.id} data-outcome={outcome} data-anchor={session.id === anchorId || undefined}
-              title={`${formatDate(session.date, true)} ${session.startAt} · ${outcomeLabels[outcome]}${session.id === anchorId ? " · this booking" : ""}`} />
+            <Link key={session.id} to={clientPath(session.id)} replace={current} state={state} aria-label={label} title={label}>
+              <i data-outcome={outcome} data-anchor={current || undefined} />
+            </Link>
           );
         })}
       </div>
       <ul className="client-legend">
-        {(Object.keys(outcomeLabels) as SessionOutcome[]).filter(outcome => counts.get(outcome)).map(outcome => (
-          <li key={outcome}><i data-outcome={outcome} /> {outcomeLabels[outcome]} {counts.get(outcome)}</li>
+        {[...outcomes].map(outcome => (
+          <li key={outcome}><i data-outcome={outcome} /> {outcomeLabels[outcome]}</li>
         ))}
       </ul>
     </div>
   );
 }
 
-/** The course of sessions: totals, a strip of every booking and the recent list. */
-export function SessionHistory({ booking, sessions, course, notes, now, onOpenNote }: {
-  booking: AppointmentDetail; sessions: ClientSession[] | null; course: CourseSummary | null; notes: ClientNote[] | null;
-  now: number; onOpenNote: (noteId: number) => void;
+export function CoursePanel({ booking, sessions, course, now, inHistory }: {
+  booking: AppointmentDetail; sessions: ClientSession[] | null; course: CourseSummary | null; now: number; inHistory?: boolean;
 }) {
-  const today = getPerthDateKey(new Date(now));
-  const [all, setAll] = useState(false);
-  if (!sessions || !course) {
-    return <section className="client-panel"><h2><CalendarClock /> Sessions</h2><p className="client-muted">Session history unavailable.</p></section>;
-  }
-
-  const { counts } = course;
-  const missed = [counts.noShow && plural(counts.noShow, "no-show"), counts.late && `${counts.late} late`].filter(Boolean);
-  const newest = [...sessions].reverse();
-  const anchorIndex = newest.findIndex(({ id }) => id === booking.id);
-  // Keep this booking in view: start the short list a couple of bookings above it.
-  const start = all ? 0 : Math.max(0, Math.min(anchorIndex - 2, newest.length - listedSessions));
-  const listed = all ? newest : newest.slice(start, start + listedSessions);
-
+  const { state } = useLocation();
+  if (!course || !sessions) return <p className="client-message">Session history unavailable.</p>;
+  const { counts, first, attendance, usualGap } = course;
   return (
     <section className="client-panel">
-      <h2><CalendarClock /> Sessions</h2>
+      <div className="client-panel-head">
+        <h2><History /> Attendance</h2>
+        {!inHistory && (
+          <Link to={clientPath(booking.id, "history")} replace state={state}>History <ArrowRight size={14} /></Link>
+        )}
+      </div>
       <dl className="client-stats">
-        <div><dt>Completed</dt><dd>{counts.completed}</dd>
-          <small>{course.first ? `since ${formatDate(course.first.date, true)}` : "none yet"}</small></div>
-        <div><dt>Attended</dt><dd>{course.attendance === null ? "–" : `${Math.round(course.attendance * 100)}%`}</dd>
-          <small>{missed.length ? missed.join(" · ") : "nothing missed"}</small></div>
-        <div><dt>Usual gap</dt><dd>{course.usualGap === null ? "–" : plural(course.usualGap, "day")}</dd>
-          <small>recent sessions</small></div>
-        <div><dt>Next</dt><dd>{course.next ? relativeDay(course.next.date, today) : "None"}</dd>
-          <small>{course.next ? course.next.startAt : "nothing booked"}</small></div>
+        <div><dt>Completed</dt><dd>{counts.completed}</dd></div>
+        <div><dt>Attended</dt><dd>{attendance === null ? "–" : `${Math.round(attendance * 100)}%`}</dd></div>
+        <div><dt>Usual gap</dt><dd>{usualGap === null ? "–" : plural(usualGap, "day")}</dd></div>
       </dl>
+      <p className="client-muted">
+        Sessions of {reviewMinimumMinutes}+ minutes.{first && ` First visit ${formatDate(first.date, true)}.`}
+        {" "}{plural(counts.noShow, "no-show")} · {plural(counts.late, "late cancellation")}.
+      </p>
       {sessions.length > 0 && <SessionStrip sessions={sessions} anchorId={booking.id} now={now} />}
-      {!sessions.length ? <p className="client-muted">No bookings found.</p> : (
-        <ul className="client-sessions">
-          {listed.map(session => {
-            const outcome = sessionOutcome(session, now);
-            const label = sessionStatus(session, now).label ?? outcomeLabels[outcome];
-            const note = notes && clinicalNote(notes, session.id);
-            return (
-              <li key={session.id} data-anchor={session.id === booking.id || undefined}>
-                <span>{formatDate(session.date, true)}</span>
-                <span>{session.startAt}</span>
-                <span className="client-status" data-state={label}>{label}</span>
-                {note ? (
-                  <button type="button" title={`Read ${note.status === "Draft" ? "draft " : ""}note`} aria-label="Read note"
-                    data-draft={note.status === "Draft" || undefined} onClick={() => onOpenNote(note.id)}><FileText size={15} /></button>
-                ) : <span />}
-                {(session.id === booking.id || session.reason) && (
-                  <small>{session.id === booking.id ? "This booking" : session.reason}</small>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {sessions.length > listedSessions && (
-        <button type="button" className="client-text-button client-more" onClick={() => setAll(!all)}>
-          {all ? "Show fewer" : `Show all ${sessions.length}`}
-        </button>
-      )}
     </section>
   );
+}
+
+export function SessionHistory({ booking, file, course, now, onOpenNote }: {
+  booking: AppointmentDetail; file: ClientFile; course: CourseSummary | null; now: number; onOpenNote: (noteId: number) => void;
+}) {
+  const { state } = useLocation();
+  const [filter, setFilter] = useState("");
+  const [year, setYear] = useState("");
+  const { sessions, notes } = file;
+  if (!sessions) return <p className="client-message">Session history unavailable.</p>;
+  if (!sessions.length) return <p className="client-message">No bookings found.</p>;
+  const notesByBooking = notes && clinicalNotesByBooking(notes);
+  const newest = [...sessions].reverse();
+  const years = new Set(newest.map(session => session.date.slice(0, 4)));
+  const outcomes = new Set(newest.map(session => sessionOutcome(session, now)));
+  const listed = newest.filter(session => session.date.startsWith(year) && (!filter || sessionOutcome(session, now) === filter));
+
+  return <>
+    <CoursePanel booking={booking} sessions={sessions} course={course} now={now} inHistory />
+    <section className="client-panel">
+      <div className="client-panel-head">
+        <h2><CalendarClock /> Bookings · {listed.length}</h2>
+        <div className="client-filters">
+          <select aria-label="Booking year" value={year} onChange={event => setYear(event.target.value)}>
+            <option value="">All years</option>
+            {[...years].map(value => <option key={value}>{value}</option>)}
+          </select>
+          <select aria-label="Booking outcome" value={filter} onChange={event => setFilter(event.target.value)}>
+            <option value="">All outcomes</option>
+            {[...outcomes].map(outcome => <option key={outcome} value={outcome}>{outcomeLabels[outcome]}</option>)}
+          </select>
+        </div>
+      </div>
+      {!notes && <p className="client-muted">Linked notes unavailable.</p>}
+      {!listed.length && <p className="client-muted">No bookings match both filters.</p>}
+      <ul className="client-sessions">
+        {listed.map(session => {
+          const anchor = session.id === booking.id;
+          const status = sessionStatus(session, now);
+          const label = status.label ?? (status.current ? "In progress" : "Booked");
+          const note = notesByBooking?.get(session.id);
+          return (
+            <li key={session.id} data-anchor={anchor || undefined}>
+              <Link to={clientPath(session.id)} replace={anchor} state={state}>
+                {formatDate(session.date, true)} · {session.startAt} <ArrowRight size={14} />
+              </Link>
+              <span className="client-muted">{[formatMinutes(status.minutes), session.location].filter(Boolean).join(" · ")}</span>
+              <span className="client-status" data-state={label}>{label}</span>
+              {note ? (
+                <button type="button" className="client-text-button" data-draft={note.status === "Draft" || undefined}
+                  onClick={() => onOpenNote(note.id)}>
+                  <FileText size={15} /> {note.status === "Draft" ? "Draft" : "Read note"}
+                </button>
+              ) : <span />}
+              {(anchor || session.reason || session.flag) && (
+                <small>{[anchor && "This booking", session.flag, session.reason].filter(Boolean).join(" · ")}</small>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  </>;
 }

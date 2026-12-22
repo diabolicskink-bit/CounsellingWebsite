@@ -1,8 +1,3 @@
-.continuity .continuity-tabs button { padding: 10px 16px; }
-.continuity .continuity-asof { flex-basis: 100%; font-size: .9rem; }
-@media (max-width: 680px) {
-  .continuity .continuity-tabs button { padding: 10px 6px; }
-}
 .continuity-metrics {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -25,9 +20,6 @@
 }
 .continuity-track { background: #e6e6f2; border-radius: 6px; }
 .continuity-track i, .continuity-bars i { display: block; height: 10px; background: var(--report-purple); border-radius: 6px; }
-.continuity-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 18px 0 22px; }
-.continuity-filters button { border-radius: 20px; font-size: .8rem; }
-.continuity-filters button[aria-pressed="true"] { background: var(--report-purple-dark); color: white; border-color: transparent; }
 .continuity-bars { display: grid; gap: 12px; margin: 23px 0; }
 .continuity-bars > div {
   display: grid;
@@ -39,12 +31,11 @@
 }
 .continuity-bars strong { text-align: right; }
 .continuity-bars small { display: inline; margin-left: 3px; }
-.continuity-bars i + i { margin-top: 3px; height: 7px; background: var(--lavender); }
 .continuity-bars .continuity-track { background: #eaf2ee; }
 .continuity-bars .continuity-track i { background: var(--mint); }
 
 @media (max-width: 760px) {
   .continuity-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 10px; }
-  .continuity-metrics span, .continuity-filters button { font-size: .77rem; }
+  .continuity-metrics span { font-size: .77rem; }
   .continuity-bars > div { grid-template-columns: 80px minmax(0, 1fr) 69px; gap: 6px; font-size: .8rem; }
 }

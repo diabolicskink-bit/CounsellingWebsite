@@ -4,10 +4,9 @@ import {
   ArrowRight,
   CalendarDays,
 } from "lucide-react";
-import { isDateKey } from "../../../shared/dates";
-import { parseDateKey, shiftDateKey, shiftMonthKey } from "../../format";
+import { websiteRange } from "./websitePeriod";
+import { shiftDateKey, shiftMonthKey } from "../../format";
 
-const millisecondsPerDay = 86_400_000;
 const quickRanges = [
   { label: "Last 3 days", days: 3 },
   { label: "Last week", days: 7 },
@@ -130,17 +129,7 @@ export function ReportDateRangeForm({
 }) {
   const [draftStartDate, setDraftStartDate] = useState(startDate);
   const [draftEndDate, setDraftEndDate] = useState(endDate);
-  const hasDateKeys = isDateKey(draftStartDate) && isDateKey(draftEndDate);
-  const rangeLength = hasDateKeys
-    ? Math.round(
-        (parseDateKey(draftEndDate).getTime() - parseDateKey(draftStartDate).getTime())
-          / millisecondsPerDay,
-      )
-    : -1;
-  const isRangeValid = hasDateKeys
-    && rangeLength >= 0
-    && rangeLength < 366
-    && draftEndDate <= todayKey;
+  const isRangeValid = !!websiteRange(draftStartDate, draftEndDate, todayKey);
 
   useEffect(() => {
     setDraftStartDate(startDate);

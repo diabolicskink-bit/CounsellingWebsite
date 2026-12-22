@@ -12,6 +12,25 @@ export function money(cents: number) {
   return formatCents(cents).replace(/\.00$/, "");
 }
 
+export function signed(value: number, format: (n: number) => string = String) {
+  const sign = value > 0 ? "+" : value < 0 ? "−" : "";
+  return sign + format(Math.abs(value));
+}
+
+/** Hold the old average fee constant first. Round the volume effect once so the two amounts reconcile to the cent. */
+export function feeChange(current: SessionFigures, prior: SessionFigures) {
+  if (!current.held || !prior.held || current.withoutInvoice || prior.withoutInvoice
+    || current.unchecked || prior.unchecked) return null;
+  const oldAverage = prior.invoiced / prior.held;
+  const volume = Math.round((current.held - prior.held) * oldAverage);
+  return {
+    previousAverage: Math.round(oldAverage),
+    average: Math.round(current.invoiced / current.held),
+    volume,
+    fee: current.invoiced - prior.invoiced - volume,
+  };
+}
+
 /** A rounded percentage, or a dash when there is nothing to divide by. */
 export function percent(count: number, total: number) {
   return total ? `${Math.round(100 * count / total)}%` : "—";

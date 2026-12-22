@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { loadContinuityHistory } from "../../../src/server/zanda/services/continuityHistory.ts";
 import { readReportInvoices } from "../../../src/server/zanda/services/reportInvoices.ts";
 import { shiftDateKey } from "../../../src/shared/dates.ts";
-import { readContinuityHistory } from "../../../src/shared/zanda/continuityHistory.ts";
+import { caseloadMovement, readContinuityHistory } from "../../../src/shared/zanda/continuityHistory.ts";
 
 const start = "2027-01-01";
 const flag = { flag: "Initial Appointment" };
@@ -59,6 +59,15 @@ test("month-end activity uses 42 inclusive days and keeps empty months and disti
   });
   assert.equal(report.unlinked, 1);
   assert.equal(report.unresolved, 1);
+  assert.deepEqual(report.months.map(row => row.opening), [3, 4, 1]);
+  assert.deepEqual(report.months.map(caseloadMovement), [
+    { net: 1, joined: 2, flagged: 1 },
+    { net: -3, joined: 0, flagged: 0 },
+    { net: 1, joined: 1, flagged: 0 }, // The March initial flag belongs to a client active in February.
+  ]);
+  const inconsistent = structuredClone(report);
+  inconsistent.months[2].opening = 0;
+  assert.equal(readContinuityHistory({ report: inconsistent }, start, report.end), undefined);
   assert.equal(report.lifespan.recent, 1);
   assert.equal(report.lifespan.medianDays, null);
   assert.equal(report.lifespan.toDate.medianDays, 30);

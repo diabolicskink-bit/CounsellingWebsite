@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { agendaDay, dayEntries, daySummary, overviewSchedule } from "../../../src/dashboard/overview/overviewSchedule.ts";
 import { unansweredFailures } from "../../../src/dashboard/overview/websiteTrend.ts";
+import { websiteLink, websiteRange } from "../../../src/dashboard/analytics/reports/websitePeriod.ts";
+import { privateRoutePaths as paths } from "../../../src/app/routes.ts";
 
 const now = Date.parse("2027-01-01T10:00:00+08:00");
 const session = {
@@ -57,6 +59,34 @@ test("overnight personal time is shown on each affected Perth day, ending at mid
   assert.equal(agendaDay("2026-12-31", [], [block]).minutes, 60);
   assert.equal(agendaDay("2027-01-01", [], [block]).minutes, 1440);
   assert.equal(agendaDay("2027-01-02", [], [block]).bookings.length, 0);
+});
+
+test("schedule clips overnight sessions, flags nested overlaps and keeps adjacent appointments distinct", () => {
+  const { slots } = overviewSchedule([
+    { ...session, id: 1, date: "2026-12-31", startAt: "23:30", endAt: "01:00" },
+    { ...session, id: 2, startAt: "00:10", endAt: "00:20" },
+    { ...session, id: 3, startAt: "00:30", endAt: "00:40" },
+    { ...session, id: 4, startAt: "01:00", endAt: "02:00" },
+  ], now);
+  assert.equal(agendaDay("2026-12-31", slots, []).minutes, 30);
+  const day = agendaDay(session.date, slots, []);
+  assert.equal(day.minutes, 120);
+  assert.deepEqual([...day.overlaps].map(slot => slot.id), [1, 2, 3]);
+  assert.equal(day.bookings[0].start, Date.parse("2027-01-01T00:00:00+08:00"));
+  assert.equal(overviewSchedule([{ ...session, attendanceState: "Cancelled" }], now).focus, undefined);
+});
+
+test("website tabs carry valid Perth dates and the bot choice without copying private drilldown IDs", () => {
+  const today = "2027-01-11";
+  const params = new URLSearchParams({ month: "2027-01", bots: "include", expanded: "private", visitor: "private" });
+  assert.equal(websiteLink(paths.analyticsPageViews, params, today),
+    "/dashboard/analytics/pages?start=2027-01-01&end=2027-01-11&bots=include");
+  assert.equal(websiteLink(paths.analyticsExcluded, params, today), paths.analyticsExcluded);
+  const range = new URLSearchParams({ start: "2026-12-19", end: "2027-01-05" });
+  assert.equal(websiteLink(paths.analytics, range, today), "/dashboard/analytics?date=2027-01-05");
+  assert.equal(websiteLink(paths.analyticsEnquiries, range, today), "/dashboard/analytics/enquiries?month=2027-01");
+  assert.equal(websiteRange("2026-01-10", today, today), null);
+  assert.equal(websiteRange(today, "2027-01-12", today), null);
 });
 
 test("a failed form send stays on the to-do list until the same browser sends an enquiry", () => {

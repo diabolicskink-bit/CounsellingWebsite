@@ -4,7 +4,7 @@ import { createAppointmentsHandler } from "../../../api/analytics/appointments.t
 import { createZandaClient } from "../../../src/server/zanda/client.ts";
 import { shiftDateKey } from "../../../src/shared/dates.ts";
 import { appointmentsApiUrls, readAppointmentsRequest } from "../../../src/shared/zanda/api.ts";
-import { readContinuityReport, recentCount, retentionTotals } from "../../../src/shared/zanda/continuity.ts";
+import { readContinuityReport, recentCount, retentionTotals, secondVisitsByDay } from "../../../src/shared/zanda/continuity.ts";
 import { readContinuityHistory } from "../../../src/shared/zanda/continuityHistory.ts";
 import { createResponse } from "../support/http-response.mjs";
 import { zandaPage } from "../support/zanda-responses.mjs";
@@ -99,10 +99,21 @@ test("the return path observes exact day boundaries, repeated missed bookings an
   assert.deepEqual(standard.months[0].reached, [5, 3, 1, 1, 1, 1]);
   assert.deepEqual(long.months[0].reached, [5, 4, 2, 1, 1, 1]);
   assert.equal(standard.medianRepeatDays, 90);
-  assert.deepEqual(standard.steps[0], { medianWait: 29, waits: [1, 0, 0, 1, 1], interrupted: 2, resumed: 1 });
-  assert.deepEqual(standard.steps[1], { medianWait: 7, waits: [1, 0, 0, 0, 0], interrupted: 1, resumed: 0 });
+  assert.deepEqual(standard.steps[0], { medianWait: 29, waits: [1, 0, 0, 1, 1, 0], interrupted: 2, resumed: 1 });
+  assert.deepEqual(standard.steps[1], { medianWait: 7, waits: [1, 0, 0, 0, 0, 0], interrupted: 1, resumed: 0 });
   assert.equal(long.steps[0].medianWait, 59.5);
   assert.equal(long.steps[1].medianWait, 4);
+  assert.deepEqual(secondVisitsByDay(long), [{ day: 28, count: 1 }, { day: 90, count: 3 }, { day: 180, count: 4 }]);
+});
+
+test("matched return checkpoints exclude newer starters even when their shorter results are known", async context => {
+  const { report } = await reportFor(context, [
+    session(1, 81001, period.start, initial), session(2, 81001, "2027-03-01"),
+    session(3, 81002, period.end, initial), session(4, 81002, "2027-02-10"),
+  ], { today: "2027-04-05" });
+  const [short, standard] = report.windows;
+  assert.deepEqual(secondVisitsByDay(short), [{ day: 28, count: 1 }]);
+  assert.deepEqual(secondVisitsByDay(standard), [{ day: 28, count: 0 }, { day: 90, count: 1 }]);
 });
 
 test("recent starters have their own live diary, including today's visits and the final day of six weeks", async context => {

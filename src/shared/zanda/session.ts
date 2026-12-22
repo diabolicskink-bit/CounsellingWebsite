@@ -1,4 +1,5 @@
-import { perthTimestamp } from "../dates.ts";
+import { daysBetween, perthTimestamp } from "../dates.ts";
+import { median } from "../statistics.ts";
 import type { AppointmentSchedule } from "./appointments.ts";
 
 export const overviewDaysAhead = 7;
@@ -12,6 +13,14 @@ export const reviewMinimumMinutes = 30;
 export const initialFlag = "Initial Appointment";
 export function isInitialAppointment(flag: string | null) {
   return flag?.trim().toLowerCase() === initialFlag.toLowerCase();
+}
+
+/** Use up to six recent gaps between distinct visit days, in chronological order. One gap alone isn't typical. */
+export function usualGap(completed: string[]) {
+  const dates = [...new Set(completed)].slice(-7);
+  if (dates.length < 3) return null;
+  const gap = median(dates.slice(1).map((date, i) => daysBetween(dates[i], date)));
+  return gap === null ? null : Math.round(gap);
 }
 
 /** Bookings in these states no longer occupy their slot. */

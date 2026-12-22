@@ -22,7 +22,7 @@ const appointment = {
   ...summary, practitioner: null, recurring: false, reminder: null, invoices: [],
 };
 
-const review = { since: "2026-12-04", sessions: [], notesChecked: true };
+const review = { asOf: Date.parse("2027-01-01T01:00Z"), since: "2026-12-04", sessions: [], notesChecked: true, unverified: [] };
 
 function fakeClient(result = {}) {
   const calls = [];
@@ -121,6 +121,37 @@ test("the schedule reads only personal times and titles, including blocks crossi
     { title: null, start: Date.parse("2027-01-08T12:00Z"), finish: Date.parse("2027-01-08T13:00Z") },
   ]);
   assert.equal(readPersonalAppointments({ personal: [{ title: "Invalid", start: 12, finish: 4 }] }), undefined);
+});
+
+test("a diary week includes overnight carry-over and restricts both calendars to the review and forward windows", async context => {
+  context.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-31T16:00:00Z") });
+  const calls = [];
+  const client = createZandaClient({ apiKey: "synthetic", fetch: async url => {
+    const { pathname, searchParams } = new URL(url);
+    calls.push(searchParams.get("dateTo"));
+    if (pathname.endsWith("personal-appointments")) return zandaPage([
+      { isActive: true, title: "Away", start: "2027-02-04T19:00", end: "2027-02-05T09:00" },
+    ]);
+    return zandaPage([
+      { ...summary, id: 11, date: "2027-02-04", isActive: true },
+      { ...summary, id: 12, date: "2027-02-04", startAt: "23:30", endAt: "00:15", isActive: true },
+      { ...summary, id: 13, date: "2027-02-11", isActive: true },
+      { ...summary, id: 14, date: "2027-02-12", isActive: true },
+    ]);
+  } });
+  const handler = createAppointmentsHandler(() => client);
+  const week = "2027-02-05";
+  const read = query => invoke(handler, { method: "GET", query });
+  const appointments = await read({ week });
+  assert.deepEqual(readUpcomingAppointments(appointments.body).map(row => row.id), [12, 13]);
+  const blocks = await read({ week, personal: "1" });
+  assert.equal(readPersonalAppointments(blocks.body)[0].title, "Away");
+  assert.deepEqual(calls, ["2027-02-11T23:59:59", "2027-02-11T23:59:59"]);
+  for (const query of [
+    { week: "2027-02-06" }, { week: "2026-12-03", personal: "1" }, { week: [week, week] },
+    { week: "2027-01-32" }, { week, personal: "0" }, { week, review: "1" },
+  ]) assert.equal((await read(query)).statusCode, 400);
+  assert.equal(calls.length, 2);
 });
 
 test("Overview and booking details share profiles until expiry or manual refresh", async context => {

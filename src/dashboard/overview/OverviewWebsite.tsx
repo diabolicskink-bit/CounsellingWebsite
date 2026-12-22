@@ -92,8 +92,8 @@ export function Website({ report, status, retry, today }: WebsiteProps) {
       <section className="overview-card overview-website">
         {head}
         <p className="overview-note">
-          {status === "loading" ? "Loading website activity…" : <>
-            Website activity is unavailable. <button type="button" className="overview-link-button" onClick={retry}>Try again</button>
+          {status === "loading" ? "Checking website activity and failed forms…" : <>
+            Website activity and failed form checks are unavailable. <button type="button" className="overview-link-button" onClick={retry}>Try again</button>
           </>}
         </p>
       </section>
@@ -130,7 +130,7 @@ export function Website({ report, status, retry, today }: WebsiteProps) {
             return (
               <li key={event.eventId}>
                 <Link className="overview-task-row" data-failed={event.eventType === "enquiry_failed"}
-                  {...journeyLink(event, "Overview")}>
+                  {...journeyLink(event, "Today")}>
                   <Icon size={16} />
                   <span><strong>{label}</strong><small>{source} · {event.landingPath}</small></span>
                   <time dateTime={event.occurredAt}>{relativeTimestamp(event.occurredAt, today)}</time>

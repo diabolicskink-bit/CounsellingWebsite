@@ -1,6 +1,6 @@
 import { getPerthDateKey, isDateKey, shiftDateKey } from "../dates.ts";
 import { practicePeriod, type PracticePeriod } from "../practicePeriod.ts";
-import type { AppointmentRequest, AppointmentResponse, PersonalResponse, ReviewResponse, UpcomingResponse } from "./appointments.ts";
+import { scheduleWeek, type AppointmentRequest, type AppointmentResponse, type PersonalResponse, type ReviewResponse, type UpcomingResponse } from "./appointments.ts";
 import type { BillingBatch, BillingRequest, OutstandingSummary } from "./billing.ts";
 import type { ClientFileRequest, ClientFileResponse, ClientNoteRequest, ClientNoteResponse } from "./client.ts";
 import type { ContinuityResponse } from "./continuity.ts";
@@ -10,8 +10,7 @@ import type { PracticeResponse } from "./practiceReport.ts";
 import { isBillingCursor, isRecord, parseZandaId } from "./validation.ts";
 
 export type AppointmentsApiRequest =
-  | { type: "upcoming" }
-  | { type: "personal" }
+  | { type: "upcoming" | "personal"; week?: { since: string; until: string } }
   | { type: "review" }
   | { type: "practice"; period: PracticePeriod }
   | { type: "continuity"; period: HistoryPeriod }
@@ -40,6 +39,8 @@ export const continuityTrace = { header: "x-continuity-trace", query: "continuit
 export const appointmentsApiUrls = {
   upcoming: appointmentsApiPath,
   personal: `${appointmentsApiPath}?personal=1`,
+  week: (start: string) => `${appointmentsApiPath}?week=${start}`,
+  personalWeek: (start: string) => `${appointmentsApiPath}?personal=1&week=${start}`,
   review: `${appointmentsApiPath}?review=1`,
   practice: ({ start, end }: PracticePeriod) => `${appointmentsApiPath}?practice=1&start=${start}&end=${end}`,
   continuity: ({ start, end }: HistoryPeriod) => `${appointmentsApiPath}?continuity=retention&start=${start}&end=${end}`,
@@ -80,6 +81,12 @@ export function readAppointmentsRequest(
       return { type: "upcoming" };
     case "personal":
       return query.personal === "1" ? { type: "personal" } : null;
+    case "week":
+    case "personal&week": {
+      const week = scheduleWeek(query.week, getPerthDateKey());
+      if (!week || (keys === "personal&week" && query.personal !== "1")) return null;
+      return { type: keys === "week" ? "upcoming" : "personal", week };
+    }
     case "review":
       return query.review === "1" ? { type: "review" } : null;
     case "continuity":

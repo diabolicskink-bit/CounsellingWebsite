@@ -3,6 +3,7 @@ import type { PracticePeriod } from "../../shared/practicePeriod.ts";
 import type { HistoryPeriod } from "../../shared/zanda/continuityHistory.ts";
 import type { StatusChange } from "../../shared/zanda/currentContinuity.ts";
 import { createResources } from "./endpoints/index.ts";
+import type { DateRange } from "./models.ts";
 import { listDayAppointments, listPersonalAppointments, listUpcomingAppointments, loadAppointment } from "./services/agenda.ts";
 import { loadBillingBatch, loadOutstanding } from "./services/billing.ts";
 import { loadClientFile, loadClientNote } from "./services/clientFile.ts";
@@ -31,8 +32,8 @@ export function createZandaClient(dependencies: ZandaDependencies) {
     clearCache: transport.clearCache,
     checkConnection,
     listDayAppointments: (date: string) => listDayAppointments(read({ refresh: true }), date),
-    listUpcomingAppointments: (options?: ReadOptions) => listUpcomingAppointments(read(options)),
-    listPersonalAppointments: (options?: ReadOptions) => listPersonalAppointments(read(options)),
+    listUpcomingAppointments: (options?: ReadOptions, week?: DateRange) => listUpcomingAppointments(read(options), week),
+    listPersonalAppointments: (options?: ReadOptions, week?: DateRange) => listPersonalAppointments(read(options), week),
     getAppointment: (id: number, options?: ReadOptions) => loadAppointment(read(options), id),
     getClientFile: (appointmentId: number, clientId: number, options?: ReadOptions) =>
       loadClientFile(read(options), { appointmentId, clientId }),

@@ -18,15 +18,28 @@
   line-height: 1.12;
 }
 .retention-insight {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   align-items: center;
-  gap: 10px;
+  gap: 18px;
   border-top: 1px solid var(--report-line);
   padding-top: 17px;
   margin-top: 23px;
   font-size: .88rem;
 }
+.retention-insight h3 { margin: 0 0 6px; display: flex; gap: 7px; align-items: center; font-size: .9rem; }
 .retention-insight svg { flex: none; color: var(--mint); }
+.retention-checkpoints { display: grid; gap: 8px; }
+.retention-checkpoints > div {
+  display: grid;
+  grid-template-columns: 74px 1fr 88px;
+  align-items: center;
+  gap: 8px;
+  font-size: .79rem;
+  color: var(--report-muted);
+}
+.retention-checkpoints b { text-align: right; color: var(--report-ink); }
+.retention-checkpoints .continuity-track i { background: var(--mint); }
 
 .retention-path { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr); gap: var(--pad); }
 .retention-path .practice-note, .retention-recent .practice-note, .retention-months .practice-note { margin-top: 8px; }
@@ -91,10 +104,13 @@
 .retention-months td small { font-size: .72rem; margin-top: 3px; color: #53556d; }
 .retention-months td[colspan] { color: var(--report-muted); font-size: .8rem; background: #fafafd; }
 
-@media (max-width: 940px) {
+@media (max-width: 940px), (min-width: 961px) and (max-width: 1100px), (min-width: 1200px) and (max-width: 1260px) {
   .retention-headline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .retention-headline div:nth-child(3) { border: none; padding: 0; }
   .retention-path { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 680px) {
+  .retention-insight { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 560px) {
   .retention-headline { gap: 18px 10px; }
