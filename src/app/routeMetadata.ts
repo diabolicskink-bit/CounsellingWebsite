@@ -34,6 +34,11 @@ export type SiteMetadata = {
   backgroundColor: string;
   organization: {
     email: string;
+    address: {
+      addressLocality: string;
+      addressRegion: string;
+      addressCountry: string;
+    };
     logo: string;
     logoWidth: number;
     logoHeight: number;

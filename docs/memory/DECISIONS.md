@@ -22,6 +22,12 @@ Consequential decisions and milestones that help later work. Git retains detaile
 - When adding the first entry for a new month, move completed months to `archive/DECISIONS-YYYY-MM.md` and update the archive index. Preserve links to moved entries or update their incoming references.
 - Condense older history around decisions, outcomes and consequential transitions. Git preserves routine detail. Retain meaningful dates and tracker IDs; replace superseded pending statements with the recorded later outcome, and ensure unresolved work remains discoverable through its current owner. Routine log maintenance does not need its own milestone.
 
+## 2026-12-22 - Site Name And Organization Locality
+
+- Google still showed the domain instead of a site name six months after `WebSite` data was added; the owner confirmed other practices abroad are also called Vive Counselling. The alternate site name changed from the generic `Vive` to `Vive Counselling Australia`, which Google considers when it is not confident in the preferred name.
+- At the owner's direction, `Organization` now carries the public locality Perth, WA, AU, revising the July decision to keep it address-free. A street address and `LocalBusiness` data remain out. `Organization.sameAs` now also links the owner's Google Business Profile through its Knowledge Graph search URL.
+- The homepage "About Vive" heading was kept: fitting "Vive Counselling" there needs a desktop layout change the owner did not choose. Current markup belongs to [route metadata](../../src/app/routeMetadata.json) and the [SEO monitor](../checklists/SEO-METADATA-MONITOR.md).
+
 ## 2026-12-21 - Practice Dashboard
 
 - [Today, Schedule and Session tasks](../reference/SYSTEM.md#private-dashboard) separate preparation for the next appointment from reviewing a week or closing off older work. Links connect the six-week diary to actual bookings and return from client files to the originating list. The client finder searches the current caseload on demand. Search terms stay in memory.

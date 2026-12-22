@@ -1,17 +1,23 @@
 {
   "site": {
     "name": "Vive Counselling",
-    "alternateName": "Vive",
+    "alternateName": "Vive Counselling Australia",
     "defaultOrigin": "https://vivecounselling.com.au",
     "themeColor": "#234b3d",
     "backgroundColor": "#f7f6f2",
     "organization": {
       "email": "joel@vivecounselling.com.au",
+      "address": {
+        "addressLocality": "Perth",
+        "addressRegion": "WA",
+        "addressCountry": "AU"
+      },
       "logo": "/icon-512.png",
       "logoWidth": 512,
       "logoHeight": 512,
       "description": "Vive Counselling is Joel Griffiths' online counselling and psychotherapy practice, based in Perth and working with adults across Australia. It offers individual and couples counselling and is kink-aware, ENM-inclusive and LGBTQIA+ affirming.",
       "sameAs": [
+        "https://www.google.com/search?kgmid=/g/11nr10kyv1",
         "https://www.kapprofessionals.org/kap_directory/40049/vive-counselling/",
         "https://www.linkedin.com/company/vivecounselling/"
       ]

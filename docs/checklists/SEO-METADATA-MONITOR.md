@@ -58,7 +58,7 @@ Use the relevant combination of metadata source, generated HTML, served route re
 
 - `Partial` Structured data is valid in shape and aligned with confirmed public claims.
   - **Data:** Home emits linked `WebSite`, `Organization`, `Person`, and `Service` entities; Working with Joel emits `ProfilePage` and the credential-bearing `Person`; Inclusion emits `WebPage` with a `BreadcrumbList`; each specialist route emits `WebPage`, a route-specific `Service` and a `BreadcrumbList` beneath Inclusion; Crisis Support emits `MedicalWebPage` with visible review, modification, author and publisher details plus `BreadcrumbList`; articles emit an Articles `BreadcrumbList`. No route emits `FAQPage` data.
-  - **Note:** A private or inferred address and address-dependent `LocalBusiness` data remain intentionally absent. Add the approved Google Business Profile to `Organization.sameAs` only when its exact public URL is confirmed.
+  - **Note:** `WebSite` names the site `Vive Counselling` with the alternate `Vive Counselling Australia`, because other practices abroad share the name and Google showed the domain instead of a site name. `Organization` carries the owner-approved public locality (Perth, WA, AU) only; a street address and address-dependent `LocalBusiness` data remain intentionally absent. `Organization.sameAs` links the owner-confirmed Google Business Profile by its Knowledge Graph search URL (`kgmid=/g/11nr10kyv1`), without the share link's browser tracking parameters.
 
 - `Partial` Hydrated client-side navigation keeps the complete runtime head aligned with the current route.
   - **Note:** Runtime canonical, Open Graph, Twitter, and robots metadata ownership remains tracked under `DEBT-27`.
