@@ -182,13 +182,13 @@ Use the relevant combination of metadata source, generated HTML, served route re
 - **Last checked:** `Not recorded`
 
 - `Not checked` The first-response H1 is present and matches the route purpose.
-  - **Data:** `Kink-aware counselling and therapy`
+  - **Data:** `Kink and BDSM-aware counselling and therapy`
 
 - `Not checked` Page title is non-empty, unique among public routes, and accurate to the route purpose.
   - **Data:** `Kink & BDSM-Aware Counselling | Vive Counselling`
 
 - `Not checked` Meta description is present, human-readable, and matches visible page content.
-  - **Data:** `Online kink-aware therapy across Australia with a counsellor who understands BDSM. Talk about kink, relationships or whatever brings you to counselling.`
+  - **Data:** `Regular therapy for kinky people: online kink-aware counselling across Australia with a counsellor who is part of Perth's kink community.`
 
 - `Not checked` Canonical URL resolves to this route on the intended public origin.
   - **Data:** `https://vivecounselling.com.au/kink-bdsm-counselling`
