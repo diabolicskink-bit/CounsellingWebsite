@@ -14,7 +14,7 @@ const pageContent = {
     eyebrow: "LGBTQIA+ affirming counselling and therapy",
     title: (
       <>
-        <span>Who you are</span>
+        <span>Who you are</span>{" "}
         <span>
           is <em>not up for debate.</em>
         </span>

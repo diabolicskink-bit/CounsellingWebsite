@@ -8,6 +8,10 @@ export type RouteMetadata = {
   pageType?: "article" | "collection";
   lastModified?: string;
   lastReviewed?: string;
+  // Breadcrumb structured data: this page's name in the trail, and its parent page's path when it
+  // sits below the top level. Trails always start at Home.
+  breadcrumbName?: string;
+  breadcrumbParent?: string;
   // Article routes only.
   headline?: string;
   abstract?: string;

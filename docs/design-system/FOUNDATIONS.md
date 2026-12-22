@@ -9,7 +9,7 @@ This catalogue contains the promoted foundation contracts. For permission to use
 - `Contract`: Default long-form reading role for public-page prose: the Inter-first `--font-sans` stack, responsive `1.005–1.04rem` size, weight `400`, line-height `1.63`, and `--body` as the supported light-surface foreground.
 - `Boundary`: Use for substantive paragraphs that need comfortable continuous reading, not headings, labels, navigation, buttons, captions, metadata, form controls, or compact supporting text. A consumer on a dark or otherwise incompatible surface may override only the foreground colour with a contrast-appropriate contextual value; the family, size, weight, and line-height remain part of the role. The underlying `--font-sans` token is not separately promoted by this contract.
 - `Implementation`: `.site-reading` in `src/design-system/foundations.css`.
-- `Verified consumers`: Home About narrative, inclusive copy, and `<ContactInvitation />` copy; Working with Joel introduction, approach overview, and active tab copy; Inclusion hub hero support and chapter overviews; Kink and BDSM chapter prose; ENM and polyamory reasons, focus, and position prose; LGBTQIA+ recognition, assumptions, and disclosure prose; `<ArticleHero />` abstracts; Crisis Support emergency guidance and section introductions; Privacy Policy body copy; Contact first-message and crisis-support prose.
+- `Verified consumers`: Home About narrative, inclusive copy, and `<ContactInvitation />` copy; Working with Joel introduction, approach overview, and active tab copy; Inclusion hub hero support and chapter overviews; Kink and BDSM introduction, commitment, situation and question prose; ENM and polyamory reasons, focus, and position prose; LGBTQIA+ recognition, assumptions, and disclosure prose; `<ArticleHero />` abstracts; Crisis Support emergency guidance and section introductions; Privacy Policy body copy; Contact first-message and crisis-support prose.
 - `Promoted`: 2026-08-05 — owner-authorized reading-role promotion under `DEBT-20` and `DEBT-21`.
 
 ### `.site-reading--lead`
@@ -39,7 +39,7 @@ Outside this palette: the private dashboard owns its visual tokens under [Analyt
 - `Contract`: Off-white (`#fcfcfa`, channel `--chalk-rgb`) for the lightest surfaces, such as form fields, cards and light actions, and for the strongest text and icons on dark surfaces. Translucent chalk forms highlights, washes, hover fills and rules over dark materials.
 - `Boundary`: It stands in for pure white across the public site; do not reintroduce `#fff` for a difference the eye cannot see. Ink on chalk has 15.51:1 contrast; chalk has 11.14:1 on `--cedar-dark`.
 - `Implementation`: Defined on `:root` in `src/design-system/foundations.css`.
-- `Verified consumers`: `.site-hero` foreground and dark specialist section titles; shared header button, buttons and mobile navigation; Contact form fields and cards; the Articles index cards and article ground; Crisis Support actions; Home and Working with Joel portrait, topic and hero treatments; and `<ContactInvitation />` actions.
+- `Verified consumers`: `.site-hero` foreground and dark specialist section titles; shared header button, buttons and mobile navigation; Contact form fields and cards; the Articles index cards and article ground; Crisis Support actions; Home and Working with Joel portrait, topic and hero treatments; the Kink and BDSM light situation card; and `<ContactInvitation />` actions.
 - `Promoted`: 2026-10-17 — owner-authorized site palette promotion under `DEBT-37`.
 
 ### `--paper`
@@ -135,7 +135,7 @@ Outside this palette: the private dashboard owns its visual tokens under [Analyt
 - `Contract`: Warm earth tan (`#c7ae8f`, channel `--earth-tan-rgb`) for the closing invitation surface and warm decorative tints.
 - `Boundary`: Ink has 7.49:1 and `--cedar-dark` 5.38:1 contrast on it. It is not a general page background.
 - `Implementation`: Defined on `:root` in `src/design-system/foundations.css`.
-- `Verified consumers`: `<ContactInvitation />` and the Home ENM and polyamory topic orb.
+- `Verified consumers`: `<ContactInvitation />`, the Home ENM and polyamory topic orb, and the Kink and BDSM struck-through therapy lines.
 - `Promoted`: 2026-10-17 — owner-authorized site palette promotion under `DEBT-37`.
 
 ### `--portrait-panel`
@@ -143,7 +143,7 @@ Outside this palette: the private dashboard owns its visual tokens under [Analyt
 - `Contract`: Dark chocolate portrait material (`#6b5146`) for the outer frame around identified-person media.
 - `Boundary`: It is not a generic brown surface, action colour, or substitute for the site's green action tokens. Light text `#fcfcfa` on the panel has a 7.07:1 contrast ratio.
 - `Implementation`: Defined on `:root` in `src/design-system/foundations.css`.
-- `Verified consumers`: Home `.home-about__portrait` and Working with Joel `.working-with-joel-page__intro-note`.
+- `Verified consumers`: Home `.home-about__portrait`, Working with Joel `.working-with-joel-page__intro-note`, and Kink and BDSM `.kink-page__portrait`.
 - `Promoted`: 2026-08-05 — shared portrait-colour promotion under `DEBT-37`.
 
 ### `--portrait-frame`
@@ -151,7 +151,7 @@ Outside this palette: the private dashboard owns its visual tokens under [Analyt
 - `Contract`: Pale warm backing (`#e4d9cc`) immediately around identified-person imagery inside `--portrait-panel`.
 - `Boundary`: It is a non-text media material rather than a general page, card, or content surface.
 - `Implementation`: Defined on `:root` in `src/design-system/foundations.css`.
-- `Verified consumers`: Home `.home-about__portrait-frame` and Working with Joel `.working-with-joel-page__portrait-frame`.
+- `Verified consumers`: Home `.home-about__portrait-frame`, Working with Joel `.working-with-joel-page__portrait-frame`, and Kink and BDSM `.kink-page__portrait-frame`.
 - `Promoted`: 2026-08-05 — shared portrait-colour promotion under `DEBT-37`.
 
 ### `--portrait-shadow`
@@ -159,7 +159,7 @@ Outside this palette: the private dashboard owns its visual tokens under [Analyt
 - `Contract`: Deep chocolate (`#201511`, channel `--portrait-shadow-rgb`) used only translucently for the borders, rings, shadows and interaction tints of portrait media.
 - `Boundary`: It belongs to the portrait materials and is not a general shadow colour; dark-green surfaces use `--cedar-dark` and light surfaces `--ink`.
 - `Implementation`: Defined on `:root` in `src/design-system/foundations.css`.
-- `Verified consumers`: Home `.home-about__portrait`, its frame and link; and Working with Joel `.working-with-joel-page__intro-note` and its portrait frame.
+- `Verified consumers`: Home `.home-about__portrait`, its frame and link; Working with Joel `.working-with-joel-page__intro-note` and its portrait frame; and Kink and BDSM `.kink-page__portrait`.
 - `Promoted`: 2026-10-17 — owner-authorized site palette promotion under `DEBT-37`.
 
 ### `--portrait-footer-tint`

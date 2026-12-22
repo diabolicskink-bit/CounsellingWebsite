@@ -27,7 +27,7 @@ const publicRouteContracts = {
   },
   "/inclusive-counselling": {
     expectedMainClass: "site-page inclusion-hub-page",
-    structuredDataType: null,
+    structuredDataType: "web-page",
   },
   "/kink-bdsm-counselling": {
     expectedMainClass: "site-page kink-page",
@@ -91,6 +91,7 @@ function renderPublicDocumentMetadata(
   routePath,
   routeMetadata,
   routeContract,
+  routes,
   siteMetadata,
   siteOrigin,
 ) {
@@ -99,6 +100,7 @@ function renderPublicDocumentMetadata(
   const structuredDataTag = renderRouteStructuredDataTag({
     routeMetadata,
     routePath,
+    routes,
     siteMetadata,
     siteOrigin,
     structuredDataType: routeContract.structuredDataType,
@@ -428,6 +430,7 @@ const publicRouteOutputs = publicRoutes.flatMap(({
       routePath,
       routeMetadata,
       routeContract,
+      routes,
       site,
       siteOrigin,
     ),
