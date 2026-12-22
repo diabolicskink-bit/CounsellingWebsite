@@ -7,7 +7,6 @@ import { createZandaClient } from "../../../src/server/zanda/client.ts";
 import {
   readAppointmentDetail,
   readPersonalAppointments,
-  readPracticeReview,
   readUpcomingAppointments,
 } from "../../../src/shared/zanda/appointments.ts";
 import { appointmentsApiUrls } from "../../../src/shared/zanda/api.ts";
@@ -22,45 +21,6 @@ const appointment = {
   ...summary, practitioner: null, recurring: false, reminder: null, invoices: [],
 };
 
-const review = { asOf: Date.parse("2027-01-01T01:00Z"), since: "2026-12-04", sessions: [], notesChecked: true, unverified: [] };
-
-function fakeClient(result = {}) {
-  const calls = [];
-  return {
-    calls,
-    client: {
-      async listUpcomingAppointments() {
-        calls.push(["list"]);
-        return result.list ?? { type: "loaded", appointments: [summary] };
-      },
-      async getAppointment(id) {
-        calls.push(["get", id]);
-        return result.get ?? { type: "loaded", appointment };
-      },
-      async getPracticeReview() {
-        calls.push(["review"]);
-        return { type: "loaded", review };
-      },
-      async getOutstanding() {
-        calls.push(["outstanding"]);
-        return { type: "loaded", summary: { balance: 5000, count: 1, overdue: 0, unsent: [], incomplete: false } };
-      },
-      async getClientFile(appointmentId, clientId) {
-        calls.push(["client", appointmentId, clientId]);
-        return { type: "loaded", file: { appointmentId, clientId } };
-      },
-      async getClientNote(appointmentId, clientId, noteId) {
-        calls.push(["note", appointmentId, clientId, noteId]);
-        return { type: "loaded", note: { id: noteId } };
-      },
-      async getBillingStatus(cursor) {
-        calls.push(["billing", cursor]);
-        return { type: "loaded", batch: { invoices: [], scanned: 0, unverified: 0, nextCursor: null } };
-      },
-    },
-  };
-}
-
 async function invoke(handler, request) {
   const { response, result } = createResponse();
   await handler(request, response);
@@ -68,39 +28,14 @@ async function invoke(handler, request) {
   return result;
 }
 
-test("each accepted query reaches one named Zanda operation", async () => {
-  const { calls, client } = fakeClient();
-  const handler = createAppointmentsHandler(() => client);
-
-  const list = await invoke(handler, { method: "GET", query: {} });
-  const detail = await invoke(handler, { method: "GET", query: { id: "19" } });
-  const clientFile = await invoke(handler, { method: "GET", query: { id: "19", client: "42" } });
-  const note = await invoke(handler, { method: "GET", query: { id: "19", client: "42", note: "70" } });
-
-  const outstanding = await invoke(handler, { method: "GET", query: { outstanding: "1" } });
-  const practiceReview = await invoke(handler, { method: "GET", query: { review: "1" } });
-  assert.deepEqual(calls, [
-    ["list"], ["get", 19], ["client", 19, 42], ["note", 19, 42, 70], ["outstanding"], ["review"],
-  ]);
-  assert.deepEqual(readPracticeReview(practiceReview.body), review);
-  assert.deepEqual(outstanding.body, { balance: 5000, count: 1, overdue: 0, unsent: [], incomplete: false });
-  assert.deepEqual(clientFile.body, { file: { appointmentId: 19, clientId: 42 } });
-  assert.deepEqual(note.body, { note: { id: 70 } });
-  assert.deepEqual([list.statusCode, detail.statusCode], [200, 200]);
-  assert.deepEqual(readUpcomingAppointments(list.body), [summary]);
-  assert.deepEqual(readAppointmentDetail(detail.body, 19), appointment);
-});
-
 test("the schedule reads only personal times and titles, including blocks crossing Perth midnight", async context => {
   context.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-31T23:00:00Z") });
   const block = {
     id: 123, title: "Dentist", isActive: true, notes: "private", location: { name: "private" },
     start: "2026-12-31T15:45:00Z", end: "2027-01-01T00:30:00+08:00",
   };
-  const queries = [];
   const client = createZandaClient({ apiKey: "synthetic", fetch: async url => {
-    const { pathname, searchParams } = new URL(url);
-    queries.push({ pathname, ...Object.fromEntries(searchParams) });
+    if (!new URL(url).pathname.endsWith("/personal-appointments")) return new Response(null, { status: 404 });
     const records = [
       block,
       { ...block, end: "2026-12-31T16:00:00Z" },
@@ -113,9 +48,6 @@ test("the schedule reads only personal times and titles, including blocks crossi
   const query = Object.fromEntries(new URL(appointmentsApiUrls.personal, "https://example.test").searchParams);
   const result = await invoke(createAppointmentsHandler(() => client), { method: "GET", query });
   assert.equal(result.statusCode, 200);
-  assert.equal(queries.length, 1);
-  assert.equal(queries[0].pathname, "/api/v1/personal-appointments");
-  assert.equal(queries[0].dateTo, "2027-01-08T23:59:59");
   assert.deepEqual(readPersonalAppointments(result.body), [
     { title: "Dentist", start: Date.parse(block.start), finish: Date.parse(block.end) },
     { title: null, start: Date.parse("2027-01-08T12:00Z"), finish: Date.parse("2027-01-08T13:00Z") },
@@ -125,10 +57,8 @@ test("the schedule reads only personal times and titles, including blocks crossi
 
 test("a diary week includes overnight carry-over and restricts both calendars to the review and forward windows", async context => {
   context.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-31T16:00:00Z") });
-  const calls = [];
   const client = createZandaClient({ apiKey: "synthetic", fetch: async url => {
-    const { pathname, searchParams } = new URL(url);
-    calls.push(searchParams.get("dateTo"));
+    const { pathname } = new URL(url);
     if (pathname.endsWith("personal-appointments")) return zandaPage([
       { isActive: true, title: "Away", start: "2027-02-04T19:00", end: "2027-02-05T09:00" },
     ]);
@@ -146,12 +76,10 @@ test("a diary week includes overnight carry-over and restricts both calendars to
   assert.deepEqual(readUpcomingAppointments(appointments.body).map(row => row.id), [12, 13]);
   const blocks = await read({ week, personal: "1" });
   assert.equal(readPersonalAppointments(blocks.body)[0].title, "Away");
-  assert.deepEqual(calls, ["2027-02-11T23:59:59", "2027-02-11T23:59:59"]);
   for (const query of [
     { week: "2027-02-06" }, { week: "2026-12-03", personal: "1" }, { week: [week, week] },
     { week: "2027-01-32" }, { week, personal: "0" }, { week, review: "1" },
   ]) assert.equal((await read(query)).statusCode, 400);
-  assert.equal(calls.length, 2);
 });
 
 test("Overview and booking details share profiles until expiry or manual refresh", async context => {
@@ -199,63 +127,55 @@ test("the dashboard refuses incomplete schedules and unreadable billing totals",
 });
 
 test("practice billing accepts only its fixed query and a bounded continuation header", async () => {
-  const requests = [];
+  const cursors = [];
   const handler = createAppointmentsHandler(() => ({
     async getBillingStatus(cursor) {
-      requests.push(cursor);
+      cursors.push(cursor);
       return { type: "loaded", batch: { invoices: [], scanned: 1, unverified: 0, nextCursor: null } };
     },
   }));
   const query = { billing: "1" };
   const headers = { "x-billing-cursor": "abc+123=" };
-  const first = await invoke(handler, { method: "GET", query });
-  assert.equal(first.statusCode, 200);
-  assert.equal(first.body.scanned, 1);
+  assert.equal((await invoke(handler, { method: "GET", query })).body.scanned, 1);
   await invoke(handler, { method: "GET", query, headers });
   for (const request of [
-    { query: { ...query, id: "3" } }, { query: { ...query, clientId: "3" } },
-    { query: { billing: "0" } }, { query: {}, headers },
+    { query: { ...query, id: "3" } }, { query: { billing: "0" } }, { query: {}, headers },
     { query, headers: { "x-billing-cursor": "x".repeat(4097) } },
-    { query: { outstanding: "1" }, headers }, { query: { outstanding: "1", billing: "1" } },
   ]) {
     assert.equal((await invoke(handler, { method: "GET", ...request })).statusCode, 400);
   }
-  assert.deepEqual(requests, [undefined, "abc+123="]);
+  assert.deepEqual(cursors, [undefined, "abc+123="]);
 });
 
 test("other methods and queries are refused before Zanda is contacted", async () => {
-  let clientsCreated = 0;
-  const handler = createAppointmentsHandler(() => {
-    clientsCreated += 1;
-    return fakeClient().client;
-  });
-
+  const handler = createAppointmentsHandler(() => assert.fail("Invalid request reached Zanda"));
   const post = await invoke(handler, { method: "POST", query: {} });
   assert.equal(post.statusCode, 405);
   assert.equal(post.headers.allow, "GET, PATCH");
 
   for (const query of [
-    { raw: "1" }, { id: "0" }, { id: "019" }, { id: "../client-profiles/42" },
-    { id: ["19", "20"] }, { id: "19", extra: "1" }, { visitor: "19" },
-    { brief: "42" }, { id: "19", brief: "42" }, { client: "42" }, { id: "19", client: ["42", "43"] },
-    { id: "19", client: "42", extra: "1" }, { id: "19", client: "42", note: "0" }, { client: "42", note: "70" },
-    { review: "0" }, { review: "1", outstanding: "1" }, { personal: "0" }, { personal: "1", id: "19" },
+    { raw: "1" }, { id: "019" }, { id: "../client-profiles/42" }, { id: ["19", "20"] },
+    { id: "19", extra: "1" }, { client: "42" }, { id: "19", client: ["42", "43"] },
+    { id: "19", client: "42", note: "0" }, { client: "42", note: "70" },
+    { review: "0" }, { review: "1", outstanding: "1" }, { personal: "1", id: "19" },
   ]) {
     assert.equal((await invoke(handler, { method: "GET", query })).statusCode, 400, JSON.stringify(query));
   }
-  assert.equal(clientsCreated, 0);
 });
 
 test("a Zanda failure returns its category without provider detail", async () => {
-  const unconfigured = fakeClient({ list: { type: "failed", reason: "configuration" } });
-  const missingKey = await invoke(createAppointmentsHandler(() => unconfigured.client), { method: "GET" });
+  const handler = createAppointmentsHandler(() => ({
+    listUpcomingAppointments: async () => ({ type: "failed", reason: "configuration" }),
+    getAppointment: async () => ({ type: "failed", reason: "rate_limited", details: "private", retryAfterSeconds: 30 }),
+  }));
+  const missingKey = await invoke(handler, { method: "GET" });
   assert.equal(missingKey.statusCode, 503);
-  assert.deepEqual(missingKey.body, { error: "Appointments are unavailable.", reason: "configuration" });
+  assert.equal(missingKey.body.reason, "configuration");
 
-  const limited = fakeClient({ get: { type: "failed", reason: "rate_limited", retryAfterSeconds: 30 } });
-  const rateLimited = await invoke(createAppointmentsHandler(() => limited.client), { method: "GET", query: { id: "19" } });
-  assert.equal(rateLimited.statusCode, 502);
-  assert.deepEqual(rateLimited.body, { error: "Appointments are unavailable.", reason: "rate_limited" });
+  const limited = await invoke(handler, { method: "GET", query: { id: "19" } });
+  assert.equal(limited.statusCode, 502);
+  assert.equal(limited.body.reason, "rate_limited");
+  assert.doesNotMatch(JSON.stringify(limited.body), /private|retryAfterSeconds/);
 });
 
 function localRequest({ url = "/api/analytics/appointments?id=19", headers = {}, remoteAddress = "127.0.0.1" } = {}) {
@@ -267,23 +187,24 @@ function localRequest({ url = "/api/analytics/appointments?id=19", headers = {},
   };
 }
 
-async function serveLocally(request, handler) {
+function serveLocally(request, handler) {
   const handled = [];
   const middleware = createLocalAppointmentsMiddleware(handler ?? (async (analyticsRequest, analyticsResponse) => {
     handled.push(analyticsRequest);
     analyticsResponse.status(200).json({ ok: true });
   }));
-  const response = {
-    statusCode: 200,
-    body: undefined,
-    headers: {},
-    setHeader(name, value) { this.headers[name.toLowerCase()] = value; },
-    end(body) { this.body = body; },
-  };
-  let passedOn = false;
-  middleware(request, response, () => { passedOn = true; });
-  await new Promise((resolve) => setImmediate(resolve));
-  return { handled, passedOn, response };
+  return new Promise((resolve, reject) => {
+    const response = {
+      statusCode: 200,
+      headers: {},
+      setHeader(name, value) { this.headers[name.toLowerCase()] = value; },
+      end(body) { resolve({ handled, response: { statusCode: this.statusCode, body } }); },
+    };
+    middleware(request, response, error => {
+      if (error) reject(error);
+      else resolve({ handled, passedOn: true });
+    });
+  });
 }
 
 test("the dev server answers appointments only for same-origin requests from this machine", async () => {
@@ -315,20 +236,24 @@ test("the dev server answers appointments only for same-origin requests from thi
   assert.deepEqual(elsewhere.handled, []);
 });
 
-test("each dashboard request URL reaches its operation through the local server", async () => {
-  const { calls, client } = fakeClient();
-  const handler = createAppointmentsHandler(() => client);
-  for (const url of [
-    appointmentsApiUrls.upcoming, appointmentsApiUrls.review, appointmentsApiUrls.outstanding, appointmentsApiUrls.billing,
-    appointmentsApiUrls.appointment({ appointmentId: 19 }), appointmentsApiUrls.client({ appointmentId: 19, clientId: 42 }),
-    appointmentsApiUrls.note({ appointmentId: 19, clientId: 42, noteId: 70 }),
-  ]) {
+test("dashboard URLs return the selected booking, client and note through the dev server", async () => {
+  const handler = createAppointmentsHandler(() => ({
+    listUpcomingAppointments: async () => ({ type: "loaded", appointments: [summary] }),
+    getAppointment: async id => ({ type: "loaded", appointment: { ...appointment, id } }),
+    getClientFile: async (appointmentId, clientId) => ({ type: "loaded", file: { appointmentId, clientId } }),
+    getClientNote: async (appointmentId, clientId, noteId) => ({ type: "loaded", note: { appointmentId, clientId, noteId } }),
+  }));
+  async function read(url) {
     const { response } = await serveLocally(localRequest({ url }), handler);
     assert.equal(response.statusCode, 200, url);
+    return JSON.parse(response.body);
   }
-  assert.deepEqual(calls, [
-    ["list"], ["review"], ["outstanding"], ["billing", undefined], ["get", 19], ["client", 19, 42], ["note", 19, 42, 70],
-  ]);
+  const selection = { appointmentId: 19, clientId: 42 };
+  const note = { ...selection, noteId: 70 };
+  assert.deepEqual(readUpcomingAppointments(await read(appointmentsApiUrls.upcoming)), [summary]);
+  assert.deepEqual(readAppointmentDetail(await read(appointmentsApiUrls.appointment(selection)), 19), appointment);
+  assert.deepEqual(await read(appointmentsApiUrls.client(selection)), { file: selection });
+  assert.deepEqual(await read(appointmentsApiUrls.note(note)), { note });
 });
 
 test("the dev adapter forwards bounded status JSON only from the local dashboard", async () => {

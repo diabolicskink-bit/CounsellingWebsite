@@ -217,7 +217,8 @@
 .client-sessions { margin: 0; padding: 0; list-style: none; }
 .client-sessions li {
   display: grid;
-  grid-template-columns: minmax(175px, 1fr) minmax(0, 1fr) 9rem 6.5rem;
+  grid-template-areas: "date duration outcome invoices note";
+  grid-template-columns: minmax(11rem, 1fr) minmax(0, 1fr) 9rem minmax(17rem, 1.25fr) 6.5rem;
   align-items: center;
   gap: 4px 10px;
   padding: 13px 10px;
@@ -226,9 +227,23 @@
 }
 .client-sessions li[data-anchor] { border-radius: 10px; background: #f4f3ff; border-color: transparent; }
 .client-sessions li[data-anchor] + li { border-color: transparent; }
+.client-session-date { grid-area: date; display: grid; justify-items: start; gap: 4px; }
+.client-sessions li > .client-muted { grid-area: duration; }
+.client-sessions li > .client-status { grid-area: outcome; }
 .client-sessions .client-status { justify-self: start; }
+.client-sessions button { grid-area: note; justify-self: start; }
 .client-sessions button[data-draft] { color: var(--tone-warning); }
-.client-sessions small { grid-column: 1 / -1; color: var(--report-muted); font-size: .76rem; }
+.client-sessions small { color: var(--report-muted); font-size: .76rem; }
+.client-session-invoices { grid-area: invoices; display: grid; gap: 8px; }
+.client-session-invoice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 6rem;
+  align-items: center;
+  gap: 2px 12px;
+  font-variant-numeric: tabular-nums;
+}
+.client-session-invoice > a { justify-self: start; }
+.client-session-invoice > .client-muted, .client-session-invoice small { grid-column: 2 / -1; }
 .client-filters { flex-wrap: wrap; }
 
 /* Profile and billing */
@@ -262,6 +277,15 @@
 .client-unpaid li > strong, .client-unpaid .client-chips { justify-self: end; }
 .client-unpaid .client-chips { justify-content: flex-end; }
 
+@container (max-width: 980px) {
+  .client-sessions li {
+    grid-template-areas:
+      "date     outcome invoices note"
+      "duration outcome invoices note";
+    grid-template-columns: minmax(0, 1fr) 8rem 16rem 6rem;
+  }
+}
+
 @container (max-width: 850px) {
   .client-session-view, .client-profile, .client-billing { grid-template-columns: minmax(0, 1fr); }
   .client-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -274,9 +298,19 @@
   .client-sections span { display: none; }
   .client-note-index { position: static; }
   .client-note-list { max-height: 190px; }
-  .client-sessions li { grid-template-columns: minmax(0, 1fr) auto; padding-inline: 6px; }
-  .client-sessions li > .client-muted { grid-column: 1; grid-row: 2; }
-  .client-sessions .client-status { grid-column: 2; grid-row: 1; }
+}
+
+@container (max-width: 770px) {
+  .client-sessions li {
+    grid-template-areas:
+      "date     outcome"
+      "duration note"
+      "invoices invoices";
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-inline: 6px;
+  }
+  .client-session-invoices { max-width: 20rem; margin-top: 4px; }
+  .client-session-invoice { grid-template-columns: minmax(0, 1fr) auto auto; gap: 2px 8px; }
 }
 
 @container (max-width: 550px) {

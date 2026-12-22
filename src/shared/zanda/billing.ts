@@ -6,6 +6,13 @@ import {
 /** Whole cents. A negative balance is a credit. */
 export type InvoiceTotals = { charges: number; paid: number; balance: number };
 
+export function isInvoiceTotals(row: unknown): row is InvoiceTotals {
+  if (!isRecord(row)) return false;
+  const { charges, paid, balance } = row;
+  return typeof charges === "number" && typeof paid === "number"
+    && [charges, paid, balance].every(Number.isSafeInteger) && balance === charges - paid;
+}
+
 export function invoiceStatus({ charges, paid, balance }: InvoiceTotals) {
   if (balance < 0) return "Credit";
   if (balance === 0) return charges === 0 ? "No charge" : "Paid";
@@ -30,11 +37,7 @@ export type AppointmentInvoice =
     });
 
 function hasInvoiceDetails(row: Record<string, unknown>): row is Record<string, unknown> & InvoiceDetails {
-  const { charges, paid, balance, payer, emailed, due } = row;
-  return typeof charges === "number" && typeof paid === "number"
-    && [charges, paid, balance].every(Number.isSafeInteger) && balance === charges - paid
-    && isNullableString(payer) && isNullableDate(emailed)
-    && isNullableDate(due);
+  return isNullableString(row.payer) && isNullableDate(row.emailed) && isNullableDate(row.due) && isInvoiceTotals(row);
 }
 
 export function isAppointmentInvoice(row: unknown): row is AppointmentInvoice {

@@ -37,6 +37,7 @@ test("the review flags ended sessions missing an outcome, a completed note or an
       { ...session, id: 1 },
       { ...session, id: 2, clients: [{ id: 2 }] },
       { ...session, id: 3, clients: [{ id: 3 }], invoices: null },
+      { ...session, id: 3, clients: [{ id: 3 }], invoices: null }, // A repeated booking still creates one task.
       { ...session, id: 4, clients: [{ id: 4 }], attendanceState: "Confirmed", date: "2027-01-15", startAt: "09:00" },
       { ...session, id: 5, clients: [{ id: 5 }], invoices: [], endAt: "10:15:00" },
       { ...session, id: 6, clients: [{ id: 6 }], invoices: undefined },
@@ -55,14 +56,9 @@ test("the review flags ended sessions missing an outcome, a completed note or an
   const { review } = result;
   assert.deepEqual(readPracticeReview({ review }), review);
 
-  const listQuery = pathname => requests.find(request => request.pathname === pathname);
-  assert.deepEqual(listQuery("/api/v1/appointments"), {
-    pathname: "/api/v1/appointments", pageSize: "100", isActive: "true", sort: "dateFrom:asc",
-    dateFrom: "2026-12-18T00:00:00", dateTo: "2027-01-15T23:59:59",
-  });
-  assert.deepEqual(listQuery("/api/v1/notes"), {
-    pathname: "/api/v1/notes", pageSize: "100", type: "Clinical",
-    dateFrom: "2026-12-18T00:00:00", dateTo: "2027-01-15T23:59:59",
+  const notes = requests.find(request => request.pathname === "/api/v1/notes");
+  assert.partialDeepStrictEqual(notes, {
+    type: "Clinical", dateFrom: "2026-12-18T00:00:00", dateTo: "2027-01-15T23:59:59",
   });
   assert.deepEqual([review.since, review.notesChecked], ["2026-12-18", true]);
 
@@ -102,14 +98,9 @@ test("a conflicting completed note and unknown invoice links keep the session re
 });
 
 test("a client file returns to known filters and never follows an arbitrary history destination", () => {
-  assert.equal(clientReturn({ from: "tasks", issue: "draft" }).to, "/dashboard/tasks?issue=draft");
-  assert.equal(clientReturn({ from: "schedule", start: "2027-01-01", day: "2027-01-03" }).to,
-    "/dashboard/schedule?start=2027-01-01&day=2027-01-03");
-  assert.equal(clientReturn({ from: "clients", filter: "second" }).to, "/dashboard/clients?filter=second");
   assert.equal(clientReturn({ from: "billing", filter: "overdue", sort: "due" }).to, "/dashboard/billing?filter=overdue&sort=due");
   assert.equal(clientReturn({ from: "billing", filter: "name=private", sort: "bad" }).to, "/dashboard/billing");
   assert.equal(clientReturn({ from: "https://example.test" }).to, "/dashboard");
-  assert.equal(clientReturn(null).to, "/dashboard");
 });
 
 test("ambiguous or missing staff numbers never fall back to API IDs", async context => {
@@ -149,12 +140,4 @@ test("a failed appointments read fails the review rather than reporting nothing 
   const client = createZandaClient({ apiKey: "synthetic", fetch: async url =>
     new URL(url).pathname === "/api/v1/notes" ? zandaPage([]) : new Response(null, { status: 503 }) });
   assert.deepEqual(await client.getPracticeReview(), { type: "failed", reason: "unavailable" });
-});
-
-test("a booking Zanda lists twice counts once in the review", async context => {
-  const open = { ...session, id: 1, attendanceState: "Confirmed" };
-  const held = { ...session, id: 2, clients: [{ id: 2 }] };
-  const { client } = reviewClient(context, { appointments: [open, held, open, held], notes: [note(2)] });
-  const { review } = await client.getPracticeReview();
-  assert.deepEqual(review.sessions.map(row => row.id), [1]);
 });

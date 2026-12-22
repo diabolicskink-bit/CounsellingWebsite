@@ -1,146 +1,146 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { format } from "node:util";
+import { createAnalyticsEnquiryExclusionsHandler } from "../../../api/analytics/enquiry-exclusions.ts";
 import { createAnalyticsExclusionsHandler } from "../../../api/analytics/exclusions.ts";
-import { matchesExclusionUpdate } from "../../../src/shared/reporting/validation.ts";
 import { AnalyticsDataUnavailableError } from "../../../src/server/reporting/database.ts";
-import { UnknownAnalyticsVisitorError } from "../../../src/server/reporting/exclusions.ts";
+import { readExcludedEnquiries, setEnquiryExclusion } from "../../../src/server/reporting/enquiry-exclusions.ts";
+import { readExcludedVisitors, setVisitorExclusion } from "../../../src/server/reporting/exclusions.ts";
+import { isAnalyticsApiResponseOfType, matchesExclusionUpdate } from "../../../src/shared/reporting/validation.ts";
 import { createResponse } from "../support/http-response.mjs";
 
 const visitorId = "114ba8f9-96f8-41e1-a301-15112400759e";
-const validUpdate = { excluded: true, visitorId };
-const readEmptyList = async () => ({ type: "excluded", visitors: [] });
+const eventId = "21ed6eca-8270-461e-bf7a-ea3a63e4d3ac";
+const excludedAt = "2026-09-01T04:00:00.000Z";
+const visitorUpdate = { visitorId, excluded: true };
+const enquiryUpdate = { eventId, excluded: true };
 
-function putRequest(body, headers = {}) {
-  return {
-    body,
-    headers: { "content-type": "application/json", ...headers },
-    method: "PUT",
-  };
+function put(body) {
+  return { body, headers: { "content-type": "application/json" }, method: "PUT" };
 }
 
-async function invoke(handler, request) {
+async function invoke(handler, request, status = 200) {
   const { response, result } = createResponse();
   await handler(request, response);
+  assert.equal(result.statusCode, status, JSON.stringify(request));
   assert.equal(result.headers["cache-control"], "private, no-store");
-  return result;
+  return result.body;
 }
 
-test("lists excluded visitors without changing exclusions", async (context) => {
+test("exclusion lists expose summary and journey IDs without private visit details", async context => {
+  const visitor = {
+    visitorId, excludedAt, totalVisits: 4,
+    firstSeenAt: "2026-08-01T01:00:00.000Z", latestSeenAt: "2026-08-16T02:00:00.000Z",
+  };
+  const enquiry = {
+    eventId, visitorId, excludedAt, isVisitorExcluded: true, eventType: "enquiry_sent",
+    occurredAt: "2026-08-15T03:00:00.000Z", visitId: "1a560836-220d-4d33-a05e-5f364891f9cb",
+  };
   const update = context.mock.fn();
-  const handler = createAnalyticsExclusionsHandler(readEmptyList, update);
+  const visitors = createAnalyticsExclusionsHandler(() => readExcludedVisitors({
+    query: async () => [{ ...visitor, totalVisits: "4", userAgent: "private" }],
+  }), update);
+  const enquiries = createAnalyticsEnquiryExclusionsHandler(() => readExcludedEnquiries({
+    query: async () => [{ ...enquiry, excludedAt: new Date(excludedAt), userAgent: "private" }],
+  }), update);
 
-  const result = await invoke(handler, { method: "GET", query: {} });
-
-  assert.equal(result.statusCode, 200);
-  assert.deepEqual(result.body, { data: { type: "excluded", visitors: [] } });
+  const visitorList = await invoke(visitors, { method: "GET" });
+  const enquiryList = await invoke(enquiries, { method: "GET" });
+  assert.equal(isAnalyticsApiResponseOfType(visitorList, "excluded"), true);
+  assert.equal(isAnalyticsApiResponseOfType(enquiryList, "excludedEnquiries"), true);
+  assert.deepEqual(visitorList.data.visitors, [visitor]);
+  assert.deepEqual(enquiryList.data.enquiries, [enquiry]);
   assert.equal(update.mock.callCount(), 0);
 });
 
-test("sets and removes exclusions with the exact JSON contract", async () => {
+test("visitor exclusions can be set and restored only for the requested visitor", async () => {
   const updates = [];
-  const handler = createAnalyticsExclusionsHandler(
-    readEmptyList,
-    async (selectedVisitorId, excluded) => {
-      updates.push({ excluded, visitorId: selectedVisitorId });
-      return { isExcluded: excluded, visitorId: selectedVisitorId };
+  const database = {
+    async query(_sql, parameters) {
+      updates.push(parameters);
+      return [{ visitorExists: true, isExcluded: parameters[1] }];
     },
-  );
-
-  const excluded = await invoke(handler, putRequest(validUpdate));
-  const restored = await invoke(handler, putRequest(
-    JSON.stringify({ visitorId, excluded: false }),
-    { "content-type": "application/json; charset=utf-8" },
-  ));
-
-  assert.deepEqual(updates, [
-    { excluded: true, visitorId },
-    { excluded: false, visitorId },
-  ]);
-  assert.equal(excluded.statusCode, 200);
-  assert.equal(restored.statusCode, 200);
-  assert.deepEqual(excluded.body, { data: { isExcluded: true, visitorId } });
-  assert.deepEqual(restored.body, { data: { isExcluded: false, visitorId } });
-  assert.equal(matchesExclusionUpdate(excluded.body, "visitorId", visitorId, true), true);
-  assert.equal(matchesExclusionUpdate(restored.body, "visitorId", visitorId, false), true);
-  assert.equal(matchesExclusionUpdate(restored.body, "visitorId", "another-visitor", false), false);
-});
-
-test("requires exactly a visitor ID and a boolean exclusion flag", async (context) => {
-  const update = context.mock.fn();
-  const handler = createAnalyticsExclusionsHandler(readEmptyList, update);
-  const invalidBodies = [
-    undefined, null, [], false, 42, "{", "null", "[]", "false", "42", '"text"',
-    { visitorId },
-    { ...validUpdate, visitorId: "invalid" },
-    { ...validUpdate, excluded: "false" },
-    { ...validUpdate, extra: true },
-  ];
-
-  for (const body of invalidBodies) {
-    const result = await invoke(handler, putRequest(body));
-    assert.equal(result.statusCode, 400, JSON.stringify(body));
-  }
-
-  assert.equal(update.mock.callCount(), 0);
-});
-
-test("rejects invalid requests before reading or updating exclusions", async (context) => {
-  const read = context.mock.fn();
-  const update = context.mock.fn();
-  const handler = createAnalyticsExclusionsHandler(read, update);
-  const cases = [
-    { expectedStatus: 415, request: putRequest(validUpdate, { "content-type": "text/plain" }) },
-    { expectedStatus: 400, request: putRequest(validUpdate, { "content-length": "1e2" }) },
-    { expectedStatus: 400, request: putRequest(validUpdate, { "Content-Length": ["64", "2048"] }) },
-    { expectedStatus: 413, request: putRequest(validUpdate, { "content-length": "1025" }) },
-    { expectedStatus: 413, request: putRequest("\u00e9".repeat(513), { "content-length": "0" }) },
-    { expectedStatus: 413, request: putRequest({ ...validUpdate, visitorId: "x".repeat(1024) }) },
-    { expectedStatus: 400, request: { method: "GET", query: { limit: "1" } } },
-    { expectedStatus: 400, request: { ...putRequest(validUpdate), query: { limit: "1" } } },
-    { expectedStatus: 405, request: { method: "DELETE" } },
-  ];
-
-  for (const { expectedStatus, request } of cases) {
-    const result = await invoke(handler, request);
-    assert.equal(result.statusCode, expectedStatus, JSON.stringify(request));
-
-    if (expectedStatus === 405) {
-      assert.equal(result.headers.allow, "GET, PUT");
-    }
-  }
-
-  assert.equal(read.mock.callCount(), 0);
-  assert.equal(update.mock.callCount(), 0);
-});
-
-test("returns not found when an exclusion targets an unknown visitor", async () => {
-  const handler = createAnalyticsExclusionsHandler(readEmptyList, async () => {
-    throw new UnknownAnalyticsVisitorError();
-  });
-  const unknown = await invoke(handler, putRequest(validUpdate));
-
-  assert.equal(unknown.statusCode, 404);
-  assert.deepEqual(unknown.body, { error: "Analytics exclusions are unavailable." });
-});
-
-test("keeps read and update failures generic", async (context) => {
-  const errors = [];
-  context.mock.method(
-    console,
-    "error",
-    (...args) => errors.push(args.map(String).join(" ")),
-  );
+  };
   const handler = createAnalyticsExclusionsHandler(
-    async () => { throw new AnalyticsDataUnavailableError(); },
-    async () => { throw new Error("postgres://user:password@private-host/database"); },
+    assert.fail, (id, excluded) => setVisitorExclusion(id, excluded, database),
   );
 
-  const unavailableResult = await invoke(handler, { method: "GET" });
-  const failedResult = await invoke(handler, putRequest(validUpdate));
+  const excluded = await invoke(handler, put(visitorUpdate));
+  const restored = await invoke(handler, put({ visitorId, excluded: false }));
+  assert.deepEqual(updates, [[visitorId, true], [visitorId, false]]);
+  assert.equal(matchesExclusionUpdate(excluded, "visitorId", visitorId, true), true);
+  assert.equal(matchesExclusionUpdate(restored, "visitorId", visitorId, false), true);
+  assert.equal(matchesExclusionUpdate(restored, "visitorId", "another-visitor", false), false);
 
-  assert.equal(unavailableResult.statusCode, 503);
-  assert.deepEqual(unavailableResult.body, { error: "Analytics exclusions are unavailable." });
-  assert.equal(failedResult.statusCode, 500);
-  assert.deepEqual(failedResult.body, { error: "Analytics exclusions are unavailable." });
-  assert.doesNotMatch(JSON.stringify(errors), /password|private-host/);
+  database.query = async () => [{ visitorExists: false, isExcluded: false }];
+  await invoke(handler, put(visitorUpdate), 404);
 });
+
+test("individual exclusions set and restore the canonical enquiry ID independently of visitor exclusions", async () => {
+  const updates = [];
+  const database = {
+    async query(_sql, parameters) {
+      updates.push(parameters);
+      return [{ enquiryExists: true, isExcluded: parameters[1] }];
+    },
+  };
+  const handler = createAnalyticsEnquiryExclusionsHandler(
+    assert.fail, (id, excluded) => setEnquiryExclusion(id, excluded, database),
+  );
+
+  for (const excluded of [true, false]) {
+    const body = await invoke(handler, put(JSON.stringify({ eventId: eventId.toUpperCase(), excluded })));
+    assert.equal(matchesExclusionUpdate(body, "eventId", eventId, excluded), true);
+    assert.equal(matchesExclusionUpdate(body, "visitorId", eventId, excluded), false);
+    assert.equal(matchesExclusionUpdate(body, "eventId", eventId, !excluded), false);
+  }
+  assert.deepEqual(updates, [[eventId, true], [eventId, false]]);
+
+  database.query = async () => [{ enquiryExists: false, isExcluded: true }];
+  await invoke(handler, put(enquiryUpdate), 404);
+});
+
+test("the shared exclusion parser requires one valid ID and an explicit boolean in bounded JSON", async context => {
+  const update = context.mock.fn();
+  const handler = createAnalyticsExclusionsHandler(assert.fail, update);
+  for (const body of [
+    "{", { visitorId }, { ...visitorUpdate, visitorId: "invalid" },
+    { ...visitorUpdate, excluded: "false" }, { ...visitorUpdate, extra: true },
+  ]) {
+    await invoke(handler, put(body), 400);
+  }
+  await invoke(handler, { ...put(visitorUpdate), headers: { "content-type": "text/plain" } }, 415);
+  await invoke(handler, put("é".repeat(513)), 413);
+  assert.equal(update.mock.callCount(), 0);
+});
+
+for (const [name, createHandler, valid, wrongTarget] of [
+  ["visitor", createAnalyticsExclusionsHandler, visitorUpdate, enquiryUpdate],
+  ["enquiry", createAnalyticsEnquiryExclusionsHandler, enquiryUpdate, visitorUpdate],
+]) {
+  test(`${name} exclusions reject unsupported methods, query filters and wrong ID types before storage`, async context => {
+    const read = context.mock.fn();
+    const update = context.mock.fn();
+    const handler = createHandler(read, update);
+
+    await invoke(handler, { method: "DELETE" }, 405);
+    await invoke(handler, { method: "GET", query: valid }, 400);
+    await invoke(handler, { ...put(valid), query: valid }, 400);
+    await invoke(handler, put(wrongTarget), 400);
+    assert.equal(read.mock.callCount(), 0);
+    assert.equal(update.mock.callCount(), 0);
+  });
+
+  test(`${name} exclusion failures keep database errors out of responses and logs`, async context => {
+    const errors = [];
+    context.mock.method(console, "error", (...args) => errors.push(format(...args)));
+    const handler = createHandler(
+      async () => { throw new AnalyticsDataUnavailableError(); },
+      async () => { throw new Error("postgres://user:password@private-host/database"); },
+    );
+    await invoke(handler, { method: "GET" }, 503);
+    const body = await invoke(handler, put(valid), 500);
+    assert.equal(typeof body.error, "string");
+    assert.doesNotMatch(JSON.stringify([body, errors]), /password|private-host/);
+  });
+}

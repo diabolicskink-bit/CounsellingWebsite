@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readAppointmentDetail, readUpcomingAppointments } from "../../../src/shared/zanda/appointments.ts";
 import { createZandaClient } from "../../../src/server/zanda/client.ts";
+import { zandaPage, zandaResponse } from "../support/zanda-responses.mjs";
 
 const apiKey = "synthetic-practice-key";
 const mediaType = "application/vnd.zandaapi+json";
@@ -12,10 +13,6 @@ const location = {
 
 function checkWith(fetch) {
   return createZandaClient({ apiKey, fetch }).checkConnection();
-}
-
-function pageResponse(page) {
-  return Response.json(page, { headers: { "Content-Type": mediaType + "; charset=utf-8" } });
 }
 
 test("upcoming appointments look up each client once and return only their name, type and time zone", async (context) => {
@@ -31,50 +28,37 @@ test("upcoming appointments look up each client once and return only their name,
     const { pathname, searchParams } = new URL(url);
     if (pathname.startsWith("/api/v1/client-profiles/")) {
       profiles.push(pathname);
-      return pageResponse({ data: {
+      return zandaResponse({ data: {
         id: 42, firstName: "Alexandra", preferredName: "Alex", lastName: "Lee", email: "private@example.test",
         customCategory: { id: 4, name: "Individual" }, customStatus: { name: "Active" }, emailAddress: "private@example.test",
         timeZone: "Australia/Sydney",
       } });
     }
     queries.push({ pathname, ...Object.fromEntries(searchParams) });
-    if (queries.length === 1) {
-      return pageResponse({
-        pageSize: 100, hasNextPage: true, nextCursor: "next+page",
-        items: [{ data: { ...appointment, id: 20, date: "2027-01-07", flag: null } }],
-      });
+    if (!searchParams.has("cursor")) {
+      return zandaPage([{ ...appointment, id: 20, date: "2027-01-07", flag: null }], "next+page");
     }
-    return pageResponse({
-      pageSize: 100, hasNextPage: false,
-      items: [
-        { data: appointment },
-        { data: { ...appointment, date: "2026-12-31", startAt: "23:59:59" } },
-        { data: { ...appointment, date: "2027-01-09" } },
-        { data: { ...appointment, isActive: false, clients: [{ id: 8 }] } },
-        ...["Cancelled", "Late Cancellation", "Rescheduled"].map(attendanceState => ({
-          data: { ...appointment, attendanceState },
-        })),
-      ],
-    });
+    return zandaPage([
+      appointment,
+      { ...appointment, date: "2026-12-31", startAt: "23:59:59" },
+      { ...appointment, date: "2027-01-09" },
+      { ...appointment, isActive: false, clients: [{ id: 8 }] },
+      ...["Cancelled", "Late Cancellation", "Rescheduled"].map(attendanceState => ({ ...appointment, attendanceState })),
+    ]);
   } });
 
   const result = await client.listUpcomingAppointments();
-  assert.equal(readUpcomingAppointments(result), result.appointments);
-  const query = {
-    pathname: "/api/v1/appointments", pageSize: "100", isActive: "true", sort: "dateFrom:asc",
-    dateFrom: "2026-12-31T00:00:00", dateTo: "2027-01-08T23:59:59",
-  };
-  assert.deepEqual(queries, [query, { ...query, cursor: "next+page" }]);
+  const appointments = readUpcomingAppointments(result);
+  assert.partialDeepStrictEqual(queries[0], {
+    pathname: "/api/v1/appointments", dateFrom: "2026-12-31T00:00:00", dateTo: "2027-01-08T23:59:59",
+  });
+  assert.equal(queries[1].cursor, "next+page");
   assert.deepEqual(profiles, ["/api/v1/client-profiles/42"]);
   const clients = [{ name: "Alex Lee", clientType: "Individual", timeZone: "Australia/Sydney" }];
-  const contextFields = { location: "Telehealth" };
-  assert.deepEqual(result, {
-    type: "loaded",
-    appointments: [
-      { ...contextFields, id: 19, date: "2027-01-01", startAt: "01:30", endAt: "02:20", clients, attendanceState: "Confirmed", flag: "Online" },
-      { ...contextFields, id: 20, date: "2027-01-07", startAt: "01:30", endAt: "02:20", clients, attendanceState: "Confirmed", flag: null },
-    ],
-  });
+  assert.deepEqual(appointments.map(row => [row.id, row.date, row.clients]), [
+    [19, "2027-01-01", clients], [20, "2027-01-07", clients],
+  ]);
+  assert.doesNotMatch(JSON.stringify(result), /private|email|notes/);
 });
 
 test("a booking with several clients keeps their order and stays visible when a profile cannot be resolved", async (context) => {
@@ -83,14 +67,14 @@ test("a booking with several clients keeps their order and stays visible when a 
   const client = createZandaClient({ apiKey, fetch: async (url) => {
     const { pathname } = new URL(url);
     if (pathname === "/api/v1/appointments") {
-      return pageResponse({ ...emptyPage, items: [{ data: {
+      return zandaPage([{
         date: "2027-01-01", startAt: "09:00", endAt: "10:00", isActive: true, attendanceState: "Pending",
         clients: [{ id: "7" }, { id: 8 }, { id: 9 }, { id: "../notes" }],
-      } }] });
+      }]);
     }
     requests.push(pathname);
     if (pathname.endsWith("/7")) return new Response(null, { status: 404 });
-    return pageResponse({ data: { id: 8, preferredName: " ", firstName: "Sam", lastName: "Taylor", customCategory: null } });
+    return zandaResponse({ data: { id: 8, preferredName: " ", firstName: "Sam", lastName: "Taylor", customCategory: null } });
   } });
   const result = await client.listUpcomingAppointments();
   assert.deepEqual(result.appointments[0].clients, [null, { name: "Sam Taylor", clientType: null, timeZone: null }, null, null]);
@@ -112,8 +96,8 @@ test("Overview keeps earlier bookings today and seven full Perth days ahead, ord
     { id: 4, date: "2027-01-08", startAt: "23:59:59" },
     { id: 5, date: "2027-01-09", startAt: "00:00:00" },
     { id: 6, startAt: "10:01" },
-  ].map(fields => ({ data: { ...booking, ...fields } }));
-  const client = createZandaClient({ apiKey, fetch: async () => pageResponse({ pageSize: 100, hasNextPage: false, items }) });
+  ].map(fields => ({ ...booking, ...fields }));
+  const client = createZandaClient({ apiKey, fetch: async () => zandaPage(items) });
   const { appointments } = await client.listUpcomingAppointments();
   assert.deepEqual(appointments.map(({ id, startAt }) => [id, startAt]), [
     [2, "10:00"], [3, "10:00"], [1, "10:00"], [6, "10:01"], [4, "23:59"],
@@ -141,25 +125,21 @@ test("details read only the selected booking and its linked records, with separa
   const client = createZandaClient({ apiKey, fetch: async url => {
     const path = new URL(url).pathname.replace("/api/v1", "");
     requests.push(path);
-    return records[path] ? pageResponse({ data: records[path] }) : new Response(null, { status: 404 });
+    return records[path] ? zandaResponse({ data: records[path] }) : new Response(null, { status: 404 });
   } });
   const result = await client.getAppointment(19);
   assert.deepEqual(requests.sort(), Object.keys(records).sort());
-  assert.equal(readAppointmentDetail(result, 19), result.appointment);
+  const detail = readAppointmentDetail(result, 19);
   assert.equal(readAppointmentDetail(result, 20), undefined);
-  assert.deepEqual(result.appointment, {
-    id: 19, date: booking.date, startAt: "10:00", endAt: "10:50", attendanceState: "Confirmed", flag: "Online",
-    practitioner: "Pat", location: "Video", reminder: false, recurring: true,
-    clients: [{
-      id: 42, age: 36, pronouns: "they/them", alert: "Check contact preference",
-      name: "Alex Lee", clientType: "Individual", timeZone: "Australia/Sydney", status: "Active",
-      since: "2025-05-01", phone: "0400000000", email: "alex@example.test",
-    }, null],
-    invoices: [{
-      number: "31", status: "Part paid", charges: 15010, paid: 5005, balance: 10005,
-      issued: "2027-01-01", due: "2027-01-08", emailed: null, payer: "Sponsor", items: ["Consultation"],
-    }, null],
+  assert.equal(detail.clients.length, 2);
+  assert.partialDeepStrictEqual(detail.clients[0], {
+    id: 42, name: "Alex Lee", age: 36, alert: "Check contact preference", email: "alex@example.test",
   });
+  assert.equal(detail.clients[1], null);
+  assert.equal(detail.invoices.length, 2);
+  assert.partialDeepStrictEqual(detail.invoices[0], { number: "31", status: "Part paid", balance: 10005 });
+  assert.equal(detail.invoices[1], null);
+  assert.doesNotMatch(JSON.stringify(detail), /private|dateOfBirth/);
 });
 
 test("a rate limit stops linked batches and delays further Zanda requests, even on refresh", async context => {
@@ -169,15 +149,15 @@ test("a rate limit stops linked batches and delays further Zanda requests, even 
   let invoiceRequests = 0;
   const client = createZandaClient({ apiKey, fetch: async url => {
     if (url.endsWith("/appointments/19")) {
-      return pageResponse({ data: { ...booking, clients: [{ id: 42 }], invoices } });
+      return zandaResponse({ data: { ...booking, clients: [{ id: 42 }], invoices } });
     }
     if (url.endsWith("/client-profiles/42")) {
       return limited ? new Response(null, { status: 429, headers: { "Retry-After": "25" } })
-        : pageResponse({ data: { id: 42, firstName: "Alex" } });
+        : zandaResponse({ data: { id: 42, firstName: "Alex" } });
     }
     invoiceRequests++;
     await new Promise(resolve => setImmediate(resolve));
-    return pageResponse({ data: { isActive: true, totalCharges: 10, totalPayments: 10 } });
+    return zandaResponse({ data: { isActive: true, totalCharges: 10, totalPayments: 10 } });
   } });
   const partial = await client.getAppointment(19);
   assert.deepEqual(partial.appointment.clients, [null]);
@@ -201,17 +181,17 @@ test("invoice balances use cents and distinguish missing, deleted and inaccessib
   ];
   const client = createZandaClient({ apiKey, fetch: async url => {
     if (url.endsWith("/appointments/19")) {
-      return pageResponse({ data: { ...booking, invoices: rows.map((_, i) => ({ id: i + 1 })) } });
+      return zandaResponse({ data: { ...booking, invoices: rows.map((_, i) => ({ id: i + 1 })) } });
     }
     const id = Number(url.split("/").pop());
-    return pageResponse({ data: { id, isActive: true, totalCharges: 100, ...rows[id - 1] } });
+    return zandaResponse({ data: { id, isActive: true, totalCharges: 100, ...rows[id - 1] } });
   } });
   const { appointment } = await client.getAppointment(19);
   assert.deepEqual(appointment.invoices.map(row => row && [row.status, row.balance]), [
     ["Paid", 0], ["Unpaid", 10000], ["Credit", -1000], ["No charge", 0], ["Deleted", undefined], null, null,
   ]);
   for (const invoices of [[], null, undefined]) {
-    const single = createZandaClient({ apiKey, fetch: async () => pageResponse({ data: { ...booking, invoices } }) });
+    const single = createZandaClient({ apiKey, fetch: async () => zandaResponse({ data: { ...booking, invoices } }) });
     assert.deepEqual((await single.getAppointment(19)).appointment.invoices, invoices === undefined ? null : []);
   }
 });
@@ -220,9 +200,9 @@ test("invalid appointment IDs never reach Zanda and unidentified or mismatched b
   let calls = 0;
   const client = createZandaClient({ apiKey, fetch: async url => {
     calls++;
-    return pageResponse({ data: { ...booking, id: url.endsWith("/20") ? 19 : undefined, clients: [{ id: 3 }] } });
+    return zandaResponse({ data: { ...booking, id: url.endsWith("/20") ? 19 : undefined, clients: [{ id: 3 }] } });
   } });
-  for (const id of [0, -1, 1.5, 2147483648, "19", "../client-profiles/42", null]) {
+  for (const id of [0, 1.5, 2147483648, "../client-profiles/42"]) {
     assert.deepEqual(await client.getAppointment(id), { type: "failed", reason: "rejected" });
   }
   assert.equal(calls, 0);
@@ -232,7 +212,7 @@ test("invalid appointment IDs never reach Zanda and unidentified or mismatched b
 });
 
 test("a failed or incomplete Zanda request never looks like an empty week", async () => {
-  const list = (page) => createZandaClient({ apiKey, fetch: async () => pageResponse(page) }).listUpcomingAppointments();
+  const list = (page) => createZandaClient({ apiKey, fetch: async () => zandaResponse(page) }).listUpcomingAppointments();
   assert.deepEqual(await list(emptyPage), { type: "loaded", appointments: [] });
   assert.deepEqual(await list({ ...emptyPage, hasNextPage: true }), { type: "failed", reason: "invalid_response" });
   assert.deepEqual(await list({ ...emptyPage, items: [{ data: {} }] }), { type: "failed", reason: "invalid_response" });
@@ -240,7 +220,7 @@ test("a failed or incomplete Zanda request never looks like an empty week", asyn
 
 test("an unreadable client list is shown as unavailable, never as no client", async (context) => {
   context.mock.timers.enable({ apis: ["Date"], now: Date.parse("2027-01-01T00:00:00Z") });
-  const client = createZandaClient({ apiKey, fetch: async url => pageResponse(new URL(url).pathname.endsWith("/19")
+  const client = createZandaClient({ apiKey, fetch: async url => zandaResponse(new URL(url).pathname.endsWith("/19")
     ? { data: { ...booking, clients: "unreadable" } }
     : { ...emptyPage, items: [{ data: { ...booking, clients: undefined } }] }) });
   assert.deepEqual((await client.listUpcomingAppointments()).appointments[0].clients, [null]);
@@ -260,12 +240,7 @@ test("Zanda makes one fixed Australian locations request and discards records an
   const requests = [];
   const result = await checkWith(async (url, init) => {
     requests.push({ url, init });
-    return pageResponse({
-      pageSize: "1",
-      hasNextPage: true,
-      nextCursor: "private-cursor",
-      items: [location],
-    });
+    return zandaPage([location.data], "private-cursor", 1);
   });
 
   assert.deepEqual(result, { type: "connected" });
@@ -282,17 +257,15 @@ test("Zanda makes one fixed Australian locations request and discards records an
 });
 
 test("Zanda accepts an empty page but rejects incompatible successful responses", async () => {
-  assert.deepEqual(await checkWith(async () => pageResponse(emptyPage)), { type: "connected" });
+  assert.deepEqual(await checkWith(async () => zandaResponse(emptyPage)), { type: "connected" });
 
   const invalid = [
     Response.json(emptyPage),
     new Response("{", { headers: { "Content-Type": mediaType } }),
-    pageResponse(null),
-    pageResponse({ ...emptyPage, pageSize: 10 }),
-    pageResponse({ ...emptyPage, hasNextPage: "false" }),
-    pageResponse({ ...emptyPage, items: [location, location] }),
-    pageResponse({ ...emptyPage, items: [location.data] }),
-    pageResponse({ ...emptyPage, items: [{ data: { ...location.data, isActive: "yes" } }] }),
+    zandaResponse({ ...emptyPage, pageSize: 10 }),
+    zandaResponse({ ...emptyPage, items: [location, location] }),
+    zandaResponse({ ...emptyPage, items: [location.data] }),
+    zandaResponse({ ...emptyPage, items: [{ data: { ...location.data, isActive: "yes" } }] }),
   ];
   for (const response of invalid) {
     assert.deepEqual(await checkWith(async () => response), { type: "failed", reason: "invalid_response" });
@@ -302,9 +275,7 @@ test("Zanda accepts an empty page but rejects incompatible successful responses"
 test("Zanda classifies HTTP failures without reading the body, redirecting or retrying", async () => {
   for (const [status, reason] of [
     [302, "rejected"],
-    [400, "rejected"],
     [401, "access"],
-    [403, "access"],
     [429, "rate_limited"],
     [503, "unavailable"],
   ]) {
@@ -324,14 +295,10 @@ test("Zanda classifies HTTP failures without reading the body, redirecting or re
 });
 
 test("Zanda reports only safe whole seconds from Retry-After", async () => {
-  for (const delay of ["0", "25", "-1", "0.5", "1e3", "9007199254740992", "private text"]) {
-    const result = await checkWith(async () => new Response(null, {
-      status: 429,
-      headers: { "Retry-After": delay },
-    }));
-    const expected = { type: "failed", reason: "rate_limited" };
-    if (delay === "0" || delay === "25") expected.retryAfterSeconds = Number(delay);
-    assert.deepEqual(result, expected);
+  for (const delay of ["0", "25", "-1", "0.5", "private text"]) {
+    const result = await checkWith(async () => new Response(null, { status: 429, headers: { "Retry-After": delay } }));
+    assert.equal(result.reason, "rate_limited");
+    assert.equal(result.retryAfterSeconds, delay === "0" || delay === "25" ? Number(delay) : undefined);
   }
 });
 

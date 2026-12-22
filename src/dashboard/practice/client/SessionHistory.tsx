@@ -2,10 +2,12 @@ import { ArrowRight, CalendarClock, FileText, History } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import type { AppointmentDetail } from "../../../shared/zanda/appointments";
-import { clinicalNotesByBooking, type ClientFile, type ClientSession } from "../../../shared/zanda/client";
+import { invoiceStatus } from "../../../shared/zanda/billing";
+import { clinicalNotesByBooking, type ClientFile, type ClientSession, type SessionInvoice } from "../../../shared/zanda/client";
 import { reviewMinimumMinutes } from "../../../shared/zanda/session";
 import { formatDate, plural } from "../../format";
-import { clientPath, formatMinutes } from "../appointmentFormat";
+import { clientPath, formatCents, formatMinutes } from "../appointmentFormat";
+import { InvoiceNumber } from "../InvoiceNumber";
 import { sessionStatus } from "../sessionTime";
 import { sessionOutcome, type CourseSummary, type SessionOutcome } from "./clientCourse";
 
@@ -78,6 +80,23 @@ export function CoursePanel({ booking, sessions, course, now, inHistory }: {
   );
 }
 
+function BookingInvoice({ invoice }: { invoice: SessionInvoice | null }) {
+  if (!invoice) return <span className="client-muted">Invoice unavailable</span>;
+  const { number, totals } = invoice;
+  const status = totals && invoiceStatus(totals);
+  return (
+    <div className="client-session-invoice">
+      <InvoiceNumber number={number} />
+      {totals && status ? <>
+        <strong>{formatCents(totals.charges)}</strong>
+        <span className="client-status" data-state={status}>{status}</span>
+        {status === "Part paid" && <small>{formatCents(totals.balance)} owing</small>}
+        {status === "Credit" && <small>{formatCents(-totals.balance)} credit</small>}
+      </> : <span className="client-muted">Amount unavailable</span>}
+    </div>
+  );
+}
+
 export function SessionHistory({ booking, file, course, now, onOpenNote }: {
   booking: AppointmentDetail; file: ClientFile; course: CourseSummary | null; now: number; onOpenNote: (noteId: number) => void;
 }) {
@@ -119,19 +138,26 @@ export function SessionHistory({ booking, file, course, now, onOpenNote }: {
           const note = notesByBooking?.get(session.id);
           return (
             <li key={session.id} data-anchor={anchor || undefined}>
-              <Link to={clientPath(session.id)} replace={anchor} state={state}>
-                {formatDate(session.date, true)} · {session.startAt} <ArrowRight size={14} />
-              </Link>
+              <div className="client-session-date">
+                <Link to={clientPath(session.id)} replace={anchor} state={state}>
+                  {formatDate(session.date, true)} · {session.startAt} <ArrowRight size={14} />
+                </Link>
+                {(anchor || session.reason || session.flag) && (
+                  <small>{[anchor && "This booking", session.flag, session.reason].filter(Boolean).join(" · ")}</small>
+                )}
+              </div>
               <span className="client-muted">{[formatMinutes(status.minutes), session.location].filter(Boolean).join(" · ")}</span>
               <span className="client-status" data-state={label}>{label}</span>
-              {note ? (
+              <div className="client-session-invoices">
+                {!session.invoices ? <span className="client-muted">Invoices unavailable</span>
+                  : !session.invoices.length ? <span className="client-muted">No invoice</span>
+                  : session.invoices.map((invoice, i) => <BookingInvoice key={i} invoice={invoice} />)}
+              </div>
+              {note && (
                 <button type="button" className="client-text-button" data-draft={note.status === "Draft" || undefined}
                   onClick={() => onOpenNote(note.id)}>
                   <FileText size={15} /> {note.status === "Draft" ? "Draft" : "Read note"}
                 </button>
-              ) : <span />}
-              {(anchor || session.reason || session.flag) && (
-                <small>{[anchor && "This booking", session.flag, session.reason].filter(Boolean).join(" · ")}</small>
               )}
             </li>
           );

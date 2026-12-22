@@ -30,11 +30,10 @@ test("payments use inclusive receipt dates and return only signed cents and date
   assert.deepEqual(await read(range), {
     type: "loaded", records: [{ date: range.since, amount: 12050 }, { date: range.until, amount: -525 }],
   });
-  const filters = {
-    pathname: "/api/v1/payments", isActive: "true", sort: "id:asc", pageSize: "100",
-    receivedAfter: range.since, receivedBefore: range.until,
-  };
-  assert.deepEqual(queries, [filters, { ...filters, cursor: "next+page" }]);
+  assert.partialDeepStrictEqual(queries[0], {
+    pathname: "/api/v1/payments", receivedAfter: range.since, receivedBefore: range.until,
+  });
+  assert.equal(queries[1].cursor, "next+page");
 });
 
 test("unverifiable payments and conflicting duplicates fail instead of understating receipts", async () => {

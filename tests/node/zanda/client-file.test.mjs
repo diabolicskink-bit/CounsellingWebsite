@@ -95,6 +95,7 @@ function fakeZanda(context, overrides = {}) {
     calls.push({ path, query });
     const data = responses[path];
     if (!data) return new Response("omit this", { status: 503 });
+    if (typeof data === "function") return data(query);
     return Array.isArray(data) ? zandaPage(data, undefined, Number(query.pageSize)) : zandaResponse({ data });
   } });
   return { calls, client };
@@ -137,7 +138,38 @@ test("the client file gathers profile, every booking, every note, unpaid invoice
     if (!path.includes("/")) assert.equal(query.clientId, "42");
   }
   assert.equal(calls.find(call => call.path === "notes").query.appointmentId, undefined);
-  assert.equal(calls.find(call => call.path === "invoices").query.isPaid, "false");
+  assert.equal(calls.find(call => call.path === "invoices").query.isPaid, undefined);
+});
+
+test("booking history matches active client invoices across pages and keeps the account limited to money owing", async context => {
+  const { client, calls } = fakeZanda(context, {
+    appointments: [
+      { ...sessions[0], invoices: [{ id: 15 }, { id: 15 }, { id: 16 }] },
+      { ...sessions[1], invoices: [{ id: 15 }] },
+      sessions[2],
+      { ...sessions[3], invoices: [] },
+    ],
+    invoices: ({ cursor }) => cursor ? zandaPage([
+      invoice(16, { totalPayments: 0 }),
+      invoice(17, { appointment: { id: 14 } }),
+    ]) : zandaPage([
+      invoice(15, { appointment: { id: 11 }, totalPayments: "150.15" }),
+    ], "next"),
+  });
+  const file = readClientFile(await client.getClientFile(19, 42), 19, 42);
+  assert.deepEqual(calls.filter(call => call.path.startsWith("invoices")).map(call => call.query.cursor), [undefined, "next"]);
+  assert.deepEqual(file.sessions.map(session => session.invoices), [
+    [
+      { number: "515", totals: { charges: 15015, paid: 15015, balance: 0 } },
+      { number: "516", totals: { charges: 15015, paid: 0, balance: 15015 } },
+    ],
+    [null], // The invoice belongs to the first booking.
+    [{ number: "517", totals: { charges: 15015, paid: 5000, balance: 10015 } }],
+    [],
+  ]);
+  assert.deepEqual(file.unpaid.map(invoice => [invoice.number, invoice.appointmentId]), [["516", 11], ["517", 14]]);
+  file.sessions[0].invoices[0].totals.balance = 1;
+  assert.equal(readClientFile({ file }, 19, 42), undefined);
 });
 
 test("client addresses preserve unit numbers and postcode zeros and abbreviate Australian territories", async context => {
@@ -208,12 +240,13 @@ test("every client read rechecks membership even when the cached booking include
 test("unverifiable notes and invoices are unavailable rather than leaked or shown as empty", async context => {
   const { client } = fakeZanda(context, {
     "notes/70": { ...note, client: { id: 43 } },
-    invoices: [invoice(15, { providedTo: { id: 43 } })],
+    invoices: [invoice(15, { providedTo: { id: 43 }, appointment: { id: 14 } })],
   });
   const { file } = await client.getClientFile(19, 42);
   assert.deepEqual(file.opening, { noteId: 70, note: "unavailable" });
   assert.equal(file.unpaid, null);
   assert.equal(file.sessions.length, 7);
+  assert.equal(file.sessions.find(session => session.id === 14).invoices, null);
   assert.doesNotMatch(JSON.stringify(file), /Example/);
 
   const other = fakeZanda(context, { notes: [listed(70, 14, { client: { id: 43 } })], appointments: [visit(19, "2027-01-10", "Pending", { clients: null })] });

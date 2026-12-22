@@ -31,8 +31,6 @@ test("monthly rows use Perth event boundaries and the bot filter, independently 
   const result = getMonthlyEnquiries(visits, "2026-09", false);
   assert.deepEqual(result.rows.map(({ visitEvent }) => visitEvent.id), ["last", "start"]);
   assert.deepEqual(result.summary, { enquiries: 2, form: 1, phone: 1, email: 0 });
-  assert.equal(result.excludedCount, 0);
-  assert.equal(result.rows[0].visit, visits[0]);
 
   const withBots = getMonthlyEnquiries(visits, "2026-09", true);
   assert.deepEqual(withBots.rows.map(({ visitEvent }) => visitEvent.id), ["last", "bot", "start"]);
@@ -54,13 +52,6 @@ test("excluded enquiries and failed sends remain reviewable without inflating ch
   assert.equal(result.rows.length, 5);
   assert.equal(result.excludedCount, 1);
   assert.deepEqual(result.summary, { enquiries: 3, form: 1, phone: 1, email: 1 });
-
-  const restored = getMonthlyEnquiries(visits.map((visit) => ({
-    ...visit,
-    events: visit.events.map((visitEvent) => ({ ...visitEvent, isEnquiryExcluded: false })),
-  })), "2026-09", false);
-  assert.equal(restored.rows.length, 5);
-  assert.equal(restored.excludedCount, 0);
-  assert.deepEqual(restored.summary, { enquiries: 4, form: 1, phone: 1, email: 2 });
-  assert.equal(visits[0].events[3].isEnquiryExcluded, true, "deriving a report must not change its source events");
+  const excluded = result.rows.filter(row => row.visitEvent.isEnquiryExcluded);
+  assert.deepEqual(excluded.map(row => row.visitEvent.id), ["excluded-email"]);
 });

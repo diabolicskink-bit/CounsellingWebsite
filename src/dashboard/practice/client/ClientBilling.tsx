@@ -1,18 +1,11 @@
-import { ArrowRight, ExternalLink, Receipt, Wallet } from "lucide-react";
+import { ArrowRight, Receipt, Wallet } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import type { AppointmentDetail } from "../../../shared/zanda/appointments";
 import { isOverdue, type AppointmentInvoice } from "../../../shared/zanda/billing";
 import { formatDate, plural } from "../../format";
 import { clientPath, formatCents } from "../appointmentFormat";
-import { zandaInvoiceUrl } from "../zandaLinks";
+import { InvoiceNumber } from "../InvoiceNumber";
 import type { ClientAccount } from "./clientAccount";
-
-function InvoiceNumber({ number }: { number: string | null }) {
-  if (!number) return <span>Number unavailable</span>;
-  const url = zandaInvoiceUrl(number);
-  return url ? <a href={url} target="_blank" rel="noopener noreferrer">#{number} <ExternalLink size={13} /></a>
-    : <span>#{number}</span>;
-}
 
 function Invoice({ invoice, today }: { invoice: AppointmentInvoice | null; today: string }) {
   if (!invoice) return <p className="client-muted">A linked invoice is unavailable.</p>;

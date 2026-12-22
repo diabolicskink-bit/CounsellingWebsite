@@ -119,13 +119,11 @@ export function createInvoices(transport: ZandaTransport) {
       return listPages(next => page(context, filters, next), { cursor, maxPages: 5, acceptsCursor: isBillingCursor });
     },
 
-    /** The client file must have the entire unpaid list, capped at one page. */
-    async unpaidForClient({ clientId }: ClientInvoicesRequest) {
+    /** History and the unpaid balance share one complete, client-scoped read. */
+    async forClient({ clientId }: ClientInvoicesRequest) {
       if (!isZandaId(clientId)) return zandaFailure("rejected");
-      const result = await page(context, { clientId: String(clientId), isActive: "true", isPaid: "false" });
-      if (result.type === "failed") return result;
-      if (result.hasNextPage) return zandaFailure("page_limit");
-      return { type: "loaded" as const, records: result.records };
+      const filters = { clientId: String(clientId), isActive: "true", sort: "id:desc" };
+      return listPages(cursor => page(context, filters, cursor));
     },
   });
 }

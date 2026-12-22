@@ -1,131 +1,46 @@
 import assert from "node:assert/strict";
-import { afterEach, test } from "node:test";
-import {
-  clearDeliveryEnv,
-  createDependencies,
-  encodeForm,
-  invokeHandler,
-  mockConsoleError,
-  mockResendSuccess,
-  setDeliveryEnv,
-} from "./handler-fixtures.mjs";
+import { test } from "node:test";
+import { enquiryEmail } from "../../../src/shared/enquiry/contact.ts";
+import { generalEnquiry, submitEnquiry } from "./handler-fixtures.mjs";
 
-let dependencies = createDependencies();
+const headers = { "content-type": "application/x-www-form-urlencoded; charset=UTF-8" };
+const question = { ...generalEnquiry, enquiryType: "", contactPath: "question", message: "Fees & availability?" };
 
-afterEach(() => {
-  dependencies = createDependencies();
+test("native forms use the selected contact path and deliver the relevant details", async () => {
+  const appointment = { ...question, contactPath: "appointment", availability: "Tuesday afternoons", timeZone: "AWST" };
+  const consult = { ...appointment, contactPath: "consult", mobile: "0412 345 678" };
+
+  for (const [form, detail] of [
+    [question, question.message],
+    [appointment, appointment.availability],
+    [consult, consult.mobile],
+  ]) {
+    const { result, deliveries } = await submitEnquiry(new URLSearchParams(form).toString(), { headers });
+
+    assert.equal(result.statusCode, 200, form.contactPath);
+    assert.match(result.headers["content-type"], /^text\/html/);
+    assert.equal(deliveries.length, 1);
+    assert.ok(deliveries[0].body.text.includes(detail), form.contactPath);
+  }
 });
 
-test("accepts a URL-encoded native form submission and returns a safe HTML success page", async () => {
-  setDeliveryEnv(dependencies);
-  const fetchCalls = mockResendSuccess(dependencies);
-
-  const result = await invokeHandler(dependencies,
-    encodeForm({
-      contactPath: "question",
-      email: "alex@example.com",
-      enquiryType: "",
-      message: "I would like to ask a question.",
-      name: "Alex Person",
-      website: "",
-    }),
-    {
-      headers: {
-        accept: "text/html",
-        "content-type": "application/x-www-form-urlencoded",
-      },
-    },
-  );
-
-  assert.equal(result.statusCode, 200);
-  assert.equal(result.headers["content-type"], "text/html; charset=utf-8");
-  assert.equal(fetchCalls.length, 1);
-  assert.equal(typeof result.body, "string");
-  assert.doesNotMatch(result.body, /RESEND_API_KEY|ENQUIRY_FROM_EMAIL|quota exceeded|network socket reset/);
-});
-
-test("derives a structured booking from the Contact form path in a native submission", async () => {
-  setDeliveryEnv(dependencies);
-  const fetchCalls = mockResendSuccess(dependencies);
-
-  const result = await invokeHandler(dependencies,
-    encodeForm({
-      availability: "Tuesday afternoons",
-      contactPath: "appointment",
-      email: "sam@example.com",
-      enquiryType: "",
-      message: "I would like an appointment.",
-      name: "Sam River",
-      timeZone: "AWST",
-      website: "",
-    }),
-    {
-      headers: {
-        accept: "text/html",
-        "content-type": "application/x-www-form-urlencoded",
-      },
-    },
-  );
-
-  assert.equal(result.statusCode, 200);
-  assert.equal(fetchCalls.length, 1);
-  assert.ok(fetchCalls[0].body.subject);
-  assert.ok(fetchCalls[0].body.text.includes("Tuesday afternoons"));
-});
-
-test("derives a consult with mobile details from the Contact form path", async () => {
-  setDeliveryEnv(dependencies);
-  const fetchCalls = mockResendSuccess(dependencies);
-
-  const result = await invokeHandler(dependencies,
-    encodeForm({
-      availability: "Thursday mornings",
-      contactPath: "consult",
-      email: "taylor@example.com",
-      enquiryType: "",
-      message: "I would like a consult.",
-      mobile: "0412 345 678",
-      name: "Taylor Green",
-      timeZone: "AWST",
-      website: "",
-    }),
-    {
-      headers: {
-        accept: "text/html",
-        "content-type": "application/x-www-form-urlencoded",
-      },
-    },
-  );
-
-  assert.equal(result.statusCode, 200);
-  assert.equal(fetchCalls.length, 1);
-  assert.ok(fetchCalls[0].body.subject);
-  assert.ok(fetchCalls[0].body.text.includes("0412 345 678"));
-});
-
-test("returns a safe HTML failure page for a URL-encoded native form submission failure", async () => {
-  clearDeliveryEnv(dependencies);
-  const consoleErrors = mockConsoleError(dependencies);
-
-  const result = await invokeHandler(dependencies,
-    encodeForm({
-      email: "alex@example.com",
-      enquiryType: "general",
-      message: "Hello",
-      name: "Alex Person",
-      website: "",
-    }),
-    {
-      headers: {
-        accept: "text/html",
-        "content-type": "application/x-www-form-urlencoded",
-      },
-    },
-  );
+test("native delivery failures offer direct email without exposing configuration", async () => {
+  const { result } = await submitEnquiry(new URLSearchParams(question).toString(), { headers, environment: {} });
 
   assert.equal(result.statusCode, 500);
-  assert.equal(result.headers["content-type"], "text/html; charset=utf-8");
-  assert.equal(typeof result.body, "string");
-  assert.doesNotMatch(result.body, /RESEND_API_KEY|ENQUIRY_FROM_EMAIL|Missing Vercel env vars/);
-  assert.match(consoleErrors.join("\n"), /RESEND_API_KEY/);
+  assert.match(result.headers["content-type"], /^text\/html/);
+  assert.ok(result.body.includes("mailto:" + enquiryEmail));
+  assert.doesNotMatch(result.body, /RESEND_API_KEY|ENQUIRY_FROM_EMAIL/);
+});
+
+test("multipart submissions receive a safe HTML error before delivery", async () => {
+  const { result, deliveries, warnings } = await submitEnquiry("secret body", {
+    headers: { accept: "text/html", "content-type": "multipart/form-data; boundary=abc123" },
+  });
+
+  assert.equal(result.statusCode, 415);
+  assert.match(result.headers["content-type"], /^text\/html/);
+  assert.doesNotMatch(result.body, /multipart|unsupported_content_type|secret body/);
+  assert.doesNotMatch(JSON.stringify(warnings), /secret body/);
+  assert.equal(deliveries.length, 0);
 });

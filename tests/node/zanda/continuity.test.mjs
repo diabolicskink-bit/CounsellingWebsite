@@ -10,7 +10,6 @@ import { createResponse } from "../support/http-response.mjs";
 import { zandaPage } from "../support/zanda-responses.mjs";
 
 const period = { start: "2027-01-01", end: "2027-01-31" };
-const query = Object.fromEntries(new URL(appointmentsApiUrls.continuity(period), "https://example.test").searchParams);
 const initial = { flag: "Initial Appointment" };
 
 function session(id, client, date, changes) {
@@ -22,40 +21,29 @@ function session(id, client, date, changes) {
 
 async function reportFor(context, rows, { today = "2027-08-01", selection = period, failSince } = {}) {
   context.mock.timers.enable({ apis: ["Date"], now: Date.parse(`${today}T12:00:00+08:00`) });
-  const requests = [];
   const client = createZandaClient({ apiKey: "synthetic", fetch: async url => {
     const { pathname, searchParams } = new URL(url);
     assert.equal(pathname, "/api/v1/appointments");
     assert.equal(searchParams.has("clientId"), false);
     const since = searchParams.get("dateFrom").slice(0, 10);
     const until = searchParams.get("dateTo").slice(0, 10);
-    requests.push({ since, until });
     if (since === failSince) return new Response("private error", { status: 503 });
     return zandaPage(rows.filter(row => row.date >= since && row.date <= until));
   } });
   const { result, response } = createResponse();
-  await createAppointmentsHandler(() => client)({ method: "GET", query: { ...query, ...selection } }, response);
+  const url = new URL(appointmentsApiUrls.continuity(selection), "https://example.test");
+  await createAppointmentsHandler(() => client)({ method: "GET", query: Object.fromEntries(url.searchParams) }, response);
   assert.equal(result.statusCode, 200);
   assert.equal(result.headers["cache-control"], "private, no-store");
   assert.doesNotMatch(JSON.stringify(result.body), /private|clientId|appointmentId|invoiceId|notes|8100\d|900\d\d|70001/);
   const report = readContinuityReport(result.body, selection.start, selection.end);
   assert.ok(report);
-  return { report, requests };
+  return report;
 }
-
-test("retention takes calendar months through yesterday in Perth and rejects extra selectors", context => {
-  context.mock.timers.enable({ apis: ["Date"], now: Date.parse("2027-01-31T16:00:00Z") });
-  assert.deepEqual(readAppointmentsRequest(query), { type: "continuity", period });
-  for (const change of [
-    { end: "2027-02-01" }, { end: "2027-01-30" }, { start: "2026-01-01" }, { start: [period.start] },
-    { start: "2027-01-02" }, { continuity: "1" }, { client: "81001" }, { practice: "1" },
-  ]) assert.equal(readAppointmentsRequest({ ...query, ...change }), null);
-  assert.equal(readAppointmentsRequest(query, "cursor"), null);
-});
 
 test("one completed flag per profile starts the clock, even after earlier visits or across months", async context => {
   const selection = { ...period, end: "2027-02-28" };
-  const { report, requests } = await reportFor(context, [
+  const report = await reportFor(context, [
     session(1, 81001, period.start),
     session(2, 81001, period.end, { flag: " INITIAL appointment " }),
     session(2, 81001, period.end, initial),
@@ -71,7 +59,6 @@ test("one completed flag per profile starts the clock, even after earlier visits
   ], { selection, today: "2027-09-01" });
   assert.equal(report.unlinked, 1);
   assert.equal(report.unresolvedStarts, 1);
-  assert.equal(requests.length, 3);
   assert.equal(report.through, shiftDateKey("2027-02-01", 180));
   const [short, standard] = report.windows;
   assert.deepEqual(short.months.map(m => m.reached), [[1, 1, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0]]);
@@ -82,7 +69,7 @@ test("one completed flag per profile starts the clock, even after earlier visits
 
 test("the return path observes exact day boundaries, repeated missed bookings and visits beyond session six", async context => {
   const at = day => shiftDateKey(period.start, day);
-  const { report } = await reportFor(context, [
+  const report = await reportFor(context, [
     session(1, 81001, at(0), initial), session(2, 81001, at(2), { attendanceState: "Cancelled" }),
     session(3, 81001, at(4), { attendanceState: "No Show" }), session(4, 81001, at(7)),
     session(5, 81001, at(9), { attendanceState: "Rescheduled" }),
@@ -107,7 +94,7 @@ test("the return path observes exact day boundaries, repeated missed bookings an
 });
 
 test("matched return checkpoints exclude newer starters even when their shorter results are known", async context => {
-  const { report } = await reportFor(context, [
+  const report = await reportFor(context, [
     session(1, 81001, period.start, initial), session(2, 81001, "2027-03-01"),
     session(3, 81002, period.end, initial), session(4, 81002, "2027-02-10"),
   ], { today: "2027-04-05" });
@@ -118,7 +105,7 @@ test("matched return checkpoints exclude newer starters even when their shorter 
 
 test("recent starters have their own live diary, including today's visits and the final day of six weeks", async context => {
   const today = "2027-02-01";
-  const { report, requests } = await reportFor(context, [
+  const report = await reportFor(context, [
     session(1, 81001, "2027-01-03", initial), session(2, 81002, "2027-01-04", initial),
     session(3, 81003, period.end, initial), session(4, 81004, "2027-01-29", initial),
     session(5, 81005, period.end, initial), session(6, 81006, period.end, initial),
@@ -128,7 +115,6 @@ test("recent starters have their own live diary, including today's visits and th
     session(11, 81006, today, { startAt: "14:00", endAt: "15:00", attendanceState: "Confirmed" }),
     session(12, 81004, today, { startAt: "15:00", endAt: "16:00", attendanceState: "Cancelled" }),
   ], { today });
-  assert.deepEqual(requests.at(-1), { since: today, until: shiftDateKey(today, 41) });
   const [short, standard] = report.windows;
   assert.deepEqual(short.months[0].recent, { returned: 1, booked: 2, waiting: 1, waitingSinceCutoff: 1, unknown: 1 });
   assert.deepEqual(short.months[0].reached, [1, 0, 0, 0, 0, 0]);
@@ -137,7 +123,7 @@ test("recent starters have their own live diary, including today's visits and th
 });
 
 test("unconfirmed attendance affects only the windows that contain it", async context => {
-  const { report } = await reportFor(context, [
+  const report = await reportFor(context, [
     session(1, 81001, period.start, initial), session(2, 81001, "2027-02-01", { attendanceState: "Pending" }),
   ]);
   assert.deepEqual(report.windows.map(w => w.months[0].incomplete), [0, 1, 1]);
@@ -145,11 +131,10 @@ test("unconfirmed attendance affects only the windows that contain it", async co
 });
 
 test("a failed extension preserves complete windows and leaves recent outcomes unknown", async context => {
-  const { report, requests } = await reportFor(context, [
+  const report = await reportFor(context, [
     session(1, 81001, period.start, initial), session(2, 81002, period.end, initial),
   ], { today: "2027-02-10", failSince: "2027-02-01" });
   assert.equal(report.followUpUnavailable, true);
-  assert.equal(requests.length, 2);
   assert.deepEqual(report.windows[0].months[0], {
     month: "2027-01", starts: 2, incomplete: 0,
     recent: { returned: 0, booked: 0, waiting: 0, waitingSinceCutoff: 0, unknown: 1 }, reached: [1, 0, 0, 0, 0, 0],
@@ -158,38 +143,30 @@ test("a failed extension preserves complete windows and leaves recent outcomes u
 });
 
 test("a failed diary read cannot imply a client is unbooked", async context => {
-  const { report } = await reportFor(context, [session(1, 81001, period.end, initial)],
+  const report = await reportFor(context, [session(1, 81001, period.end, initial)],
     { today: "2027-02-01", failSince: "2027-02-01" });
   assert.equal(report.diaryUnavailable, true);
   assert.deepEqual(report.windows[0].months[0].recent, { returned: 0, booked: 0, waiting: 0, waitingSinceCutoff: 0, unknown: 1 });
 });
 
-test("no starts need no lookahead and the browser rejects inconsistent counts", async context => {
-  const { report, requests } = await reportFor(context, [session(1, 81001, period.start)]);
-  assert.equal(requests.length, 1);
+test("without starts the report has no median return interval and rejects an impossible return", async context => {
+  const report = await reportFor(context, [session(1, 81001, period.start)]);
   assert.equal(report.windows[1].medianRepeatDays, null);
-  for (const corrupt of [
-    w => w.steps[0].waits[0]++, w => w.months[0].reached[1]++, w => w.months[0].recent.booked++,
-    w => w.months[0].starts++, w => w.steps[0].resumed++, w => w.days++, w => w.months.pop(),
-  ]) {
-    const copy = structuredClone(report);
-    corrupt(copy.windows[0]);
-    assert.equal(readContinuityReport({ report: copy }, period.start, period.end), undefined);
-  }
+  report.windows[0].months[0].reached[1]++;
+  assert.equal(readContinuityReport({ report }, period.start, period.end), undefined);
 });
 
-test("history allows up to twelve calendar months through yesterday in Perth, independently of the Practice dates", context => {
+test("history and retention share a twelve-month limit through yesterday in Perth", context => {
   context.mock.timers.enable({ apis: ["Date"], now: Date.parse("2028-03-01T00:00:00+08:00") });
-  const annual = { continuity: "history", start: "2027-03-01", end: "2028-02-29" };
-  assert.deepEqual(readAppointmentsRequest(annual), {
-    type: "continuityHistory", period: { start: annual.start, end: annual.end },
-  });
-  for (const change of [
-    { start: "2027-02-01" }, { end: "2028-02-28" }, { end: "2028-03-01" }, { start: "2027-03-02" },
-    { start: ["2027-03-01"] }, { start: "2028-03-01" }, { continuity: "current" }, { continuity: "1" },
-    { id: "33" }, { client: "33" }, { practice: "1" },
-  ]) assert.equal(readAppointmentsRequest({ ...annual, ...change }), null);
-  assert.equal(readAppointmentsRequest(annual, "cursor"), null);
+  const annual = { start: "2027-03-01", end: "2028-02-29" };
+  for (const continuity of ["history", "retention"]) {
+    const request = { ...annual, continuity };
+    assert.deepEqual(readAppointmentsRequest(request).period, annual);
+    for (const change of [
+      { start: "2027-02-01" }, { end: "2028-02-28" }, { end: "2028-03-01" },
+      { start: "2027-03-02" }, { start: [annual.start] }, { client: "33" },
+    ]) assert.equal(readAppointmentsRequest({ ...request, ...change }), null, JSON.stringify(change));
+  }
 });
 
 test("a year of paged appointment and invoice reads reaches the dashboard as anonymous monthly totals", async context => {

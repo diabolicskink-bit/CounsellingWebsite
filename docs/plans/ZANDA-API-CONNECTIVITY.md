@@ -39,7 +39,7 @@ Each [endpoint module](../../src/server/zanda/endpoints/index.ts) owns its reque
 | [Appointments](../../src/server/zanda/endpoints/appointments.ts) | Read one booking, linked bookings, a Perth date range or a client’s history. List each booking once by ID, keep seconds for ordering and preserve unavailable links. |
 | [Personal appointments](../../src/server/zanda/endpoints/personalAppointments.ts) | Read active blocks by Perth start date from the [separate personal calendar endpoint](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json). The Today schedule uses times and titles. The morning email uses only the start and title. |
 | [Profiles](../../src/server/zanda/endpoints/profiles.ts) | Read client profiles, resolve active custom statuses and update a client’s status. Separate the API ID from the number staff use and interpret names, contact details and custom fields. |
-| [Invoices](../../src/server/zanda/endpoints/invoices.ts) | Read linked invoices, invoices by issue date, a practice batch or a client’s unpaid invoices. Calculate totals in cents and convert session timestamps to Perth time. |
+| [Invoices](../../src/server/zanda/endpoints/invoices.ts) | Read linked invoices, invoices by issue date, a practice batch or a client’s active invoices. Calculate totals in cents and convert session timestamps to Perth time. |
 | [Payments](../../src/server/zanda/endpoints/payments.ts) | List active payments by inclusive [receipt dates](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json). Keep each payment once by ID and return only its date and signed cents. These pages are uncached. |
 | [Notes](../../src/server/zanda/endpoints/notes.ts) | List client or practice notes and read one note’s text fields. Leave attachments and drawings out. |
 | [Locations](../../src/server/zanda/endpoints/locations.ts) | Validate a single page for the connection check and discard its contents. |
@@ -70,9 +70,9 @@ The [client page](../../src/dashboard/practice/client/ClientPage.tsx) opens at o
 
 - Read the [client profile](https://zandaapi.zandahealth.com/docs/openapi/zanda-api.json) and walk the client's active appointments and their notes listing in full. An incomplete or unverifiable list is returned as unavailable, never as empty. Withdrawn bookings without a time are skipped.
 - The notes listing gives names, types, statuses, dates and links without text, newest activity first. The server prefers the booking’s latest linked completed clinical note, then its linked draft. If there is neither, it uses the latest dated clinical note through the booking day. It checks the note's client again on the detail. Other notes load one at a time through a separate request that rechecks membership and the note's client.
-- Read one page of up to 100 unpaid active invoices for the client. Withhold the list if another page exists or any invoice cannot be verified.
+- Read the client’s active invoices across all pages. Verify client ownership and deduplicate by invoice ID before deriving both the unpaid list and the invoice summaries for History. Match bookings by ID in either direction. A shared invoice needs a matching booking on the invoice. If the read is incomplete or ownership cannot be verified, keep the bookings visible with invoice data unavailable.
 - The practice uses neither forms nor referrals, so the page reads neither.
-- After live verification, reuse eligible profile, session and unpaid invoice responses. Client-specific lists have separate cache keys and must match the requested client before retention. Keep clinical note text and client details out of page titles, tracking, diagnostics and persistent storage.
+- After live verification, reuse eligible profile, session and invoice responses. Client-specific lists have separate cache keys and must match the requested client before retention. Keep clinical note text and client details out of page titles, tracking, diagnostics and persistent storage.
 
 ## Practice billing
 
@@ -206,7 +206,7 @@ If the key is exposed, revoke it in Zanda immediately. For planned replacement, 
 Use the [client tests](../../tests/node/zanda/client.test.mjs), [client file tests](../../tests/node/zanda/client-file.test.mjs), [review tests](../../tests/node/zanda/review.test.mjs) and [appointments handler tests](../../tests/node/zanda/appointments-handler.test.mjs) with synthetic responses. Keep the live script outside automated test and build commands.
 
 - Verify that missing configuration makes zero requests. Check the exact destination, GET method, required headers, redirect policy and deadline with a fake key.
-- Exercise empty and populated pages, including a page with a next cursor. The connection check and a client's unpaid invoices read a single page each. The weekly list and a client's bookings and notes must follow valid cursors or fail if incomplete. Billing can resume after five pages.
+- Exercise empty and populated pages, including a page with a next cursor. The connection check reads a single page. The weekly list and a client's bookings, invoices and notes must follow valid cursors or fail if incomplete. Billing can resume after five pages.
 - Verify the private handler and local access checks, appointment identity, time boundaries, linked record failures and billing totals.
 - Exercise [status changes](../../tests/node/zanda/follow-up-status.test.mjs) with simulated responses. Check both lists, stale confirmations, the exact outgoing PATCH body and partial failures.
 - Simulate denied access, rate limiting with and without a delay, redirects, server failure and a stalled body. Assert the failure category and absence of retries.

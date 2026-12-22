@@ -1,22 +1,22 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { articleMetadata } from "../../../src/content/articles/manifest.ts";
+import { validateArticleManifest } from "../../../src/content/articles/manifest.ts";
 import { articles } from "../../../src/content/articles/articles.ts";
 
-test("keeps every published manifest entry paired with a non-empty article body", () => {
-  assert.deepEqual(
-    articles.map((article) => article.slug),
-    articleMetadata.map((article) => article.slug),
-  );
+test("publication rejects duplicate slugs and impossible dates", () => {
+  const article = articles[0];
+  assert.throws(() => validateArticleManifest([article, article]), /duplicate/i);
+  assert.throws(() => validateArticleManifest([{ ...article, publishedAt: "2026-02-30" }]), /date/);
+});
 
+test("published articles have content and their reference links resolve", () => {
   for (const article of articles) {
     assert.ok(article.body.trim(), article.slug);
-    assert.ok(Array.isArray(article.references), article.slug);
     const anchorIds = new Set();
 
     for (const reference of article.references) {
       assert.ok(reference.citation.trim(), `${article.slug} has an empty reference`);
-      assert.doesNotThrow(() => new URL(reference.href));
+      assert.ok(URL.canParse(reference.href), `${article.slug} has an invalid reference URL`);
 
       if (reference.anchorId !== undefined) {
         assert.match(reference.anchorId, /^[a-z0-9]+(?:-[a-z0-9]+)*$/u);

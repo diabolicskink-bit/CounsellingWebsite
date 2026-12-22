@@ -11,7 +11,7 @@ Follow [Verification](../docs/guidance/VERIFICATION.md#test-scope-and-maintenanc
 | Folder | What belongs here |
 | --- | --- |
 | `node/analytics/`, `node/enquiry/`, `node/visits/` | Domain behaviour with external services substituted. |
-| `node/server/` | Shared server origin and header rules. |
+| `node/server/` | Shared request origin rules and the scheduled morning briefing. |
 | `node/zanda/` | Appointments handler, Zanda client and practice features with external calls substituted. |
 | `node/site/` | Route/privacy rules, canonical origins and article integrity. |
 | `node/tooling/` | Migration handling, read-only queries, article editing and essential deployment/tool boundaries. |
@@ -29,7 +29,7 @@ Run from the repository root. [package.json](../package.json) owns the exact sel
 | --- | --- |
 | `npm run check:encoding` | Repository text-encoding check, useful for documentation and copy edits. |
 | `npm run test:node` | All local Node tests; no database or running site. |
-| `npm run test:api` | Shared server and analytics/enquiry/visit tests with external services substituted. |
+| `npm run test:api` | Server, analytics, enquiry, visit and Zanda tests with external services substituted. |
 | `npm run test:analytics` | API tests plus migration handling and read-only-query checks. |
 | `npm run typecheck:tests` | Strict TypeScript check for Playwright specs. |
 | `npm run test:e2e` | Public browser tests against an existing local build/server. |

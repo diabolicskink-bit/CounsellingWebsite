@@ -1,5 +1,6 @@
 import { isCount, isNullableDate, isNullableId, isNullableString, isRecord, isZandaId } from "./validation.ts";
 import { isAppointmentSchedule, type AppointmentSchedule } from "./appointments.ts";
+import { isInvoiceTotals, type InvoiceTotals } from "./billing.ts";
 
 export type ClientFileRequest = { appointmentId: number; clientId: number };
 export type ClientNoteRequest = ClientFileRequest & { noteId: number };
@@ -14,11 +15,15 @@ export type SessionNote = {
   sections: { label: string | null; fields: { label: string | null; text: string }[] }[];
 };
 
+export type SessionInvoice = { number: string | null; totals: InvoiceTotals | null };
+
 export type ClientSession = AppointmentSchedule & {
   id: number;
   location: string | null;
   /** The cancellation reason recorded in Zanda. */
   reason: string | null;
+  /** Null means unavailable, either for the whole list or for one unresolved link. */
+  invoices: (SessionInvoice | null)[] | null;
 };
 
 export type ClientNote = {
@@ -113,7 +118,10 @@ function isSessionNote(value: unknown): value is SessionNote {
 
 function isClientSession(value: unknown) {
   return isRecord(value) && isZandaId(value.id) && isNullableString(value.location)
-    && isNullableString(value.reason) && isAppointmentSchedule(value);
+    && isNullableString(value.reason)
+    && isListOrNull(value.invoices, invoice => invoice === null || (isRecord(invoice)
+      && isNullableString(invoice.number) && (invoice.totals === null || isInvoiceTotals(invoice.totals))))
+    && isAppointmentSchedule(value);
 }
 
 function isClientNote(value: unknown) {

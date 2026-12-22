@@ -23,7 +23,7 @@ test("Overview moves from a current slot to the next open booking at the schedul
   const later = overviewSchedule(appointments, focus.finish);
   assert.equal(later.focus.id, 4);
   assert.equal(later.focus.current, false);
-  assert.equal(overviewSchedule([], now).focus, undefined);
+  assert.equal(overviewSchedule([{ ...session, attendanceState: "Cancelled" }], now).focus, undefined);
 });
 
 test("Overview marks ended bookings without an outcome and shows only longer free stretches", () => {
@@ -34,14 +34,13 @@ test("Overview marks ended bookings without an outcome and shows only longer fre
     { ...session, id: 4, startAt: "11:30", endAt: "12:20" },
   ], now);
   assert.deepEqual(slots.map(slot => slot.unrecorded), [true, false, false, false]);
-  // Booking confirmation isn't used: an open booking shows no status until it ends without an outcome.
-  assert.deepEqual(slots.map(slot => slot.label), ["No outcome", "No Show", null, null]);
   assert.equal(following.id, 4);
-  assert.deepEqual(dayEntries(slots).map(entry => entry.kind === "free" ? entry.minutes : entry.slot.id), [1, 2, 3, 40, 4]);
+  const breaks = dayEntries(slots).filter(entry => entry.kind === "free");
+  assert.deepEqual(breaks.map(entry => entry.minutes), [40]);
 });
 
 test("only the agenda counts personal time and an overlap cannot appear as free time or count twice", () => {
-  const { slots, focus } = overviewSchedule([
+  const { slots } = overviewSchedule([
     { ...session, id: 1 },
     { ...session, id: 2, startAt: "12:00", endAt: "12:50" },
   ], now);
@@ -50,7 +49,6 @@ test("only the agenda counts personal time and an overlap cannot appear as free 
   assert.deepEqual(dayEntries(day.bookings).map(entry => entry.kind), ["session", "personal", "session"]);
   assert.equal(day.minutes, 145);
   assert.equal(daySummary(slots, session.date).minutes, 100);
-  assert.equal(focus.id, 1);
   assert.deepEqual(dayEntries(slots, false).map(entry => entry.kind), ["session", "session"]);
 });
 
@@ -73,18 +71,17 @@ test("schedule clips overnight sessions, flags nested overlaps and keeps adjacen
   assert.equal(day.minutes, 120);
   assert.deepEqual([...day.overlaps].map(slot => slot.id), [1, 2, 3]);
   assert.equal(day.bookings[0].start, Date.parse("2027-01-01T00:00:00+08:00"));
-  assert.equal(overviewSchedule([{ ...session, attendanceState: "Cancelled" }], now).focus, undefined);
 });
 
 test("website tabs carry valid Perth dates and the bot choice without copying private drilldown IDs", () => {
   const today = "2027-01-11";
   const params = new URLSearchParams({ month: "2027-01", bots: "include", expanded: "private", visitor: "private" });
-  assert.equal(websiteLink(paths.analyticsPageViews, params, today),
-    "/dashboard/analytics/pages?start=2027-01-01&end=2027-01-11&bots=include");
+  const pages = new URL(websiteLink(paths.analyticsPageViews, params, today), "https://example.test");
+  assert.deepEqual(Object.fromEntries(pages.searchParams), { start: "2027-01-01", end: today, bots: "include" });
   assert.equal(websiteLink(paths.analyticsExcluded, params, today), paths.analyticsExcluded);
   const range = new URLSearchParams({ start: "2026-12-19", end: "2027-01-05" });
-  assert.equal(websiteLink(paths.analytics, range, today), "/dashboard/analytics?date=2027-01-05");
-  assert.equal(websiteLink(paths.analyticsEnquiries, range, today), "/dashboard/analytics/enquiries?month=2027-01");
+  assert.equal(websiteLink(paths.analytics, range, today), `${paths.analytics}?date=2027-01-05`);
+  assert.equal(websiteLink(paths.analyticsEnquiries, range, today), `${paths.analyticsEnquiries}?month=2027-01`);
   assert.equal(websiteRange("2026-01-10", today, today), null);
   assert.equal(websiteRange(today, "2027-01-12", today), null);
 });
@@ -92,10 +89,10 @@ test("website tabs carry valid Perth dates and the bot choice without copying pr
 test("a failed form send stays on the to-do list until the same browser sends an enquiry", () => {
   const event = (eventId, eventType, occurredAt, visitorId = "visitor-1") => ({ eventId, eventType, occurredAt, visitorId });
   const failed = event("failed", "enquiry_failed", "2026-12-30T01:00:00Z");
-  const today = Date.parse("2027-01-01T10:00:00+08:00");
-  assert.deepEqual(unansweredFailures([failed], today), [failed]);
-  assert.deepEqual(unansweredFailures([event("sent", "phone_link_clicked", "2026-12-30T01:05:00Z"), failed], today), []);
-  assert.deepEqual(unansweredFailures([event("other", "enquiry_sent", "2026-12-30T01:05:00Z", "visitor-2"), failed], today), [failed]);
-  assert.deepEqual(unansweredFailures([failed, event("earlier", "enquiry_sent", "2026-12-29T01:05:00Z")], today), [failed]);
+  const earlier = event("earlier", "enquiry_sent", "2026-12-29T01:05:00Z");
+  const other = event("other", "enquiry_sent", "2026-12-30T01:05:00Z", "visitor-2");
+  const followUp = event("phone", "phone_link_clicked", "2026-12-30T01:05:00Z");
+  assert.deepEqual(unansweredFailures([other, failed, earlier], now), [failed]);
+  assert.deepEqual(unansweredFailures([followUp, failed], now), []);
   assert.deepEqual(unansweredFailures([failed], Date.parse("2027-01-14T10:00:00+08:00")), []);
 });

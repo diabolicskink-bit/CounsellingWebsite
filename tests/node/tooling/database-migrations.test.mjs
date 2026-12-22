@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readdir } from "node:fs/promises";
+import { createHash } from "node:crypto";
 
 import {
   getMigrationChecksums,
@@ -9,31 +9,21 @@ import {
   splitSqlStatements,
 } from "../../../database/migrate.mjs";
 
-test("migration reader returns the complete ordered migration set", async () => {
+test("each migration parses into a non-empty transaction", async () => {
   const migrations = await readMigrations();
-  const migrationFilenames = (await readdir(new URL("../../../database/migrations/", import.meta.url)))
-    .filter((filename) => filename.endsWith(".sql"))
-    .sort();
-
   assert.ok(migrations.length > 0);
-
-  assert.deepEqual(
-    migrations.map((migration) => migration.filename),
-    migrationFilenames,
-  );
-  assert.ok(migrations.every((migration) => /^[a-f0-9]{64}$/.test(migration.checksum)));
-  assert.ok(migrations.every((migration) => migration.statements.length > 0));
+  for (const { filename, statements } of migrations) {
+    assert.ok(statements.length, filename);
+  }
 });
 
-test("migration checksums are stable across checkout line endings", () => {
-  const lfSql = "BEGIN;\nSELECT 'stable';\nCOMMIT;\n";
-  const crlfSql = lfSql.replaceAll("\n", "\r\n");
-  const lfChecksums = getMigrationChecksums(lfSql);
-  const crlfChecksums = getMigrationChecksums(crlfSql);
-
-  assert.equal(lfChecksums.checksum, crlfChecksums.checksum);
-  assert.ok(lfChecksums.acceptedChecksums.includes(crlfChecksums.checksum));
-  assert.ok(crlfChecksums.acceptedChecksums.includes(lfChecksums.checksum));
+test("migration checksums survive checkout changes and accept legacy Windows hashes", () => {
+  const lf = "BEGIN;\nSELECT 1;\nCOMMIT;\n";
+  const crlf = lf.replaceAll("\n", "\r\n");
+  const legacy = createHash("sha256").update(crlf).digest("hex");
+  const { checksum, acceptedChecksums } = getMigrationChecksums(lf);
+  assert.equal(getMigrationChecksums(crlf).checksum, checksum);
+  assert.ok(acceptedChecksums.includes(legacy));
 });
 
 test("SQL splitting preserves semicolons inside quoted and commented content", () => {

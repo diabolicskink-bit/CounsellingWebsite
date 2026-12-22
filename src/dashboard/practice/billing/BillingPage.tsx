@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import {
-  ArrowRight, CalendarClock, Check, ChevronLeft, ChevronRight, CircleDollarSign, ExternalLink, Mail, Receipt,
+  ArrowRight, CalendarClock, Check, ChevronLeft, ChevronRight, CircleDollarSign, Mail, Receipt,
 } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { daysBetween, getPerthDateKey } from "../../../shared/dates";
@@ -10,10 +10,10 @@ import { DashboardShell } from "../../DashboardShell";
 import { formatDate, plural } from "../../format";
 import useNow from "../../useNow";
 import { clientPath, formatCents } from "../appointmentFormat";
+import { InvoiceNumber } from "../InvoiceNumber";
 import { tasksPath } from "../navigation";
 import { explainZandaFailure } from "../useZandaResource";
 import { WorkQueue } from "../WorkQueue";
-import { zandaInvoiceUrl } from "../zandaLinks";
 import {
   billingPath, defaultInvoiceSort, invoiceFilter, invoiceLists, invoiceSort, invoiceSorts,
   type InvoiceFilter, type InvoiceSort,
@@ -46,7 +46,6 @@ type RowProps = {
 
 function InvoiceRow({ invoice, today, filter, sort }: RowProps) {
   const { number, client, payer, appointmentId, date, startAt, charges, balance, emailed } = invoice;
-  const url = zandaInvoiceUrl(number);
   return <tr>
     <td>
       <strong>{appointmentId
@@ -58,12 +57,7 @@ function InvoiceRow({ invoice, today, filter, sort }: RowProps) {
       <small>{formatDate(date, true)} · {startAt}</small>
     </td>
     <td>
-      <strong>{url
-        ? <a href={url} target="_blank" rel="noopener noreferrer"
-            title="Open invoice in Zanda" aria-label={`Open invoice #${number} in Zanda (new tab)`}>
-            #{number} <ExternalLink size={14} />
-          </a>
-        : `#${number}`}</strong>
+      <strong><InvoiceNumber number={number} /></strong>
       <small>{formatCents(charges)}</small>
     </td>
     <td>

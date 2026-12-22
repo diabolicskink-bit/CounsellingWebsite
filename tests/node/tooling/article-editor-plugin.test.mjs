@@ -1,23 +1,21 @@
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, readFile, rm } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import { pathToFileURL } from "node:url";
+import { parseArticleMarkdown, serializeArticleMarkdown } from "../../../src/dev/article-editor/articleEditorMarkdown.ts";
 import {
   renderArticleTemplateSource,
   updateArticleTemplateContent,
 } from "../../../scripts/dev/articleEditorPlugin.ts";
 import { articles } from "../../../src/content/articles/articles.ts";
 
-async function importRenderedTemplate(source) {
-  const executableSource = source.replace(
-    /^import .+;$/mu,
-    "const defineArticleTemplate = (template) => template;",
-  );
-  const encodedSource = Buffer.from(executableSource).toString("base64");
-
-  return import(`data:text/javascript;base64,${encodedSource}`);
-}
+test("editing preserves the Markdown of published articles", () => {
+  for (const { slug, body } of articles) {
+    assert.equal(serializeArticleMarkdown(parseArticleMarkdown(body)), body, slug);
+  }
+});
 
 const articleContent = {
   body: "A backslash: \\\n\nA template marker: ${value}\n\nA backtick: `",
@@ -30,57 +28,31 @@ const articleContent = {
   ],
 };
 
-test("rejects empty article and reference fields", () => {
-  const slug = articles[0].slug;
-
-  assert.throws(
-    () => renderArticleTemplateSource(slug, { body: " ", references: [] }),
-    /body cannot be empty/u,
-  );
-  assert.throws(
-    () => renderArticleTemplateSource(slug, {
-      body: "Body.",
-      references: [{ citation: "", href: "https://example.com" }],
-    }),
-    /must contain a citation and source URL/u,
-  );
-  assert.throws(
-    () => renderArticleTemplateSource(slug, {
-      body: "Body.",
-      references: [{
-        anchorId: "Invalid anchor",
-        citation: "Author, A. (2024). Source.",
-        href: "https://example.com",
-      }],
-    }),
-    /invalid anchor ID/u,
-  );
+test("the editor rejects empty articles and invalid references", () => {
+  const { slug } = articles[0];
+  const [reference] = articleContent.references;
+  assert.throws(() => renderArticleTemplateSource(slug, { body: " ", references: [] }), /empty/);
+  for (const change of [{ citation: "" }, { anchorId: "Invalid anchor" }]) {
+    const references = [{ ...reference, ...change }];
+    assert.throws(() => renderArticleTemplateSource(slug, { body: "Body.", references }), /Reference/);
+  }
 });
 
-test("writes only an allowlisted article template", async (context) => {
-  const temporaryRoot = await mkdtemp(path.join(tmpdir(), "vive-article-editor-"));
-  context.after(() => rm(temporaryRoot, { force: true, recursive: true }));
+test("saving preserves literal template characters and only writes published articles", async context => {
+  const root = await mkdtemp(path.join(tmpdir(), "vive-article-editor-"));
+  context.after(() => rm(root, { force: true, recursive: true }));
 
-  const templatesRoot = path.join(
-    temporaryRoot,
-    "src",
-    "content",
-    "articles",
-    "articleTemplates",
-  );
-  await mkdir(templatesRoot, { recursive: true });
+  const content = path.join(root, "src/content/articles");
+  await mkdir(path.join(content, "articleTemplates"), { recursive: true });
+  await copyFile(new URL("../../../src/content/articles/articleTemplate.ts", import.meta.url),
+    path.join(content, "articleTemplate.ts"));
 
-  const slug = articles[0].slug;
-  const templatePath = await updateArticleTemplateContent(
-    temporaryRoot,
-    slug,
-    articleContent,
-  );
-  const articleModule = await importRenderedTemplate(await readFile(templatePath, "utf8"));
+  const { slug } = articles[0];
+  const template = await updateArticleTemplateContent(root, slug, articleContent);
+  const saved = await import(pathToFileURL(template).href);
+  assert.deepEqual(saved.default, { slug, ...articleContent });
 
-  assert.deepEqual(articleModule.default, { slug, ...articleContent });
-  await assert.rejects(
-    updateArticleTemplateContent(temporaryRoot, "../outside", articleContent),
-    /Invalid article slug/u,
-  );
+  for (const invalid of ["../outside", "unpublished-article"]) {
+    await assert.rejects(updateArticleTemplateContent(root, invalid, articleContent), /Invalid article slug/);
+  }
 });
