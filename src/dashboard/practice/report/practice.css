@@ -1,0 +1,158 @@
+.practice-report .report-description { color: var(--report-muted); font-size: .9rem; margin-top: 6px; }
+.report-period {
+  border-block: 1px solid var(--report-line);
+  padding: 12px 0;
+}
+.report-period .practice-dates { flex-wrap: nowrap; }
+.report-period .practice-dates > div { text-align: center; flex: 1; }
+.report-period .practice-dates button { padding: 8px; }
+.report-period .practice-dates + small { text-align: center; margin-top: 5px; }
+.report-period .practice-ranges { border: 1px solid var(--report-line); box-shadow: var(--report-shadow); }
+.report-links { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; }
+.report-month-links { margin-top: 14px; }
+.report-month-links small { width: 100%; }
+@media (min-width: 961px) {
+  .practice-ranges.report-switcher { display: none; }
+}
+
+/* Selecting a figure changes the series directly beneath it. */
+.practice-trend { overflow: hidden; padding: 0; }
+.practice-measures, .practice-web-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.practice-measures button {
+  min-width: 0;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid var(--report-line);
+  border-radius: 0;
+  padding: 22px var(--pad);
+  outline-offset: -4px;
+}
+.practice-measures button + button { border-left: 1px solid var(--report-line); }
+.practice-measures button:hover { background: #f9f9ff; }
+.practice-measures button[aria-pressed="true"] {
+  background: linear-gradient(125deg, #f6f6ff, #ebeaff);
+  box-shadow: inset 0 -3px var(--report-purple);
+}
+.practice-measures button > span, .practice-web-stats span { color: var(--report-muted); font-size: .86rem; font-weight: 630; }
+.practice-measures button[aria-pressed="true"] > span { color: var(--report-purple-dark); }
+.practice-measures strong, .practice-web-stats strong, .practice-highlight strong {
+  display: block;
+  margin: 10px 0 5px;
+  font-size: clamp(1.45rem, 2.6vw, 2.25rem);
+  line-height: 1.1;
+  letter-spacing: -.04em;
+  overflow-wrap: anywhere;
+}
+.practice-change b { color: var(--report-purple-dark); font-weight: 720; }
+.practice-timeline { padding: var(--pad); }
+.practice-timeline h2 { font-size: 1rem; }
+.practice-plot { display: flex; gap: 12px; height: 158px; margin: 24px 0 42px; }
+.practice-axis, .practice-bars button span { font-size: .72rem; color: var(--report-muted); font-weight: 550; }
+.practice-axis { display: flex; flex-direction: column; justify-content: space-between; text-align: right; margin: -6px 0; }
+.practice-bars {
+  flex: 1;
+  display: flex;
+  position: relative;
+  background: repeating-linear-gradient(to bottom, var(--report-line) 0 1px, transparent 1px 25%);
+}
+.practice-baseline { position: absolute; height: 1px; width: 100%; background: #cecfe3; }
+.practice-bars button { flex: 1; position: relative; background: transparent; border: none; border-radius: 5px; padding: 0; }
+.practice-bars button[aria-pressed="true"] { background: #625cf312; }
+.practice-bars i {
+  width: min(36%, 30px);
+  position: absolute;
+  left: 51%;
+  border-radius: 4px 4px 0 0;
+  background: var(--report-purple);
+}
+.practice-bars i[data-previous="true"] { left: auto; right: 51%; background: var(--lavender); }
+.practice-bars i[data-missing="true"] { min-height: 2px; background: var(--coral); }
+.practice-bars button span { position: absolute; top: calc(100% + 8px); left: 50%; white-space: nowrap; transform: translateX(-50%); }
+.practice-bars button:last-child span { left: auto; right: 0; transform: none; }
+
+/* Mix and invoice balances */
+.practice-split { display: flex; height: 30px; gap: 2px; margin: 22px 0 12px; border-radius: 9px; overflow: hidden; }
+.practice-split div { display: grid; place-items: center; color: white; font-size: .78rem; font-weight: 680; }
+.practice-mix [data-kind="individual"] { background: var(--report-purple); }
+.practice-mix [data-kind="couples"] { background: var(--mint); }
+.practice-mix [data-kind="other"] { background: #777992; }
+.practice-scroll { overflow-x: auto; margin-top: 10px; }
+.practice-mix table { width: 100%; white-space: nowrap; border-collapse: collapse; }
+.practice-mix :is(th, td) { padding: 13px 12px; text-align: right; border-bottom: 1px solid var(--report-line); font-size: .9rem; }
+.practice-mix th:first-child { text-align: left; padding-left: 0; position: sticky; left: 0; background: white; }
+.practice-mix tr > :last-child { padding-right: 0; }
+.practice-mix thead th { font-size: .77rem; font-weight: 600; color: var(--report-muted); }
+.practice-mix th i { margin-right: 9px; }
+.practice-mix:not(.history-months) tbody td:nth-child(4) { font-weight: 700; }
+.practice-mix tfoot :is(th, td) { border: none; font-weight: 740; }
+
+.report-fee-change {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 16px;
+  background: #f5f6fa;
+  margin-top: 10px;
+  gap: 24px;
+  border-radius: 12px;
+}
+.report-fee-change strong { display: block; margin-bottom: 4px; font-size: 1.08rem; }
+.report-fee-change div:first-child strong { color: var(--report-purple-dark); }
+
+/* Client continuity and attendance */
+.practice-highlight { gap: 12px; margin: 20px 0; color: var(--report-muted); font-size: .85rem; }
+.practice-highlight strong { font-size: 2.45rem; margin: 0; color: var(--report-ink); }
+.practice-continuity-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  padding: 18px 0;
+  border-radius: 14px;
+  background: #f7f7fd;
+}
+.practice-continuity-stats div { display: flex; flex-direction: column; padding: 0 16px; }
+.practice-continuity-stats div + div { border-left: 1px solid var(--report-line); }
+.practice-continuity-stats dt { flex: 1; color: var(--report-muted); font-size: .83rem; font-weight: 630; }
+.practice-continuity-stats dd { margin: 6px 0 0; font-size: 1.65rem; font-weight: 720; }
+.practice-report .practice-takeaway {
+  border-top: 1px solid var(--report-line);
+  color: var(--report-ink);
+  padding-top: 16px;
+  margin-top: 18px;
+  font-size: .9rem;
+  line-height: 1.55;
+}
+.practice-attendance .practice-legend span + span::before { background: var(--coral); }
+.practice-weekdays { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: .76rem; color: var(--report-muted); }
+.practice-stack {
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  align-items: center;
+  border-bottom: 1px solid var(--report-line);
+  height: 82px;
+  margin: 18px 0 6px;
+}
+.practice-stack strong { white-space: nowrap; font-size: .74rem; color: var(--report-ink); }
+.practice-stack em { color: #ad3648; font-style: normal; }
+.practice-stack i { flex-shrink: 0; width: min(32px, 72%); background: var(--report-purple); }
+.practice-stack i:first-of-type { background: var(--coral); border-radius: 5px 5px 0 0; }
+.practice-web-stats { gap: 18px; margin-top: 20px; }
+.practice-web-stats strong { font-size: 1.75rem; margin: 3px 0; }
+
+@media (max-width: 880px), (min-width: 961px) and (max-width: 1100px) {
+  .practice-measures button { padding: 18px 12px; }
+  .practice-measures button > span { font-size: .8rem; }
+  .practice-measures svg { display: none; }
+}
+@media (max-width: 680px) {
+  .practice-measures, .practice-web-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .report-period > div:first-child { width: 100%; }
+  .report-fee-change { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .report-fee-change div:first-child { grid-column: 1 / -1; }
+  .practice-timeline .practice-legend { min-height: 34px; gap: 4px 12px; }
+  .practice-plot { height: 118px; gap: 6px; }
+  .practice-axis, .practice-bars button span { font-size: .65rem; }
+  .practice-mix :is(th, td) { font-size: .8rem; padding: 12px 9px; }
+  .practice-continuity-stats div { padding-inline: 10px; }
+  .practice-stack strong { font-size: .68rem; }
+}

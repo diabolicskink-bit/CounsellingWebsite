@@ -10,7 +10,7 @@ Primary shared-looking implementation currently lives in `src/styles.css`; page-
 
 ## Hero Family
 
-The development-only `src/pages/dev/test-beds/test-beds.css` owns `.hero-top` and `.hero-copy-panel`, including their typography and responsive layout. They have no global CSS implementation.
+The development-only `src/dev/test-beds/test-beds.css` owns `.hero-top` and `.hero-copy-panel`, including their typography and responsive layout. They have no global CSS implementation.
 
 The former `.hero-section`, `.hero-badge`, and `.hero-display` roles were replaced by the semantically named `.site-hero`, `.site-hero__eyebrow`, and `.site-hero__statement` active pattern on 2026-09-01 after their approved visuals and current consumers were verified. The remaining inherited family is not an approved complete hero system. Working with Joel owns its credential and portrait composition directly in its page stylesheet.
 

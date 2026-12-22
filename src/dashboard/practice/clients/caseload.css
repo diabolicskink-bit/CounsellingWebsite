@@ -1,0 +1,150 @@
+.practice-pair.current-pair { grid-template-columns: minmax(0, .93fr) minmax(0, 1.07fr); }
+.current-health, .current-diary { display: flex; flex-direction: column; }
+.current-coverage {
+  display: grid;
+  grid-template-columns: minmax(118px, 36%) 1fr;
+  align-items: center;
+  gap: clamp(16px, 2.4vw, 38px);
+  flex: 1;
+  padding-block: 22px;
+  font-size: .93rem;
+}
+.current-ring {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  aspect-ratio: 1;
+  width: min(100%, 162px);
+  justify-self: center;
+  border-radius: 50%;
+}
+.current-ring::before { content: ""; position: absolute; inset: 10%; border-radius: 50%; background: white; }
+.current-ring > * { position: relative; }
+.current-ring strong { font-size: clamp(1.55rem, 3vw, 2.25rem); letter-spacing: -.05em; line-height: 1.15; }
+.current-ring > small { margin-top: 2px; font-size: .72rem; }
+.current-coverage dl { display: grid; gap: 10px; margin: 14px 0 0; font-size: .85rem; }
+.current-coverage dl div, .diary-detail { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.current-coverage dt { color: var(--report-muted); }
+.current-coverage dd { margin: 0; font-weight: 710; }
+.current-coverage dt::before {
+  content: "";
+  display: inline-block;
+  margin-right: 8px;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--report-purple);
+}
+.current-coverage dl div:nth-child(2) dt::before, .current-diary .practice-legend span::before { background: var(--mint); }
+.current-coverage dl div:last-child dt::before { background: var(--report-line); }
+.current-initials, .diary-detail {
+  border-radius: 12px;
+  padding: 13px 16px;
+  background: #f6f6fd;
+  font-size: .83rem;
+  line-height: 1.45;
+}
+.current-initials span { display: block; margin-top: 3px; color: var(--report-muted); }
+
+.diary-totals { margin-top: 18px; font-size: .93rem; }
+.current-diary .practice-legend span + span::before { background: var(--report-purple); }
+.diary-weeks {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+  margin: 12px 0;
+}
+.current-diary .diary-weeks button {
+  border: 0;
+  padding: 28px 0 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  background: transparent;
+  outline-offset: -2px;
+}
+.diary-weeks button[aria-pressed="true"] { background: #f1f0ff; color: var(--report-purple-dark); }
+.diary-weeks button span {
+  height: 108px;
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  border-bottom: 1px solid var(--report-line);
+}
+.diary-weeks b { line-height: 24px; }
+.diary-weeks i { flex: none; width: min(55%, 46px); background: var(--mint); border-radius: 6px 6px 0 0; }
+.diary-weeks i:last-child { background: var(--report-purple); }
+.diary-weeks i + i { border-radius: 0; }
+.diary-weeks button small { margin-top: 7px; white-space: nowrap; font-size: .74rem; }
+.diary-weeks button[aria-pressed="true"] small { font-weight: 740; color: inherit; }
+.diary-detail { flex-wrap: wrap; padding-block: 14px; gap: 4px 10px; }
+.diary-detail strong { color: var(--report-purple-dark); }
+.current-diary .diary-link { width: fit-content; margin-top: 13px; }
+
+.client-roster tbody th { max-width: 260px; }
+.client-roster tr[data-priority="true"] {
+  background: #fff8e9;
+  box-shadow: inset 3px 0 #dc982b;
+}
+.client-roster tr[data-priority="true"] td:nth-child(3) { color: #88510c; font-weight: 680; }
+.client-roster td:nth-child(n+3) span { display: none; }
+.client-roster .review-action button { white-space: nowrap; font-size: .78rem; color: var(--report-purple-dark); }
+.work-queue .review-notice:not(:empty) { margin: 0 0 12px; color: var(--mint); font-size: .86rem; }
+.roster-guide summary, .roster-incomplete summary { cursor: pointer; width: fit-content; font-weight: 640; }
+.roster-guide p, .roster-incomplete > * + *, .roster-incomplete details p { margin-top: 8px; }
+.practice-report .roster-incomplete { margin-top: 0; }
+.roster-incomplete a { display: inline-flex; }
+.follow-up-status {
+  border: 0;
+  border-radius: 18px;
+  padding: 24px;
+  width: min(410px, 90vw);
+  color: var(--report-ink);
+  box-shadow: var(--report-shadow);
+  overflow-wrap: anywhere;
+}
+.follow-up-status::backdrop { background: #1f214c66; }
+.follow-up-status small { display: block; margin-top: 6px; }
+.follow-up-status p { margin-top: 16px; font-size: .88rem; line-height: 1.5; }
+.follow-up-status > div { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.follow-up-status button:first-child { margin-right: auto; }
+.follow-up-status button + button { color: var(--report-purple-dark); background: var(--report-purple-soft); }
+.current-reason {
+  display: inline-block;
+  color: var(--report-purple-dark);
+  background: var(--report-purple-soft);
+  font-size: .77rem;
+  font-weight: 650;
+  padding: 4px 10px;
+  border-radius: 20px;
+}
+.current-reason[data-reason="unbooked"] { background: #f2f3f8; color: var(--report-muted); }
+.client-roster tr[data-priority="true"] .current-reason { background: #ffebbd; color: #774606; }
+.current-reason[data-reason="cancelled"], .current-reason[data-reason="missed"] { background: #fff5df; color: #88510c; }
+.current-reason[data-reason="booked"] { background: #e6f7ee; color: #12604e; }
+
+@media (max-width: 940px), (min-width: 961px) and (max-width: 1160px) {
+  .practice-pair.current-pair { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 770px) {
+  .client-roster tbody tr[data-priority="true"] { padding-inline: 12px; }
+  .client-roster td:nth-child(2) { max-width: 145px; }
+  .client-roster td:nth-child(3), .client-roster td:nth-child(4) { grid-column: 1 / -1; }
+  .client-roster td:nth-child(n+3) span { display: inline; color: var(--report-muted); }
+  .client-roster td small { display: inline; margin-left: 4px; }
+  .client-roster td:nth-child(2) small { display: block; }
+  .client-roster .review-action { text-align: right; }
+  .current-reason { padding: 4px 7px; font-size: .72rem; }
+}
+@media (max-width: 480px) {
+  .current-coverage { grid-template-columns: 108px 1fr; font-size: .86rem; gap: 12px; }
+  .current-coverage dl { font-size: .79rem; }
+  .current-coverage dt::before { width: 8px; height: 8px; margin-right: 5px; }
+  .current-ring > small, .diary-weeks button small { font-size: .65rem; }
+  .diary-weeks { gap: 2px; }
+  .current-initials, .diary-detail { padding: 10px 12px; }
+}

@@ -1,4 +1,4 @@
-import type { VisitRequestEnvironment } from "../../contracts/visitClientEnvironment.ts";
+import type { VisitRequestEnvironment } from "../../shared/visits/clientEnvironment.ts";
 import { getVisitDatabase, type VisitDatabase } from "../visit-database.ts";
 
 export type VisitBotClassification = {

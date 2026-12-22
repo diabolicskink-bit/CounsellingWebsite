@@ -1,30 +1,28 @@
 import assert from "node:assert/strict";
-import { after, test } from "node:test";
+import { test } from "node:test";
 import { createServer } from "vite";
-
 import { isHostnameAllowed } from "../../../src/tracking/hostnameAllowlist.ts";
 
-const vite = await createServer({
-  appType: "custom",
-  logLevel: "silent",
-  server: { middlewareMode: true },
-});
-const { createAnalyticsHostAllowlist } = await vite.ssrLoadModule(
-  "/src/tracking/analyticsHosts.ts",
-);
-
-after(() => vite.close());
-
-test("analytics host allowlists combine site defaults with configured hosts", () => {
+test("analytics accepts site and configured hosts without matching lookalikes", async context => {
+  const vite = await createServer({
+    configFile: false,
+    appType: "custom",
+    logLevel: "silent",
+    server: { middlewareMode: true, watch: null },
+  });
+  context.after(() => vite.close());
+  const { createAnalyticsHostAllowlist } = await vite.ssrLoadModule("/src/tracking/analyticsHosts.ts");
   const allowedHostnames = createAnalyticsHostAllowlist(
     " localhost, *.VERCEL.app, PREVIEW.example.com ",
   );
 
-  assert.equal(isHostnameAllowed(allowedHostnames, "vivecounselling.com.au"), true);
-  assert.equal(isHostnameAllowed(allowedHostnames, "www.vivecounselling.com.au"), true);
-  assert.equal(isHostnameAllowed(allowedHostnames, "localhost"), true);
-  assert.equal(isHostnameAllowed(allowedHostnames, "branch-preview.vercel.app"), true);
-  assert.equal(isHostnameAllowed(allowedHostnames, "preview.example.com"), true);
-  assert.equal(isHostnameAllowed(allowedHostnames, "vercel.app"), false);
-  assert.equal(isHostnameAllowed(allowedHostnames, "branch-preview.vercel.app.example.com"), false);
+  for (const host of [
+    "vivecounselling.com.au", "www.vivecounselling.com.au", "localhost",
+    "branch-preview.vercel.app", "preview.example.com",
+  ]) {
+    assert.equal(isHostnameAllowed(allowedHostnames, host), true, host);
+  }
+  for (const host of ["vercel.app", "branch-preview.vercel.app.example.com"]) {
+    assert.equal(isHostnameAllowed(allowedHostnames, host), false, host);
+  }
 });

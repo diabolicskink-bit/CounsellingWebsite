@@ -1,4 +1,4 @@
-import { timingSafeEqual } from "node:crypto";
+import { isCronAuthorized } from "../src/server/http/cron.ts";
 import {
   deleteExpiredVisitData,
   type VisitRetentionCleanupResult,
@@ -15,22 +15,6 @@ type DeleteExpiredVisitData = () => Promise<VisitRetentionCleanupResult>;
 type GetCronSecret = () => string | undefined;
 
 const publicFailureMessage = "Visit retention cleanup failed.";
-
-function getHeader(request: VisitRequest, name: string) {
-  const headers = request.headers ?? {};
-  const headerName = Object.keys(headers).find((key) => key.toLowerCase() === name.toLowerCase());
-  const value = headerName ? headers[headerName] : undefined;
-
-  return Array.isArray(value) ? value[0] ?? "" : value ?? "";
-}
-
-function isAuthorized(request: VisitRequest, cronSecret: string) {
-  const suppliedAuthorization = Buffer.from(getHeader(request, "authorization"));
-  const expectedAuthorization = Buffer.from(`Bearer ${cronSecret}`);
-
-  return suppliedAuthorization.length === expectedAuthorization.length
-    && timingSafeEqual(suppliedAuthorization, expectedAuthorization);
-}
 
 function sendFailure(response: VisitResponse, status: number) {
   response.setHeader("Cache-Control", "no-store");
@@ -59,7 +43,7 @@ export function createVisitRetentionHandler(
       return sendFailure(response, 500);
     }
 
-    if (!isAuthorized(request, cronSecret)) {
+    if (!isCronAuthorized(request, cronSecret)) {
       console.warn("Visit retention request rejected: unauthorized");
       return sendFailure(response, 401);
     }

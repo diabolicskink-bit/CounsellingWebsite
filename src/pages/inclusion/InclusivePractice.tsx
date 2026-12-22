@@ -1,9 +1,9 @@
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import Container from "../../components/Container";
-import { getRouteMetadata } from "../../data/routeMetadata";
-import { publicRoutePaths } from "../../data/routes";
-import useDocumentMetadata from "../../hooks/useDocumentMetadata";
+import { getRouteMetadata } from "../../app/routeMetadata";
+import { publicRoutePaths } from "../../app/routes";
+import useDocumentMetadata from "../../app/useDocumentMetadata";
 import "./inclusive-practice.css";
 
 type InclusionChapter = {

@@ -159,7 +159,7 @@ Each active item should include enough direction that a future session can choos
 - `Dependencies`: `None`
 - `Notes`:
   - The current recorder serializes page and client-event fetches within one active document, and the repositories retry conflicts hidden by a concurrent statement snapshot. Those fixes prevent the common rapid-SPA loss but do not create a persisted causal sequence across documents and server-authored outcomes.
-- `Links`: `src/tracking/VisitRecorder.tsx`, `src/tracking/visitSession.ts`, `src/tracking/visitEvents.ts`, `src/server/visits/repository.ts`, `src/server/visit-events/repository.ts`, `src/server/reporting/reader.ts`, `database/migrations/0001_create_visit_ledger.sql`, `database/migrations/0004_create_visit_event_ledger.sql`, `tests/node/visits/visit-repository.test.mjs`, `tests/node/visits/visit-event-repository.test.mjs`
+- `Links`: `src/tracking/visits/VisitRecorder.tsx`, `src/tracking/visits/visitSession.ts`, `src/tracking/visits/visitEvents.ts`, `src/server/visits/repository.ts`, `src/server/visits/events/repository.ts`, `src/server/reporting/reader.ts`, `database/migrations/0001_create_visit_ledger.sql`, `database/migrations/0004_create_visit_event_ledger.sql`, `tests/node/visits/visit-repository.test.mjs`, `tests/node/visits/visit-event-repository.test.mjs`
 
 ### DEBT-40 - Analytics reporting reads need bounded pagination
 
@@ -182,7 +182,7 @@ Each active item should include enough direction that a future session can choos
 - `Dependencies`: `None`
 - `Notes`:
   - The protected Basic-auth boundary limits who can request reports but does not bound the amount of data a valid request can serialize.
-- `Links`: `api/analytics.ts`, `src/server/reporting/request.ts`, `src/server/reporting/reader.ts`, `src/server/reporting/exclusions.ts`, `src/server/reporting/enquiry-exclusions.ts`, `src/contracts/analyticsContract.ts`, `src/pages/analytics/useAnalyticsReport.ts`, `src/pages/analytics/DailyAnalyticsPage.tsx`, `src/pages/analytics/EnquiriesAnalyticsPage.tsx`, `src/pages/analytics/ExcludedAnalyticsPage.tsx`, `src/pages/analytics/VisitorJourneyPage.tsx`
+- `Links`: `api/analytics.ts`, `src/server/reporting/request.ts`, `src/server/reporting/reader.ts`, `src/server/reporting/exclusions.ts`, `src/server/reporting/enquiry-exclusions.ts`, `src/shared/reporting/reports.ts`, `src/shared/reporting/validation.ts`, `src/dashboard/analytics/reports/useAnalyticsReport.ts`, `src/dashboard/analytics/reports/DailyPage.tsx`, `src/dashboard/analytics/reports/EnquiriesPage.tsx`, `src/dashboard/analytics/reports/ExcludedPage.tsx`, `src/dashboard/analytics/journey/VisitorJourneyPage.tsx`
 
 ### DEBT-9 - Type checking does not cover tests, scripts, or most config code
 
@@ -233,7 +233,7 @@ Each active item should include enough direction that a future session can choos
 - `Dependencies`: `None`
 - `Notes`:
   - 2026-06-27: Public display email and API fallback/failure messaging were aligned to `joel@vivecounselling.com.au`; this item remains open for production environment validation and documenting the intended `ENQUIRY_TO_EMAIL` / `ENQUIRY_FROM_EMAIL` relationship.
-- `Links`: `api/enquiry.ts`, `src/data/enquiry.ts`
+- `Links`: `api/enquiry.ts`, `src/shared/enquiry/contact.ts`
 
 ### DEBT-13 - Legacy CSS layers need focused cleanup
 
@@ -405,7 +405,7 @@ Each active item should include enough direction that a future session can choos
 - `Dependencies`: `None`
 - `Notes`:
   - `NotFound` sources its title, description, heading, and robots directive from `routeMetadata.json` and uses the shared metadata hook, including robots cleanup. Public-to-not-found navigation can still retain canonical and social tags from the previous route.
-- `Links`: `src/hooks/useDocumentMetadata.ts`, `src/pages/not-found/NotFound.tsx`, `src/data/routeMetadata.json`, `scripts/build/prerender-route-metadata.mjs`, `tests/browser/public-site/routes.spec.ts`
+- `Links`: `src/app/useDocumentMetadata.ts`, `src/pages/not-found/NotFound.tsx`, `src/app/routeMetadata.json`, `scripts/build/prerender-route-metadata.mjs`, `tests/browser/public-site/routes.spec.ts`
 
 ### DEBT-29 - Route changes lack focus restoration and a skip-link baseline
 

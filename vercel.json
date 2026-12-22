@@ -8,6 +8,10 @@
   },
   "crons": [
     {
+      "path": "/api/morning-briefing",
+      "schedule": "0 23 * * *"
+    },
+    {
       "path": "/api/visit-retention",
       "schedule": "15 18 * * *"
     }

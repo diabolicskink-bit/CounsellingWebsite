@@ -1,10 +1,10 @@
 import { ArrowRight, Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { businessHours, enquiryEmail } from "../data/enquiry";
-import { getTrackedPagePath, publicRoutePaths, usesSharedChromePath } from "../data/routes";
-import { footerNavItems, navItems, socialProfileLinks } from "../data/site";
-import { formatClockTimeRange } from "../utils/timeZones";
+import { businessHours, enquiryEmail } from "../shared/enquiry/contact";
+import { getTrackedPagePath, publicRoutePaths, usesSharedChromePath } from "../app/routes";
+import { footerNavItems, navItems, socialProfileLinks } from "../app/navigation";
+import { formatClockTimeRange } from "../shared/enquiry/timeZones";
 import Button from "./Button";
 import Container from "./Container";
 import { DesktopNavigation, MobileNavigation, NavItemLink } from "./SiteNavigation";

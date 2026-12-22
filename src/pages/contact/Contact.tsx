@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import Container from "../../components/Container";
-import { businessHours, enquiryEmail, enquiryPhone } from "../../data/enquiry";
-import { getRouteMetadata } from "../../data/routeMetadata";
-import { publicRoutePaths } from "../../data/routes";
-import useDocumentMetadata from "../../hooks/useDocumentMetadata";
-import { trackPhoneLinkClicked } from "../../tracking/analytics";
-import { recordVisitEvent } from "../../tracking/visitEvents";
-import { getBusinessHoursByTimeZone, type BusinessHoursInTimeZone } from "../../utils/timeZones";
+import { businessHours, enquiryEmail, enquiryPhone } from "../../shared/enquiry/contact";
+import { getRouteMetadata } from "../../app/routeMetadata";
+import { publicRoutePaths } from "../../app/routes";
+import useDocumentMetadata from "../../app/useDocumentMetadata";
+import { trackPhoneLinkClicked } from "../../tracking/third-party/analytics";
+import { recordVisitEvent } from "../../tracking/visits/visitEvents";
+import { getBusinessHoursByTimeZone, type BusinessHoursInTimeZone } from "../../shared/enquiry/timeZones";
 import EnquiryForm from "./EnquiryForm";
 import "./contact.css";
 

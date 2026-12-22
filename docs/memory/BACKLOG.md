@@ -50,14 +50,14 @@ Statuses:
 - `Size`: `S`
 - `Status`: `Open`
 - `Classification`: `Form Flow`
-- `Source`: `Fresh site review, src/pages/contact/Contact.tsx`, `src/data/enquiry.ts`
+- `Source`: `Fresh site review, src/pages/contact/Contact.tsx`, `src/shared/enquiry/contact.ts`
 - `Visitor-Facing Goal`: Reduce uncertainty around what happens after a visitor sends a first enquiry.
 - `Current State`: The compact success state says Joel usually replies within 24 hours. The page does not publish a current availability or new-client note.
 - `Why Deferred`: The remaining availability wording depends on whether the practice owner wants to publish a changing operational status.
 - `First Useful Slice`: If a public availability note would be useful and maintainable, add one concise current-status line near the enquiry path.
 - `Implemented When`: The enquiry flow sets a clear, accurate expectation for response timing and availability without creating pressure or overpromising.
 - `Notes`: `2026-07-29`: Owner confirmed the usual 24-hour reply expectation; the success state and native response now publish it.
-- `Links`: `src/pages/contact/Contact.tsx`, `src/data/enquiry.ts`
+- `Links`: `src/pages/contact/Contact.tsx`, `src/shared/enquiry/contact.ts`
 
 ### SITE-15 - Rebate, payment, and fee-policy clarity
 
@@ -65,14 +65,14 @@ Statuses:
 - `Size`: `S`
 - `Status`: `Open`
 - `Classification`: `Content`
-- `Source`: `Fresh site review, src/pages/contact/Contact.tsx`, `src/data/routeMetadata.json`
+- `Source`: `Fresh site review, src/pages/contact/Contact.tsx`, `src/app/routeMetadata.json`
 - `Visitor-Facing Goal`: Let visitors understand the real cost and payment setup before enquiring.
 - `Current State`: The Contact page states the session fee, length, free initial consult, and no referral requirement, but it does not explicitly state Medicare/private-health rebate availability, payment method, or when payment is due.
 - `Why Deferred`: Rebate and payment wording needs owner confirmation before becoming public.
 - `First Useful Slice`: Confirm Medicare/private-health rebate policy and preferred payment wording, then add a concise Contact page note or FAQ item.
 - `Implemented When`: Fee information answers session price, length, referral, rebate, payment timing/method, and initial consult basics in one clear place.
 - `Notes`:
-- `Links`: `src/pages/contact/Contact.tsx`, `src/data/routeMetadata.json`
+- `Links`: `src/pages/contact/Contact.tsx`, `src/app/routeMetadata.json`
 
 ### SITE-16 - Initial consult flow clarity
 
@@ -80,14 +80,14 @@ Statuses:
 - `Size`: `S`
 - `Status`: `Open`
 - `Classification`: `Form Flow`
-- `Source`: `Fresh site review, src/pages/contact/Contact.tsx`, `src/data/enquiry.ts`
+- `Source`: `Fresh site review, src/pages/contact/Contact.tsx`, `src/shared/enquiry/contact.ts`
 - `Visitor-Facing Goal`: Help visitors understand the lower-commitment 15-minute consult option before choosing it in the enquiry form.
 - `Current State`: The fee card and FAQ mention a free 15-minute initial consult, and the form lets visitors request one, but the site does not explain whether it is phone or video, what it is for, what it is not, or what happens afterward.
 - `Why Deferred`: The practice owner should confirm the actual consult format and boundaries before public copy is added.
 - `First Useful Slice`: Add a brief FAQ answer or form-adjacent note explaining the consult format, purpose, and next step.
 - `Implemented When`: A visitor can choose between a full-session enquiry and a consult request without guessing what the consult involves.
 - `Notes`:
-- `Links`: `src/pages/contact/Contact.tsx`, `src/data/enquiry.ts`
+- `Links`: `src/pages/contact/Contact.tsx`, `src/shared/enquiry/contact.ts`
 
 ### SITE-17 - Practice credentials and professional-identity detail
 

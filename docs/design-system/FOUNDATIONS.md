@@ -24,7 +24,7 @@ This catalogue contains the promoted foundation contracts. For permission to use
 
 Every public-site colour comes from the palette on `:root` in `src/design-system/foundations.css`; page and component stylesheets reference these tokens instead of colour literals. A colour that is also used translucently has a channel token, `--name-rgb`, holding its space-separated red, green and blue values. Consumers write a translucent use as `rgb(var(--name-rgb) / 0.22)` and own the opacity. A channel token belongs to its colour's contract rather than being a separate colour. Near-identical colours were consolidated into this palette; add a new token only for a colour that is visibly distinct and has a real role.
 
-Outside this palette: the private dashboard owns its visual tokens under [Analytics](../guidance/ANALYTICS.md); development-only pages may use the inherited `--faint` and `--cedar-soft`; owner-notification emails keep inline literals because email clients do not support custom properties; and `src/data/routeMetadata.json` keeps literal theme and background colours for document metadata.
+Outside this palette: the private dashboard owns its visual tokens under [Analytics](../guidance/ANALYTICS.md); development-only pages may use the inherited `--faint` and `--cedar-soft`; owner-notification emails keep inline literals because email clients do not support custom properties; and `src/app/routeMetadata.json` keeps literal theme and background colours for document metadata.
 
 ### `--ink`, `--body`, `--muted`
 

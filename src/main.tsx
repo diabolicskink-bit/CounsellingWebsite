@@ -5,7 +5,7 @@ import {
   isVisitAnalyticsHostAllowed,
   visitAnalyticsEnabled,
   visitBotDetectionEnabled,
-} from "./tracking/visitAnalytics";
+} from "./tracking/visits/visitAnalytics";
 import "./styles.css";
 import "./design-system/index.css";
 

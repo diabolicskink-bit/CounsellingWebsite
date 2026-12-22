@@ -4,14 +4,14 @@ import {
   getCrossSiteBlockReason,
   getHeader,
   visitOriginPolicy,
-} from "../request-origin.ts";
-import { getJsonRequestBodyBlock } from "../request-body.ts";
+} from "../http/request-origin.ts";
+import { getJsonRequestBodyBlock } from "../http/request-body.ts";
 import {
   australianVisitRegionCodes,
   type AustralianVisitRegionCode,
   type VisitDeviceType,
   type VisitRequestEnvironment,
-} from "../../contracts/visitClientEnvironment.ts";
+} from "../../shared/visits/clientEnvironment.ts";
 
 export type VisitRequest = {
   body?: unknown;

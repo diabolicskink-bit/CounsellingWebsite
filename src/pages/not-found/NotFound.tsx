@@ -1,9 +1,9 @@
 import { ArrowRight } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import Container from "../../components/Container";
-import { notFoundMetadata } from "../../data/routeMetadata";
-import { publicRoutePaths } from "../../data/routes";
-import useDocumentMetadata from "../../hooks/useDocumentMetadata";
+import { notFoundMetadata } from "../../app/routeMetadata";
+import { publicRoutePaths } from "../../app/routes";
+import useDocumentMetadata from "../../app/useDocumentMetadata";
 import "./not-found.css";
 
 const suggestedLinks = [

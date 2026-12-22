@@ -9,33 +9,33 @@ export function requireAnalyticsScenario(scenario: "blocked" | "enabled") {
   );
 }
 
-export function isAnalyticsUrl(rawUrl: string) {
-  try {
-    const hostname = new URL(rawUrl).hostname;
-
-    return (
-      hostname === "www.googletagmanager.com"
-      || hostname === "www.google-analytics.com"
-      || hostname === "analytics.google.com"
-      || hostname === "clarity.ms"
-      || hostname.endsWith(".clarity.ms")
-    );
-  } catch {
-    return false;
-  }
+function isProvider({ hostname }: URL) {
+  return hostname === "www.googletagmanager.com"
+    || hostname === "www.google-analytics.com"
+    || hostname === "analytics.google.com"
+    || hostname === "clarity.ms"
+    || hostname.endsWith(".clarity.ms");
 }
 
-export async function stubAnalyticsRequests(page: Page) {
-  await page.route("**/*", async (route) => {
-    if (isAnalyticsUrl(route.request().url())) {
-      await route.fulfill({
-        body: "",
-        contentType: "application/javascript",
-        status: 200,
-      });
-      return;
-    }
+// Intercept even unexpected requests so a failed privacy check cannot reach a provider.
+export async function captureAnalytics(page: Page) {
+  const requests: string[] = [];
+  const visits: { path: string; landingPath: string; visitId: string; visitorId: string; pageViewId: string }[] = [];
+  const events: { eventType: string; pageViewId: string; properties: Record<string, string> }[] = [];
 
-    await route.continue();
+  await page.route(isProvider, async route => {
+    requests.push(route.request().url());
+    await route.fulfill({ body: "", contentType: "application/javascript" });
   });
+  const endpoints = ["/api/visit", "/api/visit-event", "/api/page-engagement"];
+  await page.route(url => endpoints.includes(url.pathname), async route => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    requests.push(path);
+    if (path === "/api/visit") visits.push(request.postDataJSON());
+    if (path === "/api/visit-event") events.push(request.postDataJSON());
+    await route.fulfill({ status: 204 });
+  });
+
+  return { requests, visits, events };
 }

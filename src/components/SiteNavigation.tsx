@@ -1,7 +1,7 @@
 import type { PointerEvent } from "react";
 import { Link, type LinkProps } from "react-router-dom";
-import { normalizeRoutePath } from "../data/routes";
-import type { NavItem } from "../data/site";
+import { normalizeRoutePath } from "../app/routes";
+import type { NavItem } from "../app/navigation";
 
 type NavigationProps = {
   activePath: string;

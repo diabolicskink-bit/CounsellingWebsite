@@ -1,9 +1,9 @@
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import { visitEventTypes } from "../contracts/visitEventContract";
-import { enquiryEmail } from "../data/enquiry";
-import { publicRoutePaths } from "../data/routes";
-import { recordVisitEvent } from "../tracking/visitEvents";
+import { visitEventTypes } from "../shared/visits/events";
+import { enquiryEmail } from "../shared/enquiry/contact";
+import { publicRoutePaths } from "../app/routes";
+import { recordVisitEvent } from "../tracking/visits/visitEvents";
 import Container from "./Container";
 
 const contactStartHref = `${publicRoutePaths.contact}#contact-start`;

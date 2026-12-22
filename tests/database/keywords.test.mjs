@@ -1,7 +1,7 @@
 // Runs the real query against synthetic Preview CTEs; no retained data is read or changed.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isAnalyticsReport } from "../../src/contracts/analyticsContract.ts";
+import { isAnalyticsReport } from "../../src/shared/reporting/validation.ts";
 import { readAnalytics } from "../../src/server/reporting/reader.ts";
 import { createFixtureDatabase, getPreviewSql } from "./preview.mjs";
 

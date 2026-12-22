@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
 import Container from "../../components/Container";
-import { enquiryEmail } from "../../data/enquiry";
-import { getRouteMetadata } from "../../data/routeMetadata";
-import { publicRoutePaths } from "../../data/routes";
-import useDocumentMetadata from "../../hooks/useDocumentMetadata";
+import { enquiryEmail } from "../../shared/enquiry/contact";
+import { getRouteMetadata } from "../../app/routeMetadata";
+import { publicRoutePaths } from "../../app/routes";
+import useDocumentMetadata from "../../app/useDocumentMetadata";
 import "./privacy-policy.css";
 
 const privacyPolicyMetadata = getRouteMetadata(publicRoutePaths.privacyPolicy);

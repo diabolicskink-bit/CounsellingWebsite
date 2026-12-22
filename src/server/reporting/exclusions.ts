@@ -1,8 +1,5 @@
-import {
-  isExcludedVisitorSummary,
-  type ExcludedVisitorSummary,
-  type ExcludedVisitorsReport,
-} from "../../contracts/analyticsContract.ts";
+import { isExcludedVisitorSummary } from "../../shared/reporting/validation.ts";
+import type { ExcludedVisitorSummary, ExcludedVisitorsReport } from "../../shared/reporting/reports.ts";
 import type { VisitDatabase } from "../visit-database.ts";
 import { resolveAnalyticsDatabase } from "./database.ts";
 import { positiveInteger, timestampString } from "./row-values.ts";

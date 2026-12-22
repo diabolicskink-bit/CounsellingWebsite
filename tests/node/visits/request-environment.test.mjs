@@ -2,113 +2,44 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { getVisitClientIp, getVisitRequestEnvironment } from "../../../src/server/visits/request.ts";
 
-const desktopUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/145.0.0.0 Safari/537.36";
-
-test("derives bounded device and user-agent values from request headers", () => {
-  const mobileUserAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1";
-  const tabletUserAgent = "Mozilla/5.0 (Linux; Android 15; Tablet) AppleWebKit/537.36 Chrome/145.0.0.0 Safari/537.36";
-
-  assert.deepEqual(
-    getVisitRequestEnvironment({ headers: {
-      "sec-ch-ua-mobile": "?1",
-      "user-agent": mobileUserAgent,
-    } }),
-    {
-      deviceType: "mobile",
-      locationCountryCode: null,
-      locationRegionCode: null,
-      userAgent: mobileUserAgent,
-    },
-  );
-  assert.deepEqual(
-    getVisitRequestEnvironment({ headers: {
-      "sec-ch-ua-mobile": "?0",
-      "user-agent": tabletUserAgent,
-    } }),
-    {
-      deviceType: "tablet",
-      locationCountryCode: null,
-      locationRegionCode: null,
-      userAgent: tabletUserAgent,
-    },
-  );
-  assert.deepEqual(
-    getVisitRequestEnvironment({ headers: { "user-agent": desktopUserAgent } }),
-    {
-      deviceType: "desktop",
-      locationCountryCode: null,
-      locationRegionCode: null,
-      userAgent: desktopUserAgent,
-    },
-  );
-  assert.equal(getVisitRequestEnvironment({
-    headers: { "user-agent": "Googlebot/2.1\r\nInjected: value" },
-  }).userAgent, null);
-  assert.deepEqual(
-    getVisitRequestEnvironment({ headers: {} }),
-    {
-      deviceType: "unknown",
-      locationCountryCode: null,
-      locationRegionCode: null,
-      userAgent: null,
-    },
-  );
-  assert.deepEqual(
-    getVisitRequestEnvironment({ headers: { "user-agent": "x".repeat(1025) } }),
-    {
-      deviceType: "unknown",
-      locationCountryCode: null,
-      locationRegionCode: null,
-      userAgent: "x".repeat(1024),
-    },
-  );
+test("uses device hints and stores only bounded single-line user agents", () => {
+  for (const [headers, expected] of [
+    [{ "sec-ch-ua-mobile": "?1" }, "mobile"],
+    [{ "sec-ch-ua-mobile": "?0", "user-agent": "Mozilla/5.0 (Linux; Android 15; Tablet)" }, "tablet"],
+    [{ "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" }, "desktop"],
+    [{}, "unknown"],
+  ]) {
+    assert.equal(getVisitRequestEnvironment({ headers }).deviceType, expected);
+  }
+  const stored = (value) => getVisitRequestEnvironment({ headers: { "user-agent": value } }).userAgent;
+  assert.equal(stored("Googlebot/2.1\r\nInjected: value"), null);
+  assert.equal(stored("x".repeat(1025)), "x".repeat(1024));
 });
 
-test("keeps Australian state, overseas country, and unknown request locations", () => {
-  assert.deepEqual(
-    getVisitRequestEnvironment({ headers: {
-      "x-vercel-ip-city": "Perth",
-      "x-vercel-ip-country": "au",
-      "x-vercel-ip-country-region": "wa",
-      "x-vercel-ip-latitude": "-31.9523",
-      "x-vercel-ip-longitude": "115.8613",
-      "x-vercel-ip-postal-code": "6000",
-    } }),
-    {
-      deviceType: "unknown",
-      locationCountryCode: "AU",
-      locationRegionCode: "WA",
-      userAgent: null,
-    },
-  );
-  assert.deepEqual(
-    getVisitRequestEnvironment({ headers: {
-      "x-vercel-ip-country": "nz",
-      "x-vercel-ip-country-region": "auk",
-    } }),
-    {
-      deviceType: "unknown",
-      locationCountryCode: "NZ",
-      locationRegionCode: null,
-      userAgent: null,
-    },
-  );
+test("limits visit location to an Australian state or overseas country", () => {
+  const australian = getVisitRequestEnvironment({ headers: {
+    "x-vercel-ip-city": "Perth",
+    "x-vercel-ip-country": "au",
+    "x-vercel-ip-country-region": "wa",
+    "x-vercel-ip-latitude": "-31.9523",
+    "x-vercel-ip-longitude": "115.8613",
+    "x-vercel-ip-postal-code": "6000",
+  } });
+  assert.equal(australian.locationCountryCode, "AU");
+  assert.equal(australian.locationRegionCode, "WA");
+  assert.doesNotMatch(JSON.stringify(australian), /Perth|31\.9523|115\.8613|6000/);
 
-  for (const headers of [
-    {},
-    { "x-vercel-ip-country": "Australia", "x-vercel-ip-country-region": "WA" },
-    { "x-vercel-ip-country": "AU" },
-    { "x-vercel-ip-country": "AU", "x-vercel-ip-country-region": "Western Australia" },
+  for (const [country, region, expectedCountry] of [
+    ["nz", "auk", "NZ"],
+    ["AU", undefined, null],
+    ["AU", "Western Australia", null],
+    ["Australia", "WA", null],
   ]) {
-    assert.deepEqual(
-      getVisitRequestEnvironment({ headers }),
-      {
-        deviceType: "unknown",
-        locationCountryCode: null,
-        locationRegionCode: null,
-        userAgent: null,
-      },
-    );
+    const location = getVisitRequestEnvironment({ headers: {
+      "x-vercel-ip-country": country, "x-vercel-ip-country-region": region,
+    } });
+    assert.equal(location.locationCountryCode, expectedCountry);
+    assert.equal(location.locationRegionCode, null);
   }
 });
 

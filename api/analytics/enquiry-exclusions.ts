@@ -1,18 +1,15 @@
 import type {
   AnalyticsEnquiryExclusionsApiResponse,
   AnalyticsEnquiryExclusionUpdateApiResponse,
-} from "../../src/contracts/analyticsContract.ts";
+} from "../../src/shared/reporting/reports.ts";
 import { AnalyticsDataUnavailableError } from "../../src/server/reporting/database.ts";
 import {
   readExcludedEnquiries,
   setEnquiryExclusion,
   UnknownAnalyticsEnquiryError,
 } from "../../src/server/reporting/enquiry-exclusions.ts";
-import {
-  parseExclusionUpdate,
-  type AnalyticsExclusionRequest,
-  type AnalyticsResponse,
-} from "../../src/server/reporting/request.ts";
+import { parseExclusionUpdate, type AnalyticsExclusionRequest } from "../../src/server/reporting/request.ts";
+import type { AnalyticsResponse } from "../../src/server/http/analytics.ts";
 
 function sendFailure(response: AnalyticsResponse, status: number) {
   return response.status(status).json({ error: "Analytics enquiry exclusions are unavailable." });

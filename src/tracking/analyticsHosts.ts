@@ -1,4 +1,4 @@
-import { siteMetadata } from "../data/routeMetadata";
+import { siteMetadata } from "../app/routeMetadata";
 import { isHostnameAllowed, normalizeHostname } from "./hostnameAllowlist";
 
 function getDefaultAllowedHostnames() {

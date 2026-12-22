@@ -3,7 +3,7 @@ import {
   enquiryFailureContent,
   enquiryFailureMessage,
   enquirySuccessContent,
-} from "../../data/enquiry.ts";
+} from "../../shared/enquiry/contact.ts";
 import { escapeHtml } from "./html.ts";
 import type { ResponseMode } from "./request.ts";
 
