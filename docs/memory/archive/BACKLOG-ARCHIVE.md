@@ -4,7 +4,7 @@ This file preserves implemented and superseded `SITE-*` items moved out of the [
 
 ### SITE-19 - Kink language table cell colour distinction
 
-Superseded on 2026-12-22. The replacement Kink and BDSM page sets its kink vocabulary as two large rows of type beneath the hero rather than colour-coded cell groups, so there is no cell colour distinction left to fix.
+Superseded on 2026-12-22. The replacement Kink and BDSM page has no language table or colour-coded cell groups, so there is no cell colour distinction left to fix.
 
 ### SITE-11 - Website privacy and counselling-boundaries note
 

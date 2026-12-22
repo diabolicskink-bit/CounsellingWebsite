@@ -16,8 +16,10 @@ type TitledText = {
   body: string;
 };
 
-type Commitment = TitledText & {
-  heard: string;
+/** A run of the example sentence; an edited run shows what was said instead of the real words. */
+type ExampleRun = {
+  text: string;
+  editedTo?: string;
 };
 
 type BringCard = {
@@ -60,11 +62,6 @@ const readingLinks: ReadingLink[] = [
   },
 ];
 
-const vocabulary = [
-  ["D/s", "Bondage", "Rope", "Impact", "Sensation", "Masochism", "Sadism", "Fetish"],
-  ["Primal", "Pet play", "Service", "Humiliation", "Degradation", "CNC", "Objectification", "High protocol"],
-];
-
 const pageContent = {
   hero: {
     eyebrow: "Kink and BDSM-aware counselling and therapy",
@@ -73,10 +70,6 @@ const pageContent = {
         Regular therapy for <em>kinky people.</em>
       </>
     ),
-  },
-  vocabulary: {
-    heading: "No translation needed",
-    rows: vocabulary,
   },
   introduction: {
     heading: "From inside the community.",
@@ -95,39 +88,22 @@ const pageContent = {
   },
   regular: {
     heading: "What “regular therapy” means.",
-    introduction: "Some things kinky people can run into in therapy, and what happens here instead.",
-    commitments: [
-      {
-        heard: "So, is that why you’re here?",
-        title: "Come for whatever brings you.",
-        body:
-          "Anxiety, grief, burnout, family, work or a relationship. Kink often isn’t the reason people look for counselling, and you can get help with something else without leaving part of your life at the door.",
-      },
-      {
-        heard: "Do you think this goes back to something in your childhood?",
-        title: "Kink won’t be treated as the cause.",
-        body:
-          "I won’t go looking for kink behind your anxiety, assume it comes from trauma or suggest you give it up. If it turns out to be relevant, we’ll work that out together.",
-      },
-      {
-        heard: "Tell me more about that. What exactly happens?",
-        title: "It won’t take over the session.",
-        body:
-          "Kink comes up when it matters to what you’re working on, not out of curiosity. The focus stays where you want it.",
-      },
-      {
-        heard: "I can’t really help unless you tell me everything.",
-        title: "You decide what to share, and when.",
-        body:
-          "You can mention it in your first message, months in, or not at all if it isn’t relevant. Telling me more is never the goal in itself.",
-      },
-      {
-        heard: "Oh, I know all about that.",
-        title: "I’ll still ask what it means to you.",
-        body:
-          "Knowing the words doesn’t mean I know your experience. A collar, a protocol or a dynamic can mean very different things to different people, so I’ll ask rather than assume.",
-      },
-    ] satisfies Commitment[],
+    lead:
+      "You might be anxious, worn out or grieving. A relationship might be ending, work might be grinding you down, or you keep ending up in the same place without knowing why. Kinky people deal with the same things as everyone else, and that’s often what brings them to therapy.",
+    editing:
+      "What can make it harder is the editing. Maybe you’ve turned your Dom into “my partner” for a therapist, called a play party “a night out”, or left out the part of your week that actually mattered. It’s tiring to keep up, and it means you only ever get help with part of your life.",
+    turn: "You don’t need to do that here.",
+    close:
+      "Your relationships, your community and the things you enjoy can simply be part of the conversation, in your own words. And if kink has nothing to do with what’s going on, I won’t go looking for it.",
+    example: {
+      label: "The edited version",
+      runs: [
+        { text: "My Dom", editedTo: "My partner" },
+        { text: " and I argued after " },
+        { text: "a play party", editedTo: "a night out" },
+        { text: ", and I haven’t slept properly since." },
+      ] satisfies ExampleRun[],
+    },
   },
   bring: {
     heading: "What you can bring",
@@ -246,33 +222,11 @@ const pageContent = {
 
 export default function KinkBdsmCounselling() {
   useDocumentMetadata(pageMetadata.title, pageMetadata.description);
-  const { hero, vocabulary: language, introduction, regular, bring, questions } = pageContent;
+  const { hero, introduction, regular, bring, questions } = pageContent;
 
   return (
     <main className="site-page kink-page">
       <SpecialistCounsellingHero eyebrow={hero.eyebrow} title={hero.title} />
-
-      <section className="kink-page__vocabulary" aria-labelledby="kink-vocabulary-heading">
-        <Container>
-          <h2 className="kink-page__vocabulary-title" id="kink-vocabulary-heading">{language.heading}</h2>
-          <ul className="kink-page__sr-only">
-            {language.rows.flat().map((term) => (
-              <li key={term}>{term}</li>
-            ))}
-          </ul>
-        </Container>
-
-        {/* The visible rows repeat each list so the scroll-linked drift never runs out of words. */}
-        <div className="kink-page__vocabulary-rows" aria-hidden="true">
-          {language.rows.map((row, rowIndex) => (
-            <div className="kink-page__vocabulary-row" key={row[0]}>
-              {[...row, ...row, ...row].map((term, termIndex) => (
-                <span key={`${rowIndex}-${termIndex}`}>{term}</span>
-              ))}
-            </div>
-          ))}
-        </div>
-      </section>
 
       <section className="site-section-warm" aria-labelledby="kink-introduction-heading">
         <Container className="kink-page__introduction">
@@ -301,29 +255,33 @@ export default function KinkBdsmCounselling() {
         </Container>
       </section>
 
-      <section className="specialist-section-dark" aria-labelledby="kink-regular-heading">
-        <Container>
-          <div className="kink-page__regular-header">
-            <h2 className="specialist-title kink-page__regular-title" id="kink-regular-heading">
-              {regular.heading}
-            </h2>
-            <p className="site-reading">{regular.introduction}</p>
-          </div>
+      <section className="specialist-section-sage" aria-labelledby="kink-regular-heading">
+        <Container className="kink-page__regular-layout">
+          <h2 className="specialist-title kink-page__regular-title" id="kink-regular-heading">
+            {regular.heading}
+          </h2>
+          <p className="kink-page__standfirst kink-page__regular-lead">{regular.lead}</p>
+          <p className="kink-page__regular-text kink-page__regular-editing">{regular.editing}</p>
 
-          <ul className="kink-page__contrasts">
-            {regular.commitments.map((commitment) => (
-              <li key={commitment.title}>
-                <p className="kink-page__heard">
-                  <span className="kink-page__sr-only">Instead of hearing </span>
-                  <s>“{commitment.heard}”</s>
-                </p>
-                <div className="kink-page__instead">
-                  <h3>{commitment.title}</h3>
-                  <p className="site-reading">{commitment.body}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
+          {/* Illustrates the paragraph beside it: the real words struck out, the euphemisms written in. */}
+          <figure className="kink-page__example" aria-hidden="true">
+            <figcaption className="kink-page__example-label">{regular.example.label}</figcaption>
+            <p className="kink-page__example-sentence">
+              {regular.example.runs.map((run) =>
+                run.editedTo ? (
+                  <span className="kink-page__edit" key={run.text}>
+                    <span className="kink-page__edit-original">{run.text}</span>
+                    <span className="kink-page__edit-replacement">{run.editedTo}</span>
+                  </span>
+                ) : (
+                  <span key={run.text}>{run.text}</span>
+                ),
+              )}
+            </p>
+          </figure>
+
+          <p className="kink-page__regular-turn">{regular.turn}</p>
+          <p className="kink-page__regular-text kink-page__regular-close">{regular.close}</p>
         </Container>
       </section>
 
@@ -370,7 +328,7 @@ export default function KinkBdsmCounselling() {
         </Container>
       </section>
 
-      <section className="site-section-warm" aria-labelledby="kink-questions-heading">
+      <section className="specialist-section-sage" aria-labelledby="kink-questions-heading">
         <Container className="kink-page__questions">
           <h2 className="specialist-title kink-page__questions-title" id="kink-questions-heading">
             {questions.heading}

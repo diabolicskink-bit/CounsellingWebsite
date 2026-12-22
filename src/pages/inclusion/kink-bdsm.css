@@ -2,114 +2,6 @@
   background: var(--section-warm);
 }
 
-.kink-page__sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  margin: -1px;
-  padding: 0;
-  border: 0;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-/* No translation needed: two rows of the vocabulary, drifting in opposite directions on scroll. */
-
-.kink-page__vocabulary {
-  overflow: clip;
-  padding: 34px 0 40px;
-  border-bottom: 1px solid var(--line);
-  background:
-    radial-gradient(circle at 12% 0%, rgb(var(--chalk-rgb) / 0.5), transparent 32%),
-    var(--section-sage);
-}
-
-.kink-page .kink-page__vocabulary-title {
-  font-family: var(--font-sans);
-  font-size: var(--type-label);
-  font-weight: 760;
-  letter-spacing: 0.065em;
-  line-height: 1.35;
-  text-transform: uppercase;
-}
-
-.kink-page__vocabulary-rows {
-  display: grid;
-  gap: 2px;
-  margin-top: 18px;
-}
-
-.kink-page__vocabulary-row {
-  display: flex;
-  width: max-content;
-  font-family: var(--font-serif);
-  font-size: clamp(2.5rem, 5.6vw, 4.6rem);
-  font-weight: 500;
-  letter-spacing: -0.03em;
-  line-height: 1.08;
-  white-space: nowrap;
-}
-
-.kink-page__vocabulary-row span {
-  display: inline-flex;
-  align-items: center;
-  color: var(--cedar-dark);
-}
-
-.kink-page__vocabulary-row span::after {
-  width: 0.16em;
-  height: 0.16em;
-  margin: 0 0.42em;
-  border-radius: 50%;
-  background: rgb(var(--cedar-rgb) / 0.4);
-  content: "";
-}
-
-/* The second row is outlined so the two lines read as one woven texture. */
-.kink-page__vocabulary-row + .kink-page__vocabulary-row {
-  transform: translateX(-18%);
-}
-
-.kink-page__vocabulary-row + .kink-page__vocabulary-row span {
-  color: transparent;
-  -webkit-text-stroke: 1px rgb(var(--cedar-rgb) / 0.62);
-}
-
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .kink-page__vocabulary-row {
-      animation: kink-vocabulary-drift linear both;
-      animation-range: cover;
-      animation-timeline: view();
-    }
-
-    .kink-page__vocabulary-row + .kink-page__vocabulary-row {
-      animation-name: kink-vocabulary-drift-back;
-    }
-  }
-}
-
-@keyframes kink-vocabulary-drift {
-  from {
-    transform: translateX(4%);
-  }
-
-  to {
-    transform: translateX(-16%);
-  }
-}
-
-@keyframes kink-vocabulary-drift-back {
-  from {
-    transform: translateX(-26%);
-  }
-
-  to {
-    transform: translateX(-6%);
-  }
-}
-
 /* Introduction: the portrait beside a first-person opening. */
 
 .kink-page__introduction {
@@ -171,95 +63,129 @@
   text-wrap: pretty;
 }
 
-/* What regular therapy means: each line a client might hear, struck out, beside what happens instead. */
+/* What regular therapy means: spoken to the reader on sage, with an edited sentence beside the editing. */
 
-.kink-page__regular-header {
+.kink-page__regular-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
-  gap: clamp(48px, 6vw, 96px);
-  align-items: end;
+  grid-template-areas:
+    "title lead"
+    "example editing"
+    "example turn"
+    "example close";
+  grid-template-columns: minmax(300px, 0.82fr) minmax(0, 1.18fr);
+  grid-template-rows: auto auto auto 1fr;
+  gap: 26px clamp(64px, 8vw, 120px);
 }
 
 .kink-page__regular-title {
-  max-width: 13ch;
+  grid-area: title;
+  max-width: 10ch;
 }
 
-.kink-page .kink-page__regular-header p {
-  max-width: 40ch;
-  color: rgb(var(--mist-rgb) / 0.86);
-  text-wrap: pretty;
+/* Type comes from the shared standfirst; this only places the paragraph. */
+.kink-page .kink-page__regular-lead {
+  grid-area: lead;
+  padding-top: 6px;
 }
 
-.kink-page__contrasts {
-  display: grid;
-  margin: clamp(38px, 4.5vw, 56px) 0 0;
-  padding: 0;
-  border-top: 1px solid var(--section-dark-rule);
-  list-style: none;
-}
-
-.kink-page__contrasts > li {
-  display: grid;
-  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
-  gap: clamp(48px, 6vw, 96px);
-  align-items: center;
-  padding: 30px 0 32px;
-  border-bottom: 1px solid var(--section-dark-rule);
-}
-
-.kink-page .kink-page__heard {
-  color: rgb(var(--mist-rgb) / 0.58);
+/* Measures are set on the paragraphs so they follow each paragraph's own type size. */
+.kink-page .kink-page__regular-text {
+  max-width: 46ch;
+  color: var(--body);
   font-family: var(--font-serif);
-  font-size: clamp(1.45rem, 2.5vw, 2.2rem);
-  font-style: italic;
-  letter-spacing: -0.015em;
-  line-height: 1.2;
-  text-wrap: balance;
-}
-
-.kink-page__heard s {
-  text-decoration-color: var(--earth-tan);
-  text-decoration-line: line-through;
-  text-decoration-thickness: 2px;
-}
-
-.kink-page__instead {
-  display: grid;
-  gap: 8px;
-}
-
-.kink-page .kink-page__instead h3 {
-  color: var(--chalk);
-  font-size: clamp(1.3rem, 1.7vw, 1.52rem);
-  letter-spacing: -0.015em;
-  line-height: 1.15;
-}
-
-.kink-page .kink-page__instead p {
-  max-width: 48ch;
-  color: rgb(var(--mist-rgb) / 0.86);
+  font-size: clamp(1.22rem, 1.6vw, 1.42rem);
+  line-height: 1.45;
   text-wrap: pretty;
 }
 
-/* The strike draws in as each line scrolls into view, where scroll timelines are supported. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .kink-page__heard s {
-      animation: kink-strike linear both;
-      animation-range: entry 30% cover 45%;
-      animation-timeline: view();
-    }
-  }
+.kink-page__regular-editing {
+  grid-area: editing;
 }
 
-@keyframes kink-strike {
-  from {
-    text-decoration-color: transparent;
-  }
+.kink-page__regular-close {
+  grid-area: close;
+}
 
-  to {
-    text-decoration-color: var(--earth-tan);
-  }
+/* The turn of the section: its own beat, set apart by a rule. */
+.kink-page .kink-page__regular-turn {
+  grid-area: turn;
+  max-width: 24ch;
+  margin-top: 10px;
+  padding-top: 26px;
+  border-top: 1px solid rgb(var(--cedar-rgb) / 0.34);
+  color: var(--cedar-dark);
+  font-family: var(--font-serif);
+  font-size: clamp(1.75rem, 2.9vw, 2.45rem);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+}
+
+/* A slip of paper holding the sentence someone might tell a therapist, edited in place. */
+.kink-page__example {
+  grid-area: example;
+  align-self: start;
+  max-width: 430px;
+  margin: 18px 0 0;
+  padding: 22px 28px 26px;
+  background: var(--paper);
+  box-shadow:
+    0 24px 48px rgb(var(--cedar-dark-rgb) / 0.18),
+    0 5px 12px rgb(var(--cedar-dark-rgb) / 0.12);
+  transform: rotate(-1.5deg);
+}
+
+.kink-page__example-label {
+  margin-bottom: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: var(--type-caption);
+  font-weight: 760;
+  letter-spacing: 0.065em;
+  line-height: 1.35;
+  text-transform: uppercase;
+}
+
+.kink-page .kink-page__example-sentence {
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: clamp(1.24rem, 1.55vw, 1.4rem);
+  line-height: 2.2;
+}
+
+.kink-page__edit {
+  position: relative;
+  display: inline-block;
+}
+
+.kink-page__edit-original {
+  position: relative;
+  color: rgb(var(--ink-rgb) / 0.5);
+}
+
+.kink-page__edit-original::after {
+  position: absolute;
+  top: 54%;
+  right: -3px;
+  left: -3px;
+  height: 2px;
+  background: var(--cedar);
+  content: "";
+  transform-origin: right center;
+}
+
+/* The euphemism, written in above the struck words like a proofreading correction. */
+.kink-page__edit-replacement {
+  position: absolute;
+  top: 0.02em;
+  left: 0.1em;
+  color: var(--cedar);
+  font-size: 0.68em;
+  font-style: italic;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 /* What you can bring: a deck of cards that stack as you scroll, deepening towards harm. */
@@ -592,7 +518,6 @@
     align-items: start;
   }
 
-  .kink-page__regular-header,
   .kink-page__bring-header {
     grid-template-columns: minmax(0, 1fr);
     gap: 20px;
@@ -603,14 +528,25 @@
     max-width: 14ch;
   }
 
-  .kink-page__contrasts > li {
+  .kink-page__regular-layout {
+    grid-template-areas:
+      "title"
+      "lead"
+      "editing"
+      "example"
+      "turn"
+      "close";
     grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
-    padding: 26px 0 28px;
+    grid-template-rows: none;
+    row-gap: 24px;
   }
 
-  .kink-page .kink-page__heard {
-    font-size: clamp(1.35rem, 3.4vw, 1.7rem);
+  .kink-page .kink-page__regular-lead {
+    padding-top: 0;
+  }
+
+  .kink-page__example {
+    margin: 12px 0 14px 4px;
   }
 
   .kink-page__card-surface {
@@ -646,10 +582,6 @@
 }
 
 @media (max-width: 700px) {
-  .kink-page__vocabulary {
-    padding: 28px 0 32px;
-  }
-
   .kink-page__introduction {
     grid-template-columns: minmax(0, 1fr);
     gap: 36px;
@@ -666,6 +598,14 @@
   .kink-page__regular-title,
   .kink-page__bring-title {
     max-width: 13ch;
+  }
+
+  .kink-page__example {
+    padding: 20px 20px 24px;
+  }
+
+  .kink-page .kink-page__example-sentence {
+    font-size: 1.18rem;
   }
 
   .kink-page__deck {
