@@ -127,19 +127,26 @@
     },
     "/inclusive-counselling": {
       "title": "Kink, ENM and LGBTQIA+ Inclusive Counselling | Vive Counselling",
-      "description": "Online counselling across Australia with an understanding of kink, ENM and LGBTQIA+ lives. You can talk openly about your mental health and relationships."
+      "description": "Online counselling across Australia with an understanding of kink, ENM and LGBTQIA+ lives. You can talk openly about your mental health and relationships.",
+      "breadcrumbName": "Inclusive counselling"
     },
     "/kink-bdsm-counselling": {
       "title": "Kink-Aware & BDSM Counselling Online | Vive Counselling",
-      "description": "Regular therapy for kinky people: online kink-aware counselling across Australia with a counsellor who is part of Perth's kink community."
+      "description": "Regular therapy for kinky people: online kink-aware counselling across Australia with a counsellor who is part of Perth's kink community.",
+      "breadcrumbName": "Kink & BDSM-aware counselling",
+      "breadcrumbParent": "/inclusive-counselling"
     },
     "/polyamory-enm-counselling": {
       "title": "Polyamory & Open Relationship Counselling | Vive Counselling",
-      "description": "Online counselling for polyamory and ENM across Australia. Support with jealousy, agreements and change, without assuming monogamy is the answer."
+      "description": "Online counselling for polyamory and ENM across Australia. Support with jealousy, agreements and change, without assuming monogamy is the answer.",
+      "breadcrumbName": "ENM & polyamory counselling",
+      "breadcrumbParent": "/inclusive-counselling"
     },
     "/lgbtqia-affirming-counselling": {
       "title": "LGBTQIA+ Affirming Counselling | Vive Counselling",
-      "description": "LGBTQIA+ affirming online counselling across Australia. Talk about anxiety, relationships, sexuality or gender without having to justify who you are."
+      "description": "LGBTQIA+ affirming online counselling across Australia. Talk about anxiety, relationships, sexuality or gender without having to justify who you are.",
+      "breadcrumbName": "LGBTQIA+ affirming counselling",
+      "breadcrumbParent": "/inclusive-counselling"
     },
     "/articles": {
       "title": "Psychology and Counselling Articles | Vive Counselling",
@@ -154,7 +161,8 @@
       "title": "Crisis Support Numbers in Australia | Vive Counselling",
       "description": "Call 000 for immediate danger. Find 24/7 Australian crisis lines and state or territory urgent mental health services, with official contact details.",
       "lastModified": "2026-08-31",
-      "lastReviewed": "2026-08-31"
+      "lastReviewed": "2026-08-31",
+      "breadcrumbName": "Crisis support"
     },
     "/privacy-policy": {
       "title": "Privacy Policy | Vive Counselling",

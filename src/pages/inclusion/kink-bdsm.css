@@ -428,8 +428,10 @@
   line-height: 1.15;
 }
 
+/* Sits at the top of its row so opening answers in the taller question list doesn't stretch it. */
 .kink-page__reading-list {
   display: grid;
+  align-self: start;
   margin: 0;
   padding: 0;
   border-top: 1px solid var(--line);

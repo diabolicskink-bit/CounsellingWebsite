@@ -125,6 +125,51 @@ function createServiceNode({
   };
 }
 
+function createBreadcrumbListNode(id, name, crumbs) {
+  return {
+    "@type": "BreadcrumbList",
+    "@id": id,
+    name,
+    itemListElement: crumbs.map((crumb, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: crumb.name,
+      ...(crumb.url ? { item: crumb.url } : {}),
+    })),
+  };
+}
+
+// Builds Home › …parents › page from each route's breadcrumbName and breadcrumbParent.
+function getRouteBreadcrumbs(routePath, routes, siteOrigin) {
+  const crumbs = [];
+  const visitedPaths = new Set();
+
+  for (let path = routePath; path; path = routes[path].breadcrumbParent) {
+    if (visitedPaths.has(path)) {
+      throw new Error(`Breadcrumb parents form a loop at ${path}`);
+    }
+
+    if (!routes[path]?.breadcrumbName) {
+      throw new Error(`Route is missing breadcrumbName: ${path}`);
+    }
+
+    visitedPaths.add(path);
+    crumbs.unshift({ name: routes[path].breadcrumbName, url: getAbsoluteUrl(siteOrigin, path) });
+  }
+
+  return [{ name: "Home", url: getAbsoluteUrl(siteOrigin, "/") }, ...crumbs];
+}
+
+function createRouteBreadcrumbListNode(routePath, routes, siteOrigin) {
+  const pageUrl = getAbsoluteUrl(siteOrigin, routePath);
+
+  return createBreadcrumbListNode(
+    `${pageUrl}#breadcrumb`,
+    `${routes[routePath].breadcrumbName} breadcrumb trail`,
+    getRouteBreadcrumbs(routePath, routes, siteOrigin),
+  );
+}
+
 function renderStructuredDataTag(structuredData) {
   return `<script type="application/ld+json">${escapeJsonForHtml(JSON.stringify(structuredData))}</script>`;
 }
@@ -207,6 +252,7 @@ function renderProfileStructuredData(routeMetadata, siteMetadata, siteOrigin) {
 function renderSpecialistServiceStructuredData(
   routePath,
   routeMetadata,
+  routes,
   siteMetadata,
   siteOrigin,
 ) {
@@ -221,6 +267,7 @@ function renderSpecialistServiceStructuredData(
   const pageUrl = getAbsoluteUrl(siteOrigin, routePath);
   const pageId = `${pageUrl}#webpage`;
   const specialistServiceId = `${pageUrl}#service`;
+  const breadcrumbList = createRouteBreadcrumbListNode(routePath, routes, siteOrigin);
 
   return renderStructuredDataTag({
     "@context": "https://schema.org",
@@ -233,6 +280,7 @@ function renderSpecialistServiceStructuredData(
         description: routeMetadata.description,
         isPartOf: { "@id": ids.websiteId },
         mainEntity: { "@id": specialistServiceId },
+        breadcrumb: { "@id": breadcrumbList["@id"] },
       },
       createServiceNode({
         description: routeMetadata.description,
@@ -246,15 +294,40 @@ function renderSpecialistServiceStructuredData(
         siteOrigin,
         url: pageUrl,
       }),
+      breadcrumbList,
     ],
   });
 }
 
-function renderCrisisSupportStructuredData(routeMetadata, siteMetadata, siteOrigin) {
+// A plain page whose structured data describes its place in the site, such as the Inclusion hub.
+function renderWebPageStructuredData(routePath, routeMetadata, routes, siteMetadata, siteOrigin) {
   const ids = createStructuredDataIds(siteMetadata, siteOrigin);
-  const pageUrl = getAbsoluteUrl(siteOrigin, "/crisis-support");
+  const pageUrl = getAbsoluteUrl(siteOrigin, routePath);
+  const breadcrumbList = createRouteBreadcrumbListNode(routePath, routes, siteOrigin);
+
+  return renderStructuredDataTag({
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": `${pageUrl}#webpage`,
+        url: pageUrl,
+        name: routeMetadata.title,
+        description: routeMetadata.description,
+        isPartOf: { "@id": ids.websiteId },
+        breadcrumb: { "@id": breadcrumbList["@id"] },
+      },
+      breadcrumbList,
+    ],
+  });
+}
+
+function renderCrisisSupportStructuredData(routeMetadata, routes, siteMetadata, siteOrigin) {
+  const routePath = "/crisis-support";
+  const ids = createStructuredDataIds(siteMetadata, siteOrigin);
+  const pageUrl = getAbsoluteUrl(siteOrigin, routePath);
   const pageId = `${pageUrl}#webpage`;
-  const breadcrumbId = `${pageUrl}#breadcrumb`;
+  const breadcrumbList = createRouteBreadcrumbListNode(routePath, routes, siteOrigin);
 
   return renderStructuredDataTag({
     "@context": "https://schema.org",
@@ -277,27 +350,9 @@ function renderCrisisSupportStructuredData(routeMetadata, siteMetadata, siteOrig
         isPartOf: { "@id": ids.websiteId },
         author: { "@id": ids.organizationId },
         publisher: { "@id": ids.organizationId },
-        breadcrumb: { "@id": breadcrumbId },
+        breadcrumb: { "@id": breadcrumbList["@id"] },
       },
-      {
-        "@type": "BreadcrumbList",
-        "@id": breadcrumbId,
-        name: "Crisis support breadcrumb trail",
-        itemListElement: [
-          {
-            "@type": "ListItem",
-            position: 1,
-            name: "Home",
-            item: ids.homepageUrl,
-          },
-          {
-            "@type": "ListItem",
-            position: 2,
-            name: "Crisis support",
-            item: pageUrl,
-          },
-        ],
-      },
+      breadcrumbList,
     ],
   });
 }
@@ -370,24 +425,10 @@ function renderArticleStructuredData(routePath, routeMetadata, siteMetadata, sit
         image: getAssetUrl(siteOrigin, siteMetadata.socialImage),
         mainEntityOfPage: { "@id": pageId },
       },
-      {
-        "@type": "BreadcrumbList",
-        "@id": breadcrumbId,
-        name: `${articleTitle} breadcrumb trail`,
-        itemListElement: [
-          {
-            "@type": "ListItem",
-            position: 1,
-            name: "Articles",
-            item: getAbsoluteUrl(siteOrigin, "/articles"),
-          },
-          {
-            "@type": "ListItem",
-            position: 2,
-            name: articleTitle,
-          },
-        ],
-      },
+      createBreadcrumbListNode(breadcrumbId, `${articleTitle} breadcrumb trail`, [
+        { name: "Articles", url: getAbsoluteUrl(siteOrigin, "/articles") },
+        { name: articleTitle },
+      ]),
     ],
   });
 }
@@ -395,6 +436,7 @@ function renderArticleStructuredData(routePath, routeMetadata, siteMetadata, sit
 export function renderRouteStructuredDataTag({
   routeMetadata,
   routePath,
+  routes,
   siteMetadata,
   siteOrigin,
   structuredDataType,
@@ -406,15 +448,18 @@ export function renderRouteStructuredDataTag({
       return renderHomeStructuredData(siteMetadata, siteOrigin);
     case "profile":
       return renderProfileStructuredData(routeMetadata, siteMetadata, siteOrigin);
+    case "web-page":
+      return renderWebPageStructuredData(routePath, routeMetadata, routes, siteMetadata, siteOrigin);
     case "specialist-service":
       return renderSpecialistServiceStructuredData(
         routePath,
         routeMetadata,
+        routes,
         siteMetadata,
         siteOrigin,
       );
     case "crisis-support":
-      return renderCrisisSupportStructuredData(routeMetadata, siteMetadata, siteOrigin);
+      return renderCrisisSupportStructuredData(routeMetadata, routes, siteMetadata, siteOrigin);
     case "collection":
       return renderCollectionStructuredData(routePath, routeMetadata, siteMetadata, siteOrigin);
     case "article":

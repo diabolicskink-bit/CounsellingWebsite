@@ -57,7 +57,7 @@ Use the relevant combination of metadata source, generated HTML, served route re
   - **Data:** `1200x630`; `Vive Counselling social preview card featuring Joel Griffiths.`
 
 - `Partial` Structured data is valid in shape and aligned with confirmed public claims.
-  - **Data:** Home emits linked `WebSite`, `Organization`, `Person`, and `Service` entities; Working with Joel emits `ProfilePage` and the credential-bearing `Person`; each specialist route emits `WebPage` and a route-specific `Service`; Crisis Support emits `MedicalWebPage` with visible review, modification, author and publisher details plus `BreadcrumbList`; Inclusion, Kink/BDSM, and Contact/Fees also emit their visible `FAQPage` data.
+  - **Data:** Home emits linked `WebSite`, `Organization`, `Person`, and `Service` entities; Working with Joel emits `ProfilePage` and the credential-bearing `Person`; Inclusion emits `WebPage` with a `BreadcrumbList`; each specialist route emits `WebPage`, a route-specific `Service` and a `BreadcrumbList` beneath Inclusion; Crisis Support emits `MedicalWebPage` with visible review, modification, author and publisher details plus `BreadcrumbList`; articles emit an Articles `BreadcrumbList`. No route emits `FAQPage` data.
   - **Note:** A private or inferred address and address-dependent `LocalBusiness` data remain intentionally absent. Add the approved Google Business Profile to `Organization.sameAs` only when its exact public URL is confirmed.
 
 - `Partial` Hydrated client-side navigation keeps the complete runtime head aligned with the current route.
@@ -169,7 +169,7 @@ Use the relevant combination of metadata source, generated HTML, served route re
   - **Data:** `https://vivecounselling.com.au/og-vive-counselling.png`; `Vive Counselling social preview card featuring Joel Griffiths.`
 
 - `Not checked` Structured data is valid and aligned with visible page content.
-  - **Data:** `FAQPage` generated from the visible Inclusion questions.
+  - **Data:** `WebPage` with a `BreadcrumbList`: `Home › Inclusive counselling`.
 
 - `Not checked` Generated initial HTML/head metadata matches expected route metadata.
 
@@ -206,8 +206,8 @@ Use the relevant combination of metadata source, generated HTML, served route re
 - `Not checked` The configured social image and alt metadata are appropriate for the route.
   - **Data:** `https://vivecounselling.com.au/og-vive-counselling.png`; `Vive Counselling social preview card featuring Joel Griffiths.`
 
-- `Not checked` Structured data is valid and aligned with current public claims and visible questions.
-  - **Data:** `WebPage` whose `mainEntity` is the route-specific kink- and BDSM-aware `Service`, plus `FAQPage` generated from visible questions.
+- `Not checked` Structured data is valid and aligned with current public claims.
+  - **Data:** `WebPage` whose `mainEntity` is the route-specific kink- and BDSM-aware `Service`, with a `BreadcrumbList`: `Home › Inclusive counselling › Kink & BDSM-aware counselling`.
 
 - `Not checked` Generated initial HTML/head metadata matches expected route metadata.
 
@@ -245,7 +245,7 @@ Use the relevant combination of metadata source, generated HTML, served route re
   - **Data:** `https://vivecounselling.com.au/og-vive-counselling.png`; `Vive Counselling social preview card featuring Joel Griffiths.`
 
 - `Not checked` Structured data is valid and aligned with current public claims.
-  - **Data:** `WebPage` whose `mainEntity` is the route-specific polyamory, open-relationships, and ENM `Service`.
+  - **Data:** `WebPage` whose `mainEntity` is the route-specific polyamory, open-relationships, and ENM `Service`, with a `BreadcrumbList`: `Home › Inclusive counselling › ENM & polyamory counselling`.
 
 - `Not checked` Generated initial HTML/head metadata matches expected route metadata.
 
@@ -283,7 +283,7 @@ Use the relevant combination of metadata source, generated HTML, served route re
   - **Data:** `https://vivecounselling.com.au/og-vive-counselling.png`; `Vive Counselling social preview card featuring Joel Griffiths.`
 
 - `Not checked` Structured data is valid and aligned with current public claims.
-  - **Data:** `WebPage` whose `mainEntity` is the route-specific LGBTQIA+ affirming `Service`.
+  - **Data:** `WebPage` whose `mainEntity` is the route-specific LGBTQIA+ affirming `Service`, with a `BreadcrumbList`: `Home › Inclusive counselling › LGBTQIA+ affirming counselling`.
 
 - `Not checked` Generated initial HTML/head metadata matches expected route metadata.
 
