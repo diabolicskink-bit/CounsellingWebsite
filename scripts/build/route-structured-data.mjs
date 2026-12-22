@@ -113,13 +113,13 @@ function createServiceNode({
       name: service.deliveryChannel.name,
       serviceUrl: getAbsoluteUrl(siteOrigin, service.deliveryChannel.url),
     },
-    offers: {
+    offers: service.offers.map((offer) => ({
       "@type": "Offer",
-      name: service.offer.name,
-      price: service.offer.price,
-      priceCurrency: service.offer.priceCurrency,
-      url: getAbsoluteUrl(siteOrigin, service.offer.url),
-    },
+      name: offer.name,
+      price: offer.price,
+      priceCurrency: offer.priceCurrency,
+      url: getAbsoluteUrl(siteOrigin, offer.url),
+    })),
     ...(mainEntityOfPage ? { mainEntityOfPage: { "@id": mainEntityOfPage } } : {}),
     ...(isRelatedTo ? { isRelatedTo: { "@id": isRelatedTo } } : {}),
   };

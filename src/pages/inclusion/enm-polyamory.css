@@ -2,119 +2,376 @@
   background: var(--section-warm);
 }
 
-.enm-page__reasons-title {
-  max-width: 10ch;
+/* Who's coming to therapy: choose one, as a couple or more, and see what that looks like. */
+
+.enm-page__arrangements-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+  gap: clamp(48px, 6vw, 96px);
+  align-items: end;
 }
 
-.enm-page__reasons-list {
+.enm-page__arrangements-title {
+  max-width: 11ch;
+}
+
+.enm-page__arrangements-header p {
+  max-width: 44ch;
+  text-wrap: pretty;
+}
+
+.enm-page__arrangements {
+  margin-top: clamp(36px, 4.5vw, 52px);
+}
+
+.enm-page__options {
   display: grid;
-  margin: 4px 0 0;
-  padding: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.enm-page__option {
+  position: relative;
+  display: grid;
+  grid-template-areas:
+    "mark label"
+    "mark caption";
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 18px;
+  align-content: center;
+  align-items: center;
+  min-height: 96px;
+  padding: 16px 22px;
+  border: 1px solid var(--line);
+  background: rgb(var(--chalk-rgb) / 0.4);
+  cursor: pointer;
+}
+
+/* The real radio covers its option, so the whole card is the hit area while staying invisible. */
+.enm-page__option-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.enm-page__constellation {
+  grid-area: mark;
+  width: 78px;
+  height: auto;
+  overflow: visible;
+}
+
+.enm-page__constellation line {
+  stroke: rgb(var(--cedar-rgb) / 0.45);
+  stroke-width: 1.5;
+}
+
+.enm-page__constellation circle {
+  fill: var(--chalk);
+  stroke: rgb(var(--cedar-rgb) / 0.6);
+  stroke-width: 1.5;
+}
+
+.enm-page__option-label {
+  grid-area: label;
+  align-self: end;
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: clamp(1.2rem, 1.6vw, 1.42rem);
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.enm-page__option-caption {
+  grid-area: caption;
+  align-self: start;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: var(--type-small);
+  line-height: 1.4;
+}
+
+.enm-page__option:hover {
+  border-color: rgb(var(--cedar-rgb) / 0.45);
+  background: rgb(var(--chalk-rgb) / 0.75);
+}
+
+/* The chosen option joins the panel below it, and its people are filled in. */
+.enm-page__option:has(:checked) {
+  border-color: var(--cedar);
+  background: var(--chalk);
+  box-shadow: 0 14px 30px rgb(var(--cedar-dark-rgb) / 0.12);
+}
+
+.enm-page__option:has(:checked)::after {
+  position: absolute;
+  bottom: -9px;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  border-right: 1px solid var(--cedar);
+  border-bottom: 1px solid var(--cedar);
+  background: var(--chalk);
+  content: "";
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.enm-page__option:has(:checked) .enm-page__constellation line {
+  stroke: var(--cedar);
+}
+
+.enm-page__option:has(:checked) .enm-page__constellation circle {
+  fill: var(--cedar);
+  stroke: var(--cedar);
+}
+
+.enm-page__option:has(:focus-visible) {
+  outline: 3px solid rgb(var(--cedar-rgb) / 0.4);
+  outline-offset: 3px;
+}
+
+.enm-page__arrangement {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: clamp(32px, 4.5vw, 64px);
+  margin-top: 22px;
+  padding: clamp(28px, 3.6vw, 46px);
+  border: 1px solid var(--line);
+  background: var(--chalk);
+  box-shadow: 0 22px 48px rgb(var(--cedar-dark-rgb) / 0.08);
+}
+
+/* Where :has() works, only the chosen arrangement shows; elsewhere all three stack, each titled. */
+@supports selector(:has(*)) {
+  .enm-page__arrangement {
+    display: none;
+  }
+
+  .enm-page__arrangements:has(input[value="individual"]:checked) [data-arrangement="individual"],
+  .enm-page__arrangements:has(input[value="couple"]:checked) [data-arrangement="couple"],
+  .enm-page__arrangements:has(input[value="polycule"]:checked) [data-arrangement="polycule"] {
+    display: grid;
+  }
+}
+
+.enm-page__arrangement-lead {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+.enm-page__arrangement-lead h3 {
+  font-size: clamp(1.7rem, 2.5vw, 2.2rem);
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.enm-page__arrangement-lead .site-reading {
+  max-width: 52ch;
+  text-wrap: pretty;
+}
+
+.enm-page .enm-page__arrangement-sessions {
+  margin-top: 4px;
+  padding-top: 16px;
   border-top: 1px solid var(--line);
+  color: var(--cedar-dark);
+  font-size: var(--type-body);
+  font-weight: 650;
+  line-height: 1.5;
+}
+
+.enm-page__arrangement-sessions a {
+  text-decoration: underline;
+  text-decoration-color: rgb(var(--cedar-dark-rgb) / 0.48);
+  text-underline-offset: 0.2em;
+}
+
+.enm-page__arrangement-sessions a:hover {
+  color: var(--cedar);
+  text-decoration-color: currentColor;
+}
+
+.enm-page__arrangement-sessions a:focus-visible {
+  border-radius: 2px;
+  outline: 3px solid rgb(var(--cedar-rgb) / 0.4);
+  outline-offset: 3px;
+}
+
+.enm-page__arrangement-situations {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 26px clamp(24px, 3vw, 40px);
+  align-content: start;
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
-.enm-page__reasons-list li {
+.enm-page__arrangement-situations li {
   display: grid;
-  grid-template-columns: minmax(180px, 0.62fr) minmax(0, 1.38fr);
-  gap: clamp(28px, 4vw, 54px);
-  align-items: start;
-  padding: 24px 0 26px;
-  border-bottom: 1px solid var(--line);
+  gap: 6px;
+  align-content: start;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
 }
 
-.enm-page__reasons-list h3 {
-  font-size: clamp(1.3rem, 1.75vw, 1.55rem);
-  line-height: 1.12;
-  text-wrap: balance;
-}
-
-.enm-page__reasons-list p {
-  max-width: 62ch;
-  text-wrap: pretty;
-}
-
-.enm-page__focus-title {
-  max-width: 12ch;
-}
-
-.enm-page__focus-copy {
-  max-width: 64ch;
-  margin-top: 4px;
-  padding: 4px 0 4px 30px;
-  border-left: 1px solid rgb(var(--cedar-rgb) / 0.34);
-  text-wrap: pretty;
-}
-
-.enm-page__position-title {
-  max-width: 9ch;
-}
-
-.enm-page__position-copy {
-  display: grid;
-  gap: 22px;
-  max-width: 64ch;
-  padding: 4px 0 4px 30px;
-  border-left: 1px solid var(--section-dark-rule);
-}
-
-/* Two classes outrank the global .site-page p colour. */
-.enm-page .enm-page__position-copy p {
-  color: rgb(var(--mist-rgb) / 0.86);
-  text-wrap: pretty;
-}
-
-.enm-page .enm-page__position-copy .enm-page__position-distinction {
-  padding: 20px 0 22px;
-  border-top: 1px solid var(--section-dark-rule);
-  border-bottom: 1px solid var(--section-dark-rule);
-  color: var(--chalk);
+.enm-page__arrangement-situations h4 {
+  margin: 0;
+  color: var(--color-heading);
   font-family: var(--font-serif);
-  font-size: clamp(1.45rem, 2.2vw, 1.8rem);
+  font-size: clamp(1.12rem, 1.3vw, 1.2rem);
   font-weight: 500;
-  letter-spacing: -0.02em;
-  line-height: 1.18;
+  line-height: 1.22;
+}
+
+.enm-page .enm-page__arrangement-situations p {
+  color: var(--body);
+  font-size: 0.97rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+/* No side to take: the stance beside a portrait that leans the other way to the kink page's. */
+
+.enm-page__stance {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(230px, 0.4fr);
+  gap: clamp(48px, 7vw, 112px);
+  align-items: center;
+}
+
+/* The portrait comes first in the markup so it leads on narrow screens; wide screens move it right. */
+.enm-page__stance-portrait {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.enm-page__stance-copy {
+  display: grid;
+  grid-column: 1;
+  grid-row: 1;
+  gap: 20px;
+  max-width: 64ch;
+}
+
+.enm-page__stance-title {
+  max-width: 12ch;
+  margin-bottom: 6px;
+}
+
+.enm-page__stance-copy .site-reading {
+  text-wrap: pretty;
+}
+
+.enm-page__stance-close {
+  --specialist-standfirst-color: var(--cedar-dark);
+
+  margin-top: 8px;
 }
 
 @media (max-width: 980px) {
-  .enm-page__reasons-title,
-  .enm-page__focus-title,
-  .enm-page__position-title {
+  .enm-page__arrangements-header {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .enm-page__arrangements-title,
+  .enm-page__stance-title {
     max-width: 14ch;
   }
 
-  .enm-page__focus-copy,
-  .enm-page__position-copy {
-    max-width: 70ch;
+  /* Stacked options centre their drawing, which is centred within its own box. */
+  .enm-page__option {
+    grid-template-areas:
+      "mark"
+      "label"
+      "caption";
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 8px;
+    justify-items: center;
+    padding: 16px 18px 18px;
+    text-align: center;
+  }
+
+  .enm-page__option-label {
+    align-self: start;
+  }
+
+  .enm-page__arrangement {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 30px;
+  }
+
+  .enm-page__stance {
+    grid-template-columns: minmax(0, 1fr) minmax(180px, 0.42fr);
+    gap: 40px;
+    align-items: start;
   }
 }
 
 @media (max-width: 700px) {
-  .enm-page__reasons-title,
-  .enm-page__focus-title,
-  .enm-page__position-title {
+  .enm-page__arrangements-title,
+  .enm-page__stance-title {
     max-width: 13ch;
   }
 
-  .enm-page__reasons-list li {
+  .enm-page__options {
+    gap: 8px;
+  }
+
+  .enm-page__option {
+    min-height: 0;
+    padding: 14px 8px 16px;
+  }
+
+  .enm-page__constellation {
+    width: 58px;
+  }
+
+  .enm-page__option-label {
+    font-size: 1.02rem;
+  }
+
+  .enm-page__option-caption {
+    display: none;
+  }
+
+  .enm-page__arrangement {
+    padding: 26px 20px 28px;
+  }
+
+  .enm-page__arrangement-situations {
     grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-    padding: 22px 0 24px;
+    gap: 18px;
   }
 
-  .enm-page__reasons-list h3 {
-    max-width: 18ch;
-    font-size: 1.35rem;
+  .enm-page__stance {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
   }
 
-  .enm-page__focus-copy,
-  .enm-page__position-copy {
-    padding-left: 0;
-    border-left: 0;
+  .enm-page__stance-portrait,
+  .enm-page__stance-copy {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .enm-page__option {
+    transition:
+      background-color 160ms ease,
+      border-color 160ms ease;
   }
 
-  .enm-page .enm-page__position-copy .enm-page__position-distinction {
-    font-size: 1.45rem;
-    line-height: 1.2;
+  .enm-page__constellation :is(line, circle) {
+    transition:
+      fill 180ms ease,
+      stroke 180ms ease;
   }
 }
