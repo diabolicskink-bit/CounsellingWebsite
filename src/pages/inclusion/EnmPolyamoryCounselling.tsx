@@ -14,7 +14,7 @@ const pageContent = {
     eyebrow: "Polyamory and ethical non-monogamy counselling and therapy",
     title: (
       <>
-        <span>Your relationships,</span>
+        <span>Your relationships,</span>{" "}
         <span>
           taken <em>seriously.</em>
         </span>

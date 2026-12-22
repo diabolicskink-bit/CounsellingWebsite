@@ -185,7 +185,7 @@ Use the relevant combination of metadata source, generated HTML, served route re
   - **Data:** `Kink and BDSM-aware counselling and therapy`
 
 - `Not checked` Page title is non-empty, unique among public routes, and accurate to the route purpose.
-  - **Data:** `Kink & BDSM-Aware Counselling | Vive Counselling`
+  - **Data:** `Kink-Aware & BDSM Counselling Online | Vive Counselling`
 
 - `Not checked` Meta description is present, human-readable, and matches visible page content.
   - **Data:** `Regular therapy for kinky people: online kink-aware counselling across Australia with a counsellor who is part of Perth's kink community.`

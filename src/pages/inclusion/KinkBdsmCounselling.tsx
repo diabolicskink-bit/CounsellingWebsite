@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import Container from "../../components/Container";
@@ -16,14 +16,13 @@ type TitledText = {
   body: string;
 };
 
-/** A run of the example sentence; an edited run shows what was said instead of the real words. */
+/** A run of the example sentence; an edited run also carries the euphemism said in its place. */
 type ExampleRun = {
   text: string;
   editedTo?: string;
 };
 
-type BringCard = {
-  id: string;
+type SituationCard = {
   tone: "light" | "sage" | "dark";
   heading: string;
   situations: TitledText[];
@@ -31,7 +30,7 @@ type BringCard = {
 
 type Question = {
   question: string;
-  answer: string;
+  answer: ReactNode;
 };
 
 type ReadingLink = {
@@ -43,23 +42,11 @@ type ReadingLink = {
 const pageMetadata = getRouteMetadata(publicRoutePaths.kinkBdsm);
 const kinkArticle = articleMetadata.find((article) => article.slug === "kink-aware-therapy");
 
-const readingLinks: ReadingLink[] = [
-  ...(kinkArticle
-    ? [
-        {
-          href: getArticlePath(kinkArticle.slug),
-          title: kinkArticle.title,
-          description:
-            "An article on research into kink and mental health, shame and stigma, and talking about consent and harm in therapy.",
-        },
-      ]
-    : []),
-  {
-    href: publicRoutePaths.workingWithJoel,
-    title: "Working with Joel",
-    description: "My background, qualifications and how I work in counselling.",
-  },
-];
+// The introduction refers to this article, so a missing entry should fail the prerendered build
+// rather than quietly drop the link.
+if (!kinkArticle) {
+  throw new Error("The Kink and BDSM page links to the kink-aware-therapy article, which is missing from the manifest.");
+}
 
 const pageContent = {
   hero: {
@@ -73,16 +60,16 @@ const pageContent = {
   introduction: {
     heading: "From inside the community.",
     standfirst:
-      "I’m Joel Griffiths, a counsellor based in Perth and part of the local kink community. I work online with adults across Australia.",
+      "I’m Joel Griffiths, an ACA-registered counsellor based in Perth and part of the local kink community. I work online with adults across Australia.",
     body: [
-      "Being part of the community, including performing shibari, means I already know the language, the etiquette and the kinds of relationships people build, and why kink can matter so much. You won’t need to explain what a scene, a collar or a switch is before we can get to what’s actually going on.",
-      "That lived experience sits alongside my training in counselling and psychotherapy, and I’ve written in depth about the research on kink, mental health and therapy.",
+      "Being part of the community, including performing shibari, means I’m more than kink-friendly. I already know the language, the etiquette and the kinds of relationships people build, and why kink can matter so much. You won’t need to explain what a scene, a collar or a switch is before we can get to what’s actually going on.",
+      "That lived experience sits alongside my training in counselling and psychotherapy, and I’ve written in depth about kink-aware therapy and the research on BDSM and mental health.",
     ],
     portrait: {
-      src: "/joel-griffiths-homepage-portrait.jpg",
+      src: "/joel-griffiths-kink-bdsm-portrait.jpg",
       alt: "Joel Griffiths",
-      width: 744,
-      height: 1123,
+      width: 600,
+      height: 690,
     },
   },
   regular: {
@@ -108,7 +95,6 @@ const pageContent = {
     heading: "What you can bring",
     cards: [
       {
-        id: "desire",
         tone: "light",
         heading: "Desire and identity",
         situations: [
@@ -135,12 +121,11 @@ const pageContent = {
         ],
       },
       {
-        id: "dynamics",
         tone: "sage",
         heading: "Dynamics and relationships",
         situations: [
           {
-            title: "When a dynamic ends",
+            title: "When a D/s dynamic ends",
             body:
               "The end of a D/s relationship or a long play partnership can mean losing a role, daily routines and rituals, and sometimes friendships or a place in the community. Those losses can be hard to explain to people who don’t know what the dynamic involved.",
           },
@@ -162,7 +147,6 @@ const pageContent = {
         ],
       },
       {
-        id: "harm",
         tone: "dark",
         heading: "When something went wrong",
         situations: [
@@ -183,7 +167,7 @@ const pageContent = {
           },
         ],
       },
-    ] satisfies BringCard[],
+    ] satisfies SituationCard[],
   },
   questions: {
     heading: "Questions",
@@ -195,8 +179,13 @@ const pageContent = {
       },
       {
         question: "Can a partner, or partners, come too?",
-        answer:
-          "Yes. I see individuals, couples and relationships involving more than two people. Fees for individual and couples sessions are below. For more than two people, send an enquiry.",
+        answer: (
+          <>
+            Yes. I see individuals, couples and{" "}
+            <Link to={publicRoutePaths.enmPolyamory}>relationships involving more than two people</Link>. Fees for
+            individual and couples sessions are below. For more than two people, send an enquiry.
+          </>
+        ),
       },
       {
         question: "I’m not part of any community. Is this still for me?",
@@ -211,7 +200,19 @@ const pageContent = {
     ] satisfies Question[],
     reading: {
       heading: "Further reading",
-      links: readingLinks,
+      links: [
+        {
+          href: getArticlePath(kinkArticle.slug),
+          title: kinkArticle.title,
+          description:
+            "An article on research into kink and mental health, shame and stigma, and talking about consent and harm in therapy.",
+        },
+        {
+          href: publicRoutePaths.workingWithJoel,
+          title: "Working with Joel",
+          description: "My background, qualifications and how I work in counselling.",
+        },
+      ] satisfies ReadingLink[],
     },
   },
 };
@@ -233,7 +234,6 @@ export default function KinkBdsmCounselling() {
                 alt={introduction.portrait.alt}
                 width={introduction.portrait.width}
                 height={introduction.portrait.height}
-                loading="lazy"
                 decoding="async"
               />
             </div>
@@ -257,7 +257,7 @@ export default function KinkBdsmCounselling() {
             {regular.heading}
           </h2>
           <p className="kink-page__standfirst kink-page__regular-lead">{regular.lead}</p>
-          <p className="site-reading kink-page__regular-text kink-page__regular-editing">{regular.editing}</p>
+          <p className="site-reading kink-page__regular-editing">{regular.editing}</p>
 
           {/* Illustrates the paragraph beside it: the real words struck out, the euphemisms written in. */}
           <figure className="kink-page__example" aria-hidden="true">
@@ -277,7 +277,7 @@ export default function KinkBdsmCounselling() {
           </figure>
 
           <p className="kink-page__standfirst kink-page__regular-turn">{regular.turn}</p>
-          <p className="site-reading kink-page__regular-text kink-page__regular-close">{regular.close}</p>
+          <p className="site-reading kink-page__regular-close">{regular.close}</p>
         </Container>
       </section>
 
@@ -288,32 +288,27 @@ export default function KinkBdsmCounselling() {
           </h2>
 
           <div className="kink-page__deck">
-            {bring.cards.map((card, cardIndex) => {
-              const headingId = `kink-${card.id}-heading`;
+            {bring.cards.map((card, cardIndex) => (
+              // The index sets how far below the header each card sticks, so the stack keeps its edges.
+              <div
+                className={`kink-page__card kink-page__card--${card.tone}`}
+                key={card.heading}
+                style={{ "--kink-card-index": cardIndex } as CSSProperties}
+              >
+                <div className="kink-page__card-surface">
+                  <h3 className="kink-page__card-title">{card.heading}</h3>
 
-              return (
-                <div
-                  className={`kink-page__card kink-page__card--${card.tone}`}
-                  key={card.id}
-                  role="group"
-                  aria-labelledby={headingId}
-                  style={{ "--kink-card-index": cardIndex } as CSSProperties}
-                >
-                  <div className="kink-page__card-surface">
-                    <h3 className="kink-page__card-title" id={headingId}>{card.heading}</h3>
-
-                    <ul className="kink-page__card-situations">
-                      {card.situations.map((situation) => (
-                        <li key={situation.title}>
-                          <h4>{situation.title}</h4>
-                          <p className="site-reading">{situation.body}</p>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+                  <ul className="kink-page__card-situations">
+                    {card.situations.map((situation) => (
+                      <li key={situation.title}>
+                        <h4>{situation.title}</h4>
+                        <p className="site-reading">{situation.body}</p>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-              );
-            })}
+              </div>
+            ))}
           </div>
         </Container>
       </section>
