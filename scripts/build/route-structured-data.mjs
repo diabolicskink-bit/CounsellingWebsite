@@ -196,6 +196,7 @@ function renderHomeStructuredData(siteMetadata, siteOrigin) {
         name: siteMetadata.name,
         url: ids.homepageUrl,
         email: organization.email,
+        address: { "@type": "PostalAddress", ...organization.address },
         description: organization.description,
         sameAs: organization.sameAs,
         founder: { "@id": ids.personId },
