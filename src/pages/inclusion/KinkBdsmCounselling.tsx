@@ -26,7 +26,6 @@ type BringCard = {
   id: string;
   tone: "light" | "sage" | "dark";
   heading: string;
-  position?: string;
   situations: TitledText[];
 };
 
@@ -107,8 +106,6 @@ const pageContent = {
   },
   bring: {
     heading: "What you can bring",
-    introduction:
-      "These are examples, not a checklist, and your situation doesn’t have to fit neatly into any of them.",
     cards: [
       {
         id: "desire",
@@ -168,7 +165,6 @@ const pageContent = {
         id: "harm",
         tone: "dark",
         heading: "When something went wrong",
-        position: "I won’t treat kink as the cause of what happened, or as a reason to dismiss it.",
         situations: [
           {
             title: "Pressure in a relationship you wanted",
@@ -261,7 +257,7 @@ export default function KinkBdsmCounselling() {
             {regular.heading}
           </h2>
           <p className="kink-page__standfirst kink-page__regular-lead">{regular.lead}</p>
-          <p className="kink-page__regular-text kink-page__regular-editing">{regular.editing}</p>
+          <p className="site-reading kink-page__regular-text kink-page__regular-editing">{regular.editing}</p>
 
           {/* Illustrates the paragraph beside it: the real words struck out, the euphemisms written in. */}
           <figure className="kink-page__example" aria-hidden="true">
@@ -280,19 +276,16 @@ export default function KinkBdsmCounselling() {
             </p>
           </figure>
 
-          <p className="kink-page__regular-turn">{regular.turn}</p>
-          <p className="kink-page__regular-text kink-page__regular-close">{regular.close}</p>
+          <p className="kink-page__standfirst kink-page__regular-turn">{regular.turn}</p>
+          <p className="site-reading kink-page__regular-text kink-page__regular-close">{regular.close}</p>
         </Container>
       </section>
 
       <section className="site-section-warm" aria-labelledby="kink-bring-heading">
         <Container>
-          <div className="kink-page__bring-header">
-            <h2 className="specialist-title kink-page__bring-title" id="kink-bring-heading">
-              {bring.heading}
-            </h2>
-            <p className="site-reading">{bring.introduction}</p>
-          </div>
+          <h2 className="specialist-title kink-page__bring-title" id="kink-bring-heading">
+            {bring.heading}
+          </h2>
 
           <div className="kink-page__deck">
             {bring.cards.map((card, cardIndex) => {
@@ -307,10 +300,7 @@ export default function KinkBdsmCounselling() {
                   style={{ "--kink-card-index": cardIndex } as CSSProperties}
                 >
                   <div className="kink-page__card-surface">
-                    <div className="kink-page__card-lead">
-                      <h3 id={headingId}>{card.heading}</h3>
-                      {card.position ? <p className="kink-page__card-position">{card.position}</p> : null}
-                    </div>
+                    <h3 className="kink-page__card-title" id={headingId}>{card.heading}</h3>
 
                     <ul className="kink-page__card-situations">
                       {card.situations.map((situation) => (

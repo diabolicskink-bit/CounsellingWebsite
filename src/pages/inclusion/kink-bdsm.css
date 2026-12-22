@@ -88,13 +88,9 @@
   padding-top: 6px;
 }
 
-/* Measures are set on the paragraphs so they follow each paragraph's own type size. */
-.kink-page .kink-page__regular-text {
-  max-width: 46ch;
-  color: var(--body);
-  font-family: var(--font-serif);
-  font-size: clamp(1.22rem, 1.6vw, 1.42rem);
-  line-height: 1.45;
+/* Supporting paragraphs use the standard reading type; this sets their measure. */
+.kink-page__regular-text {
+  max-width: 62ch;
   text-wrap: pretty;
 }
 
@@ -106,19 +102,11 @@
   grid-area: close;
 }
 
-/* The turn of the section: its own beat, set apart by a rule. */
+/* The turn of the section: standfirst type in deep green. */
 .kink-page .kink-page__regular-turn {
   grid-area: turn;
-  max-width: 24ch;
-  margin-top: 10px;
-  padding-top: 26px;
-  border-top: 1px solid rgb(var(--cedar-rgb) / 0.34);
+  margin-top: 8px;
   color: var(--cedar-dark);
-  font-family: var(--font-serif);
-  font-size: clamp(1.75rem, 2.9vw, 2.45rem);
-  font-weight: 500;
-  letter-spacing: -0.03em;
-  line-height: 1.08;
 }
 
 /* A slip of paper holding the sentence someone might tell a therapist, edited in place. */
@@ -190,20 +178,8 @@
 
 /* What you can bring: a deck of cards that stack as you scroll, deepening towards harm. */
 
-.kink-page__bring-header {
-  display: grid;
-  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
-  gap: clamp(48px, 6vw, 96px);
-  align-items: end;
-}
-
 .kink-page__bring-title {
   max-width: 10ch;
-}
-
-.kink-page__bring-header p {
-  max-width: 40ch;
-  text-wrap: pretty;
 }
 
 .kink-page__deck {
@@ -266,13 +242,7 @@
   content: "";
 }
 
-.kink-page__card-lead {
-  display: grid;
-  gap: 22px;
-  align-content: start;
-}
-
-.kink-page__card-lead h3 {
+.kink-page__card-title {
   max-width: 12ch;
   font-size: clamp(1.75rem, 2.6vw, 2.3rem);
   letter-spacing: -0.03em;
@@ -330,19 +300,6 @@
   border-top-color: var(--section-dark-rule);
 }
 
-.kink-page .kink-page__card-position {
-  max-width: 19ch;
-  padding-top: 20px;
-  border-top: 1px solid var(--section-dark-rule);
-  color: var(--section-sage);
-  font-family: var(--font-serif);
-  font-size: clamp(1.3rem, 1.8vw, 1.55rem);
-  font-weight: 500;
-  letter-spacing: -0.015em;
-  line-height: 1.2;
-  text-wrap: balance;
-}
-
 /* Stack only where a whole card fits beneath the sticky header. */
 @media (min-width: 981px) and (min-height: 700px) {
   .kink-page__card {
@@ -353,18 +310,21 @@
 
 /* Questions: disclosure answers beside a quiet further-reading column. */
 
+/* Both titles share the first row and both lists start on the same rule in the second. */
 .kink-page__questions {
   display: grid;
   grid-template-areas:
-    "title ."
+    "title reading"
     "list reading";
   grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.65fr);
+  grid-template-rows: auto auto;
   gap: 36px clamp(56px, 7vw, 110px);
   align-items: start;
 }
 
 .kink-page__questions-title {
   grid-area: title;
+  align-self: last baseline;
 }
 
 .kink-page__question-list {
@@ -444,11 +404,11 @@
 .kink-page__reading {
   display: grid;
   grid-area: reading;
-  gap: 18px;
-  align-content: start;
+  grid-template-rows: subgrid;
 }
 
 .kink-page__reading-title {
+  align-self: last baseline;
   font-size: clamp(1.4rem, 1.9vw, 1.65rem);
   letter-spacing: -0.015em;
   line-height: 1.15;
@@ -518,11 +478,6 @@
     align-items: start;
   }
 
-  .kink-page__bring-header {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
-  }
-
   .kink-page__regular-title,
   .kink-page__bring-title {
     max-width: 14ch;
@@ -554,12 +509,8 @@
     gap: 28px;
   }
 
-  .kink-page__card-lead h3 {
+  .kink-page__card-title {
     max-width: 16ch;
-  }
-
-  .kink-page .kink-page__card-position {
-    max-width: 26ch;
   }
 
   .kink-page__questions {
@@ -577,6 +528,8 @@
   }
 
   .kink-page__reading {
+    grid-template-rows: none;
+    gap: 18px;
     margin-top: 24px;
   }
 }
