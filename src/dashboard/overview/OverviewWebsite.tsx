@@ -1,21 +1,34 @@
 import { useState } from "react";
-import { ArrowRight, ChevronRight, Globe, Minus, TrendingDown, TrendingUp } from "lucide-react";
+import { ArrowRight, ChevronRight, CircleX, Globe, Minus, TrendingDown, TrendingUp } from "lucide-react";
 import { Link } from "react-router-dom";
 import {
-  isEnquiryEventType,
+  isPaidTrafficSource,
+  type AnalyticsVisit,
+  type DailyAnalyticsReport,
   type OverviewAnalyticsDay,
   type OverviewAnalyticsReport,
 } from "../../shared/reporting/reports";
+import { visitEventTypes } from "../../shared/visits/events";
 import { privateRoutePaths } from "../../app/routes";
-import { formatDate, formatShortDate, parseDateKey, plural, relativeTimestamp } from "../format";
-import { outcomeDisplay, sourceLabel } from "../analytics/visits/visitFormat";
+import { formatShortDate, formatTime, parseDateKey, plural } from "../format";
+import {
+  formatActiveTime,
+  formatLongActiveTime,
+  sourceLabel,
+  summariseVisits,
+  visitActiveSeconds,
+  visitContactProgress,
+  visitLocationCompactLabel,
+  type VisitContactProgress,
+} from "../analytics/visits/visitFormat";
 import type { LoadStatus } from "../DashboardShell";
-import { enquiryChannels } from "../analytics/visits/enquiryOutcomes";
 import { journeyLink } from "../analytics/journey/journeyNavigation";
 import { trendPeriodDays, trendPeriods } from "./websiteTrend";
 
 const readoutDate = new Intl.DateTimeFormat("en-AU", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-const shownEnquiries = 5;
+const shownVisits = 5;
+
+type Loaded<Report> = { report: Report | null; status: LoadStatus; retry: () => void };
 
 /** The smallest 1, 2 or 5 step at or above the busiest day, so the top gridline reads as a round number. */
 function scaleTop(value: number) {
@@ -72,78 +85,165 @@ function VisitChart({ days, today }: { days: OverviewAnalyticsDay[]; today: stri
   );
 }
 
-type WebsiteProps = {
-  report: OverviewAnalyticsReport | null;
-  status: LoadStatus;
-  retry: () => void;
-  today: string;
-};
-
-export function Website({ report, status, retry, today }: WebsiteProps) {
-  const head = (
-    <div className="overview-card-head">
-      <h2><Globe size={19} /> Website</h2>
-      <span>Last {trendPeriodDays} days, against the {trendPeriodDays} before</span>
-      <Link className="overview-head-link" to={privateRoutePaths.analytics}>Daily activity <ArrowRight size={14} /></Link>
-    </div>
-  );
-  if (!report) {
-    return (
-      <section className="overview-card overview-website">
-        {head}
-        <p className="overview-note">
-          {status === "loading" ? "Checking website activity and failed forms…" : <>
-            Website activity and failed form checks are unavailable. <button type="button" className="overview-link-button" onClick={retry}>Try again</button>
-          </>}
-        </p>
-      </section>
-    );
-  }
-
+function Trend({ report, today }: { report: OverviewAnalyticsReport; today: string }) {
   const { recent, current, previous } = trendPeriods(report.days);
-  const periodStart = Date.parse(`${recent[0].date}T00:00:00+08:00`);
-  const enquiries = report.enquiries.filter(event => Date.parse(event.occurredAt) >= periodStart).slice(0, shownEnquiries);
   const stats = [
     { label: "Visits", value: current.visits, previous: previous.visits },
     { label: "Paid visits", value: current.paidVisits, previous: previous.paidVisits },
     { label: "Enquiries", value: current.enquiries, previous: previous.enquiries },
   ];
 
+  return <>
+    <dl className="overview-stats overview-trend-stats">
+      {stats.map(stat => (
+        <div key={stat.label}>
+          <dt>{stat.label}</dt>
+          <dd>{stat.value}<Change current={stat.value} previous={stat.previous} /></dd>
+        </div>
+      ))}
+    </dl>
+    <VisitChart days={recent} today={today} />
+  </>;
+}
+
+/** Paid visits show their matched keyword and referrals their host, so each row says how the visit arrived. */
+function visitSource(visit: AnalyticsVisit) {
+  const label = sourceLabel(visit.trafficSource);
+  if (isPaidTrafficSource(visit.trafficSource)) return visit.matchedKeyword ? `${label} · ${visit.matchedKeyword}` : label;
+  return visit.trafficSource === "referral" && visit.referrerHost ? visit.referrerHost : label;
+}
+
+function ContactSignal({ progress }: { progress: VisitContactProgress | null }) {
+  if (!progress) return null;
+  const { Icon, label, outcome } = progress;
+  return <em className="overview-visit-signal" data-outcome={outcome}><Icon size={13} /> {label}</em>;
+}
+
+function VisitRow({ visit }: { visit: AnalyticsVisit }) {
+  const pages = visit.pageViews.length;
+  const activeSeconds = visitActiveSeconds(visit);
+  const details = [
+    visit.landingPath,
+    visitLocationCompactLabel(visit),
+    visit.visitNumber > 1 ? `Visit ${visit.visitNumber}` : "New visitor",
+  ];
+
+  return (
+    <Link className="overview-task-row" {...journeyLink({ visitId: visit.id, visitorId: visit.visitorId }, "Today")}>
+      <time dateTime={visit.startedAt}>{formatTime(visit.startedAt)}</time>
+      <span>
+        <strong>{visitSource(visit)}</strong>
+        <small>{details.join(" · ")}</small>
+        <ContactSignal progress={visitContactProgress(visit.events)} />
+      </span>
+      <span className="overview-visit-readout">
+        {plural(pages, "page")}
+        <small>{activeSeconds ? `${formatActiveTime(activeSeconds)} active` : "No active time"}</small>
+      </span>
+      <ChevronRight size={16} />
+    </Link>
+  );
+}
+
+/** Appears only on a day with a failed form send, so a failure stands out even when its visit is off the list. */
+function FailureFlag({ visits }: { visits: AnalyticsVisit[] }) {
+  const failures = visits
+    .flatMap(visit => visit.events
+      .filter(visitEvent => visitEvent.eventType === visitEventTypes.enquiryFailed)
+      .map(visitEvent => ({ visit, visitEvent })))
+    .sort((left, right) => Date.parse(left.visitEvent.occurredAt) - Date.parse(right.visitEvent.occurredAt));
+  if (!failures.length) return null;
+
+  return (
+    <p className="overview-today-flag">
+      <CircleX size={15} />
+      <strong>{failures.length === 1 ? "A form send failed today" : `${failures.length} form sends failed today`}</strong>
+      {failures.map(({ visit, visitEvent }) => (
+        <Link key={visitEvent.id}
+          {...journeyLink({ eventId: visitEvent.id, visitId: visit.id, visitorId: visit.visitorId }, "Today")}>
+          {formatTime(visitEvent.occurredAt)}
+        </Link>
+      ))}
+    </p>
+  );
+}
+
+function TodayVisits({ report, status, retry }: Loaded<DailyAnalyticsReport>) {
+  const heading = <h3 className="overview-subhead">Today so far</h3>;
+  if (!report) {
+    return <>
+      {heading}
+      <p className="overview-note">
+        {status === "loading" ? "Loading today’s visits…" : <>
+          Today’s visits are unavailable. <button type="button" className="overview-link-button" onClick={retry}>Try again</button>
+        </>}
+      </p>
+    </>;
+  }
+
+  // The same visits as Daily activity's default view, which leaves out identified bots.
+  const visits = report.visits.filter(visit => visit.isBot !== true);
+  if (!visits.length) return <>{heading}<p className="overview-note">No visits yet today.</p></>;
+
+  const summary = summariseVisits(visits);
+  const figures = [
+    { value: summary.visits, label: summary.visits === 1 ? "visit" : "visits" },
+    { value: summary.paid, label: "paid" },
+    { value: summary.returning, label: "returning" },
+    { value: summary.pages, label: summary.pages === 1 ? "page view" : "page views" },
+    { value: formatLongActiveTime(summary.activeSeconds), label: "active" },
+    { value: summary.enquiries, label: summary.enquiries === 1 ? "enquiry" : "enquiries", enquiry: summary.enquiries > 0 },
+  ];
+
+  return <>
+    {heading}
+    <FailureFlag visits={visits} />
+    <p className="overview-today-figures">
+      {figures.map(({ value, label, enquiry }) => (
+        <span key={label} data-enquiry={enquiry}><strong>{value}</strong> {label}</span>
+      ))}
+    </p>
+    <p className="overview-today-pages">
+      <span>Most viewed</span>
+      {summary.topPages.map(page => <span key={page.path}><b>{page.path}</b> {page.count}</span>)}
+    </p>
+    <ul className="overview-visits">
+      {visits.slice(0, shownVisits).map(visit => <li key={visit.id}><VisitRow visit={visit} /></li>)}
+    </ul>
+    {visits.length > shownVisits && (
+      <Link className="overview-card-link" to={privateRoutePaths.analytics}>
+        All {visits.length} visits today <ArrowRight size={14} />
+      </Link>
+    )}
+  </>;
+}
+
+type WebsiteProps = {
+  trend: Loaded<OverviewAnalyticsReport>;
+  visits: Loaded<DailyAnalyticsReport>;
+  today: string;
+};
+
+export function Website({ trend, visits, today }: WebsiteProps) {
   return (
     <section className="overview-card overview-website">
-      {head}
-      <dl className="overview-stats overview-trend-stats">
-        {stats.map(stat => (
-          <div key={stat.label}>
-            <dt>{stat.label}</dt>
-            <dd>{stat.value}<Change current={stat.value} previous={stat.previous} /></dd>
-          </div>
-        ))}
-      </dl>
-      <VisitChart days={recent} today={today} />
-      <h3 className="overview-subhead">Recent enquiries <span>{enquiries.length}</span></h3>
-      {enquiries.length ? (
-        <ul className="overview-enquiries">
-          {enquiries.map(event => {
-            const { Icon, label } = outcomeDisplay[isEnquiryEventType(event.eventType) ? enquiryChannels[event.eventType] : "failed"];
-            const source = event.trafficSource === "referral" && event.referrerHost ? event.referrerHost : sourceLabel(event.trafficSource);
-            return (
-              <li key={event.eventId}>
-                <Link className="overview-task-row" data-failed={event.eventType === "enquiry_failed"}
-                  {...journeyLink(event, "Today")}>
-                  <Icon size={16} />
-                  <span><strong>{label}</strong><small>{source} · {event.landingPath}</small></span>
-                  <time dateTime={event.occurredAt}>{relativeTimestamp(event.occurredAt, today)}</time>
-                  <ChevronRight size={16} />
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      ) : <p className="overview-note">No enquiries since {formatDate(recent[0].date, true)}.</p>}
+      <div className="overview-card-head">
+        <h2><Globe size={19} /> Website</h2>
+        <span>Last {trendPeriodDays} days, against the {trendPeriodDays} before</span>
+        <Link className="overview-head-link" to={privateRoutePaths.analytics}>Daily activity <ArrowRight size={14} /></Link>
+      </div>
+      {trend.report ? <Trend report={trend.report} today={today} /> : (
+        <p className="overview-note">
+          {trend.status === "loading" ? "Checking website activity and failed forms…" : <>
+            Website activity and failed form checks are unavailable. <button type="button" className="overview-link-button" onClick={trend.retry}>Try again</button>
+          </>}
+        </p>
+      )}
+      <TodayVisits {...visits} />
       <p className="overview-footnote">
-        Perth days, including today so far. Identified bots, excluded visitors and excluded enquiries are left out.
-        Paid visits exclude repeat visits from the same ad click. Phone and email enquiries are link clicks.{" "}
+        Perth days, including today so far. Counts leave out identified bots, excluded visitors and excluded enquiries.
+        Paid visits exclude repeat visits from the same ad click. Phone and email enquiries are link clicks, and active
+        time counts only while a page is visible.{" "}
         <Link to={privateRoutePaths.analyticsEnquiries}>Monthly enquiries</Link>
       </p>
     </section>

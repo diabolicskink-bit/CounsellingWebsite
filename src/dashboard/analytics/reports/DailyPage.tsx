@@ -1,27 +1,8 @@
 import type { CSSProperties } from "react";
 import { useMemo, useState } from "react";
-import {
-  ChevronDown,
-  CircleCheck,
-  CircleX,
-  Clock3,
-  EyeOff,
-  type LucideIcon,
-  Mail,
-  MapPin,
-  MousePointerClick,
-  PhoneCall,
-  Radio,
-  RefreshCw,
-  TextCursorInput,
-} from "lucide-react";
+import { ChevronDown, MapPin, Radio, RefreshCw } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
-import {
-  enquiryEventTypes,
-  type AnalyticsTrafficSource,
-  type AnalyticsVisit,
-  type EnquiryEventType,
-} from "../../../shared/reporting/reports";
+import type { AnalyticsVisit } from "../../../shared/reporting/reports";
 import { getPerthDateKey, isDateKey } from "../../../shared/dates";
 import type {
   AustralianVisitRegionCode,
@@ -30,11 +11,13 @@ import type {
 import { privateRoutePaths } from "../../../app/routes";
 import { DateControls } from "./AnalyticsControls";
 import {
-  contactSelectionLabel,
   formatActiveTime,
   sourceDetail,
+  summariseVisits,
   visitActiveSeconds,
+  visitContactProgress,
   visitorLabel,
+  type VisitContactProgress,
 } from "../visits/visitFormat";
 import { formatDate, formatTime } from "../../format";
 import { AnalyticsShell, ReportState } from "../AnalyticsShell";
@@ -50,18 +33,6 @@ import {
   WebDriverMark,
 } from "../visits/VisitDetails";
 import useAnalyticsReport from "./useAnalyticsReport";
-
-type VisitContactProgress = {
-  Icon: LucideIcon;
-  label: string;
-  outcome?: "email" | "failed" | "phone" | "sent";
-};
-
-const enquiryProgress = {
-  enquiry_sent: { Icon: CircleCheck, label: "Enquiry sent", outcome: "sent" },
-  phone_link_clicked: { Icon: PhoneCall, label: "Phone enquiry", outcome: "phone" },
-  email_link_clicked: { Icon: Mail, label: "Email enquiry", outcome: "email" },
-} satisfies Record<EnquiryEventType, VisitContactProgress>;
 
 const australianRegionOrder = [
   "NSW",
@@ -129,42 +100,6 @@ function TrafficDiagnostics({ visits }: { visits: AnalyticsVisit[] }) {
   );
 }
 
-function visitContactProgress(events: AnalyticsVisit["events"]): VisitContactProgress | null {
-  const enquiryType = enquiryEventTypes.find((type) =>
-    events.some((event) => event.eventType === type && !event.isEnquiryExcluded)
-  );
-  if (enquiryType) return enquiryProgress[enquiryType];
-
-  if (events.some((event) => event.isEnquiryExcluded)) {
-    return { Icon: EyeOff, label: "Enquiry excluded" };
-  }
-
-  if (events.some((event) => event.eventType === "enquiry_failed")) {
-    return { Icon: CircleX, label: "Send failed", outcome: "failed" };
-  }
-
-  if (events.some((event) => event.eventType === "enquiry_submit_attempted")) {
-    return { Icon: Clock3, label: "Submission attempted" };
-  }
-
-  const selectedContactEvent = events
-    .filter((event) => event.eventType === "contact_option_selected")
-    .sort((left, right) => Date.parse(right.occurredAt) - Date.parse(left.occurredAt))[0];
-  const selectedContact = selectedContactEvent
-    ? contactSelectionLabel(selectedContactEvent)
-    : null;
-
-  if (selectedContact) {
-    return { Icon: MousePointerClick, label: selectedContact };
-  }
-
-  if (events.some((event) => event.eventType === "enquiry_started")) {
-    return { Icon: TextCursorInput, label: "Enquiry started" };
-  }
-
-  return null;
-}
-
 function ContactProgressSignal({ progress }: { progress: VisitContactProgress | null }) {
   if (!progress) return null;
 
@@ -174,31 +109,6 @@ function ContactProgressSignal({ progress }: { progress: VisitContactProgress | 
     : "signal-contact-signal";
 
   return <span className={className}><Icon aria-hidden="true" size={outcome ? 15 : 14} /> {label}</span>;
-}
-
-function summariseVisits(visits: AnalyticsVisit[]) {
-  const sources: Record<AnalyticsTrafficSource, number> = {
-    direct: 0, internal: 0, paid: 0, repeat_paid: 0, referral: 0,
-  };
-  const pageCounts = new Map<string, number>();
-  let pages = 0;
-  let returning = 0;
-
-  for (const visit of visits) {
-    sources[visit.trafficSource] += 1;
-    if (visit.visitNumber > 1) returning += 1;
-    pages += visit.pageViews.length;
-    for (const { path } of visit.pageViews) {
-      pageCounts.set(path, (pageCounts.get(path) ?? 0) + 1);
-    }
-  }
-
-  const topPages = [...pageCounts]
-    .map(([path, count]) => ({ count, path }))
-    .sort((left, right) => right.count - left.count || left.path.localeCompare(right.path))
-    .slice(0, 4);
-
-  return { ...sources, pages, returning, topPages, visits: visits.length };
 }
 
 function DailyObservatory({
