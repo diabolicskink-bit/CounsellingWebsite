@@ -1,28 +1,19 @@
-import { ArrowRight, ChevronLeft, ChevronRight, ExternalLink, FileText, Search } from "lucide-react";
-import { Fragment, useCallback, useRef, useState } from "react";
+import { ArrowLeftRight, ArrowRight, ChevronLeft, ChevronRight, ExternalLink, FileText, Search } from "lucide-react";
+import { useCallback, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { daysBetween } from "../../../shared/dates";
 import { appointmentsApiUrls } from "../../../shared/zanda/api";
 import type { AppointmentDetail } from "../../../shared/zanda/appointments";
-import { readClientNote, type ClientFile, type ClientNote, type SessionNote } from "../../../shared/zanda/client";
+import { readClientNote, type ClientFile, type ClientNote } from "../../../shared/zanda/client";
 import { formatDate, plural } from "../../format";
 import { clientPath } from "../appointmentFormat";
 import useZandaResource from "../useZandaResource";
 import { zandaNotesUrl } from "../zandaLinks";
 import { formatNoteSections } from "./noteText";
 
-function NoteText({ note }: { note: SessionNote }) {
-  const [original, setOriginal] = useState(false);
-  const sections = formatNoteSections(note.sections);
-  const hasInferredBreaks = sections.some(section => section.fields.some(field => field.paragraphs));
-
+function NoteText({ sections, original }: { sections: ReturnType<typeof formatNoteSections>; original: boolean }) {
   return (
     <div className="client-note-text">
-      {hasInferredBreaks && (
-        <button type="button" className="client-text-button" onClick={() => setOriginal(!original)}>
-          {original ? "Show formatted text" : "Show original text"}
-        </button>
-      )}
       {!sections.length && <p className="client-muted">This note has no readable text.</p>}
       {sections.map((section, i) => (
         <div className="client-note-section" key={i}>
@@ -30,31 +21,13 @@ function NoteText({ note }: { note: SessionNote }) {
           {section.fields.map((field, j) => (
             <div key={j}>
               {field.label && field.label !== section.label && <h4>{field.label}</h4>}
-              {original || !field.paragraphs ? <p>{field.text}</p> : field.paragraphs.map((paragraph, index) => (
-                <Fragment key={index}>
-                  {paragraph.heading && <h4 className="client-note-subheading">{paragraph.heading}</h4>}
-                  <p>{paragraph.text}</p>
-                </Fragment>
-              ))}
+              {original || !field.blocks ? <p>{field.text}</p> : field.blocks.map((block, index) => block.heading
+                ? <h4 key={index} className="client-note-subheading">{block.text}</h4>
+                : <p key={index}>{block.text}</p>)}
             </div>
           ))}
         </div>
       ))}
-    </div>
-  );
-}
-
-/** A note outside the opening file is fetched only on selection. */
-function RequestedNote({ file, noteId }: { file: ClientFile; noteId: number }) {
-  const read = useCallback((body: unknown) => readClientNote(body, noteId), [noteId]);
-  const { data, status, explanation, retry } = useZandaResource(
-    appointmentsApiUrls.note({ appointmentId: file.appointmentId, clientId: file.clientId, noteId }), read,
-  );
-  if (data) return <NoteText note={data} />;
-  if (status === "loading") return <p className="client-muted">Loading note…</p>;
-  return (
-    <div className="client-inline-error">Couldn’t load this note. {explanation}
-      <button type="button" onClick={retry}>Try again</button>
     </div>
   );
 }
@@ -72,8 +45,18 @@ function NoteContext({ note, file, booking }: { note: ClientNote; file: ClientFi
 }
 
 function NoteArticle({ booking, file, note }: { booking: AppointmentDetail; file: ClientFile; note: ClientNote }) {
+  const [original, setOriginal] = useState(false);
   const clientNumber = file.profile?.clientNumber;
-  const loaded = file.opening?.noteId === note.id ? file.opening.note : null;
+  const opening = file.opening?.noteId === note.id && file.opening.note !== "unavailable" ? file.opening.note : null;
+  const read = useCallback((body: unknown) => readClientNote(body, note.id), [note.id]);
+  const { data, status, explanation, retry } = useZandaResource(
+    appointmentsApiUrls.note({ appointmentId: file.appointmentId, clientId: file.clientId, noteId: note.id }),
+    read, { enabled: !opening },
+  );
+  const detail = opening ?? data;
+  const sections = detail && formatNoteSections(detail.sections);
+  const hasFormatting = sections?.some(section => section.fields.some(field => field.blocks));
+
   return (
     <article className="client-note">
       <header>
@@ -88,9 +71,19 @@ function NoteArticle({ booking, file, note }: { booking: AppointmentDetail; file
               Open in Zanda <ExternalLink size={12} />
             </a>
           )}
+          {hasFormatting && (
+            <button type="button" title={original ? "Show formatted text" : "Show original text"}
+              onClick={() => setOriginal(!original)}>
+              {original ? "Original" : "Formatted"} <ArrowLeftRight size={12} />
+            </button>
+          )}
         </div>
       </header>
-      {loaded && loaded !== "unavailable" ? <NoteText note={loaded} /> : <RequestedNote file={file} noteId={note.id} />}
+      {sections ? <NoteText sections={sections} original={original} />
+        : status === "loading" ? <p className="client-muted">Loading note…</p>
+        : <div className="client-inline-error">Couldn’t load this note. {explanation}
+          <button type="button" onClick={retry}>Try again</button>
+        </div>}
     </article>
   );
 }

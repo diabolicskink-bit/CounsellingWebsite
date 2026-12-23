@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { sessionTimes } from "../../../src/shared/zanda/session.ts";
 import { readClientFile, readClientNote } from "../../../src/shared/zanda/client.ts";
 import { createZandaClient } from "../../../src/server/zanda/client.ts";
+import { formatNoteSections } from "../../../src/dashboard/practice/client/noteText.ts";
 import { appointmentTiming, clientSessionTime, clientTimeZoneLabel } from "../../../src/dashboard/practice/sessionTime.ts";
 import { zandaPage, zandaResponse } from "../support/zanda-responses.mjs";
 
@@ -287,6 +288,48 @@ test("without a linked clinical note only a known activity date through the book
   const { file } = await first.client.getClientFile(19, 42);
   assert.equal(file.opening, null);
   assert.equal(first.calls.some(call => call.path.startsWith("notes/")), false);
+});
+
+test("note headings come from standalone lines within each field, including adjacent title and heading lines", () => {
+  const lines = [
+    "Workshop Overview — Monday 12 April 2027", "Plans / Priorities",
+    "First paragraph.", "Second paragraph.", "Timings, Costs and Travel",
+    "Notes on the route.", "Next Steps: Follow-Up", "Call back next week", "More details.",
+  ];
+  const [section] = formatNoteSections([{ label: "Summary", fields: [
+    { label: "Details", text: lines.join("\n") },
+    { label: "Schedule", text: "Opening\r\nDoors open at noon." },
+  ] }]);
+  const [details, schedule] = section.fields;
+  assert.deepEqual(details.blocks.map(block => block.text), lines);
+  assert.deepEqual(details.blocks.filter(block => block.heading).map(block => block.text), [lines[0], lines[1], lines[4], lines[6]]);
+  assert.equal(schedule.blocks[0].heading, true);
+  assert.equal(schedule.text, "Opening\r\nDoors open at noon.");
+});
+
+test("capital letters and punctuation within a line never split note text", () => {
+  const text = "PlanDiscussed timing.Next meeting.";
+  const [section] = formatNoteSections([{ label: null, fields: [
+    { label: null, text }, { label: null, text: "Opening\n" + text },
+  ] }]);
+  const [single, multiline] = section.fields;
+  assert.equal(single.blocks, null);
+  assert.equal(single.text, text);
+  assert.equal(multiline.blocks[1].text, text);
+});
+
+test("note reads preserve internal line breaks and omit blank and excluded fields", async context => {
+  const value = " \tOpening\r\nFirst paragraph.\nSecond paragraph. ";
+  const { client } = fakeZanda(context, {
+    "notes/74": { ...listed(74, null), sections: [{ fields: [
+      { value }, { value: "\r \t" }, { value: "omit this", label: " Confidentiallity Discussed " },
+      { value: ["omit this file"], type: "fileUpload" },
+    ] }] },
+  });
+  const result = await client.getClientNote(19, 42, 74);
+  const note = readClientNote(result, 74);
+  assert.doesNotMatch(JSON.stringify(result), /omit this/);
+  assert.deepEqual(note.sections[0].fields.map(field => field.text), [value.trim()]);
 });
 
 test("a note read on demand must belong to the client", async context => {
