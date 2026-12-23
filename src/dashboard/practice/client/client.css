@@ -183,7 +183,7 @@
 .client-note > header h3 { font-size: 1.15rem; font-weight: 720; letter-spacing: -.02em; }
 .client-note > header p { color: var(--report-muted); font-size: .84rem; }
 .client-note-text { display: grid; }
-.client-note-text > .client-text-button { justify-self: end; margin-top: 10px; font-size: .8rem; }
+.client-note-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 12px; font-size: .82rem; }
 .client-note-section { margin-top: 20px; }
 .client-note-section h3 { color: var(--report-purple-dark); font-size: 1rem; font-weight: 720; }
 .client-note-section h4 { margin: 14px 0 2px; font-size: .9rem; font-weight: 720; }

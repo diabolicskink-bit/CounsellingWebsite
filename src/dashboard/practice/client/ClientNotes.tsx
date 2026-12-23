@@ -1,5 +1,5 @@
 import { ArrowRight, ChevronLeft, ChevronRight, ExternalLink, FileText, Search } from "lucide-react";
-import { Fragment, useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { daysBetween } from "../../../shared/dates";
 import { appointmentsApiUrls } from "../../../shared/zanda/api";
@@ -9,20 +9,24 @@ import { formatDate, plural } from "../../format";
 import { clientPath } from "../appointmentFormat";
 import useZandaResource from "../useZandaResource";
 import { zandaNotesUrl } from "../zandaLinks";
-import { formatNoteSections } from "./noteText";
+import { formatNoteSections, rawNoteText } from "./noteText";
 
 function NoteText({ note }: { note: SessionNote }) {
+  const [raw, setRaw] = useState(false);
   const [original, setOriginal] = useState(false);
-  const sections = formatNoteSections(note.sections);
-  const hasInferredBreaks = sections.some(section => section.fields.some(field => field.paragraphs));
+  const sections = formatNoteSections(note.sections, raw);
+  const hasFormatting = sections.some(section => section.fields.some(field => field.blocks));
 
   return (
     <div className="client-note-text">
-      {hasInferredBreaks && (
-        <button type="button" className="client-text-button" onClick={() => setOriginal(!original)}>
-          {original ? "Show formatted text" : "Show original text"}
-        </button>
-      )}
+      <div className="client-note-tools">
+        <button type="button" onClick={() => setRaw(!raw)}>{raw ? "Back to note" : "Show raw text"}</button>
+        {hasFormatting && (
+          <button type="button" className="client-text-button" onClick={() => setOriginal(!original)}>
+            {original ? "Show formatted text" : "Show original text"}
+          </button>
+        )}
+      </div>
       {!sections.length && <p className="client-muted">This note has no readable text.</p>}
       {sections.map((section, i) => (
         <div className="client-note-section" key={i}>
@@ -30,12 +34,11 @@ function NoteText({ note }: { note: SessionNote }) {
           {section.fields.map((field, j) => (
             <div key={j}>
               {field.label && field.label !== section.label && <h4>{field.label}</h4>}
-              {original || !field.paragraphs ? <p>{field.text}</p> : field.paragraphs.map((paragraph, index) => (
-                <Fragment key={index}>
-                  {paragraph.heading && <h4 className="client-note-subheading">{paragraph.heading}</h4>}
-                  <p>{paragraph.text}</p>
-                </Fragment>
-              ))}
+              {original || !field.blocks ? (
+                <p>{raw ? <code>{rawNoteText(field.text)}</code> : field.text}</p>
+              ) : field.blocks.map((block, index) => block.heading
+                ? <h4 key={index} className="client-note-subheading">{block.text}</h4>
+                : <p key={index}>{block.text}</p>)}
             </div>
           ))}
         </div>
