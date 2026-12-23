@@ -133,27 +133,27 @@
   },
   "routes": {
     "/": {
-      "title": "Online Counselling & Therapy | Vive Counselling",
+      "title": "Online Counselling & Therapy in Australia | Vive Counselling",
       "description": "Online counselling for individuals and couples across Australia. Support with anxiety, depression, trauma and relationships. Kink, ENM and LGBTQIA+ inclusive."
     },
     "/working-with-joel": {
       "title": "Joel Griffiths, Psychodynamic Counsellor | Vive Counselling",
-      "description": "Meet Joel Griffiths, an ACA-registered counsellor based in Perth and working online across Australia. Learn about his approach to therapy."
+      "description": "Meet Joel Griffiths, an ACA-registered counsellor in Perth working online across Australia, and read about his psychodynamic, attachment-informed approach."
     },
     "/inclusive-counselling": {
       "title": "Kink, ENM and LGBTQIA+ Inclusive Counselling | Vive Counselling",
-      "description": "Online counselling across Australia with an understanding of kink, ENM and LGBTQIA+ lives. You can talk openly about your mental health and relationships.",
+      "description": "Online counselling across Australia with a counsellor from Perth's kink and non-monogamy communities. You won't need to leave parts of your life out.",
       "breadcrumbName": "Inclusive counselling"
     },
     "/kink-bdsm-counselling": {
-      "title": "Kink-Aware & BDSM Counselling Online | Vive Counselling",
+      "title": "BDSM & Kink-Aware Counselling Online | Vive Counselling",
       "description": "Regular therapy for kinky people: online kink-aware counselling across Australia with a counsellor who is part of Perth's kink community.",
       "breadcrumbName": "Kink & BDSM-aware counselling",
       "breadcrumbParent": "/inclusive-counselling"
     },
     "/polyamory-enm-counselling": {
       "title": "Polyamory & ENM Counselling Online | Vive Counselling",
-      "description": "Online counselling for polyamory, open relationships and ethical non-monogamy across Australia. For individuals, couples and polycules, with no side taken.",
+      "description": "Online counselling for polyamory, open relationships and ethical non-monogamy across Australia. For individuals, couples and polycules, without taking sides.",
       "breadcrumbName": "ENM & polyamory counselling",
       "breadcrumbParent": "/inclusive-counselling"
     },
@@ -165,7 +165,7 @@
     },
     "/articles": {
       "title": "Psychology and Counselling Articles | Vive Counselling",
-      "description": "In-depth articles on mental health, relationships and sexuality, examining the research on why we struggle and how therapy can help.",
+      "description": "Research-based articles on mental health, relationships and sexuality, and how therapy can help.",
       "pageType": "collection"
     },
     "/contact": {
