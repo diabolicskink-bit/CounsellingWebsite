@@ -71,7 +71,7 @@ Use the relevant combination of metadata source, generated HTML, served route re
   - **Data:** `Online Counselling and Therapy Across Australia`
 
 - `Pass` Page title is non-empty, unique among public routes, and accurate to the route purpose.
-  - **Data:** `Online Counselling & Therapy | Vive Counselling`
+  - **Data:** `Online Counselling & Therapy in Australia | Vive Counselling`
 
 - `Pass` Meta description is present, human-readable, and matches visible page content.
   - **Data:** `Online counselling for individuals and couples across Australia. Support with anxiety, depression, trauma and relationships. Kink, ENM and LGBTQIA+ inclusive.`
@@ -112,7 +112,7 @@ Use the relevant combination of metadata source, generated HTML, served route re
   - **Data:** `Joel Griffiths, Psychodynamic Counsellor | Vive Counselling`
 
 - `Not checked` Meta description is present, human-readable, and matches visible page content.
-  - **Data:** `Meet Joel Griffiths, an ACA-registered counsellor based in Perth and working online across Australia. Learn about his approach to therapy.`
+  - **Data:** `Meet Joel Griffiths, an ACA-registered counsellor in Perth working online across Australia, and read about his psychodynamic, attachment-informed approach.`
 
 - `Not checked` Canonical URL resolves to this route on the intended public origin.
   - **Data:** `https://vivecounselling.com.au/working-with-joel`
@@ -150,7 +150,7 @@ Use the relevant combination of metadata source, generated HTML, served route re
   - **Data:** `Kink, ENM and LGBTQIA+ Inclusive Counselling | Vive Counselling`
 
 - `Not checked` Meta description is present, human-readable, and matches visible page content.
-  - **Data:** `Online counselling across Australia with an understanding of kink, ENM and LGBTQIA+ lives. You can talk openly about your mental health and relationships.`
+  - **Data:** `Online counselling across Australia with a counsellor from Perth's kink and non-monogamy communities. You won't need to leave parts of your life out.`
 
 - `Not checked` Canonical URL resolves to this route on the intended public origin.
   - **Data:** `https://vivecounselling.com.au/inclusive-counselling`
@@ -185,7 +185,7 @@ Use the relevant combination of metadata source, generated HTML, served route re
   - **Data:** `Kink and BDSM-aware counselling and therapy`
 
 - `Not checked` Page title is non-empty, unique among public routes, and accurate to the route purpose.
-  - **Data:** `Kink-Aware & BDSM Counselling Online | Vive Counselling`
+  - **Data:** `BDSM & Kink-Aware Counselling Online | Vive Counselling`
 
 - `Not checked` Meta description is present, human-readable, and matches visible page content.
   - **Data:** `Regular therapy for kinky people: online kink-aware counselling across Australia with a counsellor who is part of Perth's kink community.`
@@ -226,7 +226,7 @@ Use the relevant combination of metadata source, generated HTML, served route re
   - **Data:** `Polyamory & ENM Counselling Online | Vive Counselling`
 
 - `Not checked` Meta description is present, human-readable, and matches visible page content.
-  - **Data:** `Online counselling for polyamory, open relationships and ethical non-monogamy across Australia. For individuals, couples and polycules, with no side taken.`
+  - **Data:** `Online counselling for polyamory, open relationships and ethical non-monogamy across Australia. For individuals, couples and polycules, without taking sides.`
 
 - `Not checked` Canonical URL resolves to this route on the intended public origin.
   - **Data:** `https://vivecounselling.com.au/polyamory-enm-counselling`
