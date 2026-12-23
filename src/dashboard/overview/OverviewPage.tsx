@@ -89,7 +89,8 @@ function PracticeOverview({ now, today }: OverviewProps) {
   const caseload = useZandaResource(appointmentsApiUrls.caseloadSummary, readCaseloadSummary);
   const billing = useZandaResource(appointmentsApiUrls.outstanding, readOutstanding);
   const website = useAnalyticsReport(websiteReportUrl, "overview");
-  const sources = [appointments, personal, review, caseload, billing, website];
+  const todayVisits = useAnalyticsReport(`/api/analytics?date=${today}`, "daily");
+  const sources = [appointments, personal, review, caseload, billing, website, todayVisits];
   const loading = sources.some(source => source.status === "loading");
   const refresh = () => sources.forEach(source => source.retry());
 
@@ -118,7 +119,7 @@ function PracticeOverview({ now, today }: OverviewProps) {
             </section>
           )}
           <TodayAgenda calendar={calendar} today={today} now={now} />
-          <Website report={website.report} status={website.status} retry={website.retry} today={today} />
+          <Website trend={website} visits={todayVisits} today={today} />
         </div>
 
         <div className="overview-side">

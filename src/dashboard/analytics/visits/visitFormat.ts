@@ -1,9 +1,22 @@
-import { CircleCheck, CircleX, Mail, PhoneCall, type LucideIcon } from "lucide-react";
 import {
+  CircleCheck,
+  CircleX,
+  Clock3,
+  EyeOff,
+  Mail,
+  MousePointerClick,
+  PhoneCall,
+  TextCursorInput,
+  type LucideIcon,
+} from "lucide-react";
+import {
+  enquiryEventTypes,
+  isEnquiryEventType,
   isPaidTrafficSource,
   type AnalyticsTrafficSource,
   type AnalyticsVisit,
   type AnalyticsVisitEvent,
+  type EnquiryEventType,
 } from "../../../shared/reporting/reports";
 import { australianRegionLabels } from "../../../shared/australianRegions";
 import {
@@ -103,6 +116,87 @@ export function formatLongActiveTime(seconds: number) {
 
 export function visitActiveSeconds(visit: AnalyticsVisit) {
   return visit.pageViews.reduce((total, pageView) => total + pageView.activeSeconds, 0);
+}
+
+/** Totals for a list of visits. Enquiries count each event, leaving out excluded ones. */
+export function summariseVisits(visits: AnalyticsVisit[]) {
+  const sources: Record<AnalyticsTrafficSource, number> = {
+    direct: 0, internal: 0, paid: 0, repeat_paid: 0, referral: 0,
+  };
+  const pageCounts = new Map<string, number>();
+  let activeSeconds = 0;
+  let enquiries = 0;
+  let pages = 0;
+  let returning = 0;
+
+  for (const visit of visits) {
+    sources[visit.trafficSource] += 1;
+    if (visit.visitNumber > 1) returning += 1;
+    pages += visit.pageViews.length;
+    activeSeconds += visitActiveSeconds(visit);
+    enquiries += visit.events
+      .filter((visitEvent) => isEnquiryEventType(visitEvent.eventType) && !visitEvent.isEnquiryExcluded)
+      .length;
+    for (const { path } of visit.pageViews) {
+      pageCounts.set(path, (pageCounts.get(path) ?? 0) + 1);
+    }
+  }
+
+  const topPages = [...pageCounts]
+    .map(([path, count]) => ({ count, path }))
+    .sort((left, right) => right.count - left.count || left.path.localeCompare(right.path))
+    .slice(0, 4);
+
+  return { ...sources, activeSeconds, enquiries, pages, returning, topPages, visits: visits.length };
+}
+
+export type VisitContactProgress = {
+  Icon: LucideIcon;
+  label: string;
+  outcome?: "email" | "failed" | "phone" | "sent";
+};
+
+const enquiryProgress = {
+  enquiry_sent: { Icon: CircleCheck, label: "Enquiry sent", outcome: "sent" },
+  phone_link_clicked: { Icon: PhoneCall, label: "Phone enquiry", outcome: "phone" },
+  email_link_clicked: { Icon: Mail, label: "Email enquiry", outcome: "email" },
+} satisfies Record<EnquiryEventType, VisitContactProgress>;
+
+/** The furthest a visit got towards contact: a counted enquiry first, then failures, then earlier steps. */
+export function visitContactProgress(events: AnalyticsVisitEvent[]): VisitContactProgress | null {
+  const enquiryType = enquiryEventTypes.find((type) =>
+    events.some((event) => event.eventType === type && !event.isEnquiryExcluded)
+  );
+  if (enquiryType) return enquiryProgress[enquiryType];
+
+  if (events.some((event) => event.isEnquiryExcluded)) {
+    return { Icon: EyeOff, label: "Enquiry excluded" };
+  }
+
+  if (events.some((event) => event.eventType === "enquiry_failed")) {
+    return { Icon: CircleX, label: "Send failed", outcome: "failed" };
+  }
+
+  if (events.some((event) => event.eventType === "enquiry_submit_attempted")) {
+    return { Icon: Clock3, label: "Submission attempted" };
+  }
+
+  const selectedContactEvent = events
+    .filter((event) => event.eventType === "contact_option_selected")
+    .sort((left, right) => Date.parse(right.occurredAt) - Date.parse(left.occurredAt))[0];
+  const selectedContact = selectedContactEvent
+    ? contactSelectionLabel(selectedContactEvent)
+    : null;
+
+  if (selectedContact) {
+    return { Icon: MousePointerClick, label: selectedContact };
+  }
+
+  if (events.some((event) => event.eventType === "enquiry_started")) {
+    return { Icon: TextCursorInput, label: "Enquiry started" };
+  }
+
+  return null;
 }
 
 export function socialActionCounts(events: AnalyticsVisitEvent[]) {
