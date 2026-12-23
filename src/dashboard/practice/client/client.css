@@ -63,7 +63,7 @@
 .client-panel-head { flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-bottom: 14px; font-size: .82rem; }
 .client-panel-head h2 { margin: 0; }
 
-.client-status, .client-chips > span, .client-chips > a, .client-session-tags span {
+.client-status, .client-chips > :is(span, a, button), .client-session-tags span {
   display: inline-flex;
   padding: 3px 9px;
   border-radius: 7px;
@@ -74,7 +74,9 @@
   line-height: 1.45;
 }
 .client-chips, .client-session-tags { display: flex; flex-wrap: wrap; gap: 6px; }
-.client-chips > a, .client-session-tags span { gap: 4px; }
+.client-chips > :is(a, button), .client-session-tags span { gap: 4px; }
+.client-chips > button { border: 0; }
+.client-chips > button:hover { text-decoration: underline; }
 .client-status:is([data-state="Completed"], [data-state="Paid"]) { background: var(--report-mint); color: #12604e; }
 .client-status:is([data-state="No outcome"], [data-state="Draft"], [data-state="Part paid"], [data-state="Unpaid"],
   [data-state="Not emailed"]) { background: var(--report-cream); color: var(--tone-warning); }
@@ -183,7 +185,6 @@
 .client-note > header h3 { font-size: 1.15rem; font-weight: 720; letter-spacing: -.02em; }
 .client-note > header p { color: var(--report-muted); font-size: .84rem; }
 .client-note-text { display: grid; }
-.client-note-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 12px; font-size: .82rem; }
 .client-note-section { margin-top: 20px; }
 .client-note-section h3 { color: var(--report-purple-dark); font-size: 1rem; font-weight: 720; }
 .client-note-section h4 { margin: 14px 0 2px; font-size: .9rem; font-weight: 720; }

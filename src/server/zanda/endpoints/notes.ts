@@ -57,8 +57,7 @@ function noteFieldText(field: RawField) {
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (typeof value === "number") return String(value);
   if (Array.isArray(value)) return value.map(text).filter(Boolean).join(", ") || null;
-  // Preserve whitespace for the raw text view.
-  return typeof value === "string" ? value : null;
+  return text(value);
 }
 
 function normaliseDetail(row: RawNoteDetail) {
