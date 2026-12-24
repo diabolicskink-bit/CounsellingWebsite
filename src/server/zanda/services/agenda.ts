@@ -10,7 +10,6 @@ import type { Appointment } from "../endpoints/appointments.ts";
 import type { Invoice } from "../endpoints/invoices.ts";
 import type { Profile } from "../endpoints/profiles.ts";
 import { zandaFailure, type Result } from "../errors.ts";
-import { toZandaDateTime } from "../values.ts";
 
 export function toClientSummary({ name, clientType, timeZone }: Profile): AppointmentClientSummary {
   return { name, clientType, timeZone };
@@ -89,7 +88,10 @@ export async function listPersonalAppointments(zanda: ZandaResources, week?: Dat
   return { type: "loaded", personal };
 }
 
-/** Only start times, client display names and personal titles may enter the morning email. */
+/**
+ * Only times, client display names and time zones, and personal titles may enter the morning email.
+ * Times are epoch milliseconds; a personal block without an end keeps `finish` null.
+ */
 export async function listDayAppointments(zanda: ZandaResources, date: string) {
   const [bookings, personal] = await Promise.all([
     zanda.appointments.list({ since: date, until: date }),
@@ -100,12 +102,12 @@ export async function listDayAppointments(zanda: ZandaResources, date: string) {
 
   // A failed calendar must be distinguishable from an empty one.
   return {
-    clients: clients?.map(({ fields, clientIds }) => ({
-      startAt: fields.startAt,
-      names: resolveLinked(clientIds, profiles, profile => profile.name),
-    })) ?? null,
+    clients: clients?.map(({ fields, clientIds }) => {
+      const { start, finish } = sessionTimes(fields);
+      return { start, finish, clients: resolveLinked(clientIds, profiles, ({ name, timeZone }) => ({ name, timeZone })) };
+    }) ?? null,
     personal: personal.type === "loaded"
-      ? personal.records.map(({ start, title }) => ({ startAt: toZandaDateTime(start).slice(11, 16), title }))
+      ? personal.records.map(({ start, finish, title }) => ({ start, finish, title }))
       : null,
   };
 }

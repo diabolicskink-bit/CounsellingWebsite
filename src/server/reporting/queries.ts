@@ -257,7 +257,8 @@ overview_events AS (
     ledger.visitor_id,
     ledger.reporting_traffic_source,
     ledger.landing_path,
-    ledger.referrer_host
+    ledger.referrer_host,
+    ledger.matched_keyword
   FROM site_visit_events AS visit_events
   INNER JOIN attributed_visits AS ledger
     ON ledger.visit_id = visit_events.visit_id
@@ -275,7 +276,7 @@ overview_events AS (
 )
 `;
 
-// Shared by Practice and the morning email. Aggregate separately so multiple page views
+// Practice totals for a period. Aggregate separately so multiple page views
 // and multiple enquiries on the same visit cannot multiply one another.
 export const websiteActivitySql = `
 WITH ${overviewCtes}
@@ -344,6 +345,20 @@ SELECT
 FROM overview_events
 ORDER BY overview_events.occurred_at DESC, overview_events.id DESC
 LIMIT 100;
+`;
+
+// The morning email lists one day's outcomes oldest first. Visit and browser IDs stay out of the email.
+export const morningEnquiriesSql = `
+WITH ${overviewCtes}
+SELECT
+  event_type AS "eventType",
+  occurred_at AS "occurredAt",
+  reporting_traffic_source AS "trafficSource",
+  referrer_host AS "referrerHost",
+  landing_path AS "landingPath",
+  matched_keyword AS "matchedKeyword"
+FROM overview_events
+ORDER BY occurred_at, id;
 `;
 
 export const pageViewsAnalyticsSql = `
