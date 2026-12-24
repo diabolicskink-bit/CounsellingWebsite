@@ -2,7 +2,7 @@
 // Every report source is shadowed by VALUES-backed CTEs; no retained data is read or changed.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readAnalytics, readMorningAnalytics } from "../../src/server/reporting/reader.ts";
+import { readAnalytics, readMorningSummary } from "../../src/server/reporting/reader.ts";
 import { createFixtureDatabase, getPreviewSql } from "./preview.mjs";
 
 const id = (prefix, number) => `${prefix}0000000-0000-4000-8000-00000000000${number}`;
@@ -75,15 +75,29 @@ test("overview SQL counts each Perth day and lists recent enquiry outcomes", asy
   await checkOverviewReport(createFixtureDatabase(await getPreviewSql(), overviewFixtureSql));
 });
 
-test("morning totals separate visitors, visits, views and enquiry events without exposing journeys", async () => {
+test("the morning summary covers four weeks before the day and lists its outcomes without IDs", async () => {
   const database = createFixtureDatabase(await getPreviewSql(), overviewFixtureSql);
-  assert.deepEqual(await readMorningAnalytics("2026-08-16", database), {
-    visitors: 2, visits: 3, returning: 1, paid: 1, repeatPaid: 1, direct: 0, referral: 1, internal: 0,
-    pageViews: 4, activeSeconds: 150, forms: 1, emailClicks: 0, phoneClicks: 1, failures: 1,
-  });
-  // The visit began the day before this enquiry.
-  const previous = await readMorningAnalytics("2026-06-22", database);
-  assert.equal(previous.forms, 1);
-  assert.equal(previous.direct, 1);
-  assert.equal(previous.visits, 1);
+  const morning = await readMorningSummary("2026-08-16", database);
+  assert.deepEqual([morning.days.length, morning.days[0].date], [29, "2026-07-19"]);
+  assert.deepEqual(morning.days.filter(day => day.visits || day.enquiries), [
+    { date: "2026-08-15", visits: 1, paidVisits: 0, enquiries: 0 },
+    { date: "2026-08-16", visits: 3, paidVisits: 1, enquiries: 2 },
+  ]);
+  // Oldest first, failed sends included; the excluded email click, bots and excluded visitors are not.
+  assert.deepEqual(morning.enquiries.map(({ occurredAt, ...outcome }) => [Date.parse(occurredAt), outcome]), [
+    [Date.parse("2026-08-15T17:00:00Z"), {
+      eventType: "enquiry_failed", landingPath: "/", matchedKeyword: null, referrerHost: "example.org", trafficSource: "referral",
+    }],
+    [Date.parse("2026-08-16T01:10:00Z"), {
+      eventType: "enquiry_sent", landingPath: "/", matchedKeyword: null, referrerHost: "www.google.com", trafficSource: "paid",
+    }],
+    [Date.parse("2026-08-16T02:10:00Z"), {
+      eventType: "phone_link_clicked", landingPath: "/contact", matchedKeyword: null,
+      referrerHost: "www.google.com", trafficSource: "repeat_paid",
+    }],
+  ]);
+  // The visit began the day before this enquiry, which still belongs to the day it happened.
+  const previous = await readMorningSummary("2026-06-22", database);
+  assert.deepEqual(previous.days.at(-1), { date: "2026-06-22", visits: 1, paidVisits: 0, enquiries: 1 });
+  assert.deepEqual(previous.enquiries.map(({ eventType, landingPath }) => [eventType, landingPath]), [["enquiry_sent", "/contact"]]);
 });
