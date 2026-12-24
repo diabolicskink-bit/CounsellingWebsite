@@ -1,5 +1,16 @@
 import { isAnalyticsReport } from "../../shared/reporting/validation.ts";
-import { overviewTrendDays, type AnalyticsReport, type WebsiteActivityTotals } from "../../shared/reporting/reports.ts";
+import {
+  analyticsTrafficSources,
+  isEnquiryEventType,
+  overviewTrendDays,
+  type AnalyticsReport,
+  type AnalyticsTrafficSource,
+  type AnalyticsVisit,
+  type EnquiryEventType,
+  type OverviewAnalyticsDay,
+  type WebsiteActivityTotals,
+} from "../../shared/reporting/reports.ts";
+import { visitEventTypes } from "../../shared/visits/events.ts";
 import type { VisitDatabase } from "../visit-database.ts";
 import { resolveAnalyticsDatabase } from "./database.ts";
 import type { AnalyticsSelection } from "./request.ts";
@@ -9,6 +20,7 @@ import {
   keywordAnalyticsSql,
   monthlyEnquiryAnalyticsSql,
   monthlyEnquiryMetricsSql,
+  morningEnquiriesSql,
   overviewDaysSql,
   overviewEnquiriesSql,
   pageViewsAnalyticsSql,
@@ -38,10 +50,85 @@ async function readWebsiteActivity(
   };
 }
 
-export type MorningAnalytics = WebsiteActivityTotals;
+/** The reported day and the four weeks before it, so the email can compare the day with usual. */
+export const morningTrendDays = 29;
 
-export async function readMorningAnalytics(date: string, database?: VisitDatabase) {
-  return readWebsiteActivity(resolveAnalyticsDatabase(database), date, 1);
+export type MorningEnquiry = {
+  eventType: EnquiryEventType | typeof visitEventTypes.enquiryFailed;
+  landingPath: string;
+  matchedKeyword: string | null;
+  occurredAt: string;
+  referrerHost: string | null;
+  trafficSource: AnalyticsTrafficSource;
+};
+
+export type MorningSummary = {
+  /** Oldest first, ending with the reported day. */
+  days: OverviewAnalyticsDay[];
+  /** The reported day's enquiry outcomes oldest first, failed sends included. */
+  enquiries: MorningEnquiry[];
+};
+
+export type MorningAnalytics = MorningSummary & {
+  /** Visits that started on the reported day, as Daily activity shows them by default: identified bots left out. */
+  visits: AnalyticsVisit[];
+};
+
+function nullableText(value: unknown) {
+  return typeof value === "string" && value ? value : null;
+}
+
+function morningEnquiry(row: AnalyticsRow): MorningEnquiry {
+  const { eventType, landingPath, trafficSource } = row;
+  if (
+    !(isEnquiryEventType(String(eventType)) || eventType === visitEventTypes.enquiryFailed)
+    || !analyticsTrafficSources.some(source => source === trafficSource)
+    || typeof landingPath !== "string"
+  ) {
+    throw new TypeError("Analytics row has an invalid morning enquiry.");
+  }
+  return {
+    eventType: eventType as MorningEnquiry["eventType"],
+    landingPath,
+    matchedKeyword: nullableText(row.matchedKeyword),
+    occurredAt: timestampString(row.occurredAt, "morning enquiry time"),
+    referrerHost: nullableText(row.referrerHost),
+    trafficSource: trafficSource as AnalyticsTrafficSource,
+  };
+}
+
+/** Daily counts for the comparison and the day's enquiry outcomes, which can start on an earlier visit. */
+export async function readMorningSummary(date: string, database?: VisitDatabase): Promise<MorningSummary> {
+  const selected = resolveAnalyticsDatabase(database);
+  const query = (sql: string, parameters: unknown[]) =>
+    selected.query(sql, parameters, { fetchOptions: { signal: AbortSignal.timeout(10_000) } }) as Promise<AnalyticsRow[]>;
+  const [dayRows, enquiryRows] = await Promise.all([
+    query(overviewDaysSql, [date, morningTrendDays]),
+    query(morningEnquiriesSql, [date, 1]),
+  ]);
+
+  const days = dayRows.map(row => ({
+    date: String(row.date),
+    enquiries: nonNegativeInteger(row.enquiries, "morning enquiries"),
+    paidVisits: nonNegativeInteger(row.paidVisits, "morning paid visits"),
+    visits: nonNegativeInteger(row.visits, "morning visits"),
+  }));
+  if (days.length !== morningTrendDays || days.at(-1)?.date !== date) {
+    throw new TypeError("Morning analytics days are incomplete.");
+  }
+
+  return { days, enquiries: enquiryRows.map(morningEnquiry) };
+}
+
+/** The visit breakdown reads the Daily report, so the email matches the page it links to. */
+export async function readMorningAnalytics(date: string, database?: VisitDatabase): Promise<MorningAnalytics> {
+  const selected = resolveAnalyticsDatabase(database);
+  const [summary, daily] = await Promise.all([
+    readMorningSummary(date, selected),
+    readAnalytics({ type: "daily", date }, selected),
+  ]);
+  if (daily.type !== "daily") throw new TypeError("Morning analytics expected a daily report.");
+  return { ...summary, visits: daily.visits.filter(visit => visit.isBot !== true) };
 }
 
 function jsonValue(value: unknown): unknown {

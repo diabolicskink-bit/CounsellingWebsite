@@ -3,6 +3,8 @@ import { median } from "../statistics.ts";
 import type { AppointmentSchedule } from "./appointments.ts";
 
 export const overviewDaysAhead = 7;
+/** Breaks shorter than this are routine changeovers, not free time worth showing. */
+export const minimumFreeMinutes = 30;
 /** Past Perth days the practice review checks, and the days after today it searches for a client's next booking. */
 export const reviewDaysBack = 28;
 export const reviewDaysAhead = 42;

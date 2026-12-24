@@ -1,10 +1,8 @@
 import { perthTimestamp, shiftDateKey } from "../../shared/dates.ts";
 import { sum } from "../../shared/statistics.ts";
 import type { PersonalAppointment, UpcomingAppointment } from "../../shared/zanda/appointments.ts";
+import { minimumFreeMinutes } from "../../shared/zanda/session.ts";
 import { sessionStatus } from "../practice/sessionTime.ts";
-
-/** Breaks shorter than this are routine changeovers, not free time worth showing. */
-const minimumFreeMinutes = 30;
 
 export type SessionSlot = UpcomingAppointment & ReturnType<typeof sessionStatus>;
 
