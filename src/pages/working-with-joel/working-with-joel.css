@@ -149,49 +149,22 @@
 }
 
 .working-with-joel-page__intro-note {
-  --working-portrait-pad: clamp(14px, 1.5vw, 20px);
+  --site-portrait-ratio: 4 / 4.85;
+  --site-portrait-position: center 26%;
 
   display: grid;
   gap: 14px;
-  margin: 0;
-  padding: var(--working-portrait-pad);
-  border: 1px solid rgb(var(--portrait-shadow-rgb) / 0.32);
-  background: var(--portrait-panel);
-  box-shadow:
-    0 24px 54px rgb(var(--portrait-shadow-rgb) / 0.16),
-    0 5px 12px rgb(var(--portrait-shadow-rgb) / 0.1);
 }
 
 .working-with-joel-page__portrait-frame {
   display: grid;
-  align-items: center;
-  justify-items: center;
-  overflow: hidden;
-  aspect-ratio: 4 / 4.85;
-  padding: 1px;
-  border: 1px solid rgb(var(--chalk-rgb) / 0.74);
-  background: var(--portrait-frame);
-  box-shadow:
-    0 0 0 1px rgb(var(--portrait-shadow-rgb) / 0.35),
-    0 16px 30px rgb(var(--portrait-shadow-rgb) / 0.26);
-}
-
-.working-with-joel-page__portrait-frame img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 26%;
+  place-items: center;
 }
 
 .working-with-joel-page__intro-note-details {
   display: grid;
   gap: 3px;
-  margin: 0 calc(-1 * var(--working-portrait-pad)) calc(-1 * var(--working-portrait-pad));
-  padding: 14px var(--working-portrait-pad) 16px;
-  border-top: 1px solid rgb(var(--chalk-rgb) / 0.24);
-  background: var(--portrait-footer-tint);
-  color: var(--chalk);
+  padding-block: 14px 16px;
 }
 
 .working-with-joel-page__intro-note-details strong {
@@ -507,12 +480,9 @@
     gap: 0;
   }
 
-  .working-with-joel-page__portrait-frame {
-    aspect-ratio: 16 / 10;
-  }
-
-  .working-with-joel-page__portrait-frame img {
-    object-position: center 24%;
+  .working-with-joel-page__intro-note {
+    --site-portrait-ratio: 16 / 10;
+    --site-portrait-position: center 24%;
   }
 }
 
@@ -533,12 +503,9 @@
     padding-bottom: 22px;
   }
 
-  .working-with-joel-page__portrait-frame {
-    aspect-ratio: 4 / 4.55;
-  }
-
-  .working-with-joel-page__portrait-frame img {
-    object-position: center 23%;
+  .working-with-joel-page__intro-note {
+    --site-portrait-ratio: 4 / 4.55;
+    --site-portrait-position: center 23%;
   }
 
   .working-with-joel-page .site-broad-tabs__tabs {

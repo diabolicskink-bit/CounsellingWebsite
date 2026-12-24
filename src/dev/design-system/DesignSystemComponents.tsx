@@ -1,4 +1,5 @@
 import ContactInvitation from "../../components/ContactInvitation";
+import Container from "../../components/Container";
 import DesignSystemSpecimen from "./DesignSystemSpecimen";
 import ArticleHero from "../../pages/articles/ArticleHero";
 import { articleMetadata } from "../../content/articles/manifest";
@@ -15,12 +16,28 @@ export default function DesignSystemComponents() {
         className="system-workspace__supported"
         id="components"
         aria-labelledby="components-heading"
-        data-supported-specimen-count="2"
+        data-supported-specimen-count="3"
       >
         <div className="system-workspace__section-heading">
           <p>Supported component</p>
           <h2 id="components-heading">Components</h2>
         </div>
+
+        <DesignSystemSpecimen
+          consumers={[
+            "Shared header and footer",
+            "Every public page, including Not Found",
+            "Article heroes and closing contact invitations",
+          ]}
+          identifier="<Container />"
+          recordPath="docs/design-system/COMPONENTS.md"
+          role="Centres content up to 1180px wide. The green bands show the gutters, which narrow from 20px to 14px at viewport widths of 700px and below."
+          title="Content width"
+        >
+          <div className="system-container-example">
+            <Container className="system-container-example__content">Content area</Container>
+          </div>
+        </DesignSystemSpecimen>
 
         <DesignSystemSpecimen
           consumers={[

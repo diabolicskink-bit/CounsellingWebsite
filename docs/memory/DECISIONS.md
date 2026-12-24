@@ -22,6 +22,12 @@ Consequential decisions and milestones that help later work. Git retains detaile
 - When adding the first entry for a new month, move completed months to `archive/DECISIONS-YYYY-MM.md` and update the archive index. Preserve links to moved entries or update their incoming references.
 - Condense older history around decisions, outcomes and consequential transitions. Git preserves routine detail. Retain meaningful dates and tracker IDs; replace superseded pending statements with the recorded later outcome, and ensure unresolved work remains discoverable through its current owner. Routine log maintenance does not need its own milestone.
 
+## 2026-12-24 - Shared Page Layout And Editorial Styles
+
+- [Container](../design-system/COMPONENTS.md#content-width) owns the site width and responsive gutters. The development workspace uses the same component and reads its catalogue totals from the written records, which can include items without specimens.
+- [Framed portraits](../design-system/PATTERNS.md#framed-portraits) share a panel, frame and optional footer across four pages. Each page keeps control of the crop, placement and whether the portrait carries a caption or a link.
+- The Inclusion pages now share an [editorial heading](../design-system/FOUNDATIONS.md#typography-foundations) and a [sage section](../design-system/PATTERNS.md#editorial-sections). The hub's partial sage overlay remains local to its chapter layout.
+
 ## 2026-12-22 - Site Name And Organization Locality
 
 - Google still showed the domain instead of a site name six months after `WebSite` data was added; the owner confirmed other practices abroad are also called Vive Counselling. The alternate site name changed from the generic `Vive` to `Vive Counselling Australia`, which Google considers when it is not confident in the preferred name.

@@ -200,8 +200,8 @@ function AboutSection({ about, portrait }: { about: HomeAboutContent; portrait: 
           ))}
         </div>
 
-        <figure className="home-about__portrait">
-          <div className="home-about__portrait-frame">
+        <figure className="home-about__portrait site-portrait">
+          <div className="home-about__portrait-frame site-portrait__frame">
             <img
               src={portrait.imageSrc}
               alt={portrait.alt}
@@ -211,7 +211,7 @@ function AboutSection({ about, portrait }: { about: HomeAboutContent; portrait: 
               {...highPriorityImageAttributes}
             />
           </div>
-          <ArrowLink className="home-about__portrait-link" link={about.link} />
+          <ArrowLink className="home-about__portrait-link site-portrait__footer" link={about.link} />
         </figure>
       </Container>
     </section>

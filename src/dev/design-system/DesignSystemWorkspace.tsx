@@ -1,7 +1,11 @@
 import type { ReactNode } from "react";
 import { Link, NavLink } from "react-router-dom";
+import components from "../../../docs/design-system/COMPONENTS.md?raw";
+import foundations from "../../../docs/design-system/FOUNDATIONS.md?raw";
+import patterns from "../../../docs/design-system/PATTERNS.md?raw";
 import { devRoutePaths } from "../../app/routes";
 import useDocumentMetadata from "../../app/useDocumentMetadata";
+import Container from "../../components/Container";
 import "./design-system-workspace.css";
 
 type DesignSystemSection = "overview" | "foundations" | "components" | "patterns";
@@ -13,23 +17,33 @@ type Props = {
   title: string;
 };
 
-const cataloguePages = [
+// Each active record begins with a level-three identifier heading. Specimens are optional.
+function countRecords(catalogue: string) {
+  return catalogue.match(/^### `/gm)?.length ?? 0;
+}
+
+export const cataloguePages = [
   {
-    count: "23",
+    count: countRecords(foundations),
+    description: "Reading and heading styles, the site palette, anchor spacing and keyboard focus.",
     label: "Foundations",
     path: devRoutePaths.designSystemFoundations,
   },
   {
-    count: "02",
+    count: countRecords(components),
+    description: "Reusable React components, their props and the behaviour they provide.",
     label: "Components",
     path: devRoutePaths.designSystemComponents,
   },
   {
-    count: "03",
+    count: countRecords(patterns),
+    description: "Shared arrangements for heroes, editorial sections and portraits.",
     label: "Patterns",
     path: devRoutePaths.designSystemPatterns,
   },
 ] as const;
+
+const recordCount = cataloguePages.reduce((total, page) => total + page.count, 0);
 
 const authorityDocuments = [
   {
@@ -71,7 +85,7 @@ export default function DesignSystemWorkspace({ children, description, section, 
       data-design-system-workspace="source-backed"
     >
       <header className="system-workspace__cover site-hero-surface">
-        <div className="system-workspace__container system-workspace__cover-layout">
+        <Container className="system-workspace__cover-layout">
           <div className="system-workspace__title">
             <p className="system-workspace__eyebrow">
               {section === "overview" ? "Development workspace" : "Design system"}
@@ -97,28 +111,28 @@ export default function DesignSystemWorkspace({ children, description, section, 
               </li>
             </ol>
           </aside>
-        </div>
+        </Container>
       </header>
 
       <section className="system-workspace__ledger" aria-label="Design-system workspace">
-        <div className="system-workspace__container system-workspace__ledger-layout">
+        <Container className="system-workspace__ledger-layout">
           <aside className="system-workspace__rail">
             <div className="system-workspace__state">
               <p>Current state</p>
-              <strong>28 supported items</strong>
-              <span>Foundations, Components, and Patterns contain the verified shared system.</span>
+              <strong>{recordCount} catalogue records</strong>
+              <span>The written catalogues define supported uses. This workspace shows selected examples.</span>
             </div>
 
             <nav className="system-workspace__section-nav" aria-label="Design-system pages">
               <p>Workspace pages</p>
               <NavLink end to={devRoutePaths.designSystem}>
                 <strong>Overview</strong>
-                <span>28</span>
+                <span>{recordCount}</span>
               </NavLink>
               {cataloguePages.map((page) => (
                 <NavLink key={page.path} to={page.path}>
                   <strong>{page.label}</strong>
-                  <span>{page.count}</span>
+                  <span>{String(page.count).padStart(2, "0")}</span>
                 </NavLink>
               ))}
             </nav>
@@ -135,7 +149,7 @@ export default function DesignSystemWorkspace({ children, description, section, 
           </aside>
 
           <div className="system-workspace__working-field">{children}</div>
-        </div>
+        </Container>
       </section>
     </main>
   );

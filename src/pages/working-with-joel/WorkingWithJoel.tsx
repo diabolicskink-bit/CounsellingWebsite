@@ -269,13 +269,13 @@ function IntroductionSection({
 function PortraitNote({ portrait }: { portrait: WorkingHeroPortrait }) {
   return (
     <figure
-      className="working-with-joel-page__intro-note"
+      className="working-with-joel-page__intro-note site-portrait"
       aria-label={portrait.ariaLabel}
     >
-      <div className="working-with-joel-page__portrait-frame">
+      <div className="working-with-joel-page__portrait-frame site-portrait__frame">
         <img src={portrait.imageSrc} alt={portrait.alt} loading="lazy" decoding="async" />
       </div>
-      <figcaption className="working-with-joel-page__intro-note-details">
+      <figcaption className="working-with-joel-page__intro-note-details site-portrait__footer">
         <strong>{portrait.name}</strong>
         <span>{portrait.qualification}</span>
       </figcaption>

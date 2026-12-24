@@ -3,10 +3,20 @@
  * Authority: docs/design-system/PATTERNS.md
  */
 
-.site-section-warm {
+.site-section-warm,
+.site-section-sage {
   padding: 60px 0;
   border-bottom: 1px solid var(--line);
+}
+
+.site-section-warm {
   background: var(--section-warm);
+}
+
+.site-section-sage {
+  background:
+    radial-gradient(circle at 8% 12%, rgb(var(--chalk-rgb) / 0.48), transparent 28%),
+    var(--section-sage);
 }
 
 .site-hero {
@@ -73,4 +83,57 @@
     radial-gradient(ellipse at 80% 0%, rgb(var(--sage-glow-rgb) / 0.32), transparent 42%),
     linear-gradient(132deg, var(--cedar-dark) 54%, var(--cedar) 100%);
   --site-focus-colour: var(--site-focus-colour-on-dark);
+}
+
+/* Framed portraits. Keep the figure's margins and the crop easy to set in page layouts. */
+:where(.site-portrait) {
+  margin: 0;
+}
+
+.site-portrait {
+  --site-portrait-padding: clamp(14px, 1.5vw, 20px);
+  --site-focus-colour: var(--site-focus-colour-on-dark);
+
+  padding: var(--site-portrait-padding);
+  border: 1px solid rgb(var(--portrait-shadow-rgb) / 0.32);
+  background: var(--portrait-panel);
+  box-shadow:
+    0 24px 54px rgb(var(--portrait-shadow-rgb) / 0.16),
+    0 5px 12px rgb(var(--portrait-shadow-rgb) / 0.1);
+}
+
+.site-portrait--compact {
+  --site-portrait-padding: clamp(12px, 1.3vw, 16px);
+}
+
+.site-portrait__frame {
+  overflow: hidden;
+  aspect-ratio: var(--site-portrait-ratio, 4 / 4.6);
+  padding: 1px;
+  border: 1px solid rgb(var(--chalk-rgb) / 0.74);
+  background: var(--portrait-frame);
+}
+
+.site-portrait:not(.site-portrait--compact) > .site-portrait__frame {
+  box-shadow:
+    0 0 0 1px rgb(var(--portrait-shadow-rgb) / 0.35),
+    0 16px 30px rgb(var(--portrait-shadow-rgb) / 0.26);
+}
+
+.site-portrait__frame > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--site-portrait-position, center);
+}
+
+.site-portrait__footer {
+  --site-focus-offset: -4px;
+
+  margin-inline: calc(-1 * var(--site-portrait-padding));
+  margin-bottom: calc(-1 * var(--site-portrait-padding));
+  padding-inline: var(--site-portrait-padding);
+  border-top: 1px solid rgb(var(--chalk-rgb) / 0.24);
+  background: var(--portrait-footer-tint);
+  color: var(--chalk);
 }

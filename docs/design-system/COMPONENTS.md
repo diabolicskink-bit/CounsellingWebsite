@@ -1,6 +1,16 @@
 # Supported Components
 
-This catalogue contains the promoted React component contracts. The [compatibility baseline](../guidance/DESIGN.md#public-identity-compatibility-baseline) separately permits the existing shell, containment and standard action components.
+This catalogue contains the promoted React component contracts. The [compatibility baseline](../guidance/DESIGN.md#public-identity-compatibility-baseline) separately permits the existing shell and standard action components.
+
+## Content Width
+
+### `<Container />`
+
+- `Contract`: Centres `children` in a neutral `div` up to `1180px` wide. Each side leaves at least `20px` within the parent, or `14px` at viewport widths up to and including `700px`. Use it inside a full-width section to align content with the header and footer.
+- `Boundary`: The optional `className` can add a grid, spacing or a narrower reading measure. Consumers own landmarks, headings and interaction. Contact's enquiry layout takes the full width at `700px` and below because its inner blocks carry the gutters. A parent background may read `--container-width` to align with the default content edges. Use the component for layout and leave its gutter calculation intact.
+- `Implementation`: [Container.tsx](../../src/components/Container.tsx) with `.container` and its responsive width in [components.css](../../src/design-system/components.css).
+- `Verified consumers`: Shared header and footer, every public page including Not Found, `<ArticleHero />` and `<ContactInvitation />`. The development test beds, article editor, Documents and design-system workspace also use the component. The two workspaces align their sidebar backgrounds with `--container-width`.
+- `Promoted`: 2026-12-24 — shared content width and gutters under `DEBT-37`.
 
 ## Article Heroes
 

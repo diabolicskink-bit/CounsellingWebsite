@@ -89,3 +89,19 @@
   color: var(--ink);
   font-weight: 500;
 }
+
+.site-section-title {
+  color: var(--color-heading, var(--ink));
+  font-family: var(--font-serif);
+  font-size: clamp(3.05rem, 4.2vw, 4rem);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 0.96;
+  text-wrap: balance;
+}
+
+@media (max-width: 700px) {
+  .site-section-title {
+    font-size: clamp(2.45rem, 10.7vw, 2.95rem);
+  }
+}

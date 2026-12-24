@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+import { publicRoutePaths } from "../../app/routes";
 import Container from "../../components/Container";
 import DesignSystemSpecimen from "./DesignSystemSpecimen";
 import DesignSystemWorkspace from "./DesignSystemWorkspace";
@@ -13,7 +15,7 @@ export default function DesignSystemPatterns() {
         className="system-workspace__supported"
         id="patterns"
         aria-labelledby="patterns-heading"
-        data-supported-specimen-count="3"
+        data-supported-specimen-count="5"
       >
         <div className="system-workspace__section-heading">
           <p>Supported pattern</p>
@@ -64,27 +66,77 @@ export default function DesignSystemPatterns() {
 
         <DesignSystemSpecimen
           consumers={[
-            "Home About Vive",
-            "Working with Joel introduction and Inclusion chapters",
-            "Contact enquiry task, Kink and BDSM introduction and situations, ENM and polyamory arrangements and questions, and LGBTQIA+ recognition sections",
+            "Home About Vive with a link to Working with Joel",
+            "Working with Joel introduction with a caption",
+            "Kink and BDSM introduction and ENM and polyamory stance with compact portraits",
+          ]}
+          identifier=".site-portrait, .site-portrait--compact, .site-portrait__frame, .site-portrait__footer"
+          recordPath="docs/design-system/PATTERNS.md"
+          role="The standard frame can carry a caption or link. The compact frame has a narrower inset and no inner shadow. Each page chooses its crop and placement."
+          title="Framed portraits"
+        >
+          <div className="system-portrait-pattern">
+            <figure className="site-portrait system-portrait-pattern__standard">
+              <div className="site-portrait__frame">
+                <img src="/joel-griffiths-homepage-portrait.jpg" alt="Joel Griffiths" width="744" height="1122" loading="lazy" />
+              </div>
+              <Link className="site-portrait__footer system-portrait-pattern__link" to={publicRoutePaths.workingWithJoel}>
+                Working with Joel
+              </Link>
+            </figure>
+            <figure className="site-portrait site-portrait--compact system-portrait-pattern__compact">
+              <div className="site-portrait__frame">
+                <img src="/joel-griffiths-enm-polyamory-portrait.jpg" alt="Joel Griffiths" width="600" height="690" loading="lazy" />
+              </div>
+            </figure>
+          </div>
+        </DesignSystemSpecimen>
+
+        <DesignSystemSpecimen
+          consumers={[
+            "Home About Vive, Working with Joel introduction and Inclusion chapters",
+            "Contact enquiry task, Crisis Support national services and Privacy Policy document body",
+            "Kink and BDSM introduction and situations, ENM and polyamory arrangements and questions, and LGBTQIA+ recognition",
           ]}
           identifier=".site-section-warm"
           recordPath="docs/design-system/PATTERNS.md"
-          role="Shared warm editorial band with a 60px default vertical rhythm, common lower rule, and explicit page-local responsive override boundary."
+          role="Flat warm paper with 60px of vertical padding and a lower rule. Narrow layouts can reduce the padding or move it inside the section."
           title="Warm editorial section"
         >
-          <section className="site-section-warm system-warm-section-pattern">
-            <div className="system-warm-section-pattern__inner">
-              <p>Shared public pattern</p>
-              <h4>Warm editorial section</h4>
-              <p>
-                The shared layer owns the material, default spacing, and boundary. Content composition and responsive
-                exceptions remain shaped by each page.
-              </p>
-            </div>
+          <section className="site-section-warm system-section-pattern">
+            <EditorialSectionContent />
+          </section>
+        </DesignSystemSpecimen>
+
+        <DesignSystemSpecimen
+          consumers={[
+            "Kink and BDSM regular therapy and questions",
+            "ENM and polyamory stance",
+            "LGBTQIA+ assumptions",
+          ]}
+          identifier=".site-section-sage"
+          recordPath="docs/design-system/PATTERNS.md"
+          role="Pale sage with a soft chalk highlight, 60px of vertical padding and a lower rule. Narrow layouts can reduce the padding."
+          title="Sage editorial section"
+        >
+          <section className="site-section-sage system-section-pattern">
+            <EditorialSectionContent />
           </section>
         </DesignSystemSpecimen>
       </section>
     </DesignSystemWorkspace>
+  );
+}
+
+function EditorialSectionContent() {
+  return (
+    <div className="system-section-pattern__inner">
+      <p>Shared public pattern</p>
+      <h4>Editorial section</h4>
+      <p>
+        Warm and sage sections share the same spacing and lower rule. Each page chooses the layout,
+        typography and content inside the section.
+      </p>
+    </div>
   );
 }

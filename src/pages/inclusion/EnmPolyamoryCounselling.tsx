@@ -188,7 +188,7 @@ export default function EnmPolyamoryCounselling() {
       <section className="site-section-warm" aria-labelledby="enm-arrangements-heading">
         <Container>
           <div className="enm-page__arrangements-header">
-            <h2 className="specialist-title enm-page__arrangements-title" id="enm-arrangements-heading">
+            <h2 className="site-section-title enm-page__arrangements-title" id="enm-arrangements-heading">
               {arrangements.heading}
             </h2>
             <p className="site-reading">{arrangements.introduction}</p>
@@ -242,12 +242,12 @@ export default function EnmPolyamoryCounselling() {
         </Container>
       </section>
 
-      <section className="specialist-section-sage" aria-labelledby="enm-stance-heading">
+      <section className="site-section-sage" aria-labelledby="enm-stance-heading">
         <Container className="enm-page__stance">
           <SpecialistPortrait image={stance.portrait} tilt="right" className="enm-page__stance-portrait" />
 
           <div className="enm-page__stance-copy">
-            <h2 className="specialist-title enm-page__stance-title" id="enm-stance-heading">
+            <h2 className="site-section-title enm-page__stance-title" id="enm-stance-heading">
               {stance.heading}
             </h2>
             <p className="specialist-standfirst">{stance.standfirst}</p>

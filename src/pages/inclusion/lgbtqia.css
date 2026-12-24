@@ -68,11 +68,16 @@
   padding: 38px clamp(48px, 5.8vw, 86px) 42px 0;
 }
 
-/* A smaller step than the shared specialist title. */
 .lgbtqia-page__assumptions-title {
   max-width: 11ch;
-  font-size: clamp(2.85rem, 4vw, 3.75rem);
-  line-height: 0.97;
+}
+
+/* The longer assumptions heading uses a smaller step on wider screens. */
+@media (width > 700px) {
+  .lgbtqia-page .lgbtqia-page__assumptions-title {
+    font-size: clamp(2.85rem, 4vw, 3.75rem);
+    line-height: 0.97;
+  }
 }
 
 .lgbtqia-page__assumptions-introduction {
@@ -275,7 +280,7 @@
 
 @media (max-width: 700px) {
   .lgbtqia-page .lgbtqia-page__recognition,
-  .lgbtqia-page__assumptions,
+  .lgbtqia-page .lgbtqia-page__assumptions,
   .lgbtqia-page__disclosure {
     padding: 48px 0;
   }
@@ -283,12 +288,6 @@
   .lgbtqia-page__recognition-title,
   .lgbtqia-page__disclosure-title {
     max-width: 13ch;
-  }
-
-  /* Its desktop step overrides the shared title, so it restates the small-screen step. */
-  .lgbtqia-page__assumptions-title {
-    font-size: clamp(2.45rem, 10.7vw, 2.95rem);
-    line-height: 0.96;
   }
 
   .lgbtqia-page__recognition-list {

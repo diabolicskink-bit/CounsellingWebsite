@@ -76,7 +76,7 @@ export default function LgbtqiaCounselling() {
         aria-labelledby="lgbtqia-recognition-heading"
       >
         <Container>
-          <h2 className="specialist-title lgbtqia-page__recognition-title" id="lgbtqia-recognition-heading">
+          <h2 className="site-section-title lgbtqia-page__recognition-title" id="lgbtqia-recognition-heading">
             {recognition.heading}
           </h2>
 
@@ -92,12 +92,12 @@ export default function LgbtqiaCounselling() {
       </section>
 
       <section
-        className="lgbtqia-page__assumptions specialist-section-sage"
+        className="lgbtqia-page__assumptions site-section-sage"
         aria-labelledby="lgbtqia-assumptions-heading"
       >
         <Container className="lgbtqia-page__assumptions-layout">
           <div className="lgbtqia-page__assumptions-principle">
-            <h2 className="specialist-title lgbtqia-page__assumptions-title" id="lgbtqia-assumptions-heading">
+            <h2 className="site-section-title lgbtqia-page__assumptions-title" id="lgbtqia-assumptions-heading">
               {assumptions.heading}
             </h2>
             <p className="lgbtqia-page__assumptions-introduction site-reading">
@@ -127,7 +127,7 @@ export default function LgbtqiaCounselling() {
       >
         <Container className="specialist-split lgbtqia-page__disclosure-layout">
           <div className="lgbtqia-page__disclosure-lead">
-            <h2 className="specialist-title lgbtqia-page__disclosure-title" id="lgbtqia-disclosure-heading">
+            <h2 className="site-section-title lgbtqia-page__disclosure-title" id="lgbtqia-disclosure-heading">
               {disclosure.heading}
             </h2>
             <p className="lgbtqia-page__disclosure-position">{disclosure.position}</p>

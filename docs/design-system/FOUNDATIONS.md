@@ -20,6 +20,14 @@ This catalogue contains the promoted foundation contracts. For permission to use
 - `Verified consumers`: Home About opening paragraph and Working with Joel introduction opening paragraph.
 - `Promoted`: 2026-08-05 — owner-authorized lead-reading promotion under `DEBT-20` and `DEBT-21`.
 
+### `.site-section-title`
+
+- `Contract`: Large, balanced serif heading for a main editorial section. Uses `--font-serif` at weight `500`, `-0.04em` letter spacing, `0.96` line height and the surface’s `--color-heading`. Size scales from `3.05rem` to `4rem` above 700px and from `2.45rem` to `2.95rem` at or below 700px.
+- `Boundary`: Apply to a heading at the appropriate level. Heroes, cards and supporting headings such as further reading have separate roles. Pages own measure, spacing and placement. The Inclusion hub keeps tighter tracking and, above 700px, tighter leading. The longer LGBTQIA+ assumptions heading uses a smaller size and adjusted leading above 700px. Dark surfaces supply the light heading colour.
+- `Implementation`: `.site-section-title` in `src/design-system/foundations.css`.
+- `Verified consumers`: Inclusion hub chapter headings, Kink and BDSM introduction, regular therapy and situations, ENM and polyamory arrangements and stance, both pages’ questions sections, and LGBTQIA+ recognition, assumptions and disclosure.
+- `Promoted`: 2026-12-24 — Inclusion section heading consolidation under `DEBT-20`, `DEBT-21` and `DEBT-37`.
+
 ## Colour And Material Foundations
 
 Every public-site colour comes from the palette on `:root` in `src/design-system/foundations.css`; page and component stylesheets reference these tokens instead of colour literals. A colour that is also used translucently has a channel token, `--name-rgb`, holding its space-separated red, green and blue values. Consumers write a translucent use as `rgb(var(--name-rgb) / 0.22)` and own the opacity. A channel token belongs to its colour's contract rather than being a separate colour. Near-identical colours were consolidated into this palette; add a new token only for a colour that is visibly distinct and has a real role.
@@ -31,7 +39,7 @@ Outside this palette: the private dashboard owns its visual tokens under [Analyt
 - `Contract`: Text colours for light surfaces. `--ink` (`#1f231f`, channel `--ink-rgb`) is the shared heading colour and strongest text, and the base for neutral shadows and rules; `--body` (`#3f493f`) is paragraph copy; `--muted` (`#505a51`) is supporting copy, labels and navigation.
 - `Boundary`: Light surfaces only; dark surfaces use `--chalk`, `--mist` and the sage foregrounds. `.site-page` maps `--color-heading` to `--ink` and `--color-text` to `--body`. On `--paper`, ink has 14.73:1, body 8.68:1 and muted 6.65:1 contrast; muted has 6.26:1 on `--section-warm`.
 - `Implementation`: Defined on `:root` in `src/design-system/foundations.css`.
-- `Verified consumers`: Global document and `.site-page` defaults; shared header, navigation, footer and buttons; `.site-reading`; Home, Working with Joel, Articles, Contact, Crisis Support and Privacy Policy copy; and `<ContactInvitation />`.
+- `Verified consumers`: Global document and `.site-page` defaults; shared header, navigation, footer and buttons; `.site-reading` and `.site-section-title`; Home, Working with Joel, Articles, Contact, Crisis Support and Privacy Policy copy; and `<ContactInvitation />`.
 - `Promoted`: 2026-10-17 — owner-authorized site palette promotion under `DEBT-37`.
 
 ### `--chalk`
@@ -39,7 +47,7 @@ Outside this palette: the private dashboard owns its visual tokens under [Analyt
 - `Contract`: Off-white (`#fcfcfa`, channel `--chalk-rgb`) for the lightest surfaces, such as form fields, cards and light actions, and for the strongest text and icons on dark surfaces. Translucent chalk forms highlights, washes, hover fills and rules over dark materials.
 - `Boundary`: It stands in for pure white across the public site; do not reintroduce `#fff` for a difference the eye cannot see. Ink on chalk has 15.51:1 contrast; chalk has 11.14:1 on `--cedar-dark`.
 - `Implementation`: Defined on `:root` in `src/design-system/foundations.css`.
-- `Verified consumers`: `.site-hero` foreground and dark specialist section titles; shared header button, buttons and mobile navigation; Contact form fields and cards; the Articles index cards and article ground; Crisis Support actions; Home and Working with Joel portrait, topic and hero treatments; the Kink and BDSM light situation card; the ENM and polyamory arrangement options and panel; and `<ContactInvitation />` actions.
+- `Verified consumers`: `.site-hero` foreground and dark specialist section titles; shared header button, buttons and mobile navigation; Contact form fields and cards; the Articles index cards and article ground; Crisis Support actions; `.site-portrait` frames and footers, the `.site-section-sage` highlight, and Home and Working with Joel topic and hero treatments; the Kink and BDSM light situation card; the ENM and polyamory arrangement options and panel; and `<ContactInvitation />` actions.
 - `Promoted`: 2026-10-17 — owner-authorized site palette promotion under `DEBT-37`.
 
 ### `--paper`
@@ -55,7 +63,7 @@ Outside this palette: the private dashboard owns its visual tokens under [Analyt
 - `Contract`: Flat warm paper (`#f2efe8`) for the shared site chrome and for public editorial page backings, sections, and content materials.
 - `Boundary`: It is distinct from the lighter root `--paper` canvas. Dark `#1f231f` ink has a 13.87:1 contrast ratio, `#3f493f` body text 8.18:1 and `--muted` 6.26:1 on the surface. Use `.site-section-warm` when the complete supported section pattern is intended. It absorbed the former `--site-chrome` alias.
 - `Implementation`: Defined on `:root` in `src/design-system/foundations.css`; consumers may use the token as a material or `.site-section-warm` for the complete pattern.
-- `Verified consumers`: `.site-header`, `.nav-submenu` and `.site-footer`; Documents workspace; Home, Working with Joel, Inclusion, Kink and BDSM, ENM and polyamory, LGBTQIA+, and Privacy Policy page backings or editorial sections; the not-found page action; and Contact enquiry task.
+- `Verified consumers`: `.site-header`, `.nav-submenu` and `.site-footer`; Documents workspace; Home, Working with Joel, Inclusion, Kink and BDSM, ENM and polyamory, LGBTQIA+, and Privacy Policy page backings or editorial sections; the not-found page action; the Contact enquiry task and Crisis Support national services.
 - `Promoted`: 2026-08-05 — shared warm-section promotion under `DEBT-37`; extended 2026-10-17 to the site chrome.
 
 ### `--section-warm-deep`
@@ -70,8 +78,8 @@ Outside this palette: the private dashboard owns its visual tokens under [Analyt
 
 - `Contract`: The single neutral line colour (`#c5cdc3`) for light surfaces: quiet editorial separators, panel and table borders, secondary and disabled button borders, and text-field boundaries.
 - `Boundary`: It is the average of the former `--line`, `--field-border` and `--section-rule` (cedar at 22% over `--section-warm`), which it replaced. As a field boundary it is an open accessibility gap: it has 1.59:1 contrast on `--chalk` against the 3:1 non-text guideline, so visible labels and the focus ring carry the field's essential cues. It must not be the sole cue to content structure. A consumer may keep a quieter page-owned line beneath it, as the Contact hours table does for its interior rules. Dark surfaces use `--section-dark-rule`.
-- `Implementation`: Defined on `:root` in `src/design-system/foundations.css` and used by `.site-section-warm`.
-- `Verified consumers`: `.button--secondary` and `.button:disabled`; supported warm sections; Documents boundaries and Markdown content; Crisis Support service and region separators; Privacy Policy section separators; Contact form fields, success panel, direct-contact, hours-table frame, crisis-note, and fee separators; `<ContactInvitation />` section, action, and fee separators; and editorial rules across Working with Joel, Inclusion, Kink and BDSM, ENM and polyamory, and LGBTQIA+.
+- `Implementation`: Defined on `:root` in `src/design-system/foundations.css` and used by `.site-section-warm` and `.site-section-sage`.
+- `Verified consumers`: `.button--secondary` and `.button:disabled`; warm and sage editorial sections; Documents boundaries and Markdown content; Crisis Support service and region separators; Privacy Policy section separators; Contact form fields, success panel, direct-contact, hours-table frame, crisis-note, and fee separators; `<ContactInvitation />` section, action, and fee separators; and editorial rules across Working with Joel, Inclusion, Kink and BDSM, ENM and polyamory, and LGBTQIA+.
 - `Promoted`: 2026-08-05 as `--section-rule` — shared warm-section pattern promotion under `DEBT-37`; consolidated 2026-10-17 at the owner's direction.
 
 ### `--field-placeholder`
@@ -103,7 +111,7 @@ Outside this palette: the private dashboard owns its visual tokens under [Analyt
 - `Contract`: Pale sage (`#dfe8dc`, channel `--section-sage-rgb`) for editorial fields, sections and supporting fills, and as the emphasis and active foreground on dark surfaces.
 - `Boundary`: It is not a generic success colour, an unrestricted control state, or authority for every similar green tint. Dark `#1f231f` ink has a 12.68:1 contrast ratio and `#3f493f` body text has a 7.47:1 ratio on the surface; as a foreground it has 9.11:1 on `--cedar-dark`.
 - `Implementation`: Defined on `:root` in `src/design-system/foundations.css`.
-- `Verified consumers`: Documents workspace and table headings; Working with Joel topic close and tab panel; Inclusion, Kink and BDSM, ENM and polyamory, and LGBTQIA+ editorial fields; the Home Kink and BDSM topic card; Contact essentials and submission mark; `.site-hero` emphasis; mobile navigation active links; the not-found page; and development design-system workspace framing.
+- `Verified consumers`: Documents workspace and table headings; Working with Joel topic close and tab panel; the Inclusion chapter overlay and `.site-section-sage` on the three specialist pages; the Home Kink and BDSM topic card; Contact essentials and submission mark; `.site-hero` emphasis; mobile navigation active links; the not-found page; and development design-system workspace framing.
 - `Promoted`: 2026-08-14 — owner-authorized editorial-material consolidation under `DEBT-37`.
 
 ### `--sage`, `--sage-deep`, `--sage-glow`
@@ -143,7 +151,7 @@ Outside this palette: the private dashboard owns its visual tokens under [Analyt
 - `Contract`: Dark chocolate portrait material (`#6b5146`) for the outer frame around identified-person media.
 - `Boundary`: It is not a generic brown surface, action colour, or substitute for the site's green action tokens. Light text `#fcfcfa` on the panel has a 7.07:1 contrast ratio.
 - `Implementation`: Defined on `:root` in `src/design-system/foundations.css`.
-- `Verified consumers`: Home `.home-about__portrait`, Working with Joel `.working-with-joel-page__intro-note`, and the Kink and BDSM and ENM and polyamory `<SpecialistPortrait />` (`.specialist-portrait`).
+- `Verified consumers`: [`.site-portrait`](PATTERNS.md#framed-portraits) on Home, Working with Joel, Kink and BDSM, and ENM and polyamory.
 - `Promoted`: 2026-08-05 — shared portrait-colour promotion under `DEBT-37`.
 
 ### `--portrait-frame`
@@ -151,7 +159,7 @@ Outside this palette: the private dashboard owns its visual tokens under [Analyt
 - `Contract`: Pale warm backing (`#e4d9cc`) immediately around identified-person imagery inside `--portrait-panel`.
 - `Boundary`: It is a non-text media material rather than a general page, card, or content surface.
 - `Implementation`: Defined on `:root` in `src/design-system/foundations.css`.
-- `Verified consumers`: Home `.home-about__portrait-frame`, Working with Joel `.working-with-joel-page__portrait-frame`, and `.specialist-portrait__frame` on the Kink and BDSM and ENM and polyamory pages.
+- `Verified consumers`: `.site-portrait__frame` in all four public portraits.
 - `Promoted`: 2026-08-05 — shared portrait-colour promotion under `DEBT-37`.
 
 ### `--portrait-shadow`
@@ -159,7 +167,7 @@ Outside this palette: the private dashboard owns its visual tokens under [Analyt
 - `Contract`: Deep chocolate (`#201511`, channel `--portrait-shadow-rgb`) used only translucently for the borders, rings, shadows and interaction tints of portrait media.
 - `Boundary`: It belongs to the portrait materials and is not a general shadow colour; dark-green surfaces use `--cedar-dark` and light surfaces `--ink`.
 - `Implementation`: Defined on `:root` in `src/design-system/foundations.css`.
-- `Verified consumers`: Home `.home-about__portrait`, its frame and link; Working with Joel `.working-with-joel-page__intro-note` and its portrait frame; and `.specialist-portrait` on the Kink and BDSM and ENM and polyamory pages.
+- `Verified consumers`: All four `.site-portrait` panels, the standard frames on Home and Working with Joel, and Home’s portrait link feedback.
 - `Promoted`: 2026-10-17 — owner-authorized site palette promotion under `DEBT-37`.
 
 ### `--portrait-footer-tint`
@@ -167,7 +175,7 @@ Outside this palette: the private dashboard owns its visual tokens under [Analyt
 - `Contract`: Translucent chocolate tint (`rgb(var(--portrait-shadow-rgb) / 0.12)`) for a footer or action band directly over `--portrait-panel`.
 - `Boundary`: Do not treat the tint as an opaque colour or apply it over unrelated surfaces. Over the supported panel it composites to approximately `#624a40`, where light text `#fcfcfa` has a 7.95:1 contrast ratio. Home's stronger interaction tint remains page-local.
 - `Implementation`: Defined on `:root` in `src/design-system/foundations.css`.
-- `Verified consumers`: Home `.home-about__portrait-link` and Working with Joel `.working-with-joel-page__intro-note-details`.
+- `Verified consumers`: `.site-portrait__footer` on Home’s Working with Joel link and the Working with Joel qualification caption.
 - `Promoted`: 2026-08-05 — shared portrait-colour promotion under `DEBT-37`.
 
 ### `--emergency`, `--emergency-ink`, `--emergency-hover`, `--emergency-active`, `--emergency-surface`
@@ -200,8 +208,8 @@ Outside this palette: the private dashboard owns its visual tokens under [Analyt
 
 ### `--site-focus-colour`, `--site-focus-colour-on-dark`, `--site-focus-offset`
 
-- `Contract`: One keyboard focus ring for every interactive element in the public shell: a `3px` solid outline in `--site-focus-colour` at `--site-focus-offset`. The defaults are `--cedar` and `4px`, about 9:1 on the light materials. A dark material sets `--site-focus-colour` to `--site-focus-colour-on-dark`, `rgb(var(--mist-rgb) / 0.64)`, about 5:1 on `--cedar-dark`, and its content inherits it. `.site-hero-surface` does this itself. Every ring clears the 3:1 non-text contrast minimum against the surface behind it.
+- `Contract`: One keyboard focus ring for every interactive element in the public shell: a `3px` solid outline in `--site-focus-colour` at `--site-focus-offset`. The defaults are `--cedar` and `4px`, about 9:1 on the light materials. A dark material sets `--site-focus-colour` to `--site-focus-colour-on-dark`, `rgb(var(--mist-rgb) / 0.64)`, about 5:1 on `--cedar-dark`, and its content inherits it. Both `.site-hero-surface` and `.site-portrait` set this value. Every ring clears the 3:1 non-text contrast minimum against the surface behind it.
 - `Boundary`: The ring applies through `:where(.site-shell) :focus-visible`, so pages and components do not write their own focus outlines. A consumer may set only `--site-focus-offset`, to a negative value for a control that fills a clipped bar, row or panel, or `--site-focus-colour`: the dark value on a dark material, or a semantic colour where cedar would not stand apart from what the ring surrounds. Width and style are fixed. Elements whose focus ring cannot show, such as a transparent radio overlay, may draw the same tokens on their visible container with `:has(:focus-visible)`. Form fields that signal focus through their own border and shadow, and non-focus states such as `:target` arrival marks, are outside this contract. The private dashboard is not inside `.site-shell` and keeps its own focus treatment.
-- `Implementation`: The `--site-focus-*` tokens and the `:where(.site-shell) :focus-visible` rule in `src/design-system/foundations.css`. `.site-hero-surface` in `src/design-system/patterns.css` sets the dark colour.
-- `Verified consumers`: Every focusable element on the public routes, shared header and footer, and mobile menu. Dark materials: `.site-hero-surface`, the mobile menu panel, Home's inclusive-practice section and portrait link, and the Working with Joel topics section. Inset offsets: header and dropdown links, mobile menu rows, Home hero actions and portrait link, and the Working with Joel tabs and panel. Colour exceptions: the `<ContactInvitation />` primary action uses `--ink`, and the Crisis Support emergency panel uses `--emergency`. The ENM and polyamory options draw the ring on their card. Development routes under the shared layout also use it without becoming production consumers.
+- `Implementation`: The `--site-focus-*` tokens and the `:where(.site-shell) :focus-visible` rule in `src/design-system/foundations.css`. `.site-hero-surface` and `.site-portrait` in `src/design-system/patterns.css` set the dark colour. The portrait footer sets the inset offset.
+- `Verified consumers`: Every focusable element on the public routes, shared header and footer, and mobile menu. Dark materials: `.site-hero-surface`, the mobile menu panel, Home's inclusive-practice section, `.site-portrait`, and the Working with Joel topics section. Inset offsets: header and dropdown links, mobile menu rows, Home hero actions and portrait link, and the Working with Joel tabs and panel. Colour exceptions: the `<ContactInvitation />` primary action uses `--ink`, and the Crisis Support emergency panel uses `--emergency`. The ENM and polyamory options draw the ring on their card. Development routes under the shared layout also use it without becoming production consumers.
 - `Promoted`: 2026-12-24 — owner-authorized design-system pass under `DEBT-37`.

@@ -25,7 +25,26 @@ This catalogue contains every repeated semantic arrangement currently approved f
 ### `.site-section-warm`
 
 - `Contract`: Primary light editorial section band with a flat warm material, `60px` default vertical rhythm, and quiet lower boundary.
-- `Boundary`: Owns `--section-warm`, default block padding, and the `--line` lower boundary. It does not prescribe grid, content structure, heading treatment, internal rules, or page-specific responsive recomposition. Verified consumers may override only vertical padding when their narrow layout moves that space into inner regions.
+- `Boundary`: Owns the flat `--section-warm` surface, default block padding and `--line` lower boundary. Pages own content, layout and typography. On narrow screens they may reduce the vertical padding or move it to inner regions.
 - `Implementation`: `.site-section-warm` in `src/design-system/patterns.css`.
-- `Verified consumers`: Home About Vive; Working with Joel introduction; Inclusion chapters; Contact enquiry task; Privacy Policy document body; Kink and BDSM introduction and situations; ENM and polyamory arrangements and questions; and LGBTQIA+ recognition sections.
+- `Verified consumers`: Home About Vive, Working with Joel introduction, Inclusion chapters, Contact enquiry task, Crisis Support national services and Privacy Policy document body. Specialist pages use it for the Kink and BDSM introduction and situations, ENM and polyamory arrangements and questions, and LGBTQIA+ recognition.
 - `Promoted`: 2026-08-05 — shared warm-section promotion under `DEBT-37`.
+
+### `.site-section-sage`
+
+- `Contract`: Alternate light editorial band with a soft chalk highlight over pale sage. It shares the warm section’s `60px` default vertical padding and `--line` lower boundary.
+- `Boundary`: Use for a full section. Pages own content, layout and typography and may reduce the vertical padding on narrow screens. Use the [`--section-sage` material](FOUNDATIONS.md#colour-and-material-foundations) directly for flat fills or partial overlays.
+- `Implementation`: `.site-section-sage` in `src/design-system/patterns.css`.
+- `Verified consumers`: Kink and BDSM regular therapy and questions, ENM and polyamory stance, and LGBTQIA+ assumptions. The LGBTQIA+ section uses `48px` vertical padding at widths up to `700px`.
+- `Promoted`: 2026-12-24 — shared editorial sections under `DEBT-37`.
+
+## Framed Portraits
+
+### `.site-portrait`, `.site-portrait--compact`, `.site-portrait__frame` and `.site-portrait__footer`
+
+- `Contract`: A framed photograph of an identified person. Put `.site-portrait` on a `figure` and wrap its `img` in `.site-portrait__frame`. The pattern owns the panel, responsive inset, borders, shadows and cover crop. Add `.site-portrait--compact` to the figure for a smaller standalone portrait with a narrower inset and no inner shadow.
+- `Boundary`: Pages own placement, tilt, image source, alternative text and loading priority. Set `--site-portrait-ratio` and `--site-portrait-position` on the figure when the default centred `4 / 4.6` crop needs adjustment. Both can change at page breakpoints.
+- `Footer`: A standard portrait can end with one `figcaption` or link carrying `.site-portrait__footer`. It spans the panel and supplies the tinted surface, top rule, chalk foreground and inset dark-surface focus ring. The page supplies its content, type, vertical spacing and link feedback.
+- `Implementation`: `.site-portrait` and its parts in `src/design-system/patterns.css` use the [portrait materials](FOUNDATIONS.md#colour-and-material-foundations).
+- `Verified consumers`: Home About Vive with a Working with Joel link, Working with Joel introduction with a qualification caption, and compact portraits in the Kink and BDSM introduction and the ENM and polyamory stance section.
+- `Promoted`: 2026-12-24 — shared portrait framing under `DEBT-37`.

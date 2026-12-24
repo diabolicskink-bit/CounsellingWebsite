@@ -1,16 +1,10 @@
 /* Section roles and type shared by the Kink and BDSM, ENM and polyamory, and LGBTQIA+ pages.
-   Warm sections use the design system's .site-section-warm. Page stylesheets own
+   Warm and sage sections use the shared editorial patterns. Page stylesheets own
    heading measures, copy treatments and any layout outside the split. */
 
-.specialist-section-sage {
-  padding: 60px 0;
-  border-bottom: 1px solid var(--line);
-  background:
-    radial-gradient(circle at 8% 12%, rgb(var(--chalk-rgb) / 0.48), transparent 28%),
-    var(--section-sage);
-}
-
 .specialist-section-dark {
+  --color-heading: var(--chalk);
+
   padding: 60px 0;
   border-bottom: 1px solid rgb(var(--chalk-rgb) / 0.12);
   background:
@@ -28,20 +22,6 @@
 
 .specialist-split > * {
   min-width: 0;
-}
-
-.specialist-title {
-  font-family: var(--font-serif);
-  font-size: clamp(3.05rem, 4.2vw, 4rem);
-  font-weight: 500;
-  letter-spacing: -0.04em;
-  line-height: 0.96;
-  text-wrap: balance;
-}
-
-/* Two classes outrank the global .site-page h2 colour. */
-.specialist-section-dark .specialist-title {
-  color: var(--chalk);
 }
 
 /* Serif opening paragraph. Two classes outrank the global .site-page paragraph colour; a page
@@ -65,10 +45,6 @@
 }
 
 @media (max-width: 700px) {
-  .specialist-title {
-    font-size: clamp(2.45rem, 10.7vw, 2.95rem);
-  }
-
   .site-page .specialist-standfirst {
     font-size: 1.3rem;
   }

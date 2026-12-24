@@ -41,9 +41,11 @@
 }
 
 .documents-page__workspace {
+  --rail-edge: calc((100% - var(--container-width)) / 2 + 270px);
+
   border-bottom: 1px solid var(--line);
   background:
-    linear-gradient(90deg, var(--section-sage) 0, var(--section-sage) calc((100% - min(100% - 40px, var(--max))) / 2 + 270px), transparent calc((100% - min(100% - 40px, var(--max))) / 2 + 270px)),
+    linear-gradient(90deg, var(--section-sage) var(--rail-edge), transparent var(--rail-edge)),
     var(--section-warm);
 }
 

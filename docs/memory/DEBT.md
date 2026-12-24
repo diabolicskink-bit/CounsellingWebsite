@@ -136,6 +136,7 @@ Each active item should include enough direction that a future session can choos
   - 2026-09-01: Replaced the ambiguous `.hero-section`, `.hero-badge`, and `.hero-display` names with the supported `.site-hero`, `.site-hero__eyebrow`, and `.site-hero__statement` contract after verifying the approved Home, Working with Joel, specialist, Articles, Contact, Crisis Support, and development consumers. The pattern now owns the common frame, opening type roles, spacing, and dark-hero foreground roles; page-owned statement scales, grids, actions, content structures, media, and responsive composition remain intact, while `.hero-top`, `.hero-copy-panel`, `.hero-support-tagline`, and `.hero-media-note*` remain inherited.
   - 2026-10-17: Promoted the complete public colour palette, consolidated perceptually identical colours, withdrew four redundant colour tokens and removed every colour literal from public page and component CSS. Only the development-only `--faint` and `--cedar-soft` remain inherited.
   - 2026-12-24: Promoted the site focus ring after an audit of 585 public controls found 25 near-identical ring variants, 228 of them under the 3:1 contrast minimum. Pages and components no longer write focus outlines; dark materials, inset rows and two semantic colours are the documented exceptions.
+  - 2026-12-24: Promoted `<Container />`, `.site-portrait`, `.site-section-title` and `.site-section-sage`. [The decisions log](DECISIONS.md#2026-12-24---shared-page-layout-and-editorial-styles) records which layout and image decisions stay with the pages.
   - Keep public pages and their current visual treatment unchanged during reconciliation unless a separate task explicitly authorizes visitor-facing work.
   - Do not remove dormant CSS or promote a pattern merely to make the catalogue tidy. Record those as separately authorized implementation decisions.
 - `Links`: `docs/design-system/`, `src/design-system/`, `src/styles.css`, `src/components/`
@@ -293,7 +294,7 @@ Each active item should include enough direction that a future session can choos
   - `DEBT-13`: Legacy selectors in global CSS make the naming-discipline risk more expensive to manage.
   - `SITE-2`: Responsive QA can reveal cross-page cascade issues caused by global page CSS.
   - `SITE-4`: Performance and image delivery review may also need to consider route-level CSS/JS growth.
-  - `SITE-8`: Shared portrait/media treatment may reduce duplicated page-scoped CSS if the pattern is promoted.
+  - `DEBT-37`: The shared portrait pattern now owns framing. Crop, placement and tilt remain with the pages.
   - `DEBT-20`: Page-specific typography overrides are one concrete way global page CSS can drift from shared design-system roles.
 - `Dependencies`: `None`
 - `Notes`:
@@ -327,6 +328,7 @@ Each active item should include enough direction that a future session can choos
   - Preserve page-specific type where a page has a genuine editorial composition, such as special hero title measures or unique visual moments.
   - 2026-08-05: All seven public content routes now use `.site-reading` for matching substantive prose; Home and Working with Joel also use `.site-reading--lead` for their established opening paragraphs. Contextual dark-surface foregrounds and deliberate serif, heading, label, form, metadata, and compact-support roles remain page-owned. This debt stays open for the broader classification of remaining page-specific type rules.
   - 2026-08-15: Replaced the live Crisis Support `h2` and `h3` size overrides with the shared heading defaults after rendered desktop, intermediate, and mobile review. Page CSS retains layout, measure, compact service-copy sizing, and semantic colour responsibilities.
+  - 2026-12-24: The four Inclusion routes share `.site-section-title` across 13 headings. The hub keeps its tighter spacing and the LGBTQIA+ assumptions heading keeps a smaller desktop scale. Other page families remain open for review.
 - `Links`: `src/pages/**/*.css`, `docs/design-system/legacy/FOUNDATIONS.md`, `docs/design-system-old/type-scale-plan.md`
 
 ### DEBT-21 - Shared production typography needs raw-size and fluid-rule audit

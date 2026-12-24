@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import Container from "../../components/Container";
-import "./specialist-sections.css";
 import "./specialist-questions.css";
 
 export type SpecialistQuestion = {
@@ -29,7 +28,7 @@ type SpecialistQuestionsProps = {
 
 const surfaceClassNames = {
   warm: "site-section-warm",
-  sage: "specialist-section-sage",
+  sage: "site-section-sage",
 } as const;
 
 // Expandable questions beside a further-reading column, used once per specialist page.
@@ -37,7 +36,7 @@ export default function SpecialistQuestions({ heading, questions, reading, surfa
   return (
     <section className={surfaceClassNames[surface]} aria-labelledby="specialist-questions-heading">
       <Container className="specialist-questions">
-        <h2 className="specialist-title specialist-questions__title" id="specialist-questions-heading">
+        <h2 className="site-section-title specialist-questions__title" id="specialist-questions-heading">
           {heading}
         </h2>
 

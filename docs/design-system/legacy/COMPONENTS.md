@@ -1,15 +1,8 @@
 # Legacy Components Register
 
-This is source-backed working evidence about React components outside the active design system. A component file or current consumer does not authorize new reuse. The [governance compatibility baseline](../../guidance/DESIGN.md#public-identity-compatibility-baseline) separately permits specific uses of `Layout`, `Container`, and `Button` without promoting them.
+This is source-backed working evidence about React components outside the active design system. A component file or current consumer does not authorize new reuse. The [governance compatibility baseline](../../guidance/DESIGN.md#public-identity-compatibility-baseline) separately permits specific uses of `Layout` and `Button` without promoting them.
 
 ## Current Production Components
-
-### `Container`
-
-- `Implementation`: `src/components/Container.tsx` with inherited `.container` styling in `src/styles.css`.
-- `Known consumers`: Used across all public content routes, the shared `Layout` header and footer, `DevPageHero`, and the Documents route.
-- `Legacy note`: Widely used current containment implementation; the header now composes it instead of duplicating its width and responsive gutters, but it is not yet promoted as a supported layout primitive or component contract.
-- `Checked`: 2026-08-06 — second inherited selector review batch under `DEBT-13`.
 
 ### `Button`
 
@@ -22,8 +15,8 @@ This is source-backed working evidence about React components outside the active
 
 - `Implementation`: `src/components/Layout.tsx` with navigation and footer support in `src/styles.css`.
 - `Known consumers`: Parent shell for public routes and development routes that use shared chrome.
-- `Legacy note`: Owns substantial navigation, mobile-menu, focus-return, scroll-lock, responsive dismissal, footer, and route behaviour. Its header now composes the inherited `Container` for containment while `.site-header__inner` owns grid composition. Its current importance does not make the whole component a supported design-system contract.
-- `Checked`: 2026-08-06 — second inherited selector review batch under `DEBT-13`.
+- `Legacy note`: Owns navigation, mobile-menu, focus-return, scroll-lock, responsive dismissal, footer and route behaviour. The header and footer compose the [supported Container](../COMPONENTS.md#content-width) while keeping their own grid layouts.
+- `Checked`: 2026-12-24 — containment review under `DEBT-37`.
 
 ### `BroadTabPanel`
 

@@ -58,7 +58,7 @@ const colourFamilies: readonly ColourFamily[] = [
         consumers: [
           "Global document and .site-page defaults",
           "Shared header, navigation, footer and buttons",
-          ".site-reading",
+          ".site-reading and .site-section-title",
           "Home, Working with Joel, Articles, Contact, Crisis Support and Privacy Policy copy",
           "<ContactInvitation />",
         ],
@@ -84,7 +84,8 @@ const colourFamilies: readonly ColourFamily[] = [
           "Contact form fields and cards",
           "Articles index cards and article ground",
           "Crisis Support actions",
-          "Home and Working with Joel portrait, topic and hero treatments",
+          ".site-portrait frame and footer, and the .site-section-sage highlight",
+          "Home and Working with Joel topic and hero treatments",
           "<ContactInvitation /> actions",
         ],
       },
@@ -114,7 +115,7 @@ const colourFamilies: readonly ColourFamily[] = [
           "Documents workspace",
           "Home, Working with Joel, Inclusion, Kink and BDSM, ENM and polyamory, LGBTQIA+ and Privacy Policy backings",
           "Not-found page action",
-          "Contact enquiry task",
+          "Contact enquiry task and Crisis Support national services",
         ],
       },
       {
@@ -139,7 +140,7 @@ const colourFamilies: readonly ColourFamily[] = [
         consumers: [
           ".button--secondary and .button:disabled",
           "Contact form fields, hours table and success panel",
-          "Supported warm sections",
+          ".site-section-warm and .site-section-sage",
           "Documents boundaries and Markdown content",
           "Crisis Support and Privacy Policy separators",
           "Contact and <ContactInvitation /> separators",
@@ -214,7 +215,7 @@ const colourFamilies: readonly ColourFamily[] = [
         consumers: [
           "Documents workspace and table headings",
           "Working with Joel topic close and tab panel",
-          "Inclusion and specialist editorial fields",
+          "Inclusion chapter overlay and .site-section-sage on the three specialist pages",
           "Home Kink and BDSM topic card",
           "Contact essentials and submission mark",
           ".site-hero emphasis and mobile navigation active links",
@@ -283,14 +284,14 @@ const colourFamilies: readonly ColourFamily[] = [
         swatches: [{ token: "--portrait-panel" }],
         role: "Dark chocolate outer frame around identified-person media. Not a general surface or action colour.",
         pairs: [{ text: "--chalk", surface: "--portrait-panel" }],
-        consumers: [".home-about__portrait", ".working-with-joel-page__intro-note"],
+        consumers: [".site-portrait on Home, Working with Joel, Kink and BDSM, and ENM and polyamory"],
       },
       {
         title: "Portrait frame",
         swatches: [{ token: "--portrait-frame" }],
         role: "Pale warm backing immediately around identified-person imagery inside the panel. A non-text media material.",
         pairs: [{ text: "--portrait-panel", surface: "--portrait-frame", nonText: true }],
-        consumers: [".home-about__portrait-frame", ".working-with-joel-page__portrait-frame"],
+        consumers: [".site-portrait__frame on Home, Working with Joel, Kink and BDSM, and ENM and polyamory"],
       },
       {
         title: "Portrait shadow",
@@ -298,8 +299,8 @@ const colourFamilies: readonly ColourFamily[] = [
         role: "Deep chocolate used only translucently for the borders, rings, shadows and tints of portrait media.",
         pairs: [],
         consumers: [
-          ".home-about__portrait, its frame and link",
-          ".working-with-joel-page__intro-note and its portrait frame",
+          "Standard .site-portrait on Home and Working with Joel, including Home’s link feedback",
+          "Compact .site-portrait on Kink and BDSM and ENM and polyamory",
         ],
       },
       {
@@ -307,7 +308,7 @@ const colourFamilies: readonly ColourFamily[] = [
         swatches: [{ token: "--portrait-footer-tint", over: "--portrait-panel" }],
         role: "Portrait shadow at 12% for a footer or action band directly over the portrait panel.",
         pairs: [{ text: "--chalk", surface: "--portrait-footer-tint", surfaceOver: "--portrait-panel" }],
-        consumers: [".home-about__portrait-link", ".working-with-joel-page__intro-note-details"],
+        consumers: [".site-portrait__footer on the Home link and Working with Joel caption"],
       },
     ],
   },
@@ -345,7 +346,7 @@ const colourFamilies: readonly ColourFamily[] = [
 ];
 
 const colourRecordCount = colourFamilies.reduce((total, family) => total + family.records.length, 0);
-const typographyRecordCount = 2;
+const typographyRecordCount = 3;
 const layoutRecordCount = 1;
 
 function documentHref(path: string) {
@@ -582,7 +583,8 @@ function PaletteOverview() {
   );
 }
 
-function ReadingRecord({
+function TypographyRecord({
+  as: Sample = "p",
   className,
   consumers,
   facts,
@@ -591,6 +593,7 @@ function ReadingRecord({
   sample,
   title,
 }: {
+  as?: "p" | "h4";
   className: string;
   consumers: readonly [string, ...string[]];
   facts: readonly (readonly [label: string, value: string])[];
@@ -602,7 +605,7 @@ function ReadingRecord({
   return (
     <article className="system-reading-record" data-design-system-status="supported">
       <div className="system-reading-record__stage">
-        <p className={className}>{sample}</p>
+        <Sample className={className}>{sample}</Sample>
       </div>
       <div className="system-reading-record__body">
         <code>{identifier}</code>
@@ -643,7 +646,7 @@ export default function DesignSystemFoundations() {
 
   return (
     <DesignSystemWorkspace
-      description="Public reading type, the site palette and layout primitives approved for deliberate reuse, resolved from their current production tokens."
+      description="Public typography, the site palette and layout primitives approved for deliberate reuse, resolved from their current production tokens."
       section="foundations"
       title="Foundations"
     >
@@ -676,7 +679,7 @@ export default function DesignSystemFoundations() {
           </FoundationGroupHeading>
 
           <div className="system-reading-records">
-            <ReadingRecord
+            <TypographyRecord
               className="site-reading"
               consumers={[
                 "Home About narrative, inclusive copy and closing invitation",
@@ -695,7 +698,7 @@ export default function DesignSystemFoundations() {
               sample="Counselling can help you make sense of what is happening and look at what might need to change."
               title="Reading copy"
             />
-            <ReadingRecord
+            <TypographyRecord
               className="site-reading site-reading--lead"
               consumers={["Home About opening paragraph", "Working with Joel introduction opening paragraph"]}
               facts={[
@@ -707,6 +710,24 @@ export default function DesignSystemFoundations() {
               role="One opening or summary paragraph per reading group, used with .site-reading. Not an inline emphasis utility."
               sample="I’m Joel Griffiths. I offer online counselling to individuals and couples across Australia."
               title="Lead reading copy"
+            />
+            <TypographyRecord
+              as="h4"
+              className="site-section-title"
+              consumers={[
+                "Inclusion hub chapter headings",
+                "Kink and BDSM and ENM and polyamory sections, including questions",
+                "LGBTQIA+ recognition, assumptions and disclosure",
+              ]}
+              facts={[
+                ["Weight", "500"],
+                ["Tracking", "-0.04em"],
+                ["Leading", "0.96"],
+              ]}
+              identifier=".site-section-title"
+              role="Large serif heading for a main editorial section. The size steps down at 700px. Each page sets the heading width and placement."
+              sample="What you can bring"
+              title="Editorial section title"
             />
           </div>
         </section>

@@ -13,12 +13,7 @@ The public palette is promoted in `docs/design-system/FOUNDATIONS.md`. Two inher
 
 ## Layout And Material Tokens
 
-The following root tokens are implemented but not promoted:
-
-- `--max`: inherited main-content width
-- `--radius`: inherited general radius
-
-Existing pages and the `Container` component consume parts of this implementation. Confirm exact consumers before changing or removing any token.
+The inherited `--radius` root token supplies the `.button` border radius in `src/styles.css`.
 
 ## Typography And Leading Tokens
 
@@ -33,7 +28,7 @@ The following root tokens are implemented but not promoted:
 
 The type-size tokens adjust at the current `900px` breakpoint. Public source widely consumes these values, but their exact roles, exceptions, and raw-size overlap remain under `DEBT-20` and `DEBT-21` rather than active design-system authority.
 
-The promoted `.site-reading` and `.site-reading--lead` semantic roles are intentionally absent from this legacy list and live in `docs/design-system/FOUNDATIONS.md`. Their internal use of `--font-sans` does not separately promote that raw token.
+The [promoted reading and section title roles](../FOUNDATIONS.md#typography-foundations) use the inherited font stacks. The raw font tokens remain outside those contracts.
 
 ## Global Baseline
 

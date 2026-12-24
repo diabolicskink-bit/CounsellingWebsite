@@ -1,27 +1,5 @@
 import { Link } from "react-router-dom";
-import { devRoutePaths } from "../../app/routes";
-import DesignSystemWorkspace from "./DesignSystemWorkspace";
-
-const cataloguePages = [
-  {
-    count: "23 supported foundations",
-    description: "Reading typography, the site palette, and layout primitives approved for deliberate reuse.",
-    label: "Foundations",
-    path: devRoutePaths.designSystemFoundations,
-  },
-  {
-    count: "2 supported components",
-    description: "Reusable React contracts with explicit ownership, accessibility, and consumer boundaries.",
-    label: "Components",
-    path: devRoutePaths.designSystemComponents,
-  },
-  {
-    count: "3 supported patterns",
-    description: "Repeated semantic arrangements that coordinate supported implementation without fixing page layout.",
-    label: "Patterns",
-    path: devRoutePaths.designSystemPatterns,
-  },
-] as const;
+import DesignSystemWorkspace, { cataloguePages } from "./DesignSystemWorkspace";
 
 const promotionGate = [
   {
@@ -29,8 +7,8 @@ const promotionGate = [
     description: "Find the same semantic job in current production consumers, not merely similar declarations or shapes.",
   },
   {
-    title: "Authorize shared scope",
-    description: "Promotion happens only when the current task explicitly includes shared-system work.",
+    title: "Check the scope",
+    description: "A page task can include a shared extraction it directly needs. Broader migrations and identity changes need explicit scope.",
   },
   {
     title: "Stabilise the contract",
@@ -41,8 +19,8 @@ const promotionGate = [
     description: "Move intended consumers to the elevated implementation and complete the source-backed item record.",
   },
   {
-    title: "Render the real item",
-    description: "Only then add a specimen that imports the production component or applies the supported production classes.",
+    title: "Show a useful example",
+    description: "When a specimen will help maintenance, use the production component or its supported classes.",
   },
 ] as const;
 
@@ -63,7 +41,7 @@ export default function DesignSystem() {
           {cataloguePages.map((page) => (
             <li key={page.path}>
               <Link to={page.path}>
-                <span>{page.count}</span>
+                <span>{page.count} catalogue records</span>
                 <h3>{page.label}</h3>
                 <p>{page.description}</p>
                 <strong>Open catalogue</strong>
