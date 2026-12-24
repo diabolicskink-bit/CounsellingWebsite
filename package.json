@@ -9,6 +9,7 @@
     "db:migrate:preview": "node --env-file=.env.preview.local database/migrate.mjs",
     "check:encoding": "node scripts/qa/check-encoding.mjs",
     "check:zanda": "node scripts/qa/check-zanda.mjs",
+    "design:usage": "node scripts/dev/design-system-usage.mjs",
     "typecheck:tests": "tsc -p tests/tsconfig.json",
     "build": "node scripts/build/validate-analytics-env.mjs && tsc -b && npm run build:client && npm run build:server && node scripts/build/prerender-route-metadata.mjs",
     "build:client": "vite build",

@@ -87,7 +87,7 @@ Use this structure when a region is expanded to class-token leaves:
 
 - `CSS-5` `Bucket` `src/design-system/`, current-only promoted production CSS.
   - Scope: `foundations.css`, `components.css`, and `patterns.css`, imported once through `index.css`. Every retained identifier must have a matching current contract under `docs/design-system/`.
-  - Next: Review these files only when a supported contract changes, is withdrawn, or gains a new verified consumer; do not add candidate or inherited selectors here.
+  - Next: Review these files only when a supported contract changes or is withdrawn; `npm run design:usage` lists current consumers. Do not add candidate or inherited selectors here.
 
 ## CSS-1 - `src/styles.css`
 

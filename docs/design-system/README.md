@@ -16,7 +16,11 @@ This directory defines the site's shared visual implementation. The active catal
 
 Supported CSS lives under `src/design-system/`, imported through `index.css`. [Governance](../guidance/DESIGN.md#production-css-organisation) owns its organisation and boundaries.
 
-The development-only `/design-system` workspace renders the catalogues; it does not approve API. Its presentation lives in `src/dev/design-system/design-system-workspace.css`. Follow the [rendered-workspace rules](../guidance/DESIGN.md#rendered-workspace) when maintaining it.
+The development-only `/design-system` workspace renders every catalogue record from these files, with live examples where a specimen exists; it does not approve API. Its presentation lives in `src/dev/design-system/design-system-workspace.css`. Follow the [rendered-workspace rules](../guidance/DESIGN.md#rendered-workspace) when maintaining it.
+
+## Finding Consumers
+
+Records do not list consumers. Run `npm run design:usage` to list the production files that use each catalogued identifier, grouped by page; add identifiers or fragments to narrow it, such as `npm run design:usage -- --cedar .site-hero`, and `--dev` to include development routes. The workspace shows the same lists. Both read [catalogue.ts](../../src/dev/design-system/catalogue.ts), which parses the catalogues and scans the current source.
 
 ## Working Rule
 

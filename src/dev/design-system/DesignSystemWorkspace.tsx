@@ -1,14 +1,13 @@
 import type { ReactNode } from "react";
 import { Link, NavLink } from "react-router-dom";
-import components from "../../../docs/design-system/COMPONENTS.md?raw";
-import foundations from "../../../docs/design-system/FOUNDATIONS.md?raw";
-import patterns from "../../../docs/design-system/PATTERNS.md?raw";
 import { devRoutePaths } from "../../app/routes";
 import useDocumentMetadata from "../../app/useDocumentMetadata";
 import Container from "../../components/Container";
+import type { CatalogueName } from "./catalogue";
+import { catalogues } from "./catalogueSource";
 import "./design-system-workspace.css";
 
-type DesignSystemSection = "overview" | "foundations" | "components" | "patterns";
+type DesignSystemSection = "overview" | CatalogueName;
 
 type Props = {
   children: ReactNode;
@@ -17,31 +16,19 @@ type Props = {
   title: string;
 };
 
-// Each active record begins with a level-three identifier heading. Specimens are optional.
-function countRecords(catalogue: string) {
-  return catalogue.match(/^### `/gm)?.length ?? 0;
-}
-
-export const cataloguePages = [
-  {
-    count: countRecords(foundations),
-    description: "Reading and heading styles, the site palette, anchor spacing and keyboard focus.",
-    label: "Foundations",
-    path: devRoutePaths.designSystemFoundations,
-  },
-  {
-    count: countRecords(components),
-    description: "Reusable React components, their props and the behaviour they provide.",
-    label: "Components",
-    path: devRoutePaths.designSystemComponents,
-  },
-  {
-    count: countRecords(patterns),
-    description: "Shared arrangements for heroes, editorial sections and portraits.",
-    label: "Patterns",
-    path: devRoutePaths.designSystemPatterns,
-  },
+const pages = [
+  ["foundations", "Foundations", devRoutePaths.designSystemFoundations],
+  ["components", "Components", devRoutePaths.designSystemComponents],
+  ["patterns", "Patterns", devRoutePaths.designSystemPatterns],
 ] as const;
+
+// Counts and summaries come from the catalogues, so a new record or section shows here once it is written.
+export const cataloguePages = pages.map(([name, label, path]) => ({
+  count: catalogues[name].records.length,
+  description: catalogues[name].sections.map(section => section.title).join(" · "),
+  label,
+  path,
+}));
 
 const recordCount = cataloguePages.reduce((total, page) => total + page.count, 0);
 
@@ -120,7 +107,7 @@ export default function DesignSystemWorkspace({ children, description, section, 
             <div className="system-workspace__state">
               <p>Current state</p>
               <strong>{recordCount} catalogue records</strong>
-              <span>The written catalogues define supported uses. This workspace shows selected examples.</span>
+              <span>Every record is read from its catalogue, with usage found in the current source. Live examples appear where a specimen exists.</span>
             </div>
 
             <nav className="system-workspace__section-nav" aria-label="Design-system pages">

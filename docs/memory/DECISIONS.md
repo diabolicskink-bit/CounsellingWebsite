@@ -22,11 +22,13 @@ Consequential decisions and milestones that help later work. Git retains detaile
 - When adding the first entry for a new month, move completed months to `archive/DECISIONS-YYYY-MM.md` and update the archive index. Preserve links to moved entries or update their incoming references.
 - Condense older history around decisions, outcomes and consequential transitions. Git preserves routine detail. Retain meaningful dates and tracker IDs; replace superseded pending statements with the recorded later outcome, and ensure unresolved work remains discoverable through its current owner. Routine log maintenance does not need its own milestone.
 
-## 2026-12-24 - Shared Page Layout And Editorial Styles
+## 2026-12-24 - Design System Reconciliation
 
 - [Container](../design-system/COMPONENTS.md#content-width) owns the site width and responsive gutters. The development workspace uses the same component and reads its catalogue totals from the written records, which can include items without specimens.
 - [Framed portraits](../design-system/PATTERNS.md#framed-portraits) share a panel, frame and optional footer across four pages. Each page keeps control of the crop, placement and whether the portrait carries a caption or a link.
 - The Inclusion pages now share an [editorial heading](../design-system/FOUNDATIONS.md#typography-foundations) and a [sage section](../design-system/PATTERNS.md#editorial-sections). The hub's partial sage overlay remains local to its chapter layout.
+- Every public control takes its keyboard focus ring from one [foundation](../design-system/FOUNDATIONS.md#accessibility-foundations): a 3px cedar outline, light on dark materials. An audit of 585 controls had found 25 near-identical rings, 228 of them under the 3:1 contrast minimum; pages no longer write focus outlines.
+- Records no longer list consumers. `npm run design:usage` and the `/design-system` workspace both read the catalogues and current source through [catalogue.ts](../../src/dev/design-system/catalogue.ts), so usage cannot fall behind. The workspace renders every record from its catalogue and keeps no copy of record text; specimens are optional live examples, and typography facts are measured from the rendered sample. A tooling test checks the record format and that every catalogued identifier is used in production.
 
 ## 2026-12-22 - Site Name And Organization Locality
 
@@ -290,9 +292,3 @@ Consequential decisions and milestones that help later work. Git retains detaile
 - At the owner's direction, every public-site colour became a promoted foundation token, and colour literals were removed from public page and component CSS. Translucent uses derive from `--name-rgb` channel tokens, so each hue has one source of truth while consumers own opacity.
 - The owner authorized consolidating colours the eye cannot tell apart: 138 distinct public colours became one palette. Merges were accepted at roughly CIEDE2000 < 2 against each colour's real backdrop, and never across gradient stops or resting/hover state pairs. `--section-dark-soft`, `--surface-strong`, `--surface-muted` and `--site-footer-bg` were withdrawn into `--cedar`, `--chalk`, `--paper` and `--site-chrome`. The owner then judged `--forest-deep`, `--forest` and `--section-dark` superfluous and withdrew all three into `--cedar-dark`, which became the single dark green for surfaces, gradient starts, shadows and strong foregrounds; dark gradients now run from `--cedar-dark` to `--cedar`. The owner also merged the identical `--site-chrome` alias into `--section-warm`, and replaced `--line`, `--field-border` and the translucent `--section-rule` with one opaque `--line` at their average, `#c5cdc3`.
 - Headings use one colour site-wide: ink on light surfaces, with light heading roles on dark surfaces. [Design governance](../guidance/DESIGN.md#visual-direction) owns both rules; [Foundations](../design-system/FOUNDATIONS.md#colour-and-material-foundations) owns the palette.
-
-## 2026-12-24 - Site Focus Ring Promoted
-
-- Every public control now takes its keyboard focus ring from one foundation: a 3px cedar outline at a 4px offset, switched to a light ring on dark materials. Pages and components no longer write focus outlines; they may only adjust the offset or colour through `--site-focus-*` properties.
-- An audit of the 585 focusable public elements found 25 near-identical ring variants, and 228 rings below the 3:1 non-text contrast minimum, mostly translucent cedar in the header. After the change every ring is at least 3.8:1. Rings clipped by the header bar and dropdown were moved inside their links.
-- The owner also authorized changing design-system governance; [Design](../guidance/DESIGN.md#visual-direction) now directs focus work to the foundation, and [Foundations](../design-system/FOUNDATIONS.md#accessibility-foundations) owns the contract.

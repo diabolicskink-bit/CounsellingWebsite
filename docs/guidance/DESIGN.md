@@ -65,19 +65,20 @@ Do not place these in the active catalogues:
 - withdrawn or removed items
 - historical demonstrations or migration history
 
-Each active item record must include:
+Each active item record has exactly these fields, one line each:
 
 ```md
-### `public identifier`
+### `public identifier`, `another identifier`
 
 - `Contract`: The semantic job the item supports.
 - `Boundary`: What the item owns and what it deliberately leaves to consumers.
-- `Implementation`: Current production source.
-- `Verified consumers`: Current source-backed consumers.
+- `Implementation`: Current production source, naming each `src/...` file that implements it.
 - `Promoted`: YYYY-MM-DD — task or DEBT-ID.
 ```
 
-Add usage constraints or migration notes only when they are part of the current contract. Do not retain historical status prose in an active record.
+The heading lists every public identifier the record covers, in backticks: a class such as `.site-hero`, a custom property such as `--cedar`, or a component such as `<Container />`. Tooling reads these identifiers and the Implementation paths, so keep both exact.
+
+Records do not list consumers. `npm run design:usage` lists the source files that use each identifier, read from the current source, and the `/design-system` workspace shows the same list. Name a particular consumer only when the contract depends on it, as part of the Boundary. Add usage constraints or migration notes only when they are part of the current contract. Do not retain historical status prose in an active record.
 
 ## Production CSS Organisation
 
@@ -138,12 +139,11 @@ When an item is no longer supported:
 
 The development-only `/design-system` overview and its `/design-system/foundations`, `/design-system/components`, and `/design-system/patterns` category routes are views over the active catalogues.
 
-- Render only items present in `docs/design-system/FOUNDATIONS.md`, `docs/design-system/COMPONENTS.md`, or `docs/design-system/PATTERNS.md`.
-- Import the real production component or apply the supported production classes.
-- Expose the exact identifier, contract, verified consumers, and link to its active catalogue record.
-- Do not maintain a parallel status registry.
+- Each category page reads its catalogue file and renders every section and record in order, with the record's text and the usage found in the current source. A new or changed record appears without workspace changes.
+- A specimen is an optional live example keyed by the record's first identifier. It imports the real production component or applies the supported production classes. Its caption may say what the example shows but must not restate the contract, and the workspace keeps no copy of record text or consumers.
+- The page warns when a specimen's record no longer exists; remove the specimen or restore the record.
+- The overview's promotion steps come from [Promotion Workflow](#promotion-workflow).
 - Do not display legacy, page-local, candidate, dev-only, withdrawn, or removed implementation as supported specimens.
-- Add category navigation only when that active catalogue has at least one rendered specimen.
 
 The retired `/design-language/*` snapshot must not be restored or redirected into this workspace.
 
@@ -154,7 +154,7 @@ Follow [Verification](VERIFICATION.md#shared-design-changes) for documentation, 
 ## Update Duties
 
 - Add or change an active catalogue record whenever the supported public contract changes.
-- When supported implementation changes, search the active catalogues and rendered workspace for references to its identifier, semantic role, and consumers. Reconcile affected records and specimen descriptions with current source, including foundation or pattern relationships removed or introduced by a component change.
+- When supported implementation changes, run `npm run design:usage` for its identifiers to see every consumer, and reconcile affected records with current source, including foundation or pattern relationships removed or introduced by a component change. Usage needs no update; a specimen changes only when its live example no longer fits.
 - Update the legacy register only from current source evidence.
 - Update `docs/memory/DEBT.md` when unresolved migration or cleanup pressure should remain visible.
 - Update `docs/memory/DECISIONS.md` for durable promotions, withdrawals, removals, or governance changes.
