@@ -385,18 +385,11 @@ h3 {
   transform: translateX(3px);
 }
 
-.brand:focus-visible,
-.nav-link:focus-visible,
-.nav-submenu__link:focus-visible,
-.menu-toggle:focus-visible,
-.header-button:focus-visible {
-  outline: 2px solid rgb(var(--cedar-rgb) / 0.5);
-  outline-offset: 3px;
-}
-
-.mobile-nav__link:focus-visible {
-  outline: 3px solid rgb(var(--section-sage-rgb) / 0.7);
-  outline-offset: -3px;
+/* Header links fill the bar's height and menu rows their panel's width, so their rings sit inside them. */
+.nav-link,
+.nav-submenu__link,
+.mobile-nav__link {
+  --site-focus-offset: -3px;
 }
 
 /* Buttons */
@@ -543,11 +536,6 @@ h3 {
   text-decoration-color: var(--ink);
 }
 
-.site-footer a:focus-visible {
-  outline: 2px solid var(--cedar);
-  outline-offset: 4px;
-}
-
 .site-footer__utility {
   display: flex;
   flex-wrap: wrap;
@@ -656,6 +644,7 @@ h3 {
       radial-gradient(ellipse at 84% -4%, rgb(var(--sage-glow-rgb) / 0.28), transparent 38%),
       linear-gradient(126deg, var(--cedar-dark) 62%, var(--cedar) 100%);
     box-shadow: 0 24px 48px rgb(var(--cedar-dark-rgb) / 0.22);
+    --site-focus-colour: var(--site-focus-colour-on-dark);
     animation: mobile-navigation-reveal 180ms ease-out both;
   }
 

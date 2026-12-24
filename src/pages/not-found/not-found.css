@@ -101,12 +101,6 @@
   flex-shrink: 0;
 }
 
-.not-found-page__home:focus-visible,
-.not-found-page__route:focus-visible {
-  outline: 3px solid var(--site-hero-emphasis-foreground);
-  outline-offset: 5px;
-}
-
 .not-found-page__address {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

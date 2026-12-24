@@ -65,6 +65,16 @@
   --error-ink: #7b2f25;
 
   --site-anchor-offset: calc(var(--site-header-height) + 24px);
+
+  --site-focus-colour: var(--cedar);
+  --site-focus-colour-on-dark: rgb(var(--mist-rgb) / 0.64);
+  --site-focus-offset: 4px;
+}
+
+/* Every keyboard-focused control in the public shell. Dark materials set --site-focus-colour for their content. */
+:where(.site-shell) :focus-visible {
+  outline: 3px solid var(--site-focus-colour);
+  outline-offset: var(--site-focus-offset);
 }
 
 .site-reading {

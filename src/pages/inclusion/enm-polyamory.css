@@ -129,9 +129,10 @@
   stroke: var(--cedar);
 }
 
+/* The radio is a transparent overlay, so the option card shows its focus. */
 .enm-page__option:has(:focus-visible) {
-  outline: 3px solid rgb(var(--cedar-rgb) / 0.4);
-  outline-offset: 3px;
+  outline: 3px solid var(--site-focus-colour);
+  outline-offset: var(--site-focus-offset);
 }
 
 .enm-page__arrangement {
@@ -194,12 +195,6 @@
 .enm-page__arrangement-sessions a:hover {
   color: var(--cedar);
   text-decoration-color: currentColor;
-}
-
-.enm-page__arrangement-sessions a:focus-visible {
-  border-radius: 2px;
-  outline: 3px solid rgb(var(--cedar-rgb) / 0.4);
-  outline-offset: 3px;
 }
 
 .enm-page__arrangement-situations {

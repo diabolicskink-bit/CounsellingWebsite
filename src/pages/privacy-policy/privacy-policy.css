@@ -71,12 +71,6 @@
   text-underline-offset: 3px;
 }
 
-.privacy-policy-page__content a:focus-visible {
-  border-radius: 2px;
-  outline: 2px solid var(--cedar);
-  outline-offset: 3px;
-}
-
 .privacy-policy-page__content a:hover {
   text-decoration-color: currentColor;
 }

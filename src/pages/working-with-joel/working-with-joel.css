@@ -65,11 +65,6 @@
   color: var(--chalk);
 }
 
-.working-with-joel-page__hero-action:focus-visible {
-  outline: 3px solid rgb(var(--mist-rgb) / 0.64);
-  outline-offset: 3px;
-}
-
 .working-with-joel-page__hero-action svg {
   flex: 0 0 auto;
   color: var(--site-hero-eyebrow-foreground);
@@ -326,8 +321,11 @@
 
 .working-with-joel-page .site-broad-tabs__tab:focus-visible {
   z-index: 1;
-  outline: 3px solid rgb(var(--cedar-rgb) / 0.4);
-  outline-offset: -3px;
+}
+
+/* Adjoining tabs and the panel beneath them draw their rings inside their edges. */
+.working-with-joel-page :is(.site-broad-tabs__tab, .site-broad-tabs__content) {
+  --site-focus-offset: -3px;
 }
 
 .working-with-joel-page .site-broad-tabs__content {
@@ -347,11 +345,6 @@
   text-wrap: pretty;
 }
 
-.working-with-joel-page .site-broad-tabs__content:focus-visible {
-  outline: 3px solid rgb(var(--cedar-rgb) / 0.34);
-  outline-offset: -3px;
-}
-
 /* Issues I work with */
 
 .working-topics {
@@ -360,6 +353,7 @@
   background:
     radial-gradient(circle at 83% 9%, rgb(var(--sage-glow-rgb) / 0.17), transparent 28%),
     linear-gradient(138deg, var(--cedar-dark) 0%, var(--cedar) 100%);
+  --site-focus-colour: var(--site-focus-colour-on-dark);
 }
 
 .working-topics > .container {
@@ -381,12 +375,6 @@
 
 #issues-i-work-with {
   scroll-margin-top: var(--site-anchor-offset);
-}
-
-#issues-i-work-with:focus-visible {
-  border-radius: 2px;
-  outline: 3px solid rgb(var(--mist-rgb) / 0.58);
-  outline-offset: 8px;
 }
 
 .working-topics__panel {

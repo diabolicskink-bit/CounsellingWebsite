@@ -54,11 +54,6 @@
   box-shadow: 0 8px 28px rgb(var(--ink-rgb) / 0.09);
 }
 
-.article-index__article-link:focus-visible {
-  outline: 3px solid var(--cedar);
-  outline-offset: 5px;
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .article-index__article-link {
     transition: box-shadow 180ms ease;

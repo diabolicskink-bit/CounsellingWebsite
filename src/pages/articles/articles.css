@@ -32,13 +32,6 @@
   text-decoration-color: currentColor;
 }
 
-:is(.article-page__prose, .article-page__reference-list, .article-page__return) a:focus-visible,
-.article-page__table-region:focus-visible {
-  border-radius: 2px;
-  outline: 3px solid var(--article-accent);
-  outline-offset: 4px;
-}
-
 /* Reading area */
 
 .article-page__reading-area {

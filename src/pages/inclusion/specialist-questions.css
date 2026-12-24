@@ -49,12 +49,6 @@
   color: var(--cedar);
 }
 
-.specialist-questions__item summary:focus-visible {
-  border-radius: 2px;
-  outline: 3px solid rgb(var(--cedar-rgb) / 0.4);
-  outline-offset: 4px;
-}
-
 /* A plus that turns into a minus when the answer is open. */
 .specialist-questions__marker {
   position: relative;
@@ -99,12 +93,6 @@
 .specialist-questions__item a:hover {
   color: var(--cedar);
   text-decoration-color: currentColor;
-}
-
-.specialist-questions__item a:focus-visible {
-  border-radius: 2px;
-  outline: 3px solid rgb(var(--cedar-rgb) / 0.4);
-  outline-offset: 3px;
 }
 
 .specialist-questions__reading {
@@ -169,12 +157,6 @@
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
-}
-
-.specialist-questions__reading-link:focus-visible {
-  border-radius: 2px;
-  outline: 3px solid rgb(var(--cedar-rgb) / 0.4);
-  outline-offset: 5px;
 }
 
 @media (max-width: 980px) {

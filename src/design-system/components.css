@@ -38,13 +38,6 @@
   text-decoration-color: currentColor;
 }
 
-.article-hero__breadcrumb a:focus-visible,
-.article-hero__details a:focus-visible {
-  border-radius: 2px;
-  outline: 3px solid rgb(var(--mist-rgb) / 0.64);
-  outline-offset: 4px;
-}
-
 .article-hero__layout {
   display: grid;
   grid-template-areas:
@@ -285,9 +278,9 @@
   transform: translateX(3px);
 }
 
-.contact-invitation__action:focus-visible {
-  outline: 3px solid var(--ink);
-  outline-offset: 4px;
+/* Ink keeps the ring distinct from the cedar button it surrounds. */
+.contact-invitation__action {
+  --site-focus-colour: var(--ink);
 }
 
 .contact-invitation .contact-invitation__alternative {
@@ -359,12 +352,6 @@
 .contact-invitation__fees-note a:active {
   color: var(--cedar);
   text-decoration-color: currentColor;
-}
-
-.contact-invitation__alternative a:focus-visible,
-.contact-invitation__fees-note a:focus-visible {
-  outline: 2px solid var(--cedar);
-  outline-offset: 4px;
 }
 
 @media (max-width: 980px) {

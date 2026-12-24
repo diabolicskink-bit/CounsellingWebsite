@@ -381,13 +381,8 @@
   line-height: 1.5;
 }
 
-.crisis-support-page a:focus-visible {
-  outline: 3px solid var(--cedar);
-  outline-offset: 3px;
-}
-
-.crisis-support-page__emergency a:focus-visible {
-  outline-color: var(--emergency);
+.crisis-support-page__emergency {
+  --site-focus-colour: var(--emergency);
 }
 
 @media (max-width: 1060px) {

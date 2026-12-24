@@ -37,6 +37,6 @@ The promoted `.site-reading` and `.site-reading--lead` semantic roles are intent
 
 ## Global Baseline
 
-`src/styles.css` also owns inherited global box sizing, root scrolling, body typography, heading defaults, paragraph defaults, link behaviour, focus treatment, and reduced-motion rules. Root scrolling is smooth by default and immediate when reduced motion is requested. These rules affect production but have not been promoted as one supported baseline contract.
+`src/styles.css` also owns inherited global box sizing, root scrolling, body typography, heading defaults, paragraph defaults, link behaviour, and reduced-motion rules. Keyboard focus rings come from the promoted site focus ring in `docs/design-system/FOUNDATIONS.md`. Root scrolling is smooth by default and immediate when reduced motion is requested. These rules affect production but have not been promoted as one supported baseline contract.
 
 Last consolidated from current source: 2026-09-17 — unused inherited token cleanup.

@@ -27,13 +27,6 @@
   text-decoration-color: currentColor;
 }
 
-.contact-page__enquiry-intro a:focus-visible,
-.contact-page__fee-action:focus-visible {
-  border-radius: 2px;
-  outline: 2px solid var(--cedar);
-  outline-offset: 4px;
-}
-
 /* Enquiry */
 
 .contact-page__enquiry {
@@ -353,6 +346,7 @@
   padding: clamp(32px, 4vw, 44px);
 }
 
+/* The status takes focus on submit, so screen readers land on the confirmation. */
 .contact-page__success-status {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -364,12 +358,6 @@
   padding: 8px;
   scroll-margin-top: var(--site-anchor-offset);
   border-radius: 3px;
-}
-
-/* The status takes focus on submit, so screen readers land on the confirmation. */
-.contact-page__success-status:focus-visible {
-  outline: 3px solid rgb(var(--cedar-rgb) / 0.34);
-  outline-offset: 4px;
 }
 
 .contact-page__success-icon {

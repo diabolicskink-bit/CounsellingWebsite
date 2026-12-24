@@ -68,11 +68,6 @@
   transform: translateX(-4px);
 }
 
-.specialist-counselling-hero__action:focus-visible {
-  outline: 3px solid rgb(var(--section-sage-rgb) / 0.56);
-  outline-offset: 4px;
-}
-
 @media (max-width: 700px) {
   .site-page .specialist-counselling-hero .site-hero__statement {
     max-width: 12ch;

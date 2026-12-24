@@ -72,4 +72,5 @@
   background:
     radial-gradient(ellipse at 80% 0%, rgb(var(--sage-glow-rgb) / 0.32), transparent 42%),
     linear-gradient(132deg, var(--cedar-dark) 54%, var(--cedar) 100%);
+  --site-focus-colour: var(--site-focus-colour-on-dark);
 }

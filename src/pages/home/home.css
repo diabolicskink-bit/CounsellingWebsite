@@ -77,9 +77,8 @@
   color: var(--chalk);
 }
 
-.home-page__hero-action:focus-visible {
-  outline: 3px solid rgb(var(--mist-rgb) / 0.64);
-  outline-offset: -3px;
+.home-page__hero-action {
+  --site-focus-offset: -3px;
 }
 
 .home-page__hero-action svg {
@@ -197,9 +196,10 @@
   background: rgb(var(--portrait-shadow-rgb) / 0.28);
 }
 
-.home-about__portrait-link:focus-visible {
-  outline: 3px solid rgb(var(--chalk-rgb) / 0.74);
-  outline-offset: -4px;
+/* The ring sits inside the portrait, on the photograph. */
+.home-about__portrait-link {
+  --site-focus-colour: var(--site-focus-colour-on-dark);
+  --site-focus-offset: -4px;
 }
 
 /* Inclusive practice */
@@ -211,6 +211,7 @@
   background:
     radial-gradient(circle at 92% 5%, rgb(var(--sage-glow-rgb) / 0.22), transparent 31%),
     linear-gradient(142deg, var(--cedar-dark) 48%, var(--cedar) 100%);
+  --site-focus-colour: var(--site-focus-colour-on-dark);
 }
 
 .home-inclusive__header {
@@ -370,11 +371,6 @@
     0 10px 22px rgb(var(--cedar-dark-rgb) / 0.18);
 }
 
-.home-inclusive__topic:focus-visible {
-  outline: 3px solid var(--chalk);
-  outline-offset: 5px;
-}
-
 .home-inclusive__hub-link {
   display: inline-flex;
   gap: 14px;
@@ -393,11 +389,6 @@
 
 .home-inclusive__hub-link svg {
   color: var(--sage-deep);
-}
-
-.home-inclusive__hub-link:focus-visible {
-  outline: 3px solid rgb(var(--mist-rgb) / 0.62);
-  outline-offset: 4px;
 }
 
 /* Responsive layout */

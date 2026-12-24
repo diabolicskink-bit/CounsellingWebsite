@@ -15,7 +15,7 @@ This catalogue contains every repeated semantic arrangement currently approved f
 ### `.site-hero-surface`
 
 - `Contract`: Shared dark-green hero surface with one restrained sage highlight and a quiet lower boundary.
-- `Boundary`: Owns only the surface material, clipping, isolation, and lower rule. It does not prescribe hero height, padding, grid, copy structure, typography, actions, media, or responsive composition.
+- `Boundary`: Owns only the surface material, clipping, isolation, lower rule, and the dark [site focus ring](FOUNDATIONS.md#accessibility-foundations) colour for its content. It does not prescribe hero height, padding, grid, copy structure, typography, actions, media, or responsive composition.
 - `Implementation`: `.site-hero-surface` in `src/design-system/patterns.css`.
 - `Verified consumers`: The hero or opening section on Home, Working with Joel, Inclusion, Kink and BDSM, ENM and polyamory, LGBTQIA+, the Articles index and article heroes, Crisis Support, Contact, and Privacy Policy. The Design System cover, Documents hero, and shared development test-bed hero also use the same surface without becoming production consumers.
 - `Promoted`: 2026-08-05 — shared public-hero background promotion under `DEBT-37`.

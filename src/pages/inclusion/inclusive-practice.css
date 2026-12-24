@@ -123,12 +123,6 @@
   color: var(--cedar);
 }
 
-.inclusion-hub-page__chapter-link:focus-visible {
-  border-radius: 2px;
-  outline: 3px solid rgb(var(--cedar-rgb) / 0.4);
-  outline-offset: 5px;
-}
-
 /* Responsive layout */
 
 @media (max-width: 1040px) {
