@@ -1,11 +1,5 @@
-import {
-  checkDesignSystem,
-  findUsage,
-  readDesignSystem,
-  type DesignItem,
-  type IdentifierUsage,
-  type SourceFiles,
-} from "./registry";
+import { checkDesignSystem } from "./checks";
+import { findUsage, readDesignSystem, type SourceFiles } from "./registry";
 
 // Development only: every source file, read live so the page cannot fall behind the code. A pattern from the
 // project root gives keys from the root too, which are repository paths after the leading slash.
@@ -16,14 +10,4 @@ const sourceFiles: SourceFiles = Object.fromEntries(
 
 export const designSystem = readDesignSystem(sourceFiles);
 export const problems = checkDesignSystem(sourceFiles);
-
-const usageCache = new WeakMap<DesignItem, IdentifierUsage[]>();
-
-export function usageOf(item: DesignItem) {
-  let usage = usageCache.get(item);
-  if (!usage) {
-    usage = findUsage(item, sourceFiles);
-    usageCache.set(item, usage);
-  }
-  return usage;
-}
+export const usageByItem = new Map(designSystem.items.map(item => [item, findUsage(item, sourceFiles)]));

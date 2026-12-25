@@ -182,7 +182,7 @@ function HeroSection({ hero }: { hero: HomeHeroContent }) {
 function AboutSection({ about, portrait }: { about: HomeAboutContent; portrait: HomePortrait }) {
   return (
     <section className="home-about site-section-warm" aria-labelledby="home-about-title">
-      <Container>
+      <Container className="home-about__layout">
         <header className="home-about__masthead">
           <h2 className="home-about__heading" id="home-about-title" data-visit-section="home_about">
             <EmphasisText copy={about.heading} className="home-page__emphasis" />

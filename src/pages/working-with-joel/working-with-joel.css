@@ -329,7 +329,7 @@
   --site-focus-colour: var(--site-focus-colour-on-dark);
 }
 
-.working-topics > .container {
+.working-topics__layout {
   display: grid;
   grid-template-columns: minmax(250px, 0.58fr) minmax(0, 1.42fr);
   gap: clamp(58px, 8vw, 108px);
@@ -414,7 +414,7 @@
   }
 
   .working-approach,
-  .working-topics > .container {
+  .working-topics__layout {
     grid-template-columns: minmax(0, 1fr);
     gap: 42px;
   }
@@ -540,7 +540,7 @@
     background: linear-gradient(90deg, rgb(var(--section-sage-rgb) / 0.52), rgb(var(--section-sage-rgb) / 0.12));
   }
 
-  .working-topics > .container {
+  .working-topics__layout {
     gap: 28px;
   }
 

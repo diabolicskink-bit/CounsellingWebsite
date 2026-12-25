@@ -20,7 +20,7 @@ There are three distinct application surfaces:
 | --- | --- | --- |
 | Public website | Local development and deployed builds | Service information, articles, contact and fees, crisis-support resources, privacy information. |
 | Private dashboard | Included in deployed builds, protected by Vercel middleware | The owner's practice overview, client files, billing and website reports. Local Vite serves the appointments handler. Website reporting and hosted authentication require a deployment. |
-| Development tools | Vite development mode only | Local article editing, a Markdown document viewer organised around guidance, reference, shared contracts and memory, design-system inspection, and the Codex/Opus test beds. These routes and their Dev navigation are absent from built previews and Production. |
+| Development tools | Vite development mode only | Local article editing, a Markdown document viewer for guidance, reference, project memory and working documents, design-system inspection, and the Codex/Opus test beds. These routes and their Dev navigation are absent from built previews and Production. |
 
 The main flows are:
 

@@ -3,34 +3,44 @@ import useDocumentMetadata from "../../app/useDocumentMetadata";
 import Container from "../../design-system/Container";
 import { ColourExample, colourTokens, contrastPairs, PaletteStrip, useResolvedColours, type Colours } from "./colours";
 import { examples } from "./examples";
-import { groupByArea, itemKind, type DesignItem, type DesignTopic, type Problem } from "./registry";
-import { designSystem, problems, usageOf } from "./registrySource";
+import type { Rule } from "./checks";
+import { groupByArea, itemKind, type DesignItem, type DesignTopic } from "./registry";
+import { designSystem, problems, usageByItem } from "./registrySource";
 import "./design-system.css";
 
 const isPalette = (topic: DesignTopic) => topic.files[0].endsWith("/palette.css");
 const paletteItems = designSystem.topics.filter(isPalette).flatMap(topic => topic.items);
 const tokens = colourTokens(paletteItems);
 
+/** `page` covers this page's own examples; the other rules come from the design-system checks. */
+type PageProblem = { rule: Rule | "page"; message: string };
+
 const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const topicAnchor = (topic: DesignTopic) => `topic-${slug(topic.name)}`;
 const itemAnchor = (item: DesignItem) => `item-${slug(item.name)}`;
 const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
 
-// An example or contrast list for an identifier that no item starts with any more would never be shown.
+// Examples are looked up by an item's first identifier, so any other key would never be shown. An unknown colour
+// would be shown wrongly: the browser falls back to the inherited text colour.
 const firstIdentifiers = new Set(designSystem.items.map(item => item.api[0]));
-const pageProblems: Problem[] = [
+const paletteTokens = new Set(paletteItems.flatMap(item => item.api));
+const pageProblems: PageProblem[] = [
   ...problems,
   ...[...Object.keys(examples), ...Object.keys(contrastPairs)]
     .filter(identifier => !firstIdentifiers.has(identifier))
-    .map(identifier => ({ rule: "page", message: `The page has an example for ${identifier}, which no item starts with.` })),
+    .map(identifier => ({ rule: "page" as const, message: `There is an example for ${identifier}, which no item starts with.` })),
+  ...tokens
+    .filter(token => !paletteTokens.has(token))
+    .map(token => ({ rule: "page" as const, message: `A colour example uses ${token}, which is not in the palette.` })),
 ];
 
-const ruleNames: Record<string, string> = {
+const ruleNames: Record<PageProblem["rule"], string> = {
   structure: "Files",
   documented: "Documentation",
   exists: "Missing from the code",
   used: "Not used on the site",
   covered: "Undocumented CSS",
+  owned: "Internal name used by a page",
   palette: "Colour outside the palette",
   focus: "Own focus outline",
   page: "This page",
@@ -52,7 +62,7 @@ function Health() {
       {pageProblems.length ? (
         <ul>
           {pageProblems.map(({ rule, message }) => (
-            <li key={rule + message}><strong>{ruleNames[rule] ?? rule}</strong> {message}</li>
+            <li key={rule + message}><strong>{ruleNames[rule]}</strong> {message}</li>
           ))}
         </ul>
       ) : (
@@ -63,8 +73,8 @@ function Health() {
 }
 
 function Usage({ item }: { item: DesignItem }) {
-  const usage = usageOf(item);
-  const files = new Set(usage.flatMap(({ production }) => production.map(use => use.path)));
+  const usage = usageByItem.get(item) ?? [];
+  const files = new Set(usage.flatMap(({ production }) => production));
   return (
     <details className="ds-usage">
       <summary>{`Used in ${plural(files.size, "file")}`}</summary>
@@ -72,7 +82,7 @@ function Usage({ item }: { item: DesignItem }) {
         <div key={identifier}>
           {usage.length > 1 ? <code>{identifier}</code> : null}
           <ul>
-            {groupByArea(production).map(({ area, files: names }) => (
+            {groupByArea(production).map(({ area, names }) => (
               <li key={area}><strong>{area}</strong> {names.join(", ")}</li>
             ))}
             {production.length ? null : <li>Not used on the site.</li>}
@@ -103,7 +113,7 @@ function Item({ item, colours, titled }: { item: DesignItem; colours: Colours | 
         ) : null}
         {item.hooks.length ? (
           <p className="ds-item__hooks">
-            Pages can adjust {item.hooks.map(hook => <code key={hook}>{hook}</code>)}
+            Pages can set or read {item.hooks.map(hook => <code key={hook}>{hook}</code>)}
           </p>
         ) : null}
         <footer className="ds-item__footer">

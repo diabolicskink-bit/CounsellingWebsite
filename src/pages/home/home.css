@@ -92,7 +92,7 @@
   overflow: hidden;
 }
 
-.home-about > .container {
+.home-about__layout {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   column-gap: var(--home-column-gap);
@@ -395,7 +395,7 @@
     padding-left: 20px;
   }
 
-  .home-about > .container {
+  .home-about__layout {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: clamp(30px, 5vw, 48px);
   }
@@ -491,7 +491,7 @@
     font-size: 1.13rem;
   }
 
-  .home-about > .container {
+  .home-about__layout {
     grid-template-columns: minmax(0, 1fr);
     column-gap: 0;
   }

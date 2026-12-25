@@ -555,7 +555,7 @@
     padding: 0;
   }
 
-  .contact-page__enquiry > .container {
+  .contact-page__enquiry .contact-page__enquiry-layout {
     width: 100%;
     gap: 0;
   }

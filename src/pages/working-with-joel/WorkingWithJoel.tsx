@@ -320,7 +320,7 @@ function FocusSection({ focus }: { focus: FocusContent }) {
 
   return (
     <section className="working-topics" aria-labelledby="issues-i-work-with">
-      <Container>
+      <Container className="working-topics__layout">
         <div className="working-topics__header">
           <h2 className="working-with-joel-page__section-title" id="issues-i-work-with" data-visit-section="joel_topics" tabIndex={-1}>
             {focus.title}

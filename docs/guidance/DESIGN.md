@@ -49,7 +49,7 @@ A class covers its BEM parts and modifiers, and a colour covers its `-rgb` chann
 - Use an item through its `@api` and `@hooks`. Do not copy its values or restyle what it owns.
 - A page task may add a shared variant or move a recurring role into the design system when the task directly needs it. Identity changes, broad migrations and removing items need explicit scope; the owner approves identity changes.
 - Add an item when the same role recurs across pages, not for a visual likeness alone. Move the implementation into the folder, document it and migrate its consumers so no copy remains.
-- Change an item's comment in the same change as its behaviour. `npm run design:usage -- <identifier>` lists the files that use it, to check.
+- Change an item's comment in the same change as its behaviour. `npm run design:usage -- <text>` lists the files that use each matching public identifier or hook, to check.
 - Remove an item once nothing uses it: delete its implementation and comment together. Git and [decisions](../memory/DECISIONS.md) keep the history.
 - A live example on `/design-system` is optional. Add one to [examples.tsx](../../src/dev/design-system/examples.tsx), keyed by the item's first `@api` identifier and built from the real production code; a colour's contrast pairs go in [colours.tsx](../../src/dev/design-system/colours.tsx).
 
@@ -68,7 +68,8 @@ A class covers its BEM parts and modifiers, and a colour covers its `-rgb` chann
 - stylesheets in the folder that `index.css` does not import, and files without an `@item` comment
 - `@api`, `@hooks` and `@owns` identifiers missing from the item's code, and `@api` identifiers no production code uses; comments do not count
 - classes or custom properties in the folder that no item lists
+- public CSS that uses a name an item `@owns`; style a component through its `className` instead
 - colour literals in public CSS outside the palette
 - `:focus-visible` outlines in public CSS that do not use the focus ring tokens
 
-`npm run test:node` runs the same checks, and the `/design-system` page shows their result. Follow [Verification](VERIFICATION.md#shared-design-changes) for build and consumer checks.
+The rules are in [checks.ts](../../src/dev/design-system/checks.ts). `npm run test:node` runs them too, and the `/design-system` page shows their result. Follow [Verification](VERIFICATION.md#shared-design-changes) for build and consumer checks.

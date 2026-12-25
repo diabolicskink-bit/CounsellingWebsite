@@ -1,32 +1,21 @@
 import assert from "node:assert/strict";
-import { readdir, readFile } from "node:fs/promises";
+import { globSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import {
-  checkDesignSystem,
-  findUsage,
-  itemKind,
-  parseItems,
-  readDesignSystem,
-} from "../../../src/dev/design-system/registry.ts";
+import { fileURLToPath } from "node:url";
+import { checkDesignSystem } from "../../../src/dev/design-system/checks.ts";
+import { findUsage, itemKind, parseItems, readDesignSystem } from "../../../src/dev/design-system/registry.ts";
 
 const root = new URL("../../../", import.meta.url);
 
-async function sourceFiles(directory = "src") {
-  const files = {};
-  for (const entry of await readdir(new URL(`${directory}/`, root), { withFileTypes: true })) {
-    const path = `${directory}/${entry.name}`;
-    if (entry.isDirectory()) Object.assign(files, await sourceFiles(path));
-    else if (/\.(?:tsx?|css)$/.test(entry.name)) files[path] = await readFile(new URL(path, root), "utf8");
-  }
-  return files;
-}
-
-test("the design system has no problems", async () => {
-  assert.deepEqual(checkDesignSystem(await sourceFiles()), []);
+test("the design system has no problems", () => {
+  const paths = globSync("src/**/*.{ts,tsx,css}", { cwd: fileURLToPath(root) }).map(path => path.replaceAll("\\", "/"));
+  const files = Object.fromEntries(paths.map(path => [path, readFileSync(new URL(path, root), "utf8")]));
+  assert.ok(paths.includes("src/design-system/index.css"));
+  assert.deepEqual(checkDesignSystem(files), []);
 });
 
 test("an item comment gives tags, a summary paragraph and later paragraphs", () => {
-  const [item] = parseItems("src/design-system/hero.css", [
+  const [item] = parseItems([
     "/**", " * @item Hero frame", " * @api .site-hero, .site-hero__eyebrow", " * @hooks --site-hero-gap",
     " *", " * Shared hero spacing", " * and type.", " *", " * Pages own colour.", " */", ".site-hero {}",
     "/* An ordinary comment. */",
@@ -38,7 +27,6 @@ test("an item comment gives tags, a summary paragraph and later paragraphs", () 
     owns: [],
     summary: "Shared hero spacing and type.",
     details: ["Pages own colour."],
-    file: "src/design-system/hero.css",
   });
 });
 
@@ -62,15 +50,12 @@ test("topics follow index.css and pair a component with its stylesheet", () => {
   assert.deepEqual(topics.map(topic => itemKind(topic.items[0])), ["Tokens", "Component"]);
 });
 
-test("usage counts channel tokens and components, but not the item's own files or longer names", () => {
+test("usage includes channel tokens and components, but not the item's own files or longer names", () => {
   const [cedar, card] = readDesignSystem(fixture).items;
   const [cedarUsage] = findUsage(cedar, fixture);
-  assert.deepEqual(cedarUsage.production, [
-    { path: "src/design-system/card.css", count: 1 },
-    { path: "src/pages/home/home.css", count: 1 },
-  ]);
-  assert.deepEqual(cedarUsage.development, [{ path: "src/dev/example.css", count: 1 }]);
-  assert.deepEqual(findUsage(card, fixture)[0].production, [{ path: "src/pages/home/Home.tsx", count: 1 }]);
+  assert.deepEqual(cedarUsage.production, ["src/design-system/card.css", "src/pages/home/home.css"]);
+  assert.deepEqual(cedarUsage.development, ["src/dev/example.css"]);
+  assert.deepEqual(findUsage(card, fixture)[0].production, ["src/pages/home/Home.tsx"]);
 });
 
 test("naming an identifier in a comment neither defines nor uses it", () => {
@@ -88,7 +73,10 @@ test("checks name each kind of fault", () => {
     "src/design-system/stray.css": ".stray {}",
     "src/design-system/card.css": ".card { color: var(--cedar); }\n.loose { margin: 0; }",
     "src/pages/home/Home.tsx": "<div />",
-    "src/pages/home/home.css": ".home { color: #fff; }\n.home a:focus-visible { outline: 2px solid #c00; }",
+    "src/pages/home/home.css": ".home .card__title { color: oklch(0.6 0.1 150); }\n.home a:focus-visible { outline: 2px solid #c00; }",
   });
-  assert.deepEqual(faults.map(({ rule }) => rule), ["structure", "used", "covered", "covered", "palette", "palette", "focus"]);
+  assert.deepEqual(
+    faults.map(({ rule }) => rule),
+    ["structure", "used", "covered", "covered", "owned", "palette", "palette", "focus"],
+  );
 });

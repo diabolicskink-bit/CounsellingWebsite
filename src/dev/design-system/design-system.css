@@ -485,32 +485,44 @@
   font-family: var(--font-mono);
 }
 
+/* Drawn to scale: the offset runs from the top of the header to the linked heading. */
 .ds-anchor {
-  display: grid;
-  grid-template-rows: auto 64px auto;
+  position: relative;
+  scroll-margin-top: var(--site-anchor-offset);
   max-width: 420px;
+  padding-top: var(--site-anchor-offset);
   font-size: var(--type-caption);
   font-weight: 700;
 }
 
 .ds-anchor__header {
-  padding: 10px 12px;
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  height: var(--site-header-height);
+  padding-inline: 12px;
   border-radius: 4px;
   background: var(--chalk);
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--ink);
 }
 
-.ds-anchor__gap {
-  display: grid;
-  place-items: center;
-  margin-inline: 24px;
-  border-inline: 1px dashed var(--cedar);
+.ds-anchor__offset {
+  position: absolute;
+  top: 0;
+  right: 24px;
+  display: flex;
+  align-items: center;
+  height: var(--site-anchor-offset);
+  padding-right: 10px;
+  border-right: 1px dashed var(--cedar);
   color: var(--cedar);
   font-family: var(--font-mono);
 }
 
 .ds-anchor__target {
+  display: block;
   padding: 8px 12px;
   border-top: 2px solid var(--cedar);
   color: var(--ink);
@@ -578,6 +590,9 @@
   align-items: end;
   min-height: 200px;
   padding: 28px;
+}
+
+.ds-surface p {
   color: rgb(var(--mist-rgb) / 0.86);
 }
 

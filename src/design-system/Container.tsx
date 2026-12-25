@@ -14,9 +14,8 @@ type ContainerProps = {
  * Centres its children up to 1180px wide, leaving at least 20px each side, or 14px at 700px and below. Use it
  * inside a full-width section so content lines up with the header and footer.
  *
- * `className` can add a grid, spacing or a narrower measure; consumers own landmarks, headings and interaction.
- * A parent background may read `--container-width` to align with the content edges. Leave the gutter
- * calculation alone.
+ * Add a grid, spacing or a narrower measure through `className`; consumers own landmarks, headings and
+ * interaction. A parent background may read `--container-width` to align with the content edges, but not set it.
  */
 export default function Container({ children, className = "" }: ContainerProps) {
   return <div className={`container ${className}`.trim()}>{children}</div>;

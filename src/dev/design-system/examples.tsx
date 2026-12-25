@@ -7,8 +7,8 @@ import ContactInvitation from "../../design-system/ContactInvitation";
 import Container from "../../design-system/Container";
 
 /** Reads a computed value once the example has rendered, and again when the window is resized. */
-function useComputed<Element extends HTMLElement, Value>(read: (element: Element) => Value) {
-  const ref = useRef<Element>(null);
+function useComputed<ElementType extends HTMLElement, Value>(read: (element: ElementType) => Value) {
+  const ref = useRef<ElementType>(null);
   const [value, setValue] = useState<Value | null>(null);
   const reader = useRef(read);
 
@@ -51,9 +51,9 @@ function AnchorExample() {
   const { ref, value: offset } = useComputed<HTMLDivElement, string>(element => getComputedStyle(element).scrollMarginTop);
 
   return (
-    <div ref={ref} className="ds-anchor" style={{ scrollMarginTop: "var(--site-anchor-offset)" }} aria-hidden="true">
+    <div ref={ref} className="ds-anchor" aria-hidden="true">
       <span className="ds-anchor__header">Sticky header</span>
-      <span className="ds-anchor__gap">{offset ?? "—"}</span>
+      <span className="ds-anchor__offset">{offset ?? "—"}</span>
       <span className="ds-anchor__target">Linked heading lands here</span>
     </div>
   );

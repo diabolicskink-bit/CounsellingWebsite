@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useLayoutEffect, useState, type CSSProperties } from "react";
 import type { DesignItem } from "./registry";
 
 type Token = `--${string}`;
@@ -8,17 +8,15 @@ export type Colours = ReadonlyMap<Token, Rgba>;
 type ContrastPair = {
   text: Token;
   surface: Token;
-  /** Material a translucent surface is composited over. */
-  surfaceOver?: Token;
   /** Rules and boundaries are graded against 3:1 rather than the text thresholds. */
   nonText?: boolean;
 };
 
 /** Translucent colours drawn over the material they are used on, so the swatch shows what visitors see. */
-const shownOver: Readonly<Record<Token, Token>> = {
-  "--section-dark-rule": "--cedar-dark",
-  "--portrait-footer-tint": "--portrait-panel",
-};
+const shownOver: ReadonlyMap<Token, Token> = new Map([
+  ["--section-dark-rule", "--cedar-dark"],
+  ["--portrait-footer-tint", "--portrait-panel"],
+]);
 
 /** The pairs each colour is used in, keyed by the item's first token. Colours without pairs never carry text. */
 export const contrastPairs: Readonly<Record<Token, readonly ContrastPair[]>> = {
@@ -55,7 +53,7 @@ export const contrastPairs: Readonly<Record<Token, readonly ContrastPair[]>> = {
   "--earth-tan": [{ text: "--ink", surface: "--earth-tan" }, { text: "--cedar-dark", surface: "--earth-tan" }],
   "--portrait-panel": [{ text: "--chalk", surface: "--portrait-panel" }],
   "--portrait-frame": [{ text: "--portrait-panel", surface: "--portrait-frame", nonText: true }],
-  "--portrait-footer-tint": [{ text: "--chalk", surface: "--portrait-footer-tint", surfaceOver: "--portrait-panel" }],
+  "--portrait-footer-tint": [{ text: "--chalk", surface: "--portrait-footer-tint" }],
   "--emergency": [
     { text: "--chalk", surface: "--emergency" },
     { text: "--emergency-ink", surface: "--emergency-surface" },
@@ -67,20 +65,21 @@ export const contrastPairs: Readonly<Record<Token, readonly ContrastPair[]>> = {
 const tokensOf = (item: DesignItem) => item.api.filter((identifier): identifier is Token => identifier.startsWith("--"));
 
 /** Every token the colour examples need, so they can be resolved in one pass. */
-export function colourTokens(items: readonly DesignItem[]) {
-  const tokens = new Set<Token>(items.flatMap(tokensOf));
-  for (const token of Object.values(shownOver)) tokens.add(token);
-  for (const pairs of Object.values(contrastPairs)) {
-    for (const { text, surface, surfaceOver } of pairs) [text, surface, surfaceOver].forEach(token => token && tokens.add(token));
-  }
-  return [...tokens];
+export function colourTokens(items: readonly DesignItem[]): Token[] {
+  const pairs = Object.values(contrastPairs).flat();
+  return [...new Set([
+    ...items.flatMap(tokensOf),
+    ...pairs.flatMap(({ text, surface }) => [text, surface]),
+    ...shownOver.values(),
+  ])];
 }
 
 /** The colours the browser computes for the live production tokens, so the page cannot drift from source. */
 export function useResolvedColours(tokens: readonly Token[]) {
   const [colours, setColours] = useState<Colours>(new Map());
 
-  useEffect(() => {
+  // Before paint, so the page never shows its examples without their values.
+  useLayoutEffect(() => {
     const probe = document.createElement("span");
     probe.hidden = true;
     document.body.append(probe);
@@ -117,26 +116,35 @@ function contrastRatio(first: Rgba, second: Rgba) {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-function layered(colours: Colours, token: Token, over?: Token) {
+/** The colour a token shows as, once a translucent one is over its material. */
+function shownColour(colours: Colours, token: Token) {
   const colour = colours.get(token);
-  const base = over ? colours.get(over) : undefined;
+  const over = shownOver.get(token);
+  const base = over && colours.get(over);
   return colour && base ? composite(colour, base) : colour;
 }
 
-const fill = (token: Token, over?: Token): CSSProperties => ({
-  background: over ? `linear-gradient(var(${token}), var(${token})), var(${over})` : `var(${token})`,
-});
+function fill(token: Token): CSSProperties {
+  const over = shownOver.get(token);
+  return { background: over ? `linear-gradient(var(${token}), var(${token})), var(${over})` : `var(${token})` };
+}
+
+function gradeOf(ratio: number, nonText = false) {
+  if (nonText) return ratio >= 3 ? { label: "3:1", passes: true } : { label: "Below 3:1", passes: false };
+  if (ratio >= 7) return { label: "AAA", passes: true };
+  return ratio >= 4.5 ? { label: "AA", passes: true } : { label: "Below AA", passes: false };
+}
 
 function Swatch({ colours, token }: { colours: Colours; token: Token }) {
-  const over = shownOver[token];
-  const value = layered(colours, token, over);
+  const over = shownOver.get(token);
+  const value = shownColour(colours, token);
   const alpha = colours.get(token)?.[3] ?? 1;
   let note = "";
   if (alpha < 1) note = over ? `${Math.round(alpha * 100)}% over ${over}` : "Translucent";
 
   return (
     <li className="ds-swatch">
-      <span className="ds-swatch__fill" style={fill(token, over)} aria-hidden="true" />
+      <span className="ds-swatch__fill" style={fill(token)} aria-hidden="true" />
       <code>{token}</code>
       <span className="ds-swatch__value">{value ? toHex(value) : "—"}{note ? <span>{note}</span> : null}</span>
     </li>
@@ -144,22 +152,19 @@ function Swatch({ colours, token }: { colours: Colours; token: Token }) {
 }
 
 function Contrast({ colours, pair }: { colours: Colours; pair: ContrastPair }) {
-  const surface = layered(colours, pair.surface, pair.surfaceOver);
+  const surface = shownColour(colours, pair.surface);
   const text = colours.get(pair.text);
-  const ratio = surface && text ? contrastRatio(composite(text, surface), surface) : null;
-  let grade = "";
-  if (ratio !== null) {
-    if (pair.nonText) grade = ratio >= 3 ? "3:1" : "Below 3:1";
-    else grade = ratio >= 7 ? "AAA" : ratio >= 4.5 ? "AA" : "Below AA";
-  }
+  if (!surface || !text) return null;
+  const ratio = contrastRatio(composite(text, surface), surface);
+  const grade = gradeOf(ratio, pair.nonText);
 
   return (
-    <li className="ds-contrast" data-below={grade.startsWith("Below") || undefined}>
-      <span className="ds-contrast__sample" style={{ ...fill(pair.surface, pair.surfaceOver), color: `var(${pair.text})` }} aria-hidden="true">
+    <li className="ds-contrast" data-below={!grade.passes || undefined}>
+      <span className="ds-contrast__sample" style={{ ...fill(pair.surface), color: `var(${pair.text})` }} aria-hidden="true">
         {pair.nonText ? <span className="ds-contrast__boundary" /> : "Aa"}
       </span>
       <span className="ds-contrast__label"><code>{pair.text}</code> on <code>{pair.surface}</code></span>
-      <span className="ds-contrast__ratio">{ratio === null ? "—" : `${ratio.toFixed(2)}:1`}<em>{grade}</em></span>
+      <span className="ds-contrast__ratio">{`${ratio.toFixed(2)}:1`}<em>{grade.label}</em></span>
     </li>
   );
 }
@@ -188,7 +193,7 @@ export function PaletteStrip({ items, anchor }: { items: readonly DesignItem[]; 
       {items.map(item => (
         <a key={item.name} href={`#${anchor(item)}`}>
           <span className="ds-palette__strip" aria-hidden="true">
-            {tokensOf(item).map(token => <span key={token} style={fill(token, shownOver[token])} />)}
+            {tokensOf(item).map(token => <span key={token} style={fill(token)} />)}
           </span>
           {item.name}
         </a>
