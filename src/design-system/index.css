@@ -1,11 +1,16 @@
 /*
- * Current supported production CSS entry.
- *
- * The catalogues under docs/design-system/ grant reuse authority. This entry
- * collects their CSS implementations into one Vite production bundle; source
- * placement alone does not promote an item.
+ * The design system: everything in this folder is supported for reuse, and nothing outside it is. Each item is
+ * documented where it is implemented, in an @item comment. See docs/guidance/DESIGN.md.
+ * Imported once from the application entry. Keep this order: it is the cascade order.
  */
 
-@import "./foundations.css";
-@import "./patterns.css";
-@import "./components.css";
+@import "./palette.css";
+@import "./layout.css";
+@import "./focus.css";
+@import "./typography.css";
+@import "./sections.css";
+@import "./hero.css";
+@import "./portrait.css";
+@import "./container.css";
+@import "./article-hero.css";
+@import "./contact-invitation.css";

@@ -9,7 +9,8 @@
     "db:migrate:preview": "node --env-file=.env.preview.local database/migrate.mjs",
     "check:encoding": "node scripts/qa/check-encoding.mjs",
     "check:zanda": "node scripts/qa/check-zanda.mjs",
-    "design:usage": "node scripts/dev/design-system-usage.mjs",
+    "design:usage": "node scripts/dev/design-system.mjs usage",
+    "check:design": "node scripts/dev/design-system.mjs check",
     "typecheck:tests": "tsc -p tests/tsconfig.json",
     "build": "node scripts/build/validate-analytics-env.mjs && tsc -b && npm run build:client && npm run build:server && node scripts/build/prerender-route-metadata.mjs",
     "build:client": "vite build",
@@ -23,7 +24,7 @@
     "test:e2e": "playwright test tests/browser/public-site",
     "test:e2e:headed": "playwright test tests/browser/public-site --headed",
     "qa": "npm run check:encoding && npm run typecheck:tests && npm run test:node && npm run build && start-server-and-test preview:qa http://127.0.0.1:4287 test:e2e",
-    "qa:site": "npm run check:encoding && npm run typecheck:tests && npm run build && start-server-and-test preview:qa http://127.0.0.1:4287 test:e2e",
+    "qa:site": "npm run check:encoding && npm run check:design && npm run typecheck:tests && npm run build && start-server-and-test preview:qa http://127.0.0.1:4287 test:e2e",
     "qa:analytics": "npm run typecheck:tests && node scripts/qa/run-analytics-qa.mjs",
     "audit:lighthouse": "npm run build && start-server-and-test preview:qa http://127.0.0.1:4287 audit:lighthouse:run",
     "audit:lighthouse:run": "node scripts/qa/run-lighthouse.mjs http://127.0.0.1:4287"

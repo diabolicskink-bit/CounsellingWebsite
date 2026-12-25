@@ -1,0 +1,50 @@
+/**
+ * @item Reading text
+ * @api .site-reading, .site-reading--lead
+ *
+ * Long-form prose on public pages. Add `.site-reading--lead` for one opening or summary paragraph per reading
+ * group, in ink at weight 500.
+ *
+ * For substantive paragraphs only: not headings, labels, navigation, buttons, captions, metadata, form
+ * controls or compact supporting text. On a dark surface a page may change only the text colour. The lead is a
+ * paragraph-level step, not an inline bold or a heading substitute.
+ */
+.site-reading {
+  color: var(--body);
+  font-family: var(--font-sans);
+  font-size: clamp(1.005rem, calc(0.5rem + 0.56vw), 1.04rem);
+  font-weight: 400;
+  line-height: 1.63;
+}
+
+.site-reading.site-reading--lead {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+/**
+ * @item Section title
+ * @api .site-section-title
+ *
+ * The large, balanced serif heading for a main editorial section, in the surface's heading colour. It steps
+ * down at 700px and below.
+ *
+ * Heroes, cards and supporting headings have their own roles. Pages own measure, spacing and placement, and
+ * may tighten tracking or leading or reduce the size for a long heading. Dark surfaces supply the light heading
+ * colour.
+ */
+.site-section-title {
+  color: var(--color-heading, var(--ink));
+  font-family: var(--font-serif);
+  font-size: clamp(3.05rem, 4.2vw, 4rem);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 0.96;
+  text-wrap: balance;
+}
+
+@media (max-width: 700px) {
+  .site-section-title {
+    font-size: clamp(2.45rem, 10.7vw, 2.95rem);
+  }
+}

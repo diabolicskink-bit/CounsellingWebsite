@@ -1,9 +1,9 @@
 import { ArrowLeft } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
-import Container from "../../components/Container";
+import Container from "../../design-system/Container";
 import ArticleMarkdown from "./ArticleMarkdown";
 import ArticleReferences from "./ArticleReferences";
-import ArticleHero from "./ArticleHero";
+import ArticleHero from "../../design-system/ArticleHero";
 import { getArticleBySlug, type Article } from "../../content/articles/articles";
 import { getArticleDocumentMetadata } from "../../content/articles/manifest";
 import { publicRoutePaths } from "../../app/routes";

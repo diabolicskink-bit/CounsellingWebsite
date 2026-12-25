@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import Container from "../../components/Container";
+import Container from "../../design-system/Container";
 import { publicRoutePaths } from "../../app/routes";
 import "./specialist-counselling-hero.css";
 

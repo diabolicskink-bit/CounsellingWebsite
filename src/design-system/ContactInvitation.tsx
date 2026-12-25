@@ -13,9 +13,16 @@ function recordConsultCtaClick() {
 }
 
 /**
- * Canonical closing invitation for public pages that lead naturally into the
- * contact journey. Consumers own placement only; the component owns its copy,
- * destinations, accessible heading relationship, and responsive presentation.
+ * @item Contact invitation
+ * @api <ContactInvitation />
+ * @owns .contact-invitation
+ *
+ * The closing invitation at the end of a public content page: a low-commitment consult explanation, online
+ * session fees, a note about relationship counselling for more than two people, and consult, general-enquiry
+ * and email actions. The consult action records a `consult_cta_clicked` event.
+ *
+ * No props: its copy, destinations, fees, surface, layout and interaction are fixed. Pages choose only where it
+ * goes: at most once, as the final section, and not on Contact or development routes.
  */
 export default function ContactInvitation() {
   return (

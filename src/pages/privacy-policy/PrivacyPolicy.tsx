@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import Container from "../../components/Container";
+import Container from "../../design-system/Container";
 import { enquiryEmail } from "../../shared/enquiry/contact";
 import { getRouteMetadata } from "../../app/routeMetadata";
 import { publicRoutePaths } from "../../app/routes";

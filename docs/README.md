@@ -6,7 +6,7 @@
 
 | Owner | Purpose |
 | --- | --- |
-| [Design](guidance/DESIGN.md) | Public identity, creative work, reuse, shared contracts and migration |
+| [Design](guidance/DESIGN.md) | Public identity, creative work, and using and changing the design system |
 | [Writing](guidance/WRITING.md) | Public voice, editorial judgement, facts and research boundaries |
 | [Articles](guidance/ARTICLES.md) | Article authoring, citations, saving, registration and publication |
 | [Private dashboard and analytics](guidance/ANALYTICS.md) | Private-product boundaries, local verification and working-branch Preview checks |
@@ -21,8 +21,6 @@
 | [Project map](../README.md) | Source directories and local startup |
 | [System](reference/SYSTEM.md) | Application behaviour, data flows, environments and source ownership |
 | [Practice](reference/PRACTICE.md) | Background facts about Vive and Joel |
-| [Design-system map](design-system/README.md) | Supported foundations, components and patterns |
-| [Legacy register](design-system/legacy/README.md) | Source-backed evidence about inherited implementation |
 
 ## Project Memory
 

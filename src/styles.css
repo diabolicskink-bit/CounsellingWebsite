@@ -1,11 +1,8 @@
-/* Inherited tokens and global styles. The catalogues in docs/design-system/ define reusable API;
-   the site palette lives in src/design-system/foundations.css. */
+/* Global defaults: type tokens, document and element defaults, the header, footer and shared buttons. These are
+   app styles, not the design system, which lives in src/design-system/ along with the site palette. */
 
 :root {
   color-scheme: light;
-  /* Development-only: the Documents workspace is their sole consumer. */
-  --faint: #687268;
-  --cedar-soft: #eef2ec;
   --radius: 8px;
   --site-header-height: 72px;
   --font-serif: Georgia, "Times New Roman", serif;

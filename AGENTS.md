@@ -6,7 +6,7 @@ This is the repository-wide working agreement and task router. Read the guides r
 
 - Within repository guidance, follow the current task, then this file, then the relevant domain guide. Preserve explicit editing limits and exact supplied wording unless asked to revise it.
 - Source, executable behaviour, tests and configuration establish implementation facts. The system reference explains their connections; a checked-out feature is not proof of a Production deployment.
-- Guidance owns working rules; references own project facts; design-system catalogues own promoted reuse contracts. Reports, plans, checklists, research and memory support the task without authorizing more work. A recorded item becomes the brief only when the current task adopts it.
+- Guidance owns working rules; references own project facts; the design system's `@item` comments own its reuse contracts. Reports, plans, checklists, research and memory support the task without authorizing more work. A recorded item becomes the brief only when the current task adopts it.
 - Preserve unrelated working-tree changes, including other agents' work. Read current files and integrate changes rather than restoring older versions.
 
 ## Understand The Task
@@ -28,7 +28,7 @@ A code review may include relevant callers, dependencies, styles, tests and conf
 | Task | Read or use |
 | --- | --- |
 | Understand the application or locate implementation | [System reference](docs/reference/SYSTEM.md): orientation, then relevant sections |
-| Public design, a new component, or shared-system work | [Design](docs/guidance/DESIGN.md), then relevant [catalogues](docs/design-system/README.md); use [website-design](.agents/skills/website-design/SKILL.md) for fresh creation or redesign |
+| Public design, a new component, or shared-system work | [Design](docs/guidance/DESIGN.md) and the items in [src/design-system/](src/design-system/); use [website-design](.agents/skills/website-design/SKILL.md) for fresh creation or redesign |
 | Write or assess public wording | Use [copywriter](.agents/skills/copywriter/SKILL.md) and [writing guidance](docs/guidance/WRITING.md); [practice facts](docs/reference/PRACTICE.md) are context, not a content checklist |
 | Draft, revise, implement or publish an article | Relevant authoring or implementation sections of [Articles](docs/guidance/ARTICLES.md) |
 | Private analytics UI, reporting or Preview checks | [Analytics](docs/guidance/ANALYTICS.md); its independent visual direction, accessibility scope and owner-led browser policy take precedence over public-site defaults |
@@ -69,5 +69,5 @@ Both `staging` and `master` are long-lived branches. The `staging` Vercel Previe
 - Update [SYSTEM.md](docs/reference/SYSTEM.md#maintaining-this-guide) when capabilities, significant behaviour, data flows, runtime/privacy boundaries or source ownership change. Keep procedures with their guide and update affected routes and links.
 - Keep unresolved technical pressure in [DEBT.md](docs/memory/DEBT.md), and meaningful deferred visitor-facing work in [BACKLOG.md](docs/memory/BACKLOG.md). The backlog is optional unless the task selects an item or needs to record deferred work.
 - Record consequential decisions and milestones under [DECISIONS.md](docs/memory/DECISIONS.md#admission-rule). Routine fixes and small edits do not each need an entry.
-- Update supported design-system contracts when their API changes; update legacy evidence only from source. Follow [Design](docs/guidance/DESIGN.md) for both.
+- Update a design-system item's `@item` comment in the same change as its API or behaviour, following [Design](docs/guidance/DESIGN.md).
 - Use uppercase document basenames with a lowercase `.md` extension and lowercase folders, for example `docs/guidance/DESIGN.md`. Keep skill-package filenames intact; update their references when an owner document moves.

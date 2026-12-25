@@ -24,9 +24,9 @@ New article publication has a specific [publication gate](ARTICLES.md#publishing
 
 ## Shared Design Changes
 
-- Documentation-only changes require reference and link searches that confirm the active/legacy boundary remains clear.
-- Production CSS or supported component implementation changes require `npm run build` unless the task explicitly excludes it. Presentation-only changes to the development workspace follow the development-only policy above.
-- Production visual or interaction changes require direct inspection of affected consumers; the workspace specimen is not a substitute for consumer testing.
+- Design-system changes require `npm run check:design`.
+- Production CSS or design-system component changes require `npm run build` unless the task explicitly excludes it. Presentation-only changes to the development workspace follow the development-only policy above.
+- Production visual or interaction changes require direct inspection of affected consumers; the `/design-system` example is not a substitute for consumer testing.
 - Removal requires source-consumer searches plus checks proportionate to the affected behaviour.
 
 ## IDE Browser Inspection

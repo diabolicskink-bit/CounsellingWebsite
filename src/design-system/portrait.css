@@ -1,0 +1,67 @@
+/**
+ * @item Framed portrait
+ * @api .site-portrait, .site-portrait--compact, .site-portrait__frame, .site-portrait__footer
+ * @hooks --site-portrait-ratio, --site-portrait-position
+ * @owns --site-portrait-padding
+ *
+ * A framed photograph of an identified person: `.site-portrait` on a `figure`, with the `img` inside
+ * `.site-portrait__frame`. The pattern owns the panel, inset, borders, shadows and crop.
+ * `.site-portrait--compact` gives a smaller standalone portrait with a narrower inset and no inner shadow. A
+ * standard portrait can end with one caption or link in `.site-portrait__footer`.
+ *
+ * Pages own placement, tilt, image, alternative text, loading and footer content. Set `--site-portrait-ratio`
+ * and `--site-portrait-position` on the figure to change the default centred 4 / 4.6 crop, including at
+ * breakpoints.
+ */
+/* No specificity, so any page rule can set the figure's margin. */
+:where(.site-portrait) {
+  margin: 0;
+}
+
+.site-portrait {
+  --site-portrait-padding: clamp(14px, 1.5vw, 20px);
+  --site-focus-colour: var(--site-focus-colour-on-dark);
+
+  padding: var(--site-portrait-padding);
+  border: 1px solid rgb(var(--portrait-shadow-rgb) / 0.32);
+  background: var(--portrait-panel);
+  box-shadow:
+    0 24px 54px rgb(var(--portrait-shadow-rgb) / 0.16),
+    0 5px 12px rgb(var(--portrait-shadow-rgb) / 0.1);
+}
+
+.site-portrait--compact {
+  --site-portrait-padding: clamp(12px, 1.3vw, 16px);
+}
+
+.site-portrait__frame {
+  overflow: hidden;
+  aspect-ratio: var(--site-portrait-ratio, 4 / 4.6);
+  padding: 1px;
+  border: 1px solid rgb(var(--chalk-rgb) / 0.74);
+  background: var(--portrait-frame);
+}
+
+.site-portrait:not(.site-portrait--compact) > .site-portrait__frame {
+  box-shadow:
+    0 0 0 1px rgb(var(--portrait-shadow-rgb) / 0.35),
+    0 16px 30px rgb(var(--portrait-shadow-rgb) / 0.26);
+}
+
+.site-portrait__frame > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--site-portrait-position, center);
+}
+
+.site-portrait__footer {
+  --site-focus-offset: -4px;
+
+  margin-inline: calc(-1 * var(--site-portrait-padding));
+  margin-bottom: calc(-1 * var(--site-portrait-padding));
+  padding-inline: var(--site-portrait-padding);
+  border-top: 1px solid rgb(var(--chalk-rgb) / 0.24);
+  background: var(--portrait-footer-tint);
+  color: var(--chalk);
+}

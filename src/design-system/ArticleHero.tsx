@@ -1,12 +1,23 @@
 import { Link } from "react-router-dom";
-import Container from "../../components/Container";
-import { publicRoutePaths } from "../../app/routes";
-import { formatArticleDate, type ArticleMetadata } from "../../content/articles/manifest";
+import Container from "./Container";
+import { publicRoutePaths } from "../app/routes";
+import { formatArticleDate, type ArticleMetadata } from "../content/articles/manifest";
 
 type ArticleHeroProps = Readonly<{
   article: ArticleMetadata;
 }>;
 
+/**
+ * @item Article hero
+ * @api <ArticleHero />
+ * @owns .article-hero
+ *
+ * The hero for every published article. From an article's metadata it renders the Articles breadcrumb, title,
+ * abstract, author linked to Working with Joel, and dates on the hero surface, and recomposes at narrow widths.
+ *
+ * Use it once at the top of each article. It doesn't render the body, source note, return navigation or tags,
+ * and the article must not restyle it.
+ */
 export default function ArticleHero({ article }: ArticleHeroProps) {
   return (
     <header

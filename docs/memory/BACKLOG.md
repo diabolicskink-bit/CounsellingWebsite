@@ -118,7 +118,7 @@ Statuses:
 - `Implemented When`: The support copy has a deliberate, on-brand treatment across desktop and mobile, does not read like filler or a generic card, and the practice owner is happy with how it looks.
 - `Notes`:
   - Keep the work page-scoped unless the treatment clearly belongs in the shared hero system.
-- `Links`: `src/pages/working-with-joel/WorkingWithJoel.tsx`, `src/pages/working-with-joel/working-with-joel.css`, `docs/design-system/legacy/PATTERNS.md`
+- `Links`: `src/pages/working-with-joel/WorkingWithJoel.tsx`, `src/pages/working-with-joel/working-with-joel.css`
 
 ### SITE-24 - Shared header overflow with enlarged text
 

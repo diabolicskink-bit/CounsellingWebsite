@@ -1,0 +1,26 @@
+/**
+ * @item Focus ring
+ * @api --site-focus-colour, --site-focus-colour-on-dark, --site-focus-offset
+ *
+ * One keyboard focus ring for every control in the public site: a 3px outline in `--site-focus-colour`, 4px
+ * from the element. Cedar is about 9:1 on the light materials. A dark material sets the colour to
+ * `--site-focus-colour-on-dark`, about 5:1 on dark cedar, and its content inherits it; the hero surface and
+ * portraits already do.
+ *
+ * Pages and components never write focus outlines. They may set `--site-focus-offset`, negative for a control
+ * that fills a clipped bar, row or panel, or `--site-focus-colour`: the dark value, or a semantic colour where
+ * cedar would not stand out from what the ring surrounds. Where an element's own ring cannot show, such as a
+ * transparent radio overlay, draw the same tokens on its container with `:has(:focus-visible)`. Form fields
+ * that show focus with their own border and shadow, and `:target` marks, are separate. The private dashboard
+ * sits outside `.site-shell` and keeps its own focus style.
+ */
+:root {
+  --site-focus-colour: var(--cedar);
+  --site-focus-colour-on-dark: rgb(var(--mist-rgb) / 0.64);
+  --site-focus-offset: 4px;
+}
+
+:where(.site-shell) :focus-visible {
+  outline: 3px solid var(--site-focus-colour);
+  outline-offset: var(--site-focus-offset);
+}

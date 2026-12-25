@@ -100,7 +100,7 @@ Use the [current system guide](../../reference/SYSTEM.md) for implementation and
 ## 2026-08-14 - Editorial Material Palette Expanded
 
 - Promoted the six-token warm-paper, sage, green and rule palette with semantic/contrast contracts, consolidating matching consumers across public editorial pages and development document/catalogue surfaces.
-- Preserved distinct canvas, navigation/footer and page-specific colour roles instead of merging values merely because they looked alike. Current tokens and roles live in [foundations](../../design-system/FOUNDATIONS.md).
+- Preserved distinct canvas, navigation/footer and page-specific colour roles instead of merging values merely because they looked alike. Current tokens and roles live in the [palette](../../../src/design-system/palette.css).
 
 ## 2026-08-13 - Public Route Parity Enforced
 

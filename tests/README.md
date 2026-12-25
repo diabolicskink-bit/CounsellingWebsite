@@ -28,12 +28,13 @@ Run from the repository root. [package.json](../package.json) owns the exact sel
 | Command | Selection and limits |
 | --- | --- |
 | `npm run check:encoding` | Repository text-encoding check, useful for documentation and copy edits. |
+| `npm run check:design` | Design-system checks from [Design](../docs/guidance/DESIGN.md#checks); also part of `test:node`. |
 | `npm run test:node` | All local Node tests; no database or running site. |
 | `npm run test:api` | Server, analytics, enquiry, visit and Zanda tests with external services substituted. |
 | `npm run test:analytics` | API tests plus migration handling and read-only-query checks. |
 | `npm run typecheck:tests` | Strict TypeScript check for Playwright specs. |
 | `npm run test:e2e` | Public browser tests against an existing local build/server. |
-| `npm run qa:site` | Encoding, test types, build, then public browser tests. |
+| `npm run qa:site` | Encoding, design-system checks, test types, build, then public browser tests. |
 | `npm run qa:analytics` | Test types and local analytics checks, then blocked/enabled collection builds and browser checks; no real database. |
 | `npm run test:database` | Opt-in PostgreSQL reporting checks against synthetic Preview fixtures. |
 | `npm run qa` | Encoding, test types, local Node checks, build, and public browser suite; excludes database and analytics browser tests. |

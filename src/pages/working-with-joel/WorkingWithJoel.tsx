@@ -1,8 +1,8 @@
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import BroadTabPanel from "./BroadTabPanel";
-import ContactInvitation from "../../components/ContactInvitation";
-import Container from "../../components/Container";
+import ContactInvitation from "../../design-system/ContactInvitation";
+import Container from "../../design-system/Container";
 import { getRouteMetadata } from "../../app/routeMetadata";
 import { publicRoutePaths } from "../../app/routes";
 import useDocumentMetadata from "../../app/useDocumentMetadata";

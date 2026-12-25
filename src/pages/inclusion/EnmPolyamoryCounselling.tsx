@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import Container from "../../components/Container";
-import ContactInvitation from "../../components/ContactInvitation";
+import Container from "../../design-system/Container";
+import ContactInvitation from "../../design-system/ContactInvitation";
 import { getRouteMetadata } from "../../app/routeMetadata";
 import { publicRoutePaths } from "../../app/routes";
 import useDocumentMetadata from "../../app/useDocumentMetadata";

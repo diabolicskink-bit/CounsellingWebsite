@@ -1,0 +1,26 @@
+/**
+ * @item Editorial sections
+ * @api .site-section-warm, .site-section-sage
+ *
+ * Full-width editorial bands with 60px vertical padding and a quiet lower rule: flat warm paper, or pale sage
+ * with a soft chalk highlight.
+ *
+ * Pages own content, layout and typography, and may reduce the vertical padding on narrow screens or move it
+ * into inner regions. For a flat fill or a partial overlay, use the `--section-warm` or `--section-sage`
+ * colour directly.
+ */
+.site-section-warm,
+.site-section-sage {
+  padding: 60px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.site-section-warm {
+  background: var(--section-warm);
+}
+
+.site-section-sage {
+  background:
+    radial-gradient(circle at 8% 12%, rgb(var(--chalk-rgb) / 0.48), transparent 28%),
+    var(--section-sage);
+}

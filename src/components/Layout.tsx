@@ -6,7 +6,7 @@ import { getTrackedPagePath, publicRoutePaths, usesSharedChromePath } from "../a
 import { footerNavItems, navItems, socialProfileLinks } from "../app/navigation";
 import { formatClockTimeRange } from "../shared/enquiry/timeZones";
 import Button from "./Button";
-import Container from "./Container";
+import Container from "../design-system/Container";
 import { DesktopNavigation, MobileNavigation, NavItemLink } from "./SiteNavigation";
 
 // A fixed publication year keeps prerendered and hydrated footer markup deterministic.

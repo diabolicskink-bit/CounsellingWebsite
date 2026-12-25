@@ -1,0 +1,228 @@
+:root {
+  /**
+   * @item Text colours
+   * @api --ink, --body, --muted
+   *
+   * Text on light surfaces. Ink is the heading colour and strongest text, and the base for neutral shadows and
+   * rules; body is paragraph copy; muted is supporting copy, labels and navigation.
+   *
+   * Light surfaces only: dark surfaces use chalk, mist and the sages. `.site-page` maps `--color-heading` to ink
+   * and `--color-text` to body. On paper, ink is 14.7:1, body 8.7:1 and muted 6.7:1; muted is 6.3:1 on warm
+   * paper.
+   */
+  --ink-rgb: 31 35 31;
+  --ink: rgb(var(--ink-rgb));
+  --body: #3f493f;
+  --muted: #505a51;
+
+  /**
+   * @item Chalk
+   * @api --chalk
+   *
+   * Off-white for the lightest surfaces, such as form fields, cards and light actions, and the strongest text
+   * and icons on dark surfaces. Translucent chalk makes highlights, washes and rules over dark materials.
+   *
+   * Use it instead of pure white. Ink on chalk is 15.5:1; chalk on dark cedar is 11.1:1.
+   */
+  --chalk-rgb: 252 252 250;
+  --chalk: rgb(var(--chalk-rgb));
+
+  /**
+   * @item Paper
+   * @api --paper
+   *
+   * The root canvas for the document and `.site-page`, and quiet alternate washes on light pages. It is lighter
+   * than warm paper and is not a section material.
+   */
+  --paper: #f7f6f2;
+
+  /**
+   * @item Warm paper
+   * @api --section-warm
+   *
+   * Flat warm paper for the site chrome and for editorial page backings, sections and content. For a full
+   * section, use `.site-section-warm`.
+   *
+   * Ink is 13.9:1, body 8.2:1 and muted 6.3:1 on it.
+   */
+  --section-warm: #f2efe8;
+
+  /**
+   * @item Deep warm paper
+   * @api --section-warm-deep
+   *
+   * A second warm material for a surface that must stand apart from neighbouring paper or warm paper. Not a
+   * hover state or a text colour. Ink is 13.5:1 on it.
+   */
+  --section-warm-deep: #f1ece2;
+
+  /**
+   * @item Line
+   * @api --line
+   *
+   * The one neutral line on light surfaces: editorial separators, panel and table borders, secondary and
+   * disabled button borders, and text-field boundaries. Dark surfaces use `--section-dark-rule`.
+   *
+   * Never the only cue to structure. As a field boundary it is 1.6:1 on chalk, below the 3:1 guideline, so
+   * labels and the focus ring carry a field's cues.
+   */
+  --line: #c5cdc3;
+
+  /**
+   * @item Field placeholder
+   * @api --field-placeholder
+   *
+   * Placeholder text in form fields. At 4.2:1 on chalk it is below the 4.5:1 text guideline, so visible labels
+   * carry each field's meaning. Do not use it for anything else.
+   */
+  --field-placeholder: #727c73;
+
+  /**
+   * @item Dark cedar
+   * @api --cedar-dark
+   *
+   * The darkest green: dark editorial surfaces, the start of every dark gradient towards cedar, hover and
+   * pressed states of cedar actions, strong green text on light surfaces, and shadows on or beneath dark
+   * materials.
+   *
+   * Chalk is 11.1:1, mist 10.3:1, section sage 9.1:1 and sage 7.8:1 on it. As text it is 10.6:1 on paper, 10.0:1
+   * on warm paper, 9.1:1 on section sage, 7.0:1 on deep sage and 5.4:1 on earth tan. Headings stay ink.
+   */
+  --cedar-dark-rgb: 29 64 52;
+  --cedar-dark: rgb(var(--cedar-dark-rgb));
+
+  /**
+   * @item Cedar
+   * @api --cedar
+   *
+   * The brand accent: action surfaces, strong emphasis, focus and boundary cues on light surfaces, and the light
+   * end of dark gradients. Translucent cedar makes quiet rules, underlines and washes on light surfaces.
+   *
+   * Chalk on cedar is 9.5:1 and cedar on paper 9.1:1. Hover and pressed states use dark cedar. Do not assume the
+   * same contrast on photographs or dark greens.
+   */
+  --cedar-rgb: 35 75 61;
+  --cedar: rgb(var(--cedar-rgb));
+
+  /**
+   * @item Sages
+   * @api --sage, --sage-deep, --sage-glow
+   *
+   * Sage is the eyebrow and emphasis colour on dark heroes and a translucent highlight; deep sage is a stronger
+   * sage material; sage glow is the hue of radial glows over dark surfaces, used only translucently and never
+   * for text.
+   *
+   * Sage is 7.8:1 on dark cedar; dark cedar is 7.0:1 on deep sage.
+   */
+  --sage-glow-rgb: 135 172 145;
+  --sage-glow: rgb(var(--sage-glow-rgb));
+  --sage-deep: #b9d0c0;
+  --sage-rgb: 200 217 204;
+  --sage: rgb(var(--sage-rgb));
+
+  /**
+   * @item Section sage
+   * @api --section-sage
+   *
+   * Pale sage for editorial fields, sections and supporting fills, and the emphasis and active colour on dark
+   * surfaces. Not a success colour or a general control state. For a full section, use `.site-section-sage`.
+   *
+   * Ink is 12.7:1 and body 7.5:1 on it; as text it is 9.1:1 on dark cedar.
+   */
+  --section-sage-rgb: 223 232 220;
+  --section-sage: rgb(var(--section-sage-rgb));
+
+  /**
+   * @item Mist
+   * @api --mist
+   *
+   * Pale green-white for supporting text, quiet rules and focus rings on dark surfaces. Not a light-surface
+   * colour. It is 10.3:1 on dark cedar; supporting copy normally uses it at 0.86 opacity, 8.1:1.
+   */
+  --mist-rgb: 239 244 240;
+  --mist: rgb(var(--mist-rgb));
+
+  /**
+   * @item Dark rule
+   * @api --section-dark-rule
+   *
+   * A quiet translucent separator over dark editorial and hero materials. Decorative: not text, not a
+   * light-surface rule, and never the only cue to structure.
+   */
+  --section-dark-rule: rgb(var(--mist-rgb) / 0.2);
+
+  /**
+   * @item Earth tan
+   * @api --earth-tan
+   *
+   * The closing invitation's surface and warm decorative tints. Not a general page background. Ink is 7.5:1 and
+   * dark cedar 5.4:1 on it.
+   */
+  --earth-tan-rgb: 199 174 143;
+  --earth-tan: rgb(var(--earth-tan-rgb));
+
+  /**
+   * @item Portrait panel
+   * @api --portrait-panel
+   *
+   * The dark outer frame around photographs of identified people. Not a general surface or action colour. Chalk
+   * is 7.1:1 on it.
+   */
+  --portrait-panel: #6b5146;
+
+  /**
+   * @item Portrait frame
+   * @api --portrait-frame
+   *
+   * The pale backing immediately around a portrait photograph, inside the panel. A media material, not a page or
+   * card surface.
+   */
+  --portrait-frame: #e4d9cc;
+
+  /**
+   * @item Portrait shadow
+   * @api --portrait-shadow
+   *
+   * Deep chocolate used only translucently, for the borders, rings, shadows and tints of portrait media. Shadows
+   * elsewhere use dark cedar on greens and ink on light surfaces.
+   */
+  --portrait-shadow-rgb: 32 21 17;
+  --portrait-shadow: rgb(var(--portrait-shadow-rgb));
+
+  /**
+   * @item Portrait footer tint
+   * @api --portrait-footer-tint
+   *
+   * A translucent band for a caption or link footer over the portrait panel, and only there; chalk is 8.0:1 on
+   * it.
+   */
+  --portrait-footer-tint: rgb(var(--portrait-shadow-rgb) / 0.12);
+
+  /**
+   * @item Emergency
+   * @api --emergency, --emergency-ink, --emergency-hover, --emergency-active, --emergency-surface
+   *
+   * The crisis alert palette: emergency for the alert heading, call action and its focus ring; emergency ink for
+   * alert text; hover and active for the call action's states; the surface for the alert panel.
+   *
+   * Only for genuine emergency guidance, never decoration or ordinary errors. Chalk is 11.7:1 on emergency; on
+   * the surface, emergency ink is 10.9:1 and emergency 9.4:1.
+   */
+  --emergency-rgb: 96 34 29;
+  --emergency: rgb(var(--emergency-rgb));
+  --emergency-ink: #47201c;
+  --emergency-hover: #481815;
+  --emergency-active: #36110f;
+  --emergency-surface: #f1dfda;
+
+  /**
+   * @item Form errors
+   * @api --error-rule, --error-surface, --error-ink
+   *
+   * Form error messages: the leading rule, the message panel and its text. Error ink is 7.9:1 on the surface.
+   * Colour never carries an error alone; the message text states it.
+   */
+  --error-rule: #a84332;
+  --error-surface: #f8eae6;
+  --error-ink: #7b2f25;
+}

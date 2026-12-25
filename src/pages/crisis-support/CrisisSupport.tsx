@@ -1,5 +1,5 @@
 import { ArrowUpRight, MessageSquareText, Phone } from "lucide-react";
-import Container from "../../components/Container";
+import Container from "../../design-system/Container";
 import { getRouteMetadata } from "../../app/routeMetadata";
 import { publicRoutePaths } from "../../app/routes";
 import useDocumentMetadata from "../../app/useDocumentMetadata";

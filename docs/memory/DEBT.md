@@ -60,7 +60,7 @@ Statuses:
 
 - Preserve current visitor-facing behaviour unless a future task explicitly requests a behaviour change.
 - Keep public copy, routes, layout, visual design, SEO, analytics, and form-flow behaviour unchanged unless the selected debt item directly requires that surface.
-- Keep design-system scope and project scope separate. Supported-system changes update the relevant current-only catalogue under `docs/design-system/`; source-backed inherited implementation notes update `docs/design-system/legacy/`; public-site capability changes update `docs/reference/SYSTEM.md`.
+- Keep design-system scope and project scope separate. Design-system changes update the item's `@item` comment in `src/design-system/`; public-site capability changes update `docs/reference/SYSTEM.md`.
 - Prefer small vertical fixes with focused verification over broad mechanical rewrites.
 - Split broad items into smaller linked `DEBT-*` cards when implementation risk, ambiguity, or ownership boundaries become clearer.
 - Keep server-owned validation, security, email delivery, public error handling, and deployment configuration explicit when touching API or build/deploy debt.
@@ -98,49 +98,6 @@ Each active item should include enough direction that a future session can choos
   - Avoid CAPTCHA or challenge flows as the first implementation unless rate limiting and request-shape checks prove insufficient. The enquiry form should remain low-friction for legitimate visitors.
   - If Bot Protection is enabled later, test it carefully against both React `fetch` submissions and endpoint-level native form posts.
 - `Links`: `api/enquiry.ts`, `vercel.json`, `src/pages/contact/Contact.tsx`
-
-### DEBT-37 - Design system needs source-backed reconciliation
-
-- `Priority`: `P1`
-- `Size`: `L`
-- `Priority Rationale`: This remains `P1` because production still contains substantial inherited implementation from two rebuilds. The active catalogue is now trustworthy and current-only, but the retained source still needs incremental reconciliation as related work encounters it.
-- `Status`: `Open`
-- `Detected`: 2026-08-03
-- `Source`: Design-system instruction and catalogue review
-- `Area`: Design System, Documentation, Maintainability
-- `Problem`: Shared-looking tokens, components, selector families, and page patterns remain in production outside the small promoted system. Their exact consumers and future direction are not fully reconciled after the two rebuilds.
-- `Why It Matters`: Without a clean active/legacy boundary, maintainers may treat implementation existence or an old description as approval, expand obsolete styling, or remove compatibility code without verified consumers.
-- `Preferred Direction`: Keep the active catalogues limited to promoted current contracts and follow [governance](../guidance/DESIGN.md) for the explicit identity compatibility allowance. Reconcile inherited implementation incrementally as authorized work touches it; keep unique new styling local, reuse permitted building blocks, and promote recurring roles within shared-system scope.
-- `Resolution Path`: For each selected token, component, selector family, or pattern, verify source and current consumers; preserve it outside the system, record or refine its legacy evidence, promote a clean semantic contract, or remove confirmed-dead source within separately authorized cleanup scope. Promotion removes the corresponding legacy entry and adds the complete contract to one active catalogue.
-- `Next Action`: On the next authorized CSS, component, or design-system task, assess only the items that task touches. Add further `/design-system` specimens only when the same task completes a genuine promotion into an active catalogue.
-- `Resolved When`: All retained shared-looking production implementation is either deliberately promoted, explicitly page-owned, or sufficiently understood in the legacy register that future work does not need the earlier catalogue to determine reuse or cleanup safety.
-- `Related Items`:
-  - `DEBT-13`: Legacy CSS cleanup depends on knowing whether a selector is genuinely dormant, retained for compatibility, or still route-reachable.
-  - `DEBT-20`: Page-scoped typography classification is one source-backed slice of the wider catalogue reconciliation.
-  - `DEBT-21`: Shared typography audit can supply verified foundation status to the reconciled catalogue.
-- `Dependencies`: `None`
-- `Notes`:
-  - 2026-08-03: Removed all five rendered `/design-language/*` routes, their archive components, navigation, and archive-only styles. Git history retains that snapshot; it has no migration path or redirect into the separate source-backed workspace.
-  - 2026-08-03: Added the first incremental lifecycle and item-record framework; no initial whole-system audit was required.
-  - 2026-08-03: Added the separate `/design-system` development workspace and strict specimen frame without changing the written catalogues' authority.
-  - 2026-08-03: Promoted `--cedar` as the first `Shared-supported` token after verifying its production role, consumers, and accessible light-surface pairings; its Foundations specimen is the workspace's first supported item.
-  - 2026-08-05: Promoted the three-token portrait-material set after verifying identical semantic use across Home and Working with Joel, then replaced the duplicate page-local values with the shared production tokens. The Home-only stronger interaction tint remains page-local.
-  - 2026-08-05: Promoted `--section-warm`, `--section-rule`, and `.site-section-warm` for the verified warm editorial sections across Home, Working with Joel, Inclusion, Contact, Kink and BDSM, ENM and polyamory, and LGBTQIA+. The shared pattern replaces repeated default padding, background, and lower-boundary declarations; responsive padding exceptions remain page-local. The former Introducing Joel sage glow was removed by owner direction, while the Inclusion chapter's sage left-hand overlay remains page-local.
-  - 2026-08-14: Broadened the verified `--section-warm` and `--section-rule` material roles and promoted `--section-sage`, `--section-dark`, `--section-dark-soft`, and `--section-dark-rule`. Public content pages and the Documents workspace now consume those six foundations directly instead of retaining page-prefixed aliases; nearby colours with different values or roles remain local or inherited.
-  - 2026-08-05: Replaced the mixed active inventory and lifecycle catalogue with current-only Foundations, Components, and Patterns catalogues. Inherited implementation evidence now lives in a separate non-authoritative legacy register and completed removal history stays in Git and the task log.
-  - 2026-08-05: Promoted the shared dark surface now named `.site-hero-surface` for all seven public-route heroes and every development hero or cover. Removed the obsolete light `.hero-bg--default` helper, its unused noise asset, and the duplicated public and development hero background declarations while leaving hero structure, typography, actions, and responsive composition outside the promotion.
-  - 2026-08-05: Promoted the no-prop `<ContactInvitation />` contract by explicit owner direction with Home as its first and currently only verified production consumer. The component now owns the canonical copy, Contact destination, accessible section relationship, interaction states, and responsive presentation; the former `home-closing*` implementation was removed. Rollout to the remaining non-Contact public pages is intentionally separate work.
-  - 2026-08-11: Added the canonical `<ContactInvitation />` to all three Inclusion child routes as their final sections. Home and those three pages are now verified production consumers; any further non-Contact page rollout remains separate work.
-  - 2026-08-05: Promoted `.site-reading` and `.site-reading--lead` after verifying the same prose and lead-paragraph jobs across Home and Working with Joel. Both routes and `<ContactInvitation />` now consume the shared classes; broader inherited type-token and raw-size reconciliation remains open.
-  - 2026-08-05: Moved every currently promoted CSS implementation into the current-only `src/design-system/` source entry, split by Foundations, Components, and Patterns. Vite imports that entry once for production bundling; inherited CSS remains in `src/styles.css`, and the development catalogue stylesheet is explicitly named as workspace-only.
-  - 2026-09-01: Replaced the ambiguous `.hero-section`, `.hero-badge`, and `.hero-display` names with the supported `.site-hero`, `.site-hero__eyebrow`, and `.site-hero__statement` contract after verifying the approved Home, Working with Joel, specialist, Articles, Contact, Crisis Support, and development consumers. The pattern now owns the common frame, opening type roles, spacing, and dark-hero foreground roles; page-owned statement scales, grids, actions, content structures, media, and responsive composition remain intact, while `.hero-top`, `.hero-copy-panel`, `.hero-support-tagline`, and `.hero-media-note*` remain inherited.
-  - 2026-10-17: Promoted the complete public colour palette, consolidated perceptually identical colours, withdrew four redundant colour tokens and removed every colour literal from public page and component CSS. Only the development-only `--faint` and `--cedar-soft` remain inherited.
-  - 2026-12-24: Promoted the site focus ring after an audit of 585 public controls found 25 near-identical ring variants, 228 of them under the 3:1 contrast minimum. Pages and components no longer write focus outlines; dark materials, inset rows and two semantic colours are the documented exceptions.
-  - 2026-12-24: Replaced hand-written consumer lists with usage generated from source (`npm run design:usage`), and made the `/design-system` workspace render every record from its catalogue. Reconciliation no longer needs consumer bookkeeping; `npm run design:usage` shows what a change affects.
-  - 2026-12-24: Promoted `<Container />`, `.site-portrait`, `.site-section-title` and `.site-section-sage`. [The decisions log](DECISIONS.md#2026-12-24---shared-page-layout-and-editorial-styles) records which layout and image decisions stay with the pages.
-  - Keep public pages and their current visual treatment unchanged during reconciliation unless a separate task explicitly authorizes visitor-facing work.
-  - Do not remove dormant CSS or promote a pattern merely to make the catalogue tidy. Record those as separately authorized implementation decisions.
-- `Links`: `docs/design-system/`, `src/design-system/`, `src/styles.css`, `src/components/`
 
 ### DEBT-39 - Visit timelines need persisted causal ordering
 
@@ -238,44 +195,6 @@ Each active item should include enough direction that a future session can choos
   - 2026-06-27: Public display email and API fallback/failure messaging were aligned to `joel@vivecounselling.com.au`; this item remains open for production environment validation and documenting the intended `ENQUIRY_TO_EMAIL` / `ENQUIRY_FROM_EMAIL` relationship.
 - `Links`: `api/enquiry.ts`, `src/shared/enquiry/contact.ts`
 
-### DEBT-13 - Legacy CSS layers need focused cleanup
-
-- `Priority`: `P2`
-- `Size`: `L`
-- `Priority Rationale`: This is `P2` because old CSS layers increase design-system ambiguity and cascade cost, but the broad item should be split into small cleanup cards before implementation.
-- `Status`: `Open`
-- `Detected`: 2026-06-17
-- `Source`: `docs/reports/2026-06-17-technical-code-review.md`
-- `Area`: Design System, CSS, Maintainability
-- `Problem`: Older shared CSS layers such as `.stack` and related utilities still live in production CSS while most pages now use `site-*` and `hero-*`.
-- `Why It Matters`: Legacy layers increase cascade surface area and make it harder to know which patterns are active, deprecated, or safe to copy.
-- `Preferred Direction`: Use focused cleanup sweeps to audit actual usage, remove dead rules, quarantine legacy aliases, and preserve still-used pieces until replacements exist.
-- `Resolution Path`: Treat this as a parent card. Use targeted usage scans to create or work through smaller linked debt items, remove only confirmed-dead rules, and preserve or document compatibility paths that are still needed.
-- `Next Action`: Run one legacy CSS usage audit and pick the smallest safe removal or documentation pass.
-- `Resolved When`: Known legacy CSS layers are either removed, explicitly retained, or documented as deprecated/reference-only without production ambiguity.
-- `Related Items`:
-  - `DEBT-14`: Archived `DEBT-14` resolved a side-stripe rule conflict in the same design-system CSS surface by removing the blanket prohibition rather than changing the UI.
-  - `DEBT-15`: Global CSS bundling increases the impact of lingering legacy selectors.
-  - `DEBT-17`: Archived card/component cleanup removed the generic legacy card source from this broader legacy CSS issue.
-  - `DEBT-18`: Archived panel/strip selector cleanup removed one smaller slice from the same legacy CSS cluster.
-  - `DEBT-19`: Archived issue/topic grid audit removed a dead selector cluster that overlapped with active card patterns.
-  - `DEBT-21`: Shared typography cleanup is another focused design-system CSS cleanup lane, though it is about type roles rather than legacy selector removal.
-- `Dependencies`: `None`
-- `Notes`:
-  - This is a broad cleanup parent. When a concrete slice is found, add a smaller linked `DEBT-*` item instead of expanding this card indefinitely.
-  - Archived `DEBT-17` removed `src/components/Card.tsx`, generic `.card`, `.card-grid`, `.card-kicker`, and card-specific responsive hooks.
-  - Archived `DEBT-18` removed the old panel/strip selector slice found in the same legacy CSS cluster.
-  - 2026-06-27: Removed unused `SplitSection` plus the old generic `.section`, `.section--surface`, and `.split` production selectors after the CSS checklist found no source call sites and current section guidance pointed to `site-*` patterns.
-  - 2026-07-10: Archived `DEBT-19` after removing the unused `.issues-section*`, `.topic-grid`, and `.topic-card` selector cluster while preserving the active `site-topic-*` system.
-  - 2026-07-13: Removed the unused generic `.stack` helper after a focused source audit confirmed no runtime call sites; active stack outcomes remain covered by `.site-content-stack` and `.site-detail-stack`.
-  - 2026-07-13: Removed the unused `.site-highlight__box` selector after confirming it had no runtime or dev-page call sites; the active `.site-highlight` band and shared panel patterns were preserved.
-  - 2026-08-06: Audited the first ten shell/header class selectors in `src/styles.css`. All are active; `Layout` now composes `Container` for header containment, and duplicate shared-shell header-border and wordmark-colour declarations were removed while preserving composition, responsive behaviour, and public appearance.
-  - 2026-08-13: Removed the source-confirmed dormant inherited presentation layer: unmounted card, topic, checklist, fee, detail, CTA, list, and hero selector families; their responsive rules and orphaned tokens; the unused `SectionHeading` component; and the unconsumed tertiary `Button` variant. Static source tracing now leaves only the live secondary button variant and development-document status modifiers without literal TS/TSX class references.
-  - 2026-08-14: Removed the mounted but redundant `.site-copy-panel`, `.rich-text`, `.section-heading`, `.section-heading__copy`, and `.site-copy-flow` layer after tracing its only production consumer. Working with Joel now owns the affected layout directly and keeps the promoted `.site-reading` role for prose; broad-tab and development-hero selectors remain for their live consumers.
-  - 2026-09-09: Consolidated the single-consumer broad-tab, credential, and portrait presentation into Working with Joel's page stylesheet and removed the parallel global rules. Development-hero selectors and unrelated inherited families remain outside this focused review.
-  - 2026-09-17: Removed unconsumed section-layout families and their orphaned tokens from `src/styles.css`, consolidated the single-context header wordmark, and moved development hero and homepage emphasis rules to their existing page stylesheets. Global defaults, contextual navigation states and current public presentation remain intact; remaining inherited shell, button and typography work stays open.
-- `Links`: `src/styles.css`, `docs/design-system/legacy/PATTERNS.md`
-
 ### DEBT-15 - Public page CSS is globally bundled and relies on naming discipline
 
 - `Priority`: `P2`
@@ -292,74 +211,12 @@ Each active item should include enough direction that a future session can choos
 - `Next Action`: Document the page-root prefix rule and add this risk to future CSS cleanup considerations.
 - `Resolved When`: Page-specific CSS either has an explicit naming/scoping policy that is followed, or a stronger scoping/lazy-loading strategy is adopted.
 - `Related Items`:
-  - `DEBT-13`: Legacy selectors in global CSS make the naming-discipline risk more expensive to manage.
   - `SITE-2`: Responsive QA can reveal cross-page cascade issues caused by global page CSS.
   - `SITE-4`: Performance and image delivery review may also need to consider route-level CSS/JS growth.
-  - `DEBT-37`: The shared portrait pattern now owns framing. Crop, placement and tilt remain with the pages.
-  - `DEBT-20`: Page-specific typography overrides are one concrete way global page CSS can drift from shared design-system roles.
 - `Dependencies`: `None`
 - `Notes`:
   - 2026-08-15: The Crisis Support review confirmed a concrete cascade-order failure: the production bundle placed page CSS before equal-specificity shared rules, leaving several colour and hero-spacing declarations inert. The route now uses deliberate higher specificity for its compact eyebrow exception and otherwise consumes the supported site-hero spacing and foreground roles. The broader bundling and scoping decision remains open.
 - `Links`: `src/app/App.tsx`, `src/pages/`, `src/pages/**/*.css`
-
-### DEBT-20 - Page-specific typography overrides need role audit
-
-- `Priority`: `P2`
-- `Size`: `M`
-- `Priority Rationale`: This is `P2` because the type-role foundation is now documented, but page CSS can still drift through local font-size, fluid-size, and tracking overrides.
-- `Status`: `Open`
-- `Detected`: 2026-06-17
-- `Source`: `docs/design-system-old/type-scale-plan.md`
-- `Area`: Design System, CSS, Typography, Maintainability
-- `Problem`: The old type-scale plan completed the shared role baseline, but remaining cleanup calls for reducing page-specific type overrides so page CSS mostly controls layout and measure, not basic type scale.
-- `Why It Matters`: Local type sizes make new pages harder to build consistently and can reintroduce near-body one-offs that the type-role work was meant to remove.
-- `Preferred Direction`: Audit page-scoped CSS for local font-size, clamp, and letter-spacing rules; convert clear duplicates to shared type roles while preserving deliberate editorial compositions.
-- `Resolution Path`: Inventory page CSS typography rules, classify each as shared-role candidate or deliberate page-specific expression, then clean up one low-risk route group at a time with visual checks.
-- `Next Action`: Run a focused typography scan across `src/pages/**/*.css`, pick one public route group, and remove or convert only the obvious duplicate type overrides.
-- `Resolved When`: Public page CSS mostly adjusts layout, measure, and composition; remaining local type rules are deliberate and documented by role or page need.
-- `Related Items`:
-  - `DEBT-15`: Page-specific typography drift is one concrete risk created by globally bundled page CSS.
-  - `DEBT-21`: Shared production typography should be audited first or alongside this so page cleanup has stable roles to target.
-  - `SITE-2`: Responsive QA should catch visual regressions when local type overrides are reduced.
-  - `SITE-8`: Shared portrait/media hero work may overlap with page-specific hero and support-copy type cleanup.
-- `Dependencies`:
-  - `DEBT-21`: Audit shared production typography first so page-specific cleanup has stable shared roles to target.
-- `Notes`:
-  - Do not treat this as a redesign or global re-scale. The first type-role implementation slice is already complete; this is follow-up cleanup.
-  - Preserve page-specific type where a page has a genuine editorial composition, such as special hero title measures or unique visual moments.
-  - 2026-08-05: All seven public content routes now use `.site-reading` for matching substantive prose; Home and Working with Joel also use `.site-reading--lead` for their established opening paragraphs. Contextual dark-surface foregrounds and deliberate serif, heading, label, form, metadata, and compact-support roles remain page-owned. This debt stays open for the broader classification of remaining page-specific type rules.
-  - 2026-08-15: Replaced the live Crisis Support `h2` and `h3` size overrides with the shared heading defaults after rendered desktop, intermediate, and mobile review. Page CSS retains layout, measure, compact service-copy sizing, and semantic colour responsibilities.
-  - 2026-12-24: The four Inclusion routes share `.site-section-title` across 13 headings. The hub keeps its tighter spacing and the LGBTQIA+ assumptions heading keeps a smaller desktop scale. Other page families remain open for review.
-- `Links`: `src/pages/**/*.css`, `docs/design-system/legacy/FOUNDATIONS.md`, `docs/design-system-old/type-scale-plan.md`
-
-### DEBT-21 - Shared production typography needs raw-size and fluid-rule audit
-
-- `Priority`: `P2`
-- `Size`: `S`
-- `Priority Rationale`: This is `P2` because shared production CSS still contains raw or fluid typography rules that may bypass the documented type-role system, but the safe next step is a narrow audit.
-- `Status`: `Open`
-- `Detected`: 2026-06-17
-- `Source`: `docs/design-system-old/type-scale-plan.md`
-- `Area`: Design System, CSS, Typography, Maintainability
-- `Problem`: After the shared type-role implementation, `src/styles.css` still contains raw `font-size` values and some fluid `clamp(...)` rules that should be classified as role-backed, deliberate exceptions, or cleanup candidates.
-- `Why It Matters`: Shared selectors teach future page work. If shared typography mixes role tokens with unexplained raw sizes, future agents may copy the wrong pattern.
-- `Preferred Direction`: Audit shared production selectors before page-specific cleanup, convert clear duplicates to type-role variables, and document deliberate exceptions where a raw or fluid value remains.
-- `Resolution Path`: Search `src/styles.css` for `font-size`, `letter-spacing`, and fluid `clamp(...)` rules, classify each shared selector by role, then make one small conversion pass at a time with visual verification.
-- `Next Action`: Run a shared typography audit on `src/styles.css` and identify the first low-risk group of raw sizes that can move to existing type roles.
-- `Resolved When`: Shared production typography either uses documented type roles or has clear, deliberate exceptions; future page work can choose type roles without guessing.
-- `Related Items`:
-  - `DEBT-13`: This is a focused design-system CSS cleanup lane that should stay small like the other legacy cleanup slices.
-  - `DEBT-20`: Page-specific typography cleanup depends on the shared roles being stable and clear.
-  - `SITE-2`: Responsive QA should cover any shared type changes across compact and desktop viewports.
-- `Dependencies`: `None`
-- `Notes`:
-  - The old plan recommended fluid display/hero roles, mostly fixed body/label/card/form roles, and lightly responsive section headings. Use that as classification guidance, not as permission to re-scale the site.
-  - Some raw values may remain appropriate for icons, nav details, compact metadata, or deliberately non-body roles.
-  - 2026-08-05: The first audited shared slice promoted `.site-reading` and `.site-reading--lead` with exact values and verified consumers. The remaining raw shared sizes and inherited root type tokens are still outside the active system.
-  - 2026-08-06: Deep-reviewed the ten inherited selectors in the low-specificity body-copy group. Five are dormant delete candidates; the five mounted selectors need focused follow-up around `.site-reading` overlap, stale component ownership, broad dormant rich-child coverage, route-heavy tab-panel overrides, or development-only CSS ownership. No selector was promoted or removed during this review.
-  - 2026-08-13: Removed the five dormant low-specificity aliases, the unmounted rich-text descendants, the uncalled `SectionHeading` source, and orphaned type tokens. Mounted `.site-copy-flow`, `.section-heading__copy`, `.rich-text`, `.site-broad-tabs__content`, and development-only `.hero-copy-panel` behaviour remains unchanged for later focused ownership review.
-  - 2026-08-14: Removed `.site-copy-flow`, `.section-heading__copy`, and `.rich-text` after confirming the promoted `.site-reading` role and page-owned layout already supplied their live outcomes. `.site-broad-tabs__content` and development-only `.hero-copy-panel` remain mounted for separate ownership review.
-- `Links`: `src/styles.css`, `docs/design-system/legacy/FOUNDATIONS.md`, `docs/design-system-old/type-scale-plan.md`
 
 ### DEBT-24 - Live Vercel deployment smoke testing is manual
 
@@ -523,7 +380,6 @@ Each active item should include enough direction that a future session can choos
 - `Notes`: Source-backed finding; no process failure or dashboard browser scenario was executed for this record.
 - `Links`: `scripts/qa/run-analytics-qa.mjs` (`runPreviewTests`, `waitForPreview`, `waitForExit`, `stopPreview`)
 
-
 ### DEBT-48 - Vite tooling needs a patched Picomatch release
 
 - `Priority`: `P3`
@@ -542,7 +398,6 @@ Each active item should include enough direction that a future session can choos
 - `Related Items`: None
 - `Dependencies`: `None`
 - `Links`: `package-lock.json`, `vite.config.ts`
-
 
 ## Resolved Item Archive
 

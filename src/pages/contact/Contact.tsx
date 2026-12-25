@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import Container from "../../components/Container";
+import Container from "../../design-system/Container";
 import { businessHours, enquiryEmail, enquiryPhone } from "../../shared/enquiry/contact";
 import { getRouteMetadata } from "../../app/routeMetadata";
 import { publicRoutePaths } from "../../app/routes";
