@@ -1,5 +1,4 @@
 .working-with-joel-page {
-  background: var(--section-warm);
   overflow-wrap: anywhere;
 }
 
@@ -172,12 +171,6 @@
 
 /* Counselling approach. BroadTabPanel is used only by this page. */
 
-.working-with-joel-page__approach {
-  padding: 60px 0;
-  border-bottom: 1px solid var(--line);
-  background: var(--paper);
-}
-
 .working-approach {
   display: grid;
   grid-template-columns: minmax(280px, 0.72fr) minmax(470px, 1.28fr);
@@ -310,15 +303,6 @@
 
 /* Issues I work with */
 
-.working-topics {
-  padding: 60px 0;
-  border-bottom: 1px solid rgb(var(--cedar-dark-rgb) / 0.5);
-  background:
-    radial-gradient(circle at 83% 9%, rgb(var(--sage-glow-rgb) / 0.17), transparent 28%),
-    linear-gradient(138deg, var(--cedar-dark) 0%, var(--cedar) 100%);
-  --site-focus-colour: var(--site-focus-colour-on-dark);
-}
-
 .working-topics__layout {
   display: grid;
   grid-template-columns: minmax(250px, 0.58fr) minmax(0, 1.42fr);
@@ -333,7 +317,6 @@
 
 .working-topics__header .working-with-joel-page__section-title {
   max-width: 9ch;
-  color: var(--chalk);
 }
 
 #issues-i-work-with {
@@ -365,29 +348,22 @@
   border-bottom: 1px solid var(--section-dark-rule);
 }
 
-.working-with-joel-page .working-topics__item-title {
-  color: var(--mist);
+.working-topics__item-title {
   text-wrap: balance;
 }
 
-.working-with-joel-page .working-topics__item-body {
+.working-topics__item-body {
   max-width: 38ch;
-  color: rgb(var(--mist-rgb) / 0.76);
   font-size: var(--type-compact);
   line-height: var(--leading-reading);
 }
 
+/* The closing card is a light panel on the dark section. */
 .working-topics__item--closing {
+  --color-heading: var(--ink);
+  --color-text: var(--body);
+
   background: var(--section-sage);
-}
-
-/* The light closing card restores the shared heading colour over the dark-card default. */
-.working-with-joel-page .working-topics__item--closing .working-topics__item-title {
-  color: var(--color-heading);
-}
-
-.working-with-joel-page .working-topics__item--closing .working-topics__item-body {
-  color: var(--body);
 }
 
 /* Responsive layout */

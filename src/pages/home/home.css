@@ -177,12 +177,6 @@
 
 .home-inclusive {
   overflow: hidden;
-  padding: 60px 0;
-  border-bottom: 1px solid rgb(var(--cedar-dark-rgb) / 0.5);
-  background:
-    radial-gradient(circle at 92% 5%, rgb(var(--sage-glow-rgb) / 0.22), transparent 31%),
-    linear-gradient(142deg, var(--cedar-dark) 48%, var(--cedar) 100%);
-  --site-focus-colour: var(--site-focus-colour-on-dark);
 }
 
 .home-inclusive__header {
@@ -196,7 +190,6 @@
 .home-page .home-inclusive__heading {
   grid-column: 1 / 5;
   max-width: 9ch;
-  color: var(--chalk);
 }
 
 .home-page .home-inclusive__heading .home-page__emphasis {
@@ -206,7 +199,6 @@
 .home-page .home-inclusive__copy {
   grid-column: 6 / 13;
   max-width: 62ch;
-  color: rgb(var(--mist-rgb) / 0.86);
   text-wrap: pretty;
 }
 
@@ -263,7 +255,10 @@
   z-index: 4;
 }
 
+/* A light card on the dark section. */
 .home-inclusive__topic {
+  --color-heading: var(--ink);
+
   position: relative;
   overflow: hidden;
   display: grid;
@@ -364,11 +359,6 @@
 }
 
 @media (max-width: 900px) {
-  .home-page .home-about,
-  .home-inclusive {
-    padding: 56px 0;
-  }
-
   .site-hero.home-page__hero {
     --site-hero-statement-size: clamp(2.9rem, 7.5vw, 3.7rem);
     --site-hero-statement-max-width: 18ch;
@@ -456,11 +446,6 @@
 }
 
 @media (max-width: 660px) {
-  .home-page .home-about,
-  .home-inclusive {
-    padding: 48px 0;
-  }
-
   .home-page .home-page__hero .site-hero__eyebrow {
     max-width: 31ch;
   }

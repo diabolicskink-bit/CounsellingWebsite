@@ -611,7 +611,7 @@
 }
 
 .ds-section {
-  padding-block: 40px;
+  --site-section-space: 40px;
 }
 
 .ds-section__content {
@@ -628,6 +628,10 @@
   font-family: var(--font-mono);
   font-size: var(--type-caption);
   font-weight: 700;
+}
+
+.site-section-dark .ds-section__label {
+  color: var(--sage);
 }
 
 .ds-hero__supporting {

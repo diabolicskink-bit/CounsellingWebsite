@@ -240,7 +240,7 @@ function IntroductionSection({
 }) {
   return (
     <section
-      className="working-with-joel-page__intro site-section-warm"
+      className="site-section-warm"
       aria-labelledby="working-with-joel-intro-title"
     >
       <Container className="working-with-joel-page__intro-layout">
@@ -294,7 +294,7 @@ function ApproachSection({ approach }: { approach: ApproachContent }) {
   }));
 
   return (
-    <section className="working-with-joel-page__approach" aria-labelledby="working-approach-title">
+    <section className="site-section-paper" aria-labelledby="working-approach-title">
       <Container className="working-approach">
         <div className="working-approach__intro">
           <h2 className="working-with-joel-page__section-title site-section-title" id="working-approach-title" data-visit-section="joel_approach">
@@ -319,7 +319,7 @@ function FocusSection({ focus }: { focus: FocusContent }) {
   const focusItems = [...focus.items, focus.closingItem];
 
   return (
-    <section className="working-topics" aria-labelledby="issues-i-work-with">
+    <section className="site-section-dark" aria-labelledby="issues-i-work-with">
       <Container className="working-topics__layout">
         <div className="working-topics__header">
           <h2 className="working-with-joel-page__section-title site-section-title" id="issues-i-work-with" data-visit-section="joel_topics" tabIndex={-1}>

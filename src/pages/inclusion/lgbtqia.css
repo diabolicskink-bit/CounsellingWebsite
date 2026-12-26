@@ -1,11 +1,3 @@
-.lgbtqia-page {
-  background: var(--section-warm);
-}
-
-.site-shell:has(.lgbtqia-page) {
-  background: var(--section-warm);
-}
-
 .lgbtqia-page__recognition-title {
   max-width: 12ch;
 }
@@ -139,7 +131,6 @@
 .lgbtqia-page .lgbtqia-page__disclosure-copy p {
   padding: 22px 0 24px;
   border-bottom: 1px solid var(--section-dark-rule);
-  color: rgb(var(--mist-rgb) / 0.86);
   text-wrap: pretty;
 }
 
@@ -268,12 +259,6 @@
 }
 
 @media (max-width: 700px) {
-  .lgbtqia-page .lgbtqia-page__recognition,
-  .lgbtqia-page .lgbtqia-page__assumptions,
-  .lgbtqia-page__disclosure {
-    padding: 48px 0;
-  }
-
   .lgbtqia-page__recognition-title,
   .lgbtqia-page__disclosure-title {
     max-width: 13ch;

@@ -4,8 +4,8 @@
  *
  * One keyboard focus ring for every control in the public site: a 3px outline in `--site-focus-colour`, 4px
  * from the element. Cedar is about 9:1 on the light materials. A dark material sets the colour to
- * `--site-focus-colour-on-dark`, about 5:1 on dark cedar, and its content inherits it; the hero surface and
- * portraits already do.
+ * `--site-focus-colour-on-dark`, about 5:1 on dark cedar, and its content inherits it; the hero surface, dark
+ * section and portraits already do.
  *
  * Pages and components never write focus outlines. They may set `--site-focus-offset`, negative for a control
  * that fills a clipped bar, row or panel, or `--site-focus-colour`: the dark value, or a semantic colour where

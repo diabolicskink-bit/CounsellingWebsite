@@ -132,10 +132,11 @@ export const examples: Readonly<Record<string, (item: DesignItem) => ReactNode>>
       <TypeSample className="site-label site-label--small">Published</TypeSample>
     </div>
   ),
-  ".site-section-warm": () => (
+  ".site-section-paper": ({ api }) => (
     <div className="ds-sections">
-      <section className="site-section-warm ds-section"><SectionContent name=".site-section-warm" /></section>
-      <section className="site-section-sage ds-section"><SectionContent name=".site-section-sage" /></section>
+      {api.map(name => (
+        <section className={`ds-section ${name.slice(1)}`} key={name}><SectionContent name={name} /></section>
+      ))}
     </div>
   ),
   ".site-hero": () => (

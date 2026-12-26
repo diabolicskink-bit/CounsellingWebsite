@@ -3,7 +3,7 @@
 .contact-invitation {
   --contact-invitation-heading-size: var(--type-display);
 
-  padding: 60px 0;
+  padding: var(--site-section-space) 0;
   border-bottom: 1px solid var(--line);
   background: var(--earth-tan);
 }
@@ -204,8 +204,6 @@
 @media (max-width: 660px) {
   .contact-invitation {
     --contact-invitation-heading-size: clamp(2.8rem, 13.4vw, 3.6rem);
-
-    padding: 48px 0;
   }
 
   .contact-invitation__action {

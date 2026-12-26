@@ -1,5 +1,4 @@
 .inclusion-hub-page {
-  background: var(--section-warm);
   overflow-wrap: anywhere;
 }
 
@@ -57,9 +56,7 @@
   z-index: -1;
   inset: 0 auto 0 0;
   width: 38%;
-  background:
-    radial-gradient(circle at 12% 12%, rgb(var(--chalk-rgb) / 0.48), transparent 28%),
-    var(--section-sage);
+  background: var(--site-section-sage-surface);
   content: "";
 }
 
@@ -129,8 +126,8 @@
     --inclusion-promise-size: clamp(2.75rem, 5.9vw, 3.65rem);
   }
 
-  .inclusion-hub-page .inclusion-hub-page__chapter {
-    padding: 0;
+  .inclusion-hub-page__chapter {
+    --site-section-space: 0;
   }
 
   .inclusion-hub-page__chapter-heading::before {

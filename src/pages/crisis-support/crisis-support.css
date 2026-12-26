@@ -1,5 +1,4 @@
 .crisis-support-page {
-  --crisis-section-padding: 60px;
   --crisis-soft-green: rgb(var(--cedar-rgb) / 0.045);
 }
 
@@ -25,6 +24,7 @@
   --color-heading: var(--emergency);
   --color-text: var(--emergency-ink);
 
+  padding-block: var(--site-section-space);
   border-bottom: 1px solid rgb(var(--emergency-rgb) / 0.4);
   background: var(--emergency-surface);
 }
@@ -34,7 +34,6 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: clamp(28px, 4vw, 58px);
-  padding-block: var(--crisis-section-padding);
 }
 
 .crisis-support-page__emergency-copy {
@@ -88,12 +87,6 @@
   background: var(--emergency-active);
 }
 
-.crisis-support-page__guide {
-  padding-block: var(--crisis-section-padding);
-  border-bottom: 1px solid var(--line);
-  background: var(--paper);
-}
-
 .crisis-support-page__guide-options {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -130,11 +123,6 @@
 
 .crisis-support-page__guide-option a:hover {
   text-decoration-color: currentColor;
-}
-
-.crisis-support-page__national.site-section-warm,
-.crisis-support-page__states {
-  padding-block: var(--crisis-section-padding);
 }
 
 .crisis-support-page__section-heading {
@@ -260,11 +248,6 @@
   font-size: var(--type-compact);
   font-weight: 700;
   line-height: var(--leading-snug);
-}
-
-.crisis-support-page__states {
-  border-bottom: 1px solid var(--line);
-  background: var(--paper);
 }
 
 .crisis-support-page__location-index {
@@ -402,10 +385,6 @@
   .site-hero.crisis-support-page__hero {
     --site-hero-statement-size: 2.5rem;
   }
-
-  .crisis-support-page {
-    --crisis-section-padding: 56px;
-  }
 }
 
 @media (max-width: 760px) {
@@ -451,10 +430,6 @@
 }
 
 @media (max-width: 660px) {
-  .crisis-support-page {
-    --crisis-section-padding: 48px;
-  }
-
   .crisis-support-page__information-note {
     padding-top: 16px;
   }

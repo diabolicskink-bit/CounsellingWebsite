@@ -1,18 +1,42 @@
 /**
  * @item Editorial sections
- * @api .site-section-warm, .site-section-sage
+ * @api .site-section-paper, .site-section-warm, .site-section-sage, .site-section-dark
+ * @hooks --site-section-space, --site-section-sage-surface, --color-heading, --color-text
  *
- * Full-width editorial bands with 60px vertical padding and a quiet lower rule: flat warm paper, or pale sage
- * with a soft chalk highlight.
+ * The full-width bands a page is built from: plain paper, warm paper, pale sage with a soft chalk highlight, and
+ * dark cedar with a sage glow. Each has a quiet lower rule and 60px above and below its content, or 48px at
+ * 700px and below.
  *
- * Pages own content, layout and typography, and may reduce the vertical padding on narrow screens or move it
- * into inner regions. For a flat fill or a partial overlay, use the `--section-warm` or `--section-sage`
- * colour directly.
+ * Alternate them so neighbouring sections stay distinct. The dark one gives its headings, text and focus ring
+ * their light colours; a light panel inside it sets `--color-heading` and `--color-text` back to ink and body.
+ *
+ * Pages own content and layout. Set `--site-section-space` to 0 on a section whose inner regions carry the
+ * spacing, and read it for a section with a material of its own. `--site-section-sage-surface` is the sage
+ * material for a band that covers only part of a section. A thin strip or panel uses the flat colour instead.
  */
+:root {
+  --site-section-space: 60px;
+  --site-section-sage-surface:
+    radial-gradient(circle at 8% 12%, rgb(var(--chalk-rgb) / 0.48), transparent 28%),
+    var(--section-sage);
+}
+
+@media (max-width: 700px) {
+  :root {
+    --site-section-space: 48px;
+  }
+}
+
+.site-section-paper,
 .site-section-warm,
-.site-section-sage {
-  padding: 60px 0;
+.site-section-sage,
+.site-section-dark {
+  padding: var(--site-section-space) 0;
   border-bottom: 1px solid var(--line);
+}
+
+.site-section-paper {
+  background: var(--paper);
 }
 
 .site-section-warm {
@@ -20,7 +44,17 @@
 }
 
 .site-section-sage {
+  background: var(--site-section-sage-surface);
+}
+
+.site-section-dark {
+  --color-heading: var(--chalk);
+  --color-text: rgb(var(--mist-rgb) / 0.86);
+  --site-focus-colour: var(--site-focus-colour-on-dark);
+
+  border-bottom-color: rgb(var(--chalk-rgb) / 0.12);
   background:
-    radial-gradient(circle at 8% 12%, rgb(var(--chalk-rgb) / 0.48), transparent 28%),
-    var(--section-sage);
+    radial-gradient(ellipse at 82% 16%, rgb(var(--sage-glow-rgb) / 0.2), transparent 42%),
+    linear-gradient(132deg, var(--cedar-dark) 58%, var(--cedar) 100%);
+  color: var(--color-text);
 }

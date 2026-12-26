@@ -72,7 +72,7 @@ export default function LgbtqiaCounselling() {
       <SpecialistCounsellingHero eyebrow={hero.eyebrow} title={hero.title} />
 
       <section
-        className="lgbtqia-page__recognition site-section-warm"
+        className="site-section-warm"
         aria-labelledby="lgbtqia-recognition-heading"
       >
         <Container>
@@ -92,7 +92,7 @@ export default function LgbtqiaCounselling() {
       </section>
 
       <section
-        className="lgbtqia-page__assumptions site-section-sage"
+        className="site-section-sage"
         aria-labelledby="lgbtqia-assumptions-heading"
       >
         <Container className="lgbtqia-page__assumptions-layout">
@@ -122,7 +122,7 @@ export default function LgbtqiaCounselling() {
       </section>
 
       <section
-        className="lgbtqia-page__disclosure specialist-section-dark"
+        className="site-section-dark"
         aria-labelledby="lgbtqia-disclosure-heading"
       >
         <Container className="specialist-split lgbtqia-page__disclosure-layout">

@@ -1,7 +1,6 @@
 /* Article index composition: the hero opening and the reading-card grid. */
 
 .article-index {
-  background: var(--paper);
   overflow-wrap: anywhere;
 }
 

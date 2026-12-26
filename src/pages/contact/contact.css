@@ -5,8 +5,6 @@
   /* Interior lines of the hours table, quieter than its --line frame. */
   --contact-page-rule-quiet: rgb(var(--cedar-rgb) / 0.14);
   --contact-page-card-surface: var(--chalk);
-
-  background: var(--paper);
 }
 
 /* Hero */
@@ -393,6 +391,7 @@
 
 /* Fees */
 
+/* A strip rather than a section: flat sage, with the spacing in its cells so their dividers run the full height. */
 .contact-page__fees {
   scroll-margin-top: var(--site-anchor-offset);
   border-bottom: 1px solid var(--line);
@@ -529,8 +528,8 @@
 
   /* The card runs to the viewport edge, so the section and its container drop
      their gutters and each block carries its own padding instead. */
-  .contact-page__enquiry.site-section-warm {
-    padding: 0;
+  .contact-page__enquiry {
+    --site-section-space: 0;
   }
 
   .contact-page__enquiry .contact-page__enquiry-layout {

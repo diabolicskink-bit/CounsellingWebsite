@@ -90,14 +90,14 @@
  * @api .site-reading, .site-reading--lead
  *
  * Long-form prose on public pages. Add `.site-reading--lead` for one opening or summary paragraph per reading
- * group, in ink at weight 500.
+ * group, in the heading colour at weight 500.
  *
  * For substantive paragraphs only: not headings, labels, navigation, buttons, captions, metadata, form
- * controls or compact supporting text. On a dark surface a page may change only the text colour. The lead is a
- * paragraph-level step, not an inline bold or a heading substitute.
+ * controls or compact supporting text. It takes the surface's text colour, which the dark section supplies. The
+ * lead is a paragraph-level step, not an inline bold or a heading substitute.
  */
 .site-reading {
-  color: var(--body);
+  color: var(--color-text, var(--body));
   font-family: var(--font-sans);
   font-size: var(--type-body);
   font-weight: 400;
@@ -105,7 +105,7 @@
 }
 
 .site-reading.site-reading--lead {
-  color: var(--ink);
+  color: var(--color-heading, var(--ink));
   font-weight: 500;
 }
 

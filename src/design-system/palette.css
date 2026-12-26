@@ -32,7 +32,7 @@
    * @api --paper
    *
    * The root canvas for the document and `.site-page`, and quiet alternate washes on light pages. It is lighter
-   * than warm paper and is not a section material.
+   * than warm paper. For a full section, use `.site-section-paper`.
    */
   --paper: #f7f6f2;
 

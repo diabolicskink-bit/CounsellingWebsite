@@ -265,7 +265,7 @@ export default function CrisisSupport() {
 
       <section
         aria-labelledby="crisis-support-guide-title"
-        className="crisis-support-page__guide"
+        className="site-section-paper"
       >
         <Container>
           <header className="crisis-support-page__section-heading">
@@ -300,7 +300,7 @@ export default function CrisisSupport() {
 
       <section
         aria-labelledby="national-crisis-support-title"
-        className="crisis-support-page__national site-section-warm"
+        className="site-section-warm"
       >
         <Container>
           <header className="crisis-support-page__section-heading">
@@ -321,7 +321,7 @@ export default function CrisisSupport() {
 
       <section
         aria-labelledby="state-crisis-support-title"
-        className="crisis-support-page__states"
+        className="site-section-paper"
       >
         <Container>
           <header className="crisis-support-page__section-heading">

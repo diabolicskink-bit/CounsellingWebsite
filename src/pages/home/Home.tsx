@@ -220,7 +220,7 @@ function AboutSection({ about, portrait }: { about: HomeAboutContent; portrait: 
 
 function InclusiveSection({ inclusive }: { inclusive: HomeInclusiveContent }) {
   return (
-    <section className="home-inclusive" aria-labelledby="home-inclusive-title">
+    <section className="home-inclusive site-section-dark" aria-labelledby="home-inclusive-title">
       <Container>
         <header className="home-inclusive__header">
           <h2 className="home-inclusive__heading site-section-title" id="home-inclusive-title" data-visit-section="home_inclusive">

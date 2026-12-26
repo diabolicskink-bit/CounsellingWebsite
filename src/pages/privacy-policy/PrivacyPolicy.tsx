@@ -62,7 +62,7 @@ export default function PrivacyPolicy() {
         </Container>
       </section>
 
-      <div className="privacy-policy-page__body site-section-warm">
+      <div className="site-section-warm">
         <Container className="privacy-policy-page__layout">
           <article aria-labelledby="privacy-policy-title" className="privacy-policy-page__content">
             <section className="privacy-policy-page__section" id="scope">
