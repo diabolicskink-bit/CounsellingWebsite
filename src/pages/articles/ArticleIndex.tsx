@@ -1,6 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import Container from "../../components/Container";
+import Container from "../../design-system/Container";
 import {
   articleMetadata,
   formatArticleDate,
@@ -52,7 +52,7 @@ export default function ArticleIndex() {
                     <footer className="article-index__details">
                       <span className="article-index__author">{article.author}</span>
                       <span className="article-index__read">
-                        Read article <ArrowRight size={18} aria-hidden="true" />
+                        Read article <ArrowRight className="site-arrow" size={18} aria-hidden="true" />
                       </span>
                     </footer>
                   </Link>

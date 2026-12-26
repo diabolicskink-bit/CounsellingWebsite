@@ -7,7 +7,7 @@ This repository contains the public counselling website, the private practice da
 | Area | Where to start |
 | --- | --- |
 | Routes, navigation and metadata | [src/app/](src/app/) pairs the [route paths](src/app/routes.ts) with [React routing](src/app/App.tsx). Browser hydration starts in [main.tsx](src/main.tsx) and build-time rendering in [entry-server.tsx](src/entry-server.tsx). |
-| Public website | [src/pages/](src/pages/) groups each page with its styles. [src/components/](src/components/) holds shared UI and [src/design-system/](src/design-system/) holds the supported CSS. |
+| Public website | [src/pages/](src/pages/) groups each page with its styles. [src/components/](src/components/) holds the layout and shared controls, and [src/design-system/](src/design-system/) holds the design system: the palette, shared styles and reusable components. |
 | Articles | [src/content/articles/](src/content/articles/) contains the publication manifest and article text. [src/pages/articles/](src/pages/articles/) renders them. |
 | Private dashboard | [src/dashboard/](src/dashboard/) groups screens by feature. Its [route list](src/dashboard/routes.ts) links each URL to its page. |
 | Development tools | [src/dev/](src/dev/) contains the article editor, document viewer and design tools. [scripts/dev/](scripts/dev/) contains their Vite integrations. |

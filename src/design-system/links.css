@@ -1,0 +1,108 @@
+/**
+ * @item Text link
+ * @api .site-text-link, .site-text-links
+ * @hooks --site-link-colour
+ *
+ * An underlined link in or beside text. The underline is a softer version of the link's own colour and turns
+ * solid on hover.
+ *
+ * Use `.site-text-link` on a link, or `.site-text-links` around prose so that every link inside matches. Links
+ * are dark cedar, and mist on the hero surface and dark section. Set `--site-link-colour` on another material,
+ * or to `currentColor` where a link should keep the colour of its heading or message.
+ *
+ * Size, weight and layout come from the surrounding text or the page. A title that is underlined only while its
+ * card is hovered needs just `text-decoration: underline`; every public underline sits at the same distance.
+ */
+:root {
+  --site-link-colour: var(--cedar-dark);
+}
+
+:where(.site-shell) a {
+  text-underline-offset: 0.2em;
+}
+
+.site-text-link,
+:where(.site-text-links) a {
+  color: var(--site-link-colour);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
+  transition: text-decoration-color var(--site-hover-timing);
+}
+
+.site-text-link:hover,
+:where(.site-text-links) a:hover {
+  text-decoration-color: currentColor;
+}
+
+/**
+ * @item Arrow link
+ * @api .site-arrow-link, .site-arrow-links
+ * @hooks --site-arrow-link-size
+ *
+ * A serif link on a row of its own, between two fine rules, with an arrow: a hero's main actions, or the way
+ * from a summary to its full page.
+ *
+ * Put the label in a `span` beside a `.site-arrow` icon: last to go forward, first to go back. Two links in a
+ * `.site-arrow-links` parent sit side by side, and stack at 700px and below. The text, rules and hover tint all
+ * follow `--site-link-colour`, so it works on light and dark surfaces. Touch screens underline the label.
+ *
+ * Pages own its width and position. Set `--site-arrow-link-size` only to keep a long label on one line.
+ */
+.site-arrow-link {
+  /* The ring sits on the rules, clear of the label. */
+  --site-focus-offset: 0px;
+
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 56px;
+  /* Leaves room at the end for the arrow to move. */
+  padding: 12px 6px 12px 2px;
+  border: 0 solid color-mix(in srgb, currentColor 20%, transparent);
+  border-block-width: 1px;
+  color: var(--site-link-colour);
+  font-family: var(--font-serif);
+  font-size: var(--site-arrow-link-size, var(--type-subheading));
+  font-weight: 500;
+  line-height: var(--leading-subheading);
+  transition: background-color var(--site-hover-timing);
+}
+
+.site-arrow-link > span {
+  flex: 1;
+}
+
+.site-arrow-link:hover {
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}
+
+.site-arrow-links {
+  display: grid;
+}
+
+.site-arrow-links > .site-arrow-link + .site-arrow-link {
+  border-top-width: 0;
+}
+
+@media (min-width: 701px) {
+  .site-arrow-links {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .site-arrow-links > .site-arrow-link:first-child {
+    padding-right: 20px;
+  }
+
+  .site-arrow-links > .site-arrow-link + .site-arrow-link {
+    padding-left: 20px;
+    border-top-width: 1px;
+    border-left-width: 1px;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .site-arrow-link {
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
+  }
+}

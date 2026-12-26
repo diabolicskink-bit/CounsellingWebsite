@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import Container from "../../components/Container";
+import Container from "../../design-system/Container";
 import { enquiryEmail } from "../../shared/enquiry/contact";
 import { getRouteMetadata } from "../../app/routeMetadata";
 import { publicRoutePaths } from "../../app/routes";
@@ -52,7 +52,7 @@ export default function PrivacyPolicy() {
       >
         <Container>
           <header className="privacy-policy-page__hero-content">
-            <h1 className="privacy-policy-page__title" id="privacy-policy-title">
+            <h1 className="site-hero__statement" id="privacy-policy-title">
               Privacy policy.
             </h1>
             <p className="privacy-policy-page__updated">
@@ -62,9 +62,9 @@ export default function PrivacyPolicy() {
         </Container>
       </section>
 
-      <div className="privacy-policy-page__body site-section-warm">
+      <div className="site-section-warm">
         <Container className="privacy-policy-page__layout">
-          <article aria-labelledby="privacy-policy-title" className="privacy-policy-page__content">
+          <article aria-labelledby="privacy-policy-title" className="privacy-policy-page__content site-text-links">
             <section className="privacy-policy-page__section" id="scope">
               <h2>1. About this privacy policy</h2>
               <p className="site-reading">

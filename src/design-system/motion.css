@@ -1,0 +1,46 @@
+/**
+ * @item Hover timing
+ * @api --site-hover-timing
+ *
+ * How long a control takes to respond when it is hovered, focused, pressed or opened: 160ms, eased. It is the
+ * same for colours, underlines, shadows, small movements and menus.
+ *
+ * Write it after each property, as in `transition: color var(--site-hover-timing)`. It becomes instant for
+ * visitors who ask for reduced motion, so pages do not turn transitions off themselves. A rule that moves
+ * something on hover still belongs inside `prefers-reduced-motion: no-preference`. Entrance animations are
+ * separate.
+ */
+:root {
+  --site-hover-timing: 160ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --site-hover-timing: 0s;
+  }
+}
+
+/**
+ * @item Moving arrow
+ * @api .site-arrow, .site-arrow--back
+ *
+ * The arrow icon in a link or button. It moves 4px the way it points when the control is hovered, focused or
+ * pressed, and stays still for visitors who ask for reduced motion.
+ *
+ * Put it on the icon itself, with `--back` for an arrow that points left. Other icons, including the diagonal
+ * arrow that marks an external service, do not move.
+ */
+.site-arrow {
+  flex: 0 0 auto;
+  transition: transform var(--site-hover-timing);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(a, button):is(:hover, :focus-visible, :active) .site-arrow {
+    transform: translateX(4px);
+  }
+
+  :is(a, button):is(:hover, :focus-visible, :active) .site-arrow--back {
+    transform: translateX(-4px);
+  }
+}

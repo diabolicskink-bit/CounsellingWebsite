@@ -1,0 +1,62 @@
+/**
+ * @item Editorial sections
+ * @api .site-section-paper, .site-section-warm, .site-section-sage, .site-section-dark
+ * @hooks --site-section-space, --site-section-sage-surface, --color-heading, --color-text
+ *
+ * The full-width bands a page is built from: plain paper, warm paper, pale sage with a soft chalk highlight, and
+ * dark cedar with a sage glow. Each has a quiet lower rule and 60px above and below its content, or 48px at
+ * 700px and below.
+ *
+ * Alternate them so neighbouring sections stay distinct. The dark one gives its headings, text, links and focus
+ * ring their light colours; a light panel inside it sets `--color-heading`, `--color-text` and
+ * `--site-link-colour` back to ink, body and dark cedar.
+ *
+ * Pages own content and layout. Set `--site-section-space` to 0 on a section whose inner regions carry the
+ * spacing, and read it for a section with a material of its own. `--site-section-sage-surface` is the sage
+ * material for a band that covers only part of a section. A thin strip or panel uses the flat colour instead.
+ */
+:root {
+  --site-section-space: 60px;
+  --site-section-sage-surface:
+    radial-gradient(circle at 8% 12%, rgb(var(--chalk-rgb) / 0.48), transparent 28%),
+    var(--section-sage);
+}
+
+@media (max-width: 700px) {
+  :root {
+    --site-section-space: 48px;
+  }
+}
+
+.site-section-paper,
+.site-section-warm,
+.site-section-sage,
+.site-section-dark {
+  padding: var(--site-section-space) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.site-section-paper {
+  background: var(--paper);
+}
+
+.site-section-warm {
+  background: var(--section-warm);
+}
+
+.site-section-sage {
+  background: var(--site-section-sage-surface);
+}
+
+.site-section-dark {
+  --color-heading: var(--chalk);
+  --color-text: rgb(var(--mist-rgb) / 0.86);
+  --site-focus-colour: var(--site-focus-colour-on-dark);
+  --site-link-colour: var(--mist);
+
+  border-bottom-color: rgb(var(--chalk-rgb) / 0.12);
+  background:
+    radial-gradient(ellipse at 82% 16%, rgb(var(--sage-glow-rgb) / 0.2), transparent 42%),
+    linear-gradient(132deg, var(--cedar-dark) 58%, var(--cedar) 100%);
+  color: var(--color-text);
+}

@@ -17,7 +17,7 @@ import {
   SortAsc,
   Trash2,
 } from "lucide-react";
-import Container from "../../components/Container";
+import Container from "../../design-system/Container";
 import { getArticlePath } from "../../content/articles/manifest";
 import type { ArticleReference } from "../../content/articles/articleTemplate";
 import { articles, getArticleBySlug, type Article } from "../../content/articles/articles";

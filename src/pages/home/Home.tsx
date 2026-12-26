@@ -1,7 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import ContactInvitation from "../../components/ContactInvitation";
-import Container from "../../components/Container";
+import ContactInvitation from "../../design-system/ContactInvitation";
+import Container from "../../design-system/Container";
 import { getRouteMetadata } from "../../app/routeMetadata";
 import { publicRoutePaths } from "../../app/routes";
 import useDocumentMetadata from "../../app/useDocumentMetadata";
@@ -151,7 +151,7 @@ function ArrowLink({ link, className }: { link: HomeLink; className: string }) {
   return (
     <Link className={className} to={link.href}>
       <span>{link.label}</span>
-      <ArrowRight aria-hidden="true" size={18} />
+      <ArrowRight aria-hidden="true" className="site-arrow" size={18} />
     </Link>
   );
 }
@@ -166,12 +166,9 @@ function HeroSection({ hero }: { hero: HomeHeroContent }) {
             <EmphasisText copy={hero.statement} />
           </p>
 
-          <nav className="home-page__hero-actions" aria-label="Page actions" data-visit-section="home_intro">
-            <ArrowLink
-              className="home-page__hero-action home-page__hero-action--primary"
-              link={hero.contactLink}
-            />
-            <ArrowLink className="home-page__hero-action" link={hero.inclusionLink} />
+          <nav className="home-page__hero-actions site-arrow-links" aria-label="Page actions" data-visit-section="home_intro">
+            <ArrowLink className="site-arrow-link" link={hero.contactLink} />
+            <ArrowLink className="site-arrow-link" link={hero.inclusionLink} />
           </nav>
         </div>
       </Container>
@@ -182,7 +179,7 @@ function HeroSection({ hero }: { hero: HomeHeroContent }) {
 function AboutSection({ about, portrait }: { about: HomeAboutContent; portrait: HomePortrait }) {
   return (
     <section className="home-about site-section-warm" aria-labelledby="home-about-title">
-      <Container>
+      <Container className="home-about__layout">
         <header className="home-about__masthead">
           <h2 className="home-about__heading" id="home-about-title" data-visit-section="home_about">
             <EmphasisText copy={about.heading} className="home-page__emphasis" />
@@ -200,8 +197,8 @@ function AboutSection({ about, portrait }: { about: HomeAboutContent; portrait: 
           ))}
         </div>
 
-        <figure className="home-about__portrait">
-          <div className="home-about__portrait-frame">
+        <figure className="home-about__portrait site-portrait">
+          <div className="home-about__portrait-frame site-portrait__frame">
             <img
               src={portrait.imageSrc}
               alt={portrait.alt}
@@ -211,7 +208,7 @@ function AboutSection({ about, portrait }: { about: HomeAboutContent; portrait: 
               {...highPriorityImageAttributes}
             />
           </div>
-          <ArrowLink className="home-about__portrait-link" link={about.link} />
+          <ArrowLink className="home-about__portrait-link site-portrait__footer" link={about.link} />
         </figure>
       </Container>
     </section>
@@ -220,10 +217,10 @@ function AboutSection({ about, portrait }: { about: HomeAboutContent; portrait: 
 
 function InclusiveSection({ inclusive }: { inclusive: HomeInclusiveContent }) {
   return (
-    <section className="home-inclusive" aria-labelledby="home-inclusive-title">
+    <section className="home-inclusive site-section-dark" aria-labelledby="home-inclusive-title">
       <Container>
         <header className="home-inclusive__header">
-          <h2 className="home-inclusive__heading" id="home-inclusive-title" data-visit-section="home_inclusive">
+          <h2 className="home-inclusive__heading site-section-title" id="home-inclusive-title" data-visit-section="home_inclusive">
             <EmphasisText copy={inclusive.heading} className="home-page__emphasis" />
           </h2>
           <p className="home-inclusive__copy site-reading">{inclusive.copy}</p>
@@ -238,13 +235,13 @@ function InclusiveSection({ inclusive }: { inclusive: HomeInclusiveContent }) {
                     <h3>{topic.title}</h3>
                     <p>{topic.description}</p>
                   </div>
-                  <ArrowRight aria-hidden="true" size={26} strokeWidth={1.5} />
+                  <ArrowRight aria-hidden="true" className="site-arrow" size={26} strokeWidth={1.5} />
                 </Link>
               </li>
             ))}
           </ul>
 
-          <ArrowLink className="home-inclusive__hub-link" link={inclusive.hub} />
+          <ArrowLink className="site-button home-inclusive__hub-link" link={inclusive.hub} />
         </nav>
       </Container>
     </section>

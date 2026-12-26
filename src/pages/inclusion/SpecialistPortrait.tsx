@@ -15,15 +15,17 @@ type SpecialistPortraitProps = {
   className?: string;
 };
 
-// Framed portrait for the specialist pages, in the site's portrait materials.
 export default function SpecialistPortrait({ image, tilt, className }: SpecialistPortraitProps) {
-  const portraitClassName = ["specialist-portrait", `specialist-portrait--tilt-${tilt}`, className]
-    .filter(Boolean)
-    .join(" ");
+  const portraitClassName = [
+    "site-portrait site-portrait--compact",
+    "specialist-portrait",
+    `specialist-portrait--tilt-${tilt}`,
+    className,
+  ].filter(Boolean).join(" ");
 
   return (
     <figure className={portraitClassName}>
-      <div className="specialist-portrait__frame">
+      <div className="site-portrait__frame">
         <img src={image.src} alt={image.alt} width={image.width} height={image.height} decoding="async" />
       </div>
     </figure>

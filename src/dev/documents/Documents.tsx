@@ -6,7 +6,7 @@ import "./documents.css";
 import DocumentsSidebar, {
   type DocumentsSidebarGroup,
 } from "./DocumentsSidebar";
-import Container from "../../components/Container";
+import Container from "../../design-system/Container";
 import useDocumentMetadata from "../../app/useDocumentMetadata";
 
 type DocumentCategory =
@@ -18,9 +18,7 @@ type DocumentCategory =
   | "reports"
   | "research"
   | "page-plans"
-  | "plans"
-  | "design-system"
-  | "design-system-legacy";
+  | "plans";
 
 type DocumentItem = {
   category: DocumentCategory;
@@ -63,16 +61,6 @@ const categoryMeta: Array<{
     label: "Plans",
     emptyLabel: "No plans yet.",
   },
-  {
-    key: "design-system",
-    label: "Design system",
-    emptyLabel: "No design-system documents yet.",
-  },
-  {
-    key: "design-system-legacy",
-    label: "Design system legacy",
-    emptyLabel: "No legacy design-system documents yet.",
-  },
 ];
 
 const markdownFiles = import.meta.glob(
@@ -92,22 +80,11 @@ const markdownFiles = import.meta.glob(
 ) as Record<string, string>;
 
 const statusClassNames: Record<string, string> = {
-  "actioned": "actioned",
-  "bucket": "bucket",
-  "consolidate candidate": "consolidate-candidate",
-  "delete candidate": "delete-candidate",
-  "expanded": "expanded",
   "fail": "fail",
-  "keep": "keep",
-  "keep, document": "keep-document",
-  "move candidate": "move-candidate",
   "n/a": "na",
   "not checked": "not-checked",
-  "not reviewed": "not-reviewed",
   "partial": "partial",
   "pass": "pass",
-  "restructure candidate": "restructure-candidate",
-  "reviewing": "reviewing",
 };
 
 function normalizePath(modulePath: string) {
@@ -143,8 +120,6 @@ function getCategory(path: string): DocumentCategory {
   if (path.startsWith("docs/guidance/")) return "guidance";
   if (path.startsWith("docs/reference/")) return "reference";
   if (path.startsWith("docs/memory/")) return "memory";
-  if (path.startsWith("docs/design-system/legacy/")) return "design-system-legacy";
-  if (path.startsWith("docs/design-system/")) return "design-system";
   if (path.startsWith("docs/checklists/")) return "checklists";
   if (path.startsWith("docs/reports/")) return "reports";
   if (path.startsWith("docs/research/") || path.startsWith("docs/market-research/")) return "research";
@@ -209,7 +184,7 @@ export default function Documents() {
 
   useDocumentMetadata(
     "Documents | Vive Counselling",
-    "Developer-only markdown reader for project guidance, current and legacy design-system records, research, and working documents."
+    "Developer-only markdown reader for project guidance, references, research, and working documents."
   );
 
   const groups = useMemo<DocumentsSidebarGroup[]>(
@@ -247,9 +222,8 @@ export default function Documents() {
             <h1>Documents</h1>
           </div>
           <p className="documents-page__hero-description">
-            A small reader for working guidance, project references and memory, design-system records, research, and
-            plans. Drop markdown into any supported document folder and it will appear here automatically in
-            development.
+            A small reader for working guidance, project references and memory, research, and plans. Drop markdown
+            into any supported document folder and it will appear here automatically in development.
           </p>
         </Container>
       </section>

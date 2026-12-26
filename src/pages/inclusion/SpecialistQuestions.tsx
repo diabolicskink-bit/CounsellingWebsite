@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import Container from "../../components/Container";
-import "./specialist-sections.css";
+import Container from "../../design-system/Container";
 import "./specialist-questions.css";
 
 export type SpecialistQuestion = {
@@ -29,7 +28,7 @@ type SpecialistQuestionsProps = {
 
 const surfaceClassNames = {
   warm: "site-section-warm",
-  sage: "specialist-section-sage",
+  sage: "site-section-sage",
 } as const;
 
 // Expandable questions beside a further-reading column, used once per specialist page.
@@ -37,7 +36,7 @@ export default function SpecialistQuestions({ heading, questions, reading, surfa
   return (
     <section className={surfaceClassNames[surface]} aria-labelledby="specialist-questions-heading">
       <Container className="specialist-questions">
-        <h2 className="specialist-title specialist-questions__title" id="specialist-questions-heading">
+        <h2 className="site-section-title specialist-questions__title" id="specialist-questions-heading">
           {heading}
         </h2>
 
@@ -48,7 +47,7 @@ export default function SpecialistQuestions({ heading, questions, reading, surfa
                 <span>{item.question}</span>
                 <span className="specialist-questions__marker" aria-hidden="true" />
               </summary>
-              <p className="site-reading">{item.answer}</p>
+              <p className="site-reading site-text-links">{item.answer}</p>
             </details>
           ))}
         </div>
@@ -63,7 +62,7 @@ export default function SpecialistQuestions({ heading, questions, reading, surfa
                     <span className="specialist-questions__reading-link-title">{link.title}</span>
                     <span className="specialist-questions__reading-link-description">{link.description}</span>
                   </span>
-                  <ArrowRight size={18} aria-hidden="true" />
+                  <ArrowRight className="site-arrow" size={18} aria-hidden="true" />
                 </Link>
               </li>
             ))}

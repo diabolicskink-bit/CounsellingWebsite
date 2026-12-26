@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import Button from "../../components/Button";
 import { enquiryFailureContent, enquirySuccessContent } from "../../shared/enquiry/contact";
 import {
   contactPaths,
@@ -289,7 +288,7 @@ export default function EnquiryForm({ initialRenderAt }: EnquiryFormProps) {
         ) : null}
 
         <div className="contact-page__form-start">
-          <h2 className="contact-page__form-eyebrow" id="contact-form-title" data-visit-section="contact_form">
+          <h2 className="contact-page__form-eyebrow site-label site-label--large" id="contact-form-title" data-visit-section="contact_form">
             Contact Vive Counselling
           </h2>
 
@@ -429,18 +428,18 @@ export default function EnquiryForm({ initialRenderAt }: EnquiryFormProps) {
         ) : null}
 
         <div className="contact-page__form-actions">
-          <Button disabled={submitStatus === "sending"} type="submit">
+          <button className="site-button" disabled={submitStatus === "sending"} type="submit">
             {submitStatus === "sending"
               ? "Sending..."
               : selectedOption?.submitLabel ?? "Send enquiry"}
-          </Button>
+          </button>
         </div>
 
         {submitStatus === "error" ? (
           <div className="contact-page__form-error" role="alert">
             <p>
               {enquiryFailureContent.messageBeforeEmail}{" "}
-              <a href={`mailto:${enquiryFailureContent.email}`}>
+              <a className="site-text-link" href={`mailto:${enquiryFailureContent.email}`}>
                 {enquiryFailureContent.email}
               </a>{" "}
               {enquiryFailureContent.messageAfterEmail}
@@ -450,7 +449,7 @@ export default function EnquiryForm({ initialRenderAt }: EnquiryFormProps) {
       </div>
 
       <p className="contact-page__crisis-note">
-        If you’re in crisis, <Link to={crisisSupportHref}>find support now</Link>.
+        If you’re in crisis, <Link className="site-text-link" to={crisisSupportHref}>find support now</Link>.
       </p>
     </form>
   );

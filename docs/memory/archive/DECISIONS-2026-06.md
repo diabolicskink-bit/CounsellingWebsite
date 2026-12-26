@@ -15,7 +15,7 @@ Use the [current system guide](../../reference/SYSTEM.md) for implementation and
 ## 2026-06-27 - Unused Layout And Card Implementation Removed
 
 - Removed the unused generic Card component and card selectors on 17 June (`DEBT-17`), followed by unused SplitSection layout, panel and strip selectors on 27 June (`DEBT-18`). Source-consumer checks bounded the removals; retained public consumers were preserved.
-- Broader CSS migration remained under `DEBT-13` and related items. These removals did not approve retained styles for reuse; current contracts belong to the [design-system catalogues](../../design-system/README.md).
+- Broader CSS migration remained under `DEBT-13` and related items. These removals did not approve retained styles for reuse; current contracts belong to the [design system](../../../src/design-system/index.css).
 
 ## 2026-06-26 - Custom Domain And Pre-Launch Indexing Guard Prepared
 

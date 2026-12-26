@@ -1,0 +1,125 @@
+/* <ContactInvitation /> styles. Its contract is documented in ContactInvitation.tsx. */
+
+.contact-invitation {
+  container-name: contact-invitation;
+  container-type: inline-size;
+  border-bottom: 1px solid var(--line);
+  background: var(--earth-tan);
+}
+
+.contact-invitation__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 27rem);
+  gap: 24px clamp(40px, 6vw, 88px);
+  align-items: center;
+  padding-block: 40px;
+}
+
+.contact-invitation__introduction {
+  --color-text: var(--ink);
+
+  display: grid;
+  gap: 14px;
+  max-width: 41rem;
+  text-wrap: pretty;
+}
+
+.contact-invitation__heading {
+  margin-bottom: 6px;
+  color: var(--ink);
+  font-size: var(--type-display);
+  letter-spacing: var(--tracking-display);
+  line-height: var(--leading-display);
+  text-wrap: balance;
+}
+
+/* The cut corner and the orb match the topic cards. */
+.contact-invitation__card {
+  --contact-invitation-cut: 26px;
+
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  gap: 18px;
+  padding: 24px 32px 32px;
+  background: var(--chalk);
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--contact-invitation-cut)) 0,
+    100% var(--contact-invitation-cut),
+    100% 100%,
+    0 100%
+  );
+}
+
+.contact-invitation__card::before {
+  position: absolute;
+  z-index: -1;
+  right: -70px;
+  bottom: -90px;
+  width: 230px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--section-sage);
+  content: "";
+}
+
+.contact-invitation__fees {
+  margin: 0;
+}
+
+.contact-invitation__fees > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 20px;
+  align-items: center;
+  min-height: 46px;
+  padding-block: 6px;
+}
+
+.contact-invitation__fees > div + div {
+  border-top: 1px solid var(--line);
+}
+
+.contact-invitation__fees dt {
+  color: var(--ink);
+  font-size: var(--type-compact);
+  line-height: var(--leading-snug);
+}
+
+.contact-invitation__fees dd {
+  margin: 0;
+  color: var(--cedar);
+  font-family: var(--font-serif);
+  font-size: var(--type-card-title);
+  font-weight: 500;
+  line-height: var(--leading-title);
+}
+
+.contact-invitation__fees .contact-invitation__fee-enquiry {
+  font-family: var(--font-sans);
+  font-size: var(--type-compact);
+  font-weight: 400;
+  line-height: var(--leading-body);
+}
+
+@container contact-invitation (max-width: 54rem) {
+  .contact-invitation__layout {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 32px 36px;
+  }
+}
+
+@container contact-invitation (max-width: 35rem) {
+  .contact-invitation__layout {
+    padding-block: 32px 28px;
+  }
+
+  .contact-invitation__card {
+    --contact-invitation-cut: 22px;
+
+    gap: 14px;
+    padding: 18px 20px 20px;
+  }
+}
