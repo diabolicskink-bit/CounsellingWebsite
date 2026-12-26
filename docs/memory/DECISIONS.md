@@ -26,11 +26,12 @@ Consequential decisions and milestones that help later work. Git retains detaile
 
 - The design system is now its source. [src/design-system/](../../src/design-system/index.css) holds every supported item, each documented in an `@item` comment beside its code. The Markdown catalogues, legacy register and CSS review checklist were removed, and DEBT-13, DEBT-20, DEBT-21 and DEBT-37 closed with them, so no separate record has to be kept in step with the code. See [Design](../guidance/DESIGN.md#the-design-system).
 - The owner reads the system at `/design-system`: one page with every item, a live example built from production code, where it is used and the current check result. Agents read the source.
-- `npm run check:design`, also run by `test:node`, fails when an item is undocumented or unused, when the folder holds CSS no item lists, or when public CSS uses an item's internal names, a colour outside the palette or its own focus outline. Production CSS output did not change; two development-only colours moved to the Documents page.
+- `npm run check:design`, also run by `test:node`, fails when an item is undocumented or unused, when the folder holds CSS no item lists, or when public CSS uses an item's internal names, a colour outside the palette, type outside the scale or its own focus outline. Production CSS output did not change; two development-only colours moved to the Documents page.
 - [Container](../../src/design-system/Container.tsx) owns the site width and responsive gutters.
 - [Framed portraits](../../src/design-system/portrait.css) share a panel, frame and optional footer across four pages. Each page keeps control of the crop, placement and whether the portrait carries a caption or a link.
 - The Inclusion pages now share an [editorial heading](../../src/design-system/typography.css) and a [sage section](../../src/design-system/sections.css). The hub's partial sage overlay remains local to its chapter layout.
 - Every public control takes its keyboard focus ring from [one implementation](../../src/design-system/focus.css): a 3px cedar outline, light on dark materials. An audit of 585 controls had found 25 near-identical rings, 228 of them under the 3:1 contrast minimum; pages no longer write focus outlines.
+- Public type has [one scale](../../src/design-system/typography.css) of sizes, line heights, letter spacing and four weights, plus a shared label role. The owner asked for near-identical values to be merged, so 111 font sizes became 13 and small size changes appear across the site. Type composed for one page, such as the Home and Crisis Support statements, keeps its own size as a named custom property. The private dashboard keeps its earlier values.
 
 ## 2026-12-22 - Site Name And Organization Locality
 

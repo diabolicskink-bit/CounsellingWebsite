@@ -1,15 +1,17 @@
 /**
  * @item Hero frame
  * @api .site-hero, .site-hero__eyebrow, .site-hero__statement
- * @hooks --site-hero-eyebrow-gap, --site-hero-statement-max-width, --site-hero-foreground, --site-hero-eyebrow-foreground, --site-hero-emphasis-foreground, --site-hero-supporting-foreground
+ * @hooks --site-hero-eyebrow-gap, --site-hero-statement-size, --site-hero-statement-max-width, --site-hero-foreground, --site-hero-eyebrow-foreground, --site-hero-emphasis-foreground, --site-hero-supporting-foreground
  *
  * The frame and opening roles of every public hero: 40px vertical padding, an uppercase sans eyebrow, and a
- * balanced serif statement 16px below it. The dark-hero colours for foreground, eyebrow, emphasis and
- * supporting text are hooks pages can read.
+ * balanced serif statement 16px below it, at the display size. The dark-hero colours for foreground, eyebrow,
+ * emphasis and supporting text are hooks pages can read.
  *
- * Not a template. Pages own the surface, statement size and measure, grid, actions, supporting content, media
- * and line breaks, so each hero keeps its own composition. Pair it with `.site-hero-surface`. Use
- * `.site-hero__statement` for the opening statement whether it is an `h1` or a `p`.
+ * Not a template. Pages own the surface, statement measure, grid, actions, supporting content, media and line
+ * breaks, so each hero keeps its own composition. Set `--site-hero-statement-size` on the hero when its
+ * statement needs another size: large display for one or two words, or a page's own size for a longer or
+ * tightly composed line. Pair it with `.site-hero-surface`. Use `.site-hero__statement` for the opening
+ * statement whether it is an `h1` or a `p`.
  */
 .site-hero {
   --site-hero-eyebrow-gap: 16px;
@@ -33,10 +35,10 @@
 .site-hero .site-hero__statement {
   max-width: var(--site-hero-statement-max-width);
   font-family: var(--font-serif);
-  font-size: var(--type-display);
+  font-size: var(--site-hero-statement-size, var(--type-display));
   font-weight: 500;
   line-height: var(--leading-display);
-  letter-spacing: 0;
+  letter-spacing: var(--tracking-display);
   color: var(--site-hero-foreground);
   margin: 0 0 32px;
   text-wrap: balance;
@@ -58,10 +60,10 @@
   max-width: none;
   margin: 0;
   font-family: var(--font-sans);
-  font-size: var(--type-label);
-  font-weight: 760;
-  letter-spacing: 0.065em;
-  line-height: 1.35;
+  font-size: var(--type-small);
+  font-weight: 700;
+  letter-spacing: var(--tracking-label);
+  line-height: var(--leading-snug);
   text-transform: uppercase;
   color: var(--site-hero-eyebrow-foreground);
 }

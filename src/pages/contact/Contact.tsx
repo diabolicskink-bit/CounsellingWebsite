@@ -146,28 +146,28 @@ export default function Contact({ initialRenderAt }: ContactPageProps) {
           </h2>
           <dl className="contact-page__fee-list" data-visit-section="session_fees">
             <div>
-              <dt>Initial consult</dt>
+              <dt className="site-label">Initial consult</dt>
               <dd>
                 <strong>Free</strong>
                 <span>15 minutes</span>
               </dd>
             </div>
             <div>
-              <dt>Individual</dt>
+              <dt className="site-label">Individual</dt>
               <dd>
                 <strong>$120</strong>
                 <span>50 minutes</span>
               </dd>
             </div>
             <div>
-              <dt>Couples</dt>
+              <dt className="site-label">Couples</dt>
               <dd>
                 <strong>$150</strong>
                 <span>50 minutes</span>
               </dd>
             </div>
             <div>
-              <dt>More than two?</dt>
+              <dt className="site-label">More than two?</dt>
               <dd>
                 <a className="contact-page__fee-action" href="#contact-start">
                   Get in touch

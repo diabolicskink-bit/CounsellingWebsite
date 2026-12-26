@@ -184,7 +184,7 @@
 .ds-item__header h3 {
   color: var(--ink);
   font-size: var(--type-card-title);
-  line-height: var(--leading-card);
+  line-height: var(--leading-title);
 }
 
 .ds-item__kind {
@@ -289,7 +289,7 @@
   background: none;
 }
 
-.ds-item__example:has(> .ds-types, > .ds-focus, > .ds-anchor, > .ds-portraits) {
+.ds-item__example:has(> .ds-types, > .ds-scale, > .ds-focus, > .ds-anchor, > .ds-portraits) {
   padding: clamp(20px, 3vw, 32px);
 }
 
@@ -438,6 +438,56 @@
 .ds-types {
   display: grid;
   gap: 28px;
+}
+
+/* One row per token, with the sample set in it. */
+.ds-scale {
+  display: grid;
+  gap: 18px;
+  margin: 0;
+}
+
+.ds-scale > div {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 4px 28px;
+  align-items: baseline;
+}
+
+.ds-scale dt {
+  color: var(--muted);
+  font-size: var(--type-caption);
+}
+
+.ds-scale dt code {
+  display: block;
+  color: var(--cedar);
+  font-weight: 700;
+}
+
+.ds-scale dd {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: var(--type-card-title);
+}
+
+.ds-scale--text dd {
+  font-family: var(--font-sans);
+}
+
+.ds-scale--headings dd {
+  letter-spacing: var(--tracking-title);
+  line-height: var(--leading-heading);
+}
+
+.ds-scale--leading dd {
+  max-width: 24ch;
+}
+
+@media (max-width: 700px) {
+  .ds-scale > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .ds-type {

@@ -1,6 +1,8 @@
 /* <ContactInvitation /> styles. Its contract is documented in ContactInvitation.tsx. */
 
 .contact-invitation {
+  --contact-invitation-heading-size: var(--type-display);
+
   padding: 60px 0;
   border-bottom: 1px solid var(--line);
   background: var(--earth-tan);
@@ -25,21 +27,15 @@
 .contact-invitation .contact-invitation__fees-heading {
   margin: 0;
   color: var(--ink);
-  font-family: var(--font-sans);
-  font-size: var(--type-label);
-  font-weight: 760;
-  letter-spacing: 0.08em;
-  line-height: 1.35;
-  text-transform: uppercase;
 }
 
 .contact-invitation__heading {
   max-width: 11.5ch;
   margin-top: 0;
   color: var(--ink);
-  font-size: clamp(3.5rem, 5vw, 4.65rem);
-  letter-spacing: -0.045em;
-  line-height: 1.02;
+  font-size: var(--contact-invitation-heading-size);
+  letter-spacing: var(--tracking-display);
+  line-height: var(--leading-heading);
   text-wrap: balance;
 }
 
@@ -87,9 +83,9 @@
   background: var(--cedar);
   color: var(--chalk);
   font-family: var(--font-sans);
-  font-size: 0.98rem;
-  font-weight: 650;
-  line-height: 1.2;
+  font-size: var(--type-compact);
+  font-weight: 700;
+  line-height: var(--leading-subheading);
   text-decoration: none;
   transition:
     border-color 160ms ease,
@@ -118,8 +114,8 @@
 .contact-invitation .contact-invitation__alternative {
   margin: 0;
   color: var(--ink);
-  font-size: 0.94rem;
-  line-height: 1.5;
+  font-size: var(--type-compact);
+  line-height: var(--leading-body);
 }
 
 .contact-invitation__alternative a,
@@ -152,18 +148,20 @@
 .contact-invitation__fees dt {
   min-width: 0;
   color: var(--ink);
-  font-size: 1.02rem;
-  font-weight: 540;
-  line-height: 1.35;
+  font-size: var(--type-body);
+  font-weight: 600;
+  line-height: var(--leading-snug);
 }
 
 .contact-invitation__fees dd {
+  --contact-invitation-fee-size: clamp(2.25rem, 3vw, 2.75rem);
+
   margin: 0;
   color: var(--cedar);
   font-family: var(--font-serif);
-  font-size: clamp(2.25rem, 3vw, 2.75rem);
+  font-size: var(--contact-invitation-fee-size);
   font-weight: 500;
-  letter-spacing: -0.035em;
+  letter-spacing: var(--tracking-title);
   line-height: 1;
 }
 
@@ -171,8 +169,8 @@
   max-width: 42ch;
   margin: 14px 0 0;
   color: var(--ink);
-  font-size: 0.88rem;
-  line-height: 1.5;
+  font-size: var(--type-small);
+  line-height: var(--leading-body);
   text-wrap: pretty;
 }
 
@@ -205,11 +203,9 @@
 
 @media (max-width: 660px) {
   .contact-invitation {
-    padding: 48px 0;
-  }
+    --contact-invitation-heading-size: clamp(2.8rem, 13.4vw, 3.6rem);
 
-  .contact-invitation__heading {
-    font-size: clamp(2.8rem, 13.4vw, 3.6rem);
+    padding: 48px 0;
   }
 
   .contact-invitation__action {

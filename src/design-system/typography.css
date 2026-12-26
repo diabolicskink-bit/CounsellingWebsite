@@ -1,3 +1,90 @@
+:root {
+  /**
+   * @item Fonts
+   * @api --font-serif, --font-sans, --font-mono
+   *
+   * The serif sets headings, statements and short editorial lines; the sans sets everything people read or
+   * operate; mono is for phone numbers, addresses and code.
+   *
+   * Use four weights: 400 for text, 500 for serif headings and lead paragraphs, 600 for quiet emphasis and 700
+   * for strong emphasis, labels and actions. Weights between them look the same in the fonts visitors have.
+   */
+  --font-serif: Georgia, "Times New Roman", serif;
+  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+
+  /**
+   * @item Text sizes
+   * @api --type-body, --type-compact, --type-small, --type-caption, --type-micro
+   *
+   * The sans sizes. Body is for prose; compact for supporting copy in cards and lists; small for navigation,
+   * details and notes; caption for metadata and fine print; micro only for uppercase labels.
+   *
+   * They do not change with screen width. For prose, use `.site-reading` rather than the body size.
+   */
+  --type-body: 1.02rem;
+  --type-compact: 0.96rem;
+  --type-small: 0.88rem;
+  --type-caption: 0.8rem;
+  --type-micro: 0.72rem;
+
+  /**
+   * @item Heading sizes
+   * @api --type-display-large, --type-display, --type-section-title, --type-heading, --type-title, --type-card-title, --type-subheading-large, --type-subheading
+   *
+   * The serif sizes, largest first. Large display is for a hero of one or two words and display for other
+   * statements; section title is the main editorial heading; heading is a plainer section heading; title and
+   * card title name an entry, card or topic; the subheadings are for small headings and serif links.
+   *
+   * They grow with the screen. The four largest step down at 700px and below. `h1`, `h2` and `h3` default to
+   * display, heading and card title.
+   */
+  --type-display-large: clamp(4.2rem, 7vw, 6rem);
+  --type-display: clamp(3.2rem, 5vw, 4.7rem);
+  --type-section-title: clamp(3.05rem, 4.2vw, 4rem);
+  --type-heading: clamp(2.5rem, 3.6vw, 3.1rem);
+  --type-title: clamp(1.65rem, 2.5vw, 2.15rem);
+  --type-card-title: clamp(1.4rem, 1.9vw, 1.65rem);
+  --type-subheading-large: clamp(1.2rem, 1.55vw, 1.4rem);
+  --type-subheading: clamp(1.1rem, 1.35vw, 1.22rem);
+
+  /**
+   * @item Line heights
+   * @api --leading-display, --leading-heading, --leading-title, --leading-subheading, --leading-snug, --leading-body, --leading-reading
+   *
+   * Tightest first. Display is for hero statements and section titles, heading and title for the sizes of those
+   * names, and subheading for subheadings and actions. Snug is for labels and short details, body for compact
+   * copy and notes, and reading for prose.
+   */
+  --leading-display: 0.95;
+  --leading-heading: 1.06;
+  --leading-title: 1.16;
+  --leading-subheading: 1.25;
+  --leading-snug: 1.35;
+  --leading-body: 1.5;
+  --leading-reading: 1.6;
+
+  /**
+   * @item Letter spacing
+   * @api --tracking-display, --tracking-title, --tracking-label
+   *
+   * Display tightens hero statements and section titles, title tightens serif text from card title to heading
+   * size, and label opens uppercase labels. Leave everything else at the normal spacing.
+   */
+  --tracking-display: -0.04em;
+  --tracking-title: -0.025em;
+  --tracking-label: 0.06em;
+}
+
+@media (max-width: 700px) {
+  :root {
+    --type-display-large: clamp(3.15rem, 14.5vw, 4.2rem);
+    --type-display: clamp(2.7rem, 11.5vw, 3.4rem);
+    --type-section-title: clamp(2.45rem, 10.7vw, 2.95rem);
+    --type-heading: clamp(1.9rem, 8.2vw, 2.1rem);
+  }
+}
+
 /**
  * @item Reading text
  * @api .site-reading, .site-reading--lead
@@ -12,9 +99,9 @@
 .site-reading {
   color: var(--body);
   font-family: var(--font-sans);
-  font-size: clamp(1.005rem, calc(0.5rem + 0.56vw), 1.04rem);
+  font-size: var(--type-body);
   font-weight: 400;
-  line-height: 1.63;
+  line-height: var(--leading-reading);
 }
 
 .site-reading.site-reading--lead {
@@ -25,26 +112,47 @@
 /**
  * @item Section title
  * @api .site-section-title
+ * @hooks --site-section-title-size
  *
  * The large, balanced serif heading for a main editorial section, in the surface's heading colour. It steps
  * down at 700px and below.
  *
- * Heroes, cards and supporting headings have their own roles. Pages own measure, spacing and placement, and
- * may tighten tracking or leading or reduce the size for a long heading. Dark surfaces supply the light heading
- * colour.
+ * Heroes, cards and supporting headings have their own roles. Pages own measure, spacing and placement. Set
+ * `--site-section-title-size` only where a layout cannot fit the shared size. Dark surfaces supply the light
+ * heading colour.
  */
 .site-section-title {
   color: var(--color-heading, var(--ink));
   font-family: var(--font-serif);
-  font-size: clamp(3.05rem, 4.2vw, 4rem);
+  font-size: var(--site-section-title-size, var(--type-section-title));
   font-weight: 500;
-  letter-spacing: -0.04em;
-  line-height: 0.96;
+  letter-spacing: var(--tracking-display);
+  line-height: var(--leading-display);
   text-wrap: balance;
 }
 
-@media (max-width: 700px) {
-  .site-section-title {
-    font-size: clamp(2.45rem, 10.7vw, 2.95rem);
-  }
+/**
+ * @item Label
+ * @api .site-label, .site-label--large, .site-label--small
+ *
+ * The bold uppercase sans label for a detail, figure or group, whatever its element. Large names a panel or
+ * form and matches the hero eyebrow; small sits inside compact details.
+ *
+ * Keep it to a few words. Pages own the colour and spacing. Heroes use `.site-hero__eyebrow`.
+ */
+.site-label {
+  font-family: var(--font-sans);
+  font-size: var(--type-caption);
+  font-weight: 700;
+  letter-spacing: var(--tracking-label);
+  line-height: var(--leading-snug);
+  text-transform: uppercase;
+}
+
+.site-label--large {
+  font-size: var(--type-small);
+}
+
+.site-label--small {
+  font-size: var(--type-micro);
 }

@@ -5,6 +5,7 @@ import { articleMetadata } from "../../content/articles/manifest";
 import ArticleHero from "../../design-system/ArticleHero";
 import ContactInvitation from "../../design-system/ContactInvitation";
 import Container from "../../design-system/Container";
+import type { DesignItem } from "./registry";
 
 /** Reads a computed value once the example has rendered, and again when the window is resized. */
 function useComputed<ElementType extends HTMLElement, Value>(read: (element: ElementType) => Value) {
@@ -47,6 +48,31 @@ function TypeSample({ className, as: Element = "p", children }: { className: str
   );
 }
 
+type ScaleProperty = "fontFamily" | "fontSize" | "lineHeight" | "letterSpacing";
+
+function ScaleRow({ token, property, sample }: { token: string; property: ScaleProperty; sample: string }) {
+  const { ref, value } = useComputed<HTMLElement, string>(element => {
+    const style = getComputedStyle(element);
+    if (property === "fontSize") return `${Math.round(parseFloat(style.fontSize) * 10) / 10}px`;
+    if (property === "fontFamily") return style.fontFamily.split(",")[0].replace(/["']/g, "");
+    return style.getPropertyValue(token).trim();
+  });
+
+  return (
+    <div>
+      <dt><code>{token}</code> {value}</dt>
+      <dd ref={ref} style={{ [property]: `var(${token})` }}>{sample}</dd>
+    </div>
+  );
+}
+
+/** One row for each of the item's tokens, set in that token and showing its value at this width. */
+const scale = (property: ScaleProperty, sample: string, className = "") => ({ api }: DesignItem) => (
+  <dl className={`ds-scale ${className}`.trim()}>
+    {api.map(token => <ScaleRow key={token} property={property} sample={sample} token={token} />)}
+  </dl>
+);
+
 function AnchorExample() {
   const { ref, value: offset } = useComputed<HTMLDivElement, string>(element => getComputedStyle(element).scrollMarginTop);
 
@@ -70,7 +96,7 @@ function SectionContent({ name }: { name: string }) {
 }
 
 /** Live examples rendered with the real production styles and components, keyed by an item's first identifier. */
-export const examples: Readonly<Record<string, () => ReactNode>> = {
+export const examples: Readonly<Record<string, (item: DesignItem) => ReactNode>> = {
   "--site-anchor-offset": () => <AnchorExample />,
   "--site-focus-colour": () => (
     <>
@@ -81,6 +107,11 @@ export const examples: Readonly<Record<string, () => ReactNode>> = {
       <p className="ds-caption">Press Tab to move onto these buttons. The dark panel is the hero surface, which switches the ring colour.</p>
     </>
   ),
+  "--font-serif": scale("fontFamily", "Counselling for the life you live"),
+  "--type-body": scale("fontSize", "Online counselling and therapy across Australia", "ds-scale--text"),
+  "--type-display-large": scale("fontSize", "Get in touch", "ds-scale--headings"),
+  "--leading-display": scale("lineHeight", "Counselling for the life you live, online and across Australia", "ds-scale--leading"),
+  "--tracking-display": scale("letterSpacing", "Counselling for the life you live"),
   ".site-reading": () => (
     <div className="ds-types">
       <TypeSample className="site-reading site-reading--lead">
@@ -93,6 +124,13 @@ export const examples: Readonly<Record<string, () => ReactNode>> = {
   ),
   ".site-section-title": () => (
     <div className="ds-types"><TypeSample as="h4" className="site-section-title">What you can bring</TypeSample></div>
+  ),
+  ".site-label": () => (
+    <div className="ds-types">
+      <TypeSample className="site-label site-label--large">Online session fees</TypeSample>
+      <TypeSample className="site-label">Initial consult</TypeSample>
+      <TypeSample className="site-label site-label--small">Published</TypeSample>
+    </div>
   ),
   ".site-section-warm": () => (
     <div className="ds-sections">

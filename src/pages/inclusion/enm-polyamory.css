@@ -81,9 +81,9 @@
   align-self: end;
   color: var(--ink);
   font-family: var(--font-serif);
-  font-size: clamp(1.2rem, 1.6vw, 1.42rem);
+  font-size: var(--type-subheading-large);
   font-weight: 500;
-  line-height: 1.2;
+  line-height: var(--leading-subheading);
 }
 
 .enm-page__option-caption {
@@ -92,7 +92,7 @@
   margin-top: 2px;
   color: var(--muted);
   font-size: var(--type-small);
-  line-height: 1.4;
+  line-height: var(--leading-snug);
 }
 
 .enm-page__option:hover {
@@ -166,9 +166,8 @@
 }
 
 .enm-page__arrangement-lead h3 {
-  font-size: clamp(1.7rem, 2.5vw, 2.2rem);
-  letter-spacing: -0.03em;
-  line-height: 1.05;
+  font-size: var(--type-title);
+  line-height: var(--leading-title);
 }
 
 .enm-page__arrangement-lead .site-reading {
@@ -182,8 +181,8 @@
   border-top: 1px solid var(--line);
   color: var(--cedar-dark);
   font-size: var(--type-body);
-  font-weight: 650;
-  line-height: 1.5;
+  font-weight: 700;
+  line-height: var(--leading-body);
 }
 
 .enm-page__arrangement-sessions a {
@@ -219,15 +218,15 @@
   margin: 0;
   color: var(--color-heading);
   font-family: var(--font-serif);
-  font-size: clamp(1.12rem, 1.3vw, 1.2rem);
+  font-size: var(--type-subheading);
   font-weight: 500;
-  line-height: 1.22;
+  line-height: var(--leading-subheading);
 }
 
 .enm-page .enm-page__arrangement-situations p {
   color: var(--body);
-  font-size: 0.97rem;
-  line-height: 1.55;
+  font-size: var(--type-compact);
+  line-height: var(--leading-body);
   text-wrap: pretty;
 }
 
@@ -329,7 +328,7 @@
   }
 
   .enm-page__option-label {
-    font-size: 1.02rem;
+    font-size: var(--type-body);
   }
 
   .enm-page__option-caption {

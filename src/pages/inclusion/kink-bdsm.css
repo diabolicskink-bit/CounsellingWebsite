@@ -92,19 +92,16 @@
   padding-bottom: 12px;
   border-bottom: 1px solid var(--line);
   color: var(--muted);
-  font-family: var(--font-sans);
-  font-size: var(--type-caption);
-  font-weight: 760;
-  letter-spacing: 0.065em;
-  line-height: 1.35;
-  text-transform: uppercase;
 }
 
+/* The open lines leave room for the edits written above the words. */
 .kink-page .kink-page__example-sentence {
+  --kink-example-leading: 2.2;
+
   color: var(--ink);
   font-family: var(--font-serif);
-  font-size: clamp(1.24rem, 1.55vw, 1.4rem);
-  line-height: 2.2;
+  font-size: var(--type-subheading-large);
+  line-height: var(--kink-example-leading);
 }
 
 .kink-page__edit {
@@ -208,9 +205,8 @@
 
 .kink-page__card-title {
   max-width: 12ch;
-  font-size: clamp(1.75rem, 2.6vw, 2.3rem);
-  letter-spacing: -0.03em;
-  line-height: 1.04;
+  font-size: var(--type-title);
+  line-height: var(--leading-title);
   text-wrap: balance;
 }
 
@@ -240,9 +236,9 @@
   margin: 0;
   color: var(--color-heading);
   font-family: var(--font-serif);
-  font-size: clamp(1.14rem, 1.35vw, 1.24rem);
+  font-size: var(--type-subheading);
   font-weight: 500;
-  line-height: 1.22;
+  line-height: var(--leading-subheading);
 }
 
 .kink-page__card-situations p {
@@ -326,10 +322,6 @@
 
   .kink-page__example {
     padding: 20px 20px 24px;
-  }
-
-  .kink-page .kink-page__example-sentence {
-    font-size: 1.18rem;
   }
 
   .kink-page__deck {

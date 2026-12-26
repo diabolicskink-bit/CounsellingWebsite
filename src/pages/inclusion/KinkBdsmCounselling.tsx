@@ -235,7 +235,7 @@ export default function KinkBdsmCounselling() {
 
           {/* Illustrates the paragraph beside it: the real words struck out, the euphemisms written in. */}
           <figure className="kink-page__example" aria-hidden="true">
-            <figcaption className="kink-page__example-label">{regular.example.label}</figcaption>
+            <figcaption className="kink-page__example-label site-label">{regular.example.label}</figcaption>
             <p className="kink-page__example-sentence">
               {regular.example.runs.map((run) =>
                 run.editedTo ? (

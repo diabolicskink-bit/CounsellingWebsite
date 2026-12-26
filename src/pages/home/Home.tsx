@@ -223,7 +223,7 @@ function InclusiveSection({ inclusive }: { inclusive: HomeInclusiveContent }) {
     <section className="home-inclusive" aria-labelledby="home-inclusive-title">
       <Container>
         <header className="home-inclusive__header">
-          <h2 className="home-inclusive__heading" id="home-inclusive-title" data-visit-section="home_inclusive">
+          <h2 className="home-inclusive__heading site-section-title" id="home-inclusive-title" data-visit-section="home_inclusive">
             <EmphasisText copy={inclusive.heading} className="home-page__emphasis" />
           </h2>
           <p className="home-inclusive__copy site-reading">{inclusive.copy}</p>

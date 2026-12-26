@@ -15,7 +15,7 @@ function recordConsultCtaClick() {
 /**
  * @item Contact invitation
  * @api <ContactInvitation />
- * @owns .contact-invitation
+ * @owns .contact-invitation, --contact-invitation-heading-size, --contact-invitation-fee-size
  *
  * The closing invitation at the end of a public content page: a low-commitment consult explanation, online
  * session fees, a note about relationship counselling for more than two people, and consult, general-enquiry
@@ -42,7 +42,7 @@ export default function ContactInvitation() {
         </div>
 
         <div className="contact-invitation__details">
-          <h3 className="contact-invitation__fees-heading" id="contact-invitation-fees-heading">
+          <h3 className="contact-invitation__fees-heading site-label site-label--large" id="contact-invitation-fees-heading">
             Online session fees
           </h3>
 

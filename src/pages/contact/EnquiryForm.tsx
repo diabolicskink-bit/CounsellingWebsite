@@ -289,7 +289,7 @@ export default function EnquiryForm({ initialRenderAt }: EnquiryFormProps) {
         ) : null}
 
         <div className="contact-page__form-start">
-          <h2 className="contact-page__form-eyebrow" id="contact-form-title" data-visit-section="contact_form">
+          <h2 className="contact-page__form-eyebrow site-label site-label--large" id="contact-form-title" data-visit-section="contact_form">
             Contact Vive Counselling
           </h2>
 

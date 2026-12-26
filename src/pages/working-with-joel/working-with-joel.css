@@ -1,7 +1,4 @@
 .working-with-joel-page {
-  --working-section-title: clamp(3.3rem, 4.5vw, 4.2rem);
-  --working-subheading: clamp(1.16rem, 1.4vw, 1.28rem);
-
   background: var(--section-warm);
   overflow-wrap: anywhere;
 }
@@ -32,9 +29,6 @@
   grid-area: display;
   max-width: 15ch;
   margin: 0;
-  font-size: clamp(3.25rem, 5.1vw, 4.65rem);
-  letter-spacing: -0.04em;
-  line-height: 0.93;
 }
 
 .working-with-joel-page__hero-action {
@@ -51,9 +45,9 @@
   border-bottom: 1px solid var(--section-dark-rule);
   color: var(--mist);
   font-family: var(--font-serif);
-  font-size: var(--working-subheading);
+  font-size: var(--type-subheading);
   font-weight: 500;
-  line-height: 1.25;
+  line-height: var(--leading-subheading);
   transition:
     background-color 180ms ease,
     color 180ms ease;
@@ -88,9 +82,9 @@
   padding: 9px 0;
   border-top: 1px solid var(--section-dark-rule);
   color: var(--section-sage);
-  font-size: 0.9rem;
+  font-size: var(--type-small);
   font-weight: 600;
-  line-height: 1.38;
+  line-height: var(--leading-snug);
 }
 
 .working-with-joel-page__hero-credentials li:last-child {
@@ -124,11 +118,6 @@
 .working-with-joel-page__intro-panel h2,
 .working-with-joel-page__section-title {
   max-width: 12ch;
-  color: var(--ink);
-  font-size: var(--working-section-title);
-  letter-spacing: -0.04em;
-  line-height: 0.94;
-  text-wrap: balance;
 }
 
 .working-with-joel-page__intro-panel h2 {
@@ -169,16 +158,16 @@
 
 .working-with-joel-page__intro-note-details strong {
   font-family: var(--font-serif);
-  font-size: clamp(1.12rem, 1.35vw, 1.28rem);
+  font-size: var(--type-subheading);
   font-weight: 600;
-  line-height: 1.15;
+  line-height: var(--leading-title);
 }
 
 .working-with-joel-page__intro-note-details span {
   color: rgb(var(--chalk-rgb) / 0.74);
-  font-size: 0.84rem;
+  font-size: var(--type-small);
   font-weight: 600;
-  line-height: 1.35;
+  line-height: var(--leading-snug);
 }
 
 /* Counselling approach. BroadTabPanel is used only by this page. */
@@ -228,9 +217,10 @@
 .working-with-joel-page .site-broad-tabs__fallback-title,
 .working-with-joel-page .working-topics__item-title {
   font-family: var(--font-serif);
-  font-size: var(--working-subheading);
+  font-size: var(--type-subheading);
   font-weight: 500;
-  line-height: 1.22;
+  letter-spacing: 0;
+  line-height: var(--leading-subheading);
 }
 
 .working-with-joel-page .site-broad-tabs__panels {
@@ -383,8 +373,8 @@
 .working-with-joel-page .working-topics__item-body {
   max-width: 38ch;
   color: rgb(var(--mist-rgb) / 0.76);
-  font-size: 0.98rem;
-  line-height: 1.58;
+  font-size: var(--type-compact);
+  line-height: var(--leading-reading);
 }
 
 .working-topics__item--closing {
@@ -487,14 +477,6 @@
 }
 
 @media (max-width: 700px) {
-  .working-with-joel-page {
-    --working-section-title: clamp(2.75rem, 11.4vw, 3.35rem);
-  }
-
-  .working-with-joel-page .working-with-joel-page__hero .site-hero__statement {
-    font-size: clamp(2.6rem, 11.5vw, 3.2rem);
-  }
-
   .working-with-joel-page__hero-action {
     width: 100%;
   }

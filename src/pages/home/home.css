@@ -15,7 +15,9 @@
 
 /* Hero */
 
+/* The statement is a full sentence, so it runs smaller than the shared display size. */
 .site-hero.home-page__hero {
+  --site-hero-statement-size: clamp(2.9rem, 4.2vw, 4rem);
   --site-hero-statement-max-width: 20ch;
 }
 
@@ -29,9 +31,6 @@
 /* Shared hero and site-page type rules require these scoped overrides. */
 .home-page .home-page__hero .site-hero__statement {
   margin: var(--site-hero-eyebrow-gap) 0 0;
-  font-size: clamp(2.9rem, 4.2vw, 4rem);
-  letter-spacing: -0.04em;
-  line-height: 0.94;
 }
 
 .home-page__hero-actions {
@@ -54,9 +53,9 @@
   border-bottom: 1px solid var(--section-dark-rule);
   color: var(--mist);
   font-family: var(--font-serif);
-  font-size: clamp(1.12rem, 1.45vw, 1.25rem);
+  font-size: var(--type-subheading);
   font-weight: 500;
-  line-height: 1.25;
+  line-height: var(--leading-subheading);
   transition:
     background-color 180ms ease,
     color 180ms ease;
@@ -106,12 +105,15 @@
   padding-right: clamp(10px, 1.8vw, 26px);
 }
 
+/* An oversized masthead beside the portrait, larger than any section title. */
 .home-page .home-about__heading {
+  --home-about-heading-size: clamp(4.25rem, 5.3vw, 5.55rem);
+
   max-width: 4.3ch;
   color: var(--ink);
-  font-size: clamp(4.25rem, 5.3vw, 5.55rem);
-  letter-spacing: -0.05em;
-  line-height: 0.92;
+  font-size: var(--home-about-heading-size);
+  letter-spacing: var(--tracking-display);
+  line-height: var(--leading-display);
   text-wrap: balance;
 }
 
@@ -155,9 +157,9 @@
   min-height: 58px;
   margin-top: 12px;
   padding-block: 14px;
-  font-size: 0.95rem;
+  font-size: var(--type-compact);
   font-weight: 700;
-  line-height: 1.3;
+  line-height: var(--leading-snug);
   transition: background-color 180ms ease;
 }
 
@@ -195,10 +197,6 @@
   grid-column: 1 / 5;
   max-width: 9ch;
   color: var(--chalk);
-  font-size: clamp(2.65rem, 4vw, 3.85rem);
-  letter-spacing: -0.04em;
-  line-height: 0.96;
-  text-wrap: balance;
 }
 
 .home-page .home-inclusive__heading .home-page__emphasis {
@@ -308,17 +306,14 @@
 
 .home-page .home-inclusive__topic h3 {
   max-width: 19ch;
-  font-size: clamp(1.48rem, 2vw, 1.82rem);
-  letter-spacing: -0.025em;
-  line-height: 1.12;
   text-wrap: balance;
 }
 
 .home-page .home-inclusive__topic p {
   max-width: 59ch;
   color: rgb(var(--cedar-dark-rgb) / 0.78);
-  font-size: clamp(0.98rem, 1.06vw, 1.04rem);
-  line-height: 1.58;
+  font-size: var(--type-compact);
+  line-height: var(--leading-reading);
   text-wrap: pretty;
 }
 
@@ -351,9 +346,9 @@
   padding: 12px 16px;
   background: rgb(var(--chalk-rgb) / 0.07);
   color: rgb(var(--mist-rgb) / 0.9);
-  font-size: 0.96rem;
+  font-size: var(--type-compact);
   font-weight: 700;
-  line-height: 1.3;
+  line-height: var(--leading-snug);
 }
 
 .home-inclusive__hub-link svg {
@@ -363,8 +358,8 @@
 /* Responsive layout */
 
 @media (max-width: 1080px) {
-  .home-page .home-page__hero .site-hero__statement {
-    font-size: clamp(3.1rem, 5.7vw, 4rem);
+  .site-hero.home-page__hero {
+    --site-hero-statement-size: clamp(3.1rem, 5.7vw, 4rem);
   }
 }
 
@@ -375,11 +370,8 @@
   }
 
   .site-hero.home-page__hero {
+    --site-hero-statement-size: clamp(2.9rem, 7.5vw, 3.7rem);
     --site-hero-statement-max-width: 18ch;
-  }
-
-  .home-page .home-page__hero .site-hero__statement {
-    font-size: clamp(2.9rem, 7.5vw, 3.7rem);
   }
 
   .home-page__hero-actions {
@@ -406,8 +398,9 @@
   }
 
   .home-page .home-about__heading {
+    --home-about-heading-size: clamp(4rem, 10vw, 5.4rem);
+
     max-width: none;
-    font-size: clamp(4rem, 10vw, 5.4rem);
   }
 
   .home-about__narrative {
@@ -425,8 +418,9 @@
     margin-top: 40px;
   }
 
+  /* The heading shares its row with the introduction until the layout stacks at 660px. */
   .home-page .home-inclusive__heading {
-    font-size: clamp(2.55rem, 5vw, 3.25rem);
+    --site-section-title-size: clamp(2.55rem, 5vw, 3.25rem);
   }
 
   .home-page .home-inclusive__copy {
@@ -472,12 +466,8 @@
   }
 
   .site-hero.home-page__hero {
+    --site-hero-statement-size: clamp(2.55rem, 11vw, 3.1rem);
     --site-hero-statement-max-width: 14ch;
-  }
-
-  .home-page .home-page__hero .site-hero__statement {
-    font-size: clamp(2.55rem, 11vw, 3.1rem);
-    line-height: 0.92;
   }
 
   .home-page__hero-actions {
@@ -488,7 +478,6 @@
   .home-page__hero-action:last-child {
     padding: 11px 4px;
     border-right: 0;
-    font-size: 1.13rem;
   }
 
   .home-about__layout {
@@ -501,8 +490,7 @@
   }
 
   .home-page .home-about__heading {
-    font-size: clamp(3.45rem, 16vw, 4.4rem);
-    line-height: 0.9;
+    --home-about-heading-size: clamp(3.45rem, 16vw, 4.4rem);
   }
 
   .home-about__narrative {
@@ -528,8 +516,9 @@
   }
 
   .home-page .home-inclusive__heading {
+    --site-section-title-size: var(--type-section-title);
+
     max-width: none;
-    font-size: clamp(2.5rem, 10.8vw, 3.1rem);
   }
 
   .home-page .home-inclusive__copy {
@@ -577,13 +566,6 @@
 
   .home-page .home-inclusive__topic h3 {
     max-width: 22ch;
-    font-size: 1.38rem;
-    line-height: 1.15;
-  }
-
-  .home-page .home-inclusive__topic p {
-    font-size: 0.98rem;
-    line-height: 1.56;
   }
 
   .home-inclusive__topic > svg {

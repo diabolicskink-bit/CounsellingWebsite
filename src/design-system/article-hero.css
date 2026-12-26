@@ -60,9 +60,6 @@
 .article-hero.site-hero .site-hero__statement {
   max-width: 100%;
   margin: 0;
-  font-size: clamp(3.15rem, 5vw, 4.75rem);
-  letter-spacing: -0.045em;
-  line-height: 0.94;
 }
 
 .article-hero__abstract {
@@ -75,12 +72,6 @@
 
 .article-hero__abstract h2 {
   color: var(--site-hero-eyebrow-foreground);
-  font-family: var(--font-sans);
-  font-size: 0.72rem;
-  font-weight: 760;
-  letter-spacing: 0.06em;
-  line-height: 1.4;
-  text-transform: uppercase;
 }
 
 .article-hero .article-hero__abstract p {
@@ -115,21 +106,15 @@
 
 .article-hero__details dt {
   color: var(--site-hero-eyebrow-foreground);
-  font-size: 0.68rem;
-  font-weight: 760;
-  letter-spacing: 0.045em;
-  line-height: 1.35;
-  text-transform: uppercase;
 }
 
 .article-hero__details dd {
   margin: 0;
   color: var(--site-hero-foreground);
   font-family: var(--font-sans);
-  font-size: 0.88rem;
-  font-weight: 650;
-  letter-spacing: -0.005em;
-  line-height: 1.4;
+  font-size: var(--type-small);
+  font-weight: 700;
+  line-height: var(--leading-snug);
 }
 
 @container article-hero (max-width: 860px) {
@@ -152,7 +137,6 @@
 @container article-hero (max-width: 700px) {
   .article-hero.site-hero .site-hero__statement {
     max-width: 14ch;
-    font-size: clamp(2.75rem, 11.5vw, 3.6rem);
   }
 }
 

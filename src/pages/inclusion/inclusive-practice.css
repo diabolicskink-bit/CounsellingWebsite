@@ -16,15 +16,18 @@
   min-width: 0;
 }
 
+/* Two short statements share the hero, so each runs smaller than a single display line. */
 .inclusion-hub-page .inclusion-hub-page__hero-promise-line {
+  --inclusion-promise-size: clamp(3rem, 3.8vw, 3.8rem);
+
   max-width: 12ch;
   padding: 24px clamp(32px, 4.4vw, 68px) 0 0;
   color: var(--site-hero-foreground);
   font-family: var(--font-serif);
-  font-size: clamp(3rem, 3.8vw, 3.8rem);
+  font-size: var(--inclusion-promise-size);
   font-weight: 500;
-  letter-spacing: -0.045em;
-  line-height: 0.96;
+  letter-spacing: var(--tracking-display);
+  line-height: var(--leading-display);
   text-wrap: balance;
 }
 
@@ -79,13 +82,6 @@
 
 .inclusion-hub-page__chapter-heading h2 {
   max-width: 11ch;
-  letter-spacing: -0.045em;
-}
-
-@media (width > 700px) {
-  .inclusion-hub-page__chapter-heading h2 {
-    line-height: 0.94;
-  }
 }
 
 .inclusion-hub-page__chapter-overview {
@@ -112,9 +108,9 @@
   border-bottom: 1px solid var(--line);
   color: var(--cedar-dark);
   font-family: var(--font-serif);
-  font-size: clamp(1.05rem, 1.25vw, 1.16rem);
+  font-size: var(--type-subheading);
   font-weight: 500;
-  line-height: 1.3;
+  line-height: var(--leading-subheading);
   transition: color 160ms ease;
 }
 
@@ -130,7 +126,7 @@
 
 @media (max-width: 1040px) {
   .inclusion-hub-page .inclusion-hub-page__hero-promise-line {
-    font-size: clamp(2.75rem, 5.9vw, 3.65rem);
+    --inclusion-promise-size: clamp(2.75rem, 5.9vw, 3.65rem);
   }
 
   .inclusion-hub-page .inclusion-hub-page__chapter {
@@ -170,8 +166,9 @@
   }
 
   .inclusion-hub-page .inclusion-hub-page__hero-promise-line {
+    --inclusion-promise-size: clamp(2.65rem, 12.4vw, 3.35rem);
+
     padding: 26px 0 0;
-    font-size: clamp(2.65rem, 12.4vw, 3.35rem);
   }
 
   .inclusion-hub-page__hero-promise-line + .inclusion-hub-page__hero-promise-line {
@@ -199,7 +196,7 @@
   .inclusion-hub-page__chapter-link {
     gap: 18px;
     padding: 15px 0;
-    font-size: 1.02rem;
+    font-size: var(--type-body);
   }
 }
 

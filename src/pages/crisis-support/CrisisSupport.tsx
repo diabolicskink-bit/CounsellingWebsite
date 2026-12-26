@@ -162,7 +162,7 @@ function ContactActionLink({ action }: { action: ContactAction }) {
   return (
     <a className="crisis-support-page__contact-action" href={action.href}>
       <Icon aria-hidden="true" size={18} strokeWidth={1.8} />
-      <span className="crisis-support-page__contact-label">{action.label}</span>
+      <span className="crisis-support-page__contact-label site-label site-label--small">{action.label}</span>
       <span className="crisis-support-page__contact-number">{action.number}</span>
     </a>
   );

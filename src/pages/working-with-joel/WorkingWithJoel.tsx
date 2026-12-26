@@ -246,7 +246,7 @@ function IntroductionSection({
       <Container className="working-with-joel-page__intro-layout">
         <div className="working-with-joel-page__intro-copy">
           <article className="working-with-joel-page__intro-panel">
-            <h2 id="working-with-joel-intro-title" data-visit-section="joel_intro">{introduction.title}</h2>
+            <h2 className="site-section-title" id="working-with-joel-intro-title" data-visit-section="joel_intro">{introduction.title}</h2>
             {introduction.paragraphs.map((paragraph, index) => (
               <p
                 className={index === 0 ? "site-reading site-reading--lead" : "site-reading"}
@@ -297,7 +297,7 @@ function ApproachSection({ approach }: { approach: ApproachContent }) {
     <section className="working-with-joel-page__approach" aria-labelledby="working-approach-title">
       <Container className="working-approach">
         <div className="working-approach__intro">
-          <h2 className="working-with-joel-page__section-title" id="working-approach-title" data-visit-section="joel_approach">
+          <h2 className="working-with-joel-page__section-title site-section-title" id="working-approach-title" data-visit-section="joel_approach">
             {approach.title}
           </h2>
           <div className="working-approach__overview">
@@ -322,7 +322,7 @@ function FocusSection({ focus }: { focus: FocusContent }) {
     <section className="working-topics" aria-labelledby="issues-i-work-with">
       <Container className="working-topics__layout">
         <div className="working-topics__header">
-          <h2 className="working-with-joel-page__section-title" id="issues-i-work-with" data-visit-section="joel_topics" tabIndex={-1}>
+          <h2 className="working-with-joel-page__section-title site-section-title" id="issues-i-work-with" data-visit-section="joel_topics" tabIndex={-1}>
             {focus.title}
           </h2>
         </div>

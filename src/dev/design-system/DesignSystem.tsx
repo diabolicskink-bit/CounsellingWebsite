@@ -42,6 +42,7 @@ const ruleNames: Record<PageProblem["rule"], string> = {
   covered: "Undocumented CSS",
   owned: "Internal name used by a page",
   palette: "Colour outside the palette",
+  type: "Type outside the scale",
   focus: "Own focus outline",
   page: "This page",
 };
@@ -50,6 +51,7 @@ const guarantees = [
   "Every item is documented in its source and used on the public site.",
   "All CSS in the design system belongs to an item.",
   "Public pages use palette colours only.",
+  "Public type comes from the shared scale, or a size the page names.",
   "Public controls use the one site focus ring.",
 ];
 
@@ -96,7 +98,7 @@ function Usage({ item }: { item: DesignItem }) {
 
 /** `titled` is false when the topic heading already names the item, as for a component. */
 function Item({ item, colours, titled }: { item: DesignItem; colours: Colours | null; titled: boolean }) {
-  const example = colours ? <ColourExample colours={colours} item={item} /> : examples[item.api[0]]?.();
+  const example = colours ? <ColourExample colours={colours} item={item} /> : examples[item.api[0]]?.(item);
   return (
     <article id={itemAnchor(item)} className={`ds-item${colours ? " ds-item--colour" : ""}`}>
       <div className="ds-item__text">

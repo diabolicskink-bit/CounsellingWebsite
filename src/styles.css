@@ -1,25 +1,10 @@
-/* Global defaults: type tokens, document and element defaults, the header, footer and shared buttons. These are
-   app styles, not the design system, which lives in src/design-system/ along with the site palette. */
+/* Global defaults: document and element defaults, the header, footer and shared buttons. These are app styles,
+   not the design system, which lives in src/design-system/ along with the palette and type scale. */
 
 :root {
   color-scheme: light;
   --radius: 8px;
   --site-header-height: 72px;
-  --font-serif: Georgia, "Times New Roman", serif;
-  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
-  --type-display: 3.85rem;
-  --type-page-title: 4.5rem;
-  --type-section: 3.1rem;
-  --type-card-title: 1.45rem;
-  --type-body: 1.03rem;
-  --type-small: 0.9rem;
-  --type-label: 0.86rem;
-  --type-caption: 0.78rem;
-  --leading-display: 0.98;
-  --leading-heading: 1.1;
-  --leading-card: 1.18;
-  --leading-body: 1.52;
 }
 
 /* Document defaults */
@@ -77,18 +62,21 @@ h3,
 
 h1 {
   max-width: 920px;
-  font-size: var(--type-page-title);
+  font-size: var(--type-display);
+  letter-spacing: var(--tracking-display);
   line-height: var(--leading-display);
 }
 
 h2 {
-  font-size: var(--type-section);
+  font-size: var(--type-heading);
+  letter-spacing: var(--tracking-title);
   line-height: var(--leading-heading);
 }
 
 h3 {
   font-size: var(--type-card-title);
-  line-height: var(--leading-card);
+  letter-spacing: var(--tracking-title);
+  line-height: var(--leading-title);
 }
 
 :where(p) {
@@ -131,10 +119,13 @@ h3 {
   padding: 8px 0;
 }
 
+/* The wordmark keeps its own sizes, set by the space in the header and footer. */
 .brand__name {
+  --wordmark-size: 1.78rem;
+
   color: inherit;
-  font-size: 1.78rem;
-  letter-spacing: -0.032em;
+  font-size: var(--wordmark-size);
+  letter-spacing: var(--tracking-title);
   line-height: 1;
   white-space: nowrap;
 }
@@ -152,8 +143,8 @@ h3 {
   align-items: center;
   gap: 0;
   color: var(--muted);
-  font-size: 0.92rem;
-  font-weight: 560;
+  font-size: var(--type-small);
+  font-weight: 600;
 }
 
 /* Zero specificity lets component rules such as .nav-submenu set their own spacing. */
@@ -187,7 +178,7 @@ h3 {
 
 .nav-link--active {
   color: var(--cedar-dark);
-  font-weight: 680;
+  font-weight: 700;
 }
 
 .nav-link--active::before {
@@ -262,8 +253,8 @@ h3 {
   display: block;
   padding: 11px 18px;
   color: var(--ink);
-  font-size: 0.9rem;
-  font-weight: 650;
+  font-size: var(--type-small);
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -340,7 +331,7 @@ h3 {
 
 .menu-toggle__label {
   display: none;
-  font-size: 0.82rem;
+  font-size: var(--type-caption);
   font-weight: 700;
 }
 
@@ -356,7 +347,7 @@ h3 {
   background: var(--cedar);
   color: var(--chalk);
   box-shadow: none;
-  font-size: 0.88rem;
+  font-size: var(--type-small);
   white-space: nowrap;
 }
 
@@ -395,8 +386,8 @@ h3 {
   border-radius: var(--radius);
   padding: 0.78rem 1.08rem;
   cursor: pointer;
-  font-weight: 650;
-  line-height: 1.2;
+  font-weight: 700;
+  line-height: var(--leading-subheading);
   text-align: center;
   transition:
     background 160ms ease,
@@ -463,12 +454,14 @@ h3 {
 }
 
 .site-footer__brand {
+  --wordmark-size: 1.62rem;
+
   grid-area: brand;
   min-width: 0;
   color: var(--ink);
   font-family: var(--font-serif);
-  font-size: 1.62rem;
-  letter-spacing: -0.032em;
+  font-size: var(--wordmark-size);
+  letter-spacing: var(--tracking-title);
   line-height: 1;
   transition: color 160ms ease;
 }
@@ -496,9 +489,9 @@ h3 {
   display: block;
   padding-block: 6px;
   color: var(--muted);
-  font-size: 0.88rem;
-  font-weight: 620;
-  line-height: 1.4;
+  font-size: var(--type-small);
+  font-weight: 600;
+  line-height: var(--leading-snug);
   transition: color 160ms ease;
 }
 
@@ -511,9 +504,9 @@ h3 {
   justify-self: end;
   min-width: 0;
   color: var(--cedar-dark);
-  font-size: 0.88rem;
-  font-weight: 650;
-  line-height: 1.4;
+  font-size: var(--type-small);
+  font-weight: 700;
+  line-height: var(--leading-snug);
   text-decoration: underline;
   text-decoration-color: rgb(var(--cedar-rgb) / 0.28);
   text-underline-offset: 0.24em;
@@ -536,14 +529,16 @@ h3 {
   min-height: 42px;
   border-top: 1px solid rgb(var(--cedar-rgb) / 0.14);
   color: var(--muted);
-  font-size: 0.78rem;
-  font-weight: 560;
-  line-height: 1.45;
+  font-size: var(--type-caption);
+  font-weight: 600;
+  line-height: var(--leading-body);
 }
 
 .site-footer .site-footer__utility p {
   margin: 0;
   color: inherit;
+  font-size: inherit;
+  line-height: inherit;
 }
 
 .site-footer__social ul {
@@ -652,9 +647,9 @@ h3 {
     padding: 16px 2px;
     color: rgb(var(--chalk-rgb) / 0.94);
     font-family: var(--font-serif);
-    font-size: clamp(1.55rem, 3.6vw, 2rem);
+    font-size: var(--type-title);
     font-weight: 500;
-    line-height: 1.12;
+    line-height: var(--leading-title);
   }
 
   .mobile-nav__link {
@@ -674,8 +669,8 @@ h3 {
     padding: 10px 2px 10px 24px;
     border-top: 1px solid rgb(var(--mist-rgb) / 0.12);
     color: rgb(var(--mist-rgb) / 0.74);
-    font-size: 0.92rem;
-    font-weight: 620;
+    font-size: var(--type-small);
+    font-weight: 600;
   }
 
   .mobile-nav__sub-link--nested {
@@ -703,12 +698,6 @@ h3 {
 }
 
 @media (max-width: 900px) {
-  :root {
-    --type-display: 2.5rem;
-    --type-page-title: 3rem;
-    --type-section: 2.45rem;
-  }
-
   .site-footer__main {
     grid-template-areas:
       "brand email"
@@ -736,15 +725,7 @@ h3 {
   }
 
   .brand__name {
-    font-size: 1.42rem;
-  }
-
-  h1 {
-    font-size: 2.72rem;
-  }
-
-  h2 {
-    font-size: 2rem;
+    --wordmark-size: 1.42rem;
   }
 
   .site-footer {
@@ -762,7 +743,7 @@ h3 {
   }
 
   .site-footer__brand {
-    font-size: 1.45rem;
+    --wordmark-size: 1.45rem;
   }
 
   .site-footer__nav ul {
@@ -799,13 +780,13 @@ h3 {
   }
 
   .brand__name {
-    font-size: 1.22rem;
+    --wordmark-size: 1.22rem;
   }
 
   .site-header .header-button {
     min-height: 40px;
     padding: 0.58rem 0.58rem 0.58rem 0.68rem;
-    font-size: 0.78rem;
+    font-size: var(--type-caption);
   }
 
   .header-button__icon {
@@ -826,7 +807,7 @@ h3 {
   }
 
   .brand__name {
-    font-size: 1.1rem;
+    --wordmark-size: 1.1rem;
   }
 
   .menu-toggle__label {

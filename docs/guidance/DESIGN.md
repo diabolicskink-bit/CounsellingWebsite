@@ -7,6 +7,8 @@ Use this guide for public visual work, new components and design-system changes.
 - Public pages should belong recognisably to the same site, share implementation for recurring needs, and leave room for creative composition and new components. Use [website-design](../../.agents/skills/website-design/SKILL.md) for fresh creation or redesign.
 - Unless the task explicitly changes the visual identity, keep the established fonts, type roles and scale, palette and colour roles, shared navigation and footer, interaction conventions and accessibility baseline. Use the shared values directly rather than copying them or creating page substitutes.
 - Take every public colour from the [palette](../../src/design-system/palette.css). Add a palette colour only for a visibly distinct colour with a real role.
+- Take every public font, size, weight, line height and letter spacing from the [type scale](../../src/design-system/typography.css), or use a role that already sets them: `.site-reading`, `.site-section-title`, `.site-label` or the hero classes. `h1`, `h2` and `h3` have defaults, so set only what differs.
+- Type composed for one page may keep its own size. Set it through the item's hook, such as `--site-hero-statement-size`, or a named page custom property, such as `--home-about-heading-size`, with a short comment saying why. A size close to the scale is not a reason; use the scale.
 - Headings share one colour: `--ink` on light surfaces, through `.site-page`'s `--color-heading`, and the established light heading roles on dark surfaces. Do not give individual headings accent colours.
 - Keyboard focus comes from the [focus ring](../../src/design-system/focus.css). Pages set only its documented tokens, and any new dark material gives its content the dark focus colour.
 - Reuse a design-system item when it fits the content and role. Related pages should normally share hero foundations and suitable component families; page-specific content alone does not justify another hero or body-text style.
@@ -42,7 +44,7 @@ A class covers its BEM parts and modifiers, and a colour covers its `-rgb` chann
 
 [index.css](../../src/design-system/index.css) imports every stylesheet once, in cascade order, and is imported from the application entry. A component pairs `Name.tsx` with `name.css`; related tokens and classes share a topic stylesheet such as `typography.css`. The `/design-system` page shows the topics in that order.
 
-[src/styles.css](../../src/styles.css) holds the application defaults: the font, type-size and leading tokens, element defaults, the header and footer, and `Button` with its `.button` classes. Public pages use these directly. They are not design-system items.
+[src/styles.css](../../src/styles.css) holds the application defaults: element defaults, the header and footer, and `Button` with its `.button` classes. Public pages use these directly. They are not design-system items.
 
 ## Using And Changing It
 
@@ -70,6 +72,7 @@ A class covers its BEM parts and modifiers, and a colour covers its `-rgb` chann
 - classes or custom properties in the folder that no item lists
 - public CSS that uses a name an item `@owns`; style a component through its `className` instead
 - colour literals in public CSS outside the palette
+- type values in public CSS outside the scale; custom properties, `em` sizes, the four weights and resets are allowed
 - `:focus-visible` outlines in public CSS that do not use the focus ring tokens
 
 The rules are in [checks.ts](../../src/dev/design-system/checks.ts). `npm run test:node` runs them too, and the `/design-system` page shows their result. Follow [Verification](VERIFICATION.md#shared-design-changes) for build and consumer checks.

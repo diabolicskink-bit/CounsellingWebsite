@@ -66,6 +66,23 @@ test("naming an identifier in a comment neither defines nor uses it", () => {
   assert.deepEqual(rulesFor({ "src/pages/home/Home.tsx": 'const url = "https://example.com"; <Card />' }), []);
 });
 
+test("type comes from the scale or a named custom property", () => {
+  const typeProblems = declaration => checkDesignSystem({
+    ...fixture,
+    "src/pages/home/home.css": `${fixture["src/pages/home/home.css"]}\n.home p { ${declaration}; }`,
+  }).filter(({ rule }) => rule === "type");
+
+  for (const allowed of [
+    "font-size: var(--home-statement-size)", "font-size: 0.9em", "font-weight: 600", "font-weight: inherit",
+    "line-height: 1", "letter-spacing: 0", "font: inherit", "--home-statement-size: 3.85rem",
+  ]) assert.deepEqual(typeProblems(allowed), [], allowed);
+
+  for (const loose of [
+    "font-size: 0.9rem", "font-size: clamp(1rem, 2vw, 2rem)", "font-weight: 650", "line-height: 1.52",
+    "letter-spacing: -0.03em", "font-family: Georgia, serif", "font: 700 1rem serif",
+  ]) assert.equal(typeProblems(loose).length, 1, loose);
+});
+
 test("checks name each kind of fault", () => {
   assert.deepEqual(checkDesignSystem(fixture), []);
   const faults = checkDesignSystem({
@@ -73,10 +90,10 @@ test("checks name each kind of fault", () => {
     "src/design-system/stray.css": ".stray {}",
     "src/design-system/card.css": ".card { color: var(--cedar); }\n.loose { margin: 0; }",
     "src/pages/home/Home.tsx": "<div />",
-    "src/pages/home/home.css": ".home .card__title { color: oklch(0.6 0.1 150); }\n.home a:focus-visible { outline: 2px solid #c00; }",
+    "src/pages/home/home.css": ".home .card__title { color: oklch(0.6 0.1 150); }\n.home h2 { font-size: 1.93rem; }\n.home a:focus-visible { outline: 2px solid #c00; }",
   });
   assert.deepEqual(
     faults.map(({ rule }) => rule),
-    ["structure", "used", "covered", "covered", "owned", "palette", "palette", "focus"],
+    ["structure", "used", "covered", "covered", "owned", "palette", "type", "palette", "focus"],
   );
 });

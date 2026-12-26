@@ -12,7 +12,7 @@ import {
   type SourceFiles,
 } from "./registry.ts";
 
-export type Rule = "structure" | "documented" | "exists" | "used" | "covered" | "owned" | "palette" | "focus";
+export type Rule = "structure" | "documented" | "exists" | "used" | "covered" | "owned" | "palette" | "type" | "focus";
 export type Problem = { rule: Rule; message: string };
 
 /** Problems with the design system and the rules it enforces across public CSS, or none. */
@@ -111,7 +111,23 @@ const isPublicCss = (path: string) => path === "src/styles.css" || /^src\/(pages
 
 const colourLiteral = /#[0-9a-fA-F]{3,8}(?![\w-])|\b(?:rgba?|hsla?|hwb|(?:ok)?(?:lab|lch))\(\s*[\d.]|(?<![\w-])(?:white|black)(?![\w-])/;
 
-/** Public CSS takes colours from the palette and focus outlines from the ring, and leaves owned names alone. */
+/**
+ * Values type may take besides a custom property or `inherit`: the four weights, sizes relative to the surrounding
+ * text, and the resets. A page's own size or line height therefore has to be a named custom property.
+ */
+const typeValues: ReadonlyMap<string, RegExp> = new Map([
+  ["font", /^$/],
+  ["font-family", /^$/],
+  ["font-size", /^(0|[\d.]+em)$/],
+  ["font-weight", /^[4-7]00$/],
+  ["line-height", /^[01]$/],
+  ["letter-spacing", /^0$/],
+]);
+
+const usesTypeScale = (property: string, value: string) =>
+  /^(inherit$|var\()/.test(value) || (typeValues.get(property)?.test(value) ?? true);
+
+/** Public CSS takes colours, type and focus outlines from the design system, and leaves owned names alone. */
 function checkPublicCss({ items }: DesignSystem, code: SourceFiles) {
   const problems: Problem[] = [];
   const owned = items.flatMap(item => item.owns.map(identifier => ({
@@ -133,6 +149,9 @@ function checkPublicCss({ items }: DesignSystem, code: SourceFiles) {
       for (const { property, value } of declarations) {
         if (path !== "src/design-system/palette.css" && colourLiteral.test(value)) {
           problems.push({ rule: "palette", message: `${path}: \`${property}: ${value}\` uses a colour outside the palette.` });
+        }
+        if (!usesTypeScale(property, value)) {
+          problems.push({ rule: "type", message: `${path}: \`${property}: ${value}\` is outside the type scale.` });
         }
         const isFocusOutline = selector.includes(":focus-visible") && /^outline(-color)?$/.test(property);
         const usesRing = /var\(--site-focus-|^(none|0)$/.test(value);

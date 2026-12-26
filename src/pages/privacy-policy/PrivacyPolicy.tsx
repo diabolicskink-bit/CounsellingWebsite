@@ -52,7 +52,7 @@ export default function PrivacyPolicy() {
       >
         <Container>
           <header className="privacy-policy-page__hero-content">
-            <h1 className="privacy-policy-page__title" id="privacy-policy-title">
+            <h1 className="site-hero__statement" id="privacy-policy-title">
               Privacy policy.
             </h1>
             <p className="privacy-policy-page__updated">

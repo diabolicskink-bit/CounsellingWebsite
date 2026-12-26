@@ -7,9 +7,6 @@
 .site-page .specialist-counselling-hero .site-hero__statement {
   max-width: 16ch;
   margin: var(--site-hero-eyebrow-gap) 0 0;
-  font-size: clamp(3.25rem, 4.65vw, 4.45rem);
-  letter-spacing: -0.045em;
-  line-height: 0.96;
 }
 
 .specialist-counselling-hero .site-hero__statement > span {
@@ -34,9 +31,9 @@
   padding: 16px 20px 16px 0;
   color: rgb(var(--chalk-rgb) / 0.94);
   font-family: var(--font-serif);
-  font-size: clamp(1.02rem, 1.25vw, 1.14rem);
+  font-size: var(--type-subheading);
   font-weight: 500;
-  line-height: 1.3;
+  line-height: var(--leading-subheading);
   text-decoration: none;
   transition:
     color 160ms ease,
@@ -71,8 +68,6 @@
 @media (max-width: 700px) {
   .site-page .specialist-counselling-hero .site-hero__statement {
     max-width: 12ch;
-    font-size: clamp(2.65rem, 10.7vw, 3rem);
-    line-height: 0.96;
   }
 
   .specialist-counselling-hero__actions {

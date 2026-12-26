@@ -24,7 +24,7 @@ function PublishedArticlePage({ article }: { article: Article }) {
           <Container className="article-page__reading-inner">
             {article.sourceNote ? (
               <aside className="article-page__source-note" aria-labelledby="article-source-note-title">
-                <h2 id="article-source-note-title">Publication note</h2>
+                <h2 className="site-label site-label--small" id="article-source-note-title">Publication note</h2>
                 <p>{article.sourceNote}</p>
               </aside>
             ) : null}

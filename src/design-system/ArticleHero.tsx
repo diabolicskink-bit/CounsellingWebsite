@@ -53,19 +53,19 @@ export default function ArticleHero({ article }: ArticleHeroProps) {
             className="article-hero__abstract"
             aria-labelledby="article-abstract-title"
           >
-            <h2 id="article-abstract-title">Abstract</h2>
+            <h2 className="site-label site-label--small" id="article-abstract-title">Abstract</h2>
             <p className="site-reading">{article.abstract}</p>
           </section>
 
           <dl className="article-hero__details" aria-label="Article details">
             <div>
-              <dt>Author</dt>
+              <dt className="site-label site-label--small">Author</dt>
               <dd>
                 <Link to={publicRoutePaths.workingWithJoel}>{article.author}</Link>
               </dd>
             </div>
             <div>
-              <dt>Published</dt>
+              <dt className="site-label site-label--small">Published</dt>
               <dd>
                 <time dateTime={article.publishedAt}>
                   {formatArticleDate(article.publishedAt)}
@@ -74,7 +74,7 @@ export default function ArticleHero({ article }: ArticleHeroProps) {
             </div>
             {article.updatedAt ? (
               <div>
-                <dt>Updated</dt>
+                <dt className="site-label site-label--small">Updated</dt>
                 <dd>
                   <time dateTime={article.updatedAt}>
                     {formatArticleDate(article.updatedAt)}
