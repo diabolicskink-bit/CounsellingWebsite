@@ -48,16 +48,11 @@
   border-radius: 18px;
   background: var(--chalk);
   box-shadow: 0 5px 24px rgb(var(--ink-rgb) / 0.045);
+  transition: box-shadow var(--site-hover-timing);
 }
 
 .article-index__article-link:hover {
   box-shadow: 0 8px 28px rgb(var(--ink-rgb) / 0.09);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .article-index__article-link {
-    transition: box-shadow 180ms ease;
-  }
 }
 
 /* Card contents */
@@ -123,7 +118,6 @@
 .article-index__article-link:hover .article-index__read,
 .article-index__article-link:focus-visible .article-index__read {
   text-decoration: underline;
-  text-underline-offset: 4px;
 }
 
 /* Outranks .site-page p, which sets the shared body colour. */

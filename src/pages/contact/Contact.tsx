@@ -102,7 +102,7 @@ export default function Contact({ initialRenderAt }: ContactPageProps) {
               <div className="contact-page__direct-contact-option">
                 <span className="contact-page__direct-contact-label">Email</span>
                 <a
-                  className="contact-page__direct-contact-link"
+                  className="site-text-link contact-page__direct-contact-link"
                   href={`mailto:${enquiryEmail}`}
                 >
                   {enquiryEmail}
@@ -111,7 +111,7 @@ export default function Contact({ initialRenderAt }: ContactPageProps) {
               <div className="contact-page__direct-contact-option">
                 <span className="contact-page__direct-contact-label">Phone</span>
                 <a
-                  className="contact-page__direct-contact-link"
+                  className="site-text-link contact-page__direct-contact-link"
                   href={enquiryPhone.href}
                   onClick={() => {
                     trackPhoneLinkClicked();
@@ -169,7 +169,7 @@ export default function Contact({ initialRenderAt }: ContactPageProps) {
             <div>
               <dt className="site-label">More than two?</dt>
               <dd>
-                <a className="contact-page__fee-action" href="#contact-start">
+                <a className="site-text-link contact-page__fee-action" href="#contact-start">
                   Get in touch
                 </a>
               </dd>

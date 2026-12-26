@@ -149,7 +149,7 @@ const stateServices = [
 
 function ExternalServiceLink({ href, children }: { href: string; children: string }) {
   return (
-    <a className="crisis-support-page__service-link" href={href}>
+    <a className="site-text-link crisis-support-page__service-link" href={href}>
       <span>{children}</span>
       <ArrowUpRight aria-hidden="true" size={17} strokeWidth={1.8} />
     </a>
@@ -217,7 +217,7 @@ function StateServiceItem({ service }: { service: StateService }) {
         <ContactActions actions={service.actions} />
       ) : (
         <div className="crisis-support-page__service-actions">
-          <a className="crisis-support-page__directory-link" href={service.url}>
+          <a className="site-button" href={service.url}>
             <span>Find your local service</span>
             <ArrowUpRight aria-hidden="true" size={18} strokeWidth={1.8} />
           </a>
@@ -256,7 +256,7 @@ export default function CrisisSupport() {
               someone else is in immediate danger or cannot safely wait for telephone support.
             </p>
           </div>
-          <a className="crisis-support-page__emergency-call" href="tel:000">
+          <a className="site-button site-button--large crisis-support-page__emergency-call" href="tel:000">
             <Phone aria-hidden="true" size={21} strokeWidth={1.9} />
             <span>Call 000</span>
           </a>
@@ -283,7 +283,7 @@ export default function CrisisSupport() {
                 Use a national service when you need someone to talk with now, or when you are
                 worried about someone else.
               </p>
-              <a href="#national-crisis-support-title">View national crisis services</a>
+              <a className="site-text-link" href="#national-crisis-support-title">View national crisis services</a>
             </article>
 
             <article className="crisis-support-page__guide-option">
@@ -292,7 +292,7 @@ export default function CrisisSupport() {
                 Contact your state or territory service for urgent mental health assessment,
                 triage, advice or referral.
               </p>
-              <a href="#state-crisis-support-title">View state and territory services</a>
+              <a className="site-text-link" href="#state-crisis-support-title">View state and territory services</a>
             </article>
           </div>
         </Container>

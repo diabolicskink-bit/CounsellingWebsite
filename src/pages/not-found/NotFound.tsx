@@ -41,8 +41,8 @@ export default function NotFound() {
             The link may be out of date, or the address may have been typed incorrectly.
             You can start again from the homepage or try one of the pages below.
           </p>
-          <Link className="not-found-page__home" to={publicRoutePaths.home}>
-            Go to homepage <ArrowRight size={18} aria-hidden="true" />
+          <Link className="site-button not-found-page__home" to={publicRoutePaths.home}>
+            Go to homepage <ArrowRight className="site-arrow" size={18} aria-hidden="true" />
           </Link>
         </div>
 
@@ -50,8 +50,8 @@ export default function NotFound() {
           <ul>
             {suggestedLinks.map(({ label, href }) => (
               <li key={href}>
-                <Link className="not-found-page__route" to={href}>
-                  {label} <ArrowRight size={16} aria-hidden="true" />
+                <Link className="site-text-link not-found-page__route" to={href}>
+                  {label} <ArrowRight className="site-arrow" size={16} aria-hidden="true" />
                 </Link>
               </li>
             ))}

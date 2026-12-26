@@ -19,13 +19,13 @@ export default function SpecialistCounsellingHero({ eyebrow, title }: Specialist
           <h1 className="site-hero__eyebrow">{eyebrow}</h1>
           <p className="site-hero__statement">{title}</p>
 
-          <nav className="specialist-counselling-hero__actions" aria-label="Page actions">
-            <Link className="specialist-counselling-hero__action" to={publicRoutePaths.contact}>
+          <nav className="specialist-counselling-hero__actions site-arrow-links" aria-label="Page actions">
+            <Link className="site-arrow-link" to={publicRoutePaths.contact}>
               <span>Make an enquiry</span>
-              <ArrowRight size={18} aria-hidden="true" />
+              <ArrowRight className="site-arrow" size={18} aria-hidden="true" />
             </Link>
-            <Link className="specialist-counselling-hero__action" to={publicRoutePaths.inclusion}>
-              <ArrowLeft size={18} aria-hidden="true" />
+            <Link className="site-arrow-link" to={publicRoutePaths.inclusion}>
+              <ArrowLeft className="site-arrow site-arrow--back" size={18} aria-hidden="true" />
               <span>Back to inclusive counselling</span>
             </Link>
           </nav>

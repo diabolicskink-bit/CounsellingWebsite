@@ -151,7 +151,7 @@ function ArrowLink({ link, className }: { link: HomeLink; className: string }) {
   return (
     <Link className={className} to={link.href}>
       <span>{link.label}</span>
-      <ArrowRight aria-hidden="true" size={18} />
+      <ArrowRight aria-hidden="true" className="site-arrow" size={18} />
     </Link>
   );
 }
@@ -166,12 +166,9 @@ function HeroSection({ hero }: { hero: HomeHeroContent }) {
             <EmphasisText copy={hero.statement} />
           </p>
 
-          <nav className="home-page__hero-actions" aria-label="Page actions" data-visit-section="home_intro">
-            <ArrowLink
-              className="home-page__hero-action home-page__hero-action--primary"
-              link={hero.contactLink}
-            />
-            <ArrowLink className="home-page__hero-action" link={hero.inclusionLink} />
+          <nav className="home-page__hero-actions site-arrow-links" aria-label="Page actions" data-visit-section="home_intro">
+            <ArrowLink className="site-arrow-link" link={hero.contactLink} />
+            <ArrowLink className="site-arrow-link" link={hero.inclusionLink} />
           </nav>
         </div>
       </Container>
@@ -238,13 +235,13 @@ function InclusiveSection({ inclusive }: { inclusive: HomeInclusiveContent }) {
                     <h3>{topic.title}</h3>
                     <p>{topic.description}</p>
                   </div>
-                  <ArrowRight aria-hidden="true" size={26} strokeWidth={1.5} />
+                  <ArrowRight aria-hidden="true" className="site-arrow" size={26} strokeWidth={1.5} />
                 </Link>
               </li>
             ))}
           </ul>
 
-          <ArrowLink className="home-inclusive__hub-link" link={inclusive.hub} />
+          <ArrowLink className="site-button home-inclusive__hub-link" link={inclusive.hub} />
         </nav>
       </Container>
     </section>

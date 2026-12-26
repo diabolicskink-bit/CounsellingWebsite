@@ -52,7 +52,7 @@ export default function ArticleIndex() {
                     <footer className="article-index__details">
                       <span className="article-index__author">{article.author}</span>
                       <span className="article-index__read">
-                        Read article <ArrowRight size={18} aria-hidden="true" />
+                        Read article <ArrowRight className="site-arrow" size={18} aria-hidden="true" />
                       </span>
                     </footer>
                   </Link>

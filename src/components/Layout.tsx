@@ -5,7 +5,6 @@ import { businessHours, enquiryEmail } from "../shared/enquiry/contact";
 import { getTrackedPagePath, publicRoutePaths, usesSharedChromePath } from "../app/routes";
 import { footerNavItems, navItems, socialProfileLinks } from "../app/navigation";
 import { formatClockTimeRange } from "../shared/enquiry/timeZones";
-import Button from "./Button";
 import Container from "../design-system/Container";
 import { DesktopNavigation, MobileNavigation, NavItemLink } from "./SiteNavigation";
 
@@ -83,10 +82,10 @@ function SiteHeader() {
         </div>
 
         <div className="site-header__actions">
-          <Button href={publicRoutePaths.contact} className="header-button" onClick={closeMenu}>
+          <Link className="site-button header-button" to={publicRoutePaths.contact} onClick={closeMenu}>
             Get in touch
-            <ArrowRight aria-hidden="true" className="header-button__icon" size={16} />
-          </Button>
+            <ArrowRight aria-hidden="true" className="site-arrow" size={16} />
+          </Link>
           <button
             ref={menuToggleRef}
             aria-controls={mobileNavigationId}
@@ -133,7 +132,7 @@ function SiteFooter() {
             </ul>
           </nav>
 
-          <a className="site-footer__email" href={`mailto:${enquiryEmail}`}>
+          <a className="site-text-link site-footer__email" href={`mailto:${enquiryEmail}`}>
             {enquiryEmail}
           </a>
         </div>
@@ -144,7 +143,7 @@ function SiteFooter() {
             <ul>
               {socialProfileLinks.map((profile) => (
                 <li key={profile.href}>
-                  <a href={profile.href} rel="me">
+                  <a className="site-text-link" href={profile.href} rel="me">
                     {profile.label}
                   </a>
                 </li>

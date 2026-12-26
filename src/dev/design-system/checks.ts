@@ -12,7 +12,9 @@ import {
   type SourceFiles,
 } from "./registry.ts";
 
-export type Rule = "structure" | "documented" | "exists" | "used" | "covered" | "owned" | "palette" | "type" | "focus";
+export type Rule =
+  | "structure" | "documented" | "exists" | "used" | "covered" | "owned"
+  | "palette" | "type" | "motion" | "link" | "focus";
 export type Problem = { rule: Rule; message: string };
 
 /** Problems with the design system and the rules it enforces across public CSS, or none. */
@@ -127,7 +129,16 @@ const typeValues: ReadonlyMap<string, RegExp> = new Map([
 const usesTypeScale = (property: string, value: string) =>
   /^(inherit$|var\()/.test(value) || (typeValues.get(property)?.test(value) ?? true);
 
-/** Public CSS takes colours, type and focus outlines from the design system, and leaves owned names alone. */
+/** Whether a transition writes its own time rather than using a custom property. */
+const setsOwnTiming = (property: string, value: string) =>
+  /^transition(-duration)?$/.test(property) && /(?<![\w.-])[\d.]+m?s\b/.test(value);
+
+/** A page may turn an underline on or off; its distance, colour and thickness belong to the text link. */
+const stylesUnderline = (property: string, value: string) =>
+  /^text-(underline-offset|decoration-(color|style|thickness))$/.test(property)
+  || (property === "text-decoration" && !/^(none|underline|inherit)$/.test(value));
+
+/** Public CSS takes colours, type, timing, underlines and focus outlines from the design system, and leaves owned names alone. */
 function checkPublicCss({ items }: DesignSystem, code: SourceFiles) {
   const problems: Problem[] = [];
   const owned = items.flatMap(item => item.owns.map(identifier => ({
@@ -152,6 +163,12 @@ function checkPublicCss({ items }: DesignSystem, code: SourceFiles) {
         }
         if (!usesTypeScale(property, value)) {
           problems.push({ rule: "type", message: `${path}: \`${property}: ${value}\` is outside the type scale.` });
+        }
+        if (setsOwnTiming(property, value)) {
+          problems.push({ rule: "motion", message: `${path}: \`${property}: ${value}\` sets its own time; use --site-hover-timing.` });
+        }
+        if (!inDesignSystem(path) && stylesUnderline(property, value)) {
+          problems.push({ rule: "link", message: `${path}: \`${selector}\` styles its own underline; use the text link.` });
         }
         const isFocusOutline = selector.includes(":focus-visible") && /^outline(-color)?$/.test(property);
         const usesRing = /var\(--site-focus-|^(none|0)$/.test(value);

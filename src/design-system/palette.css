@@ -60,8 +60,8 @@
    * @item Line
    * @api --line
    *
-   * The one neutral line on light surfaces: editorial separators, panel and table borders, secondary and
-   * disabled button borders, and text-field boundaries. Dark surfaces use `--section-dark-rule`.
+   * The one neutral line on light surfaces: editorial separators, panel and table borders, and text-field
+   * boundaries. Dark surfaces use `--section-dark-rule`.
    *
    * Never the only cue to structure. As a field boundary it is 1.6:1 on chalk, below the 3:1 guideline, so
    * labels and the focus ring carry a field's cues.

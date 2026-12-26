@@ -21,7 +21,7 @@ function PublishedArticlePage({ article }: { article: Article }) {
         <ArticleHero article={article} />
 
         <div className="article-page__reading-area">
-          <Container className="article-page__reading-inner">
+          <Container className="article-page__reading-inner site-text-links">
             {article.sourceNote ? (
               <aside className="article-page__source-note" aria-labelledby="article-source-note-title">
                 <h2 className="site-label site-label--small" id="article-source-note-title">Publication note</h2>
@@ -37,8 +37,8 @@ function PublishedArticlePage({ article }: { article: Article }) {
 
       <div className="article-page__return">
         <Container>
-          <Link to={publicRoutePaths.articles}>
-            <ArrowLeft size={18} aria-hidden="true" /> All articles
+          <Link className="site-text-link" to={publicRoutePaths.articles}>
+            <ArrowLeft className="site-arrow site-arrow--back" size={18} aria-hidden="true" /> All articles
           </Link>
         </Container>
       </div>

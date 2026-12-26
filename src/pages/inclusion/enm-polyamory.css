@@ -41,6 +41,9 @@
   border: 1px solid var(--line);
   background: rgb(var(--chalk-rgb) / 0.4);
   cursor: pointer;
+  transition:
+    background-color var(--site-hover-timing),
+    border-color var(--site-hover-timing);
 }
 
 /* The real radio covers its option, so the whole card is the hit area while staying invisible. */
@@ -59,6 +62,12 @@
   width: 78px;
   height: auto;
   overflow: visible;
+}
+
+.enm-page__constellation :is(line, circle) {
+  transition:
+    fill var(--site-hover-timing),
+    stroke var(--site-hover-timing);
 }
 
 .enm-page__constellation line {
@@ -179,17 +188,6 @@
   font-size: var(--type-body);
   font-weight: 700;
   line-height: var(--leading-body);
-}
-
-.enm-page__arrangement-sessions a {
-  text-decoration: underline;
-  text-decoration-color: rgb(var(--cedar-dark-rgb) / 0.48);
-  text-underline-offset: 0.2em;
-}
-
-.enm-page__arrangement-sessions a:hover {
-  color: var(--cedar);
-  text-decoration-color: currentColor;
 }
 
 .enm-page__arrangement-situations {
@@ -349,19 +347,5 @@
   .enm-page__stance-copy {
     grid-column: 1;
     grid-row: auto;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .enm-page__option {
-    transition:
-      background-color 160ms ease,
-      border-color 160ms ease;
-  }
-
-  .enm-page__constellation :is(line, circle) {
-    transition:
-      fill 180ms ease,
-      stroke 180ms ease;
   }
 }

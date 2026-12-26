@@ -94,31 +94,6 @@
   text-wrap: pretty;
 }
 
-.inclusion-hub-page__chapter-link {
-  display: flex;
-  gap: 24px;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 58px;
-  padding: 16px 0;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  color: var(--cedar-dark);
-  font-family: var(--font-serif);
-  font-size: var(--type-subheading);
-  font-weight: 500;
-  line-height: var(--leading-subheading);
-  transition: color 160ms ease;
-}
-
-.inclusion-hub-page__chapter-link svg {
-  flex: 0 0 auto;
-}
-
-.inclusion-hub-page__chapter-link:is(:hover, :focus-visible) {
-  color: var(--cedar);
-}
-
 /* Responsive layout */
 
 @media (max-width: 1040px) {
@@ -186,31 +161,10 @@
   }
 
   .inclusion-hub-page__chapter-overview {
+    /* Keeps each chapter's long link on one line on most phones. */
+    --site-arrow-link-size: var(--type-compact);
+
     gap: 28px;
     padding: 40px 0 50px;
-  }
-
-  .inclusion-hub-page__chapter-link {
-    gap: 18px;
-    padding: 15px 0;
-    font-size: var(--type-body);
-  }
-}
-
-/* Interaction preferences */
-
-@media (prefers-reduced-motion: reduce) {
-  .inclusion-hub-page__chapter-link {
-    transition: none;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .inclusion-hub-page__chapter-link svg {
-    transition: transform 160ms ease;
-  }
-
-  .inclusion-hub-page__chapter-link:is(:hover, :focus-visible) svg {
-    transform: translateX(4px);
   }
 }

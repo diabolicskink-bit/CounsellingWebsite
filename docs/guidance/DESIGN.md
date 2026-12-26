@@ -10,6 +10,8 @@ Use this guide for public visual work, new components and design-system changes.
 - Take every public font, size, weight, line height and letter spacing from the [type scale](../../src/design-system/typography.css), or use a role that already sets them: `.site-reading`, `.site-section-title`, `.site-label` or the hero classes. `h1`, `h2` and `h3` have defaults, so set only what differs.
 - Type composed for one page may keep its own size. Set it through the item's hook, such as `--site-hero-statement-size`, or a named page custom property, such as `--home-about-heading-size`, with a short comment saying why. A size close to the scale is not a reason; use the scale.
 - Build a page's full-width bands from the [editorial sections](../../src/design-system/sections.css): paper, warm, sage or dark. They set the material, vertical spacing and lower rule. A section with a genuinely different material, such as the Crisis Support emergency panel, keeps its own and reads `--site-section-space`.
+- Give an action one of three shapes: a [button](../../src/design-system/button.css), an [arrow link](../../src/design-system/links.css) on its own ruled row, or a [text link](../../src/design-system/links.css). Pages set width, position and surrounding type, and use the button's colour hooks for a special case such as the emergency red. Other controls, such as whole-card links, disclosures and tabs, stay with their page.
+- Every hover change uses the [hover timing](../../src/design-system/motion.css), which already respects reduced motion. An arrow that moves on hover is a `.site-arrow`.
 - Headings share one colour: `--ink` on light surfaces, through `.site-page`'s `--color-heading`, and the established light heading roles on dark surfaces, which `.site-section-dark` sets for you. Do not give individual headings accent colours.
 - Keyboard focus comes from the [focus ring](../../src/design-system/focus.css). Pages set only its documented tokens, and any new dark material gives its content the dark focus colour.
 - Reuse a design-system item when it fits the content and role. Related pages should normally share hero foundations and suitable component families; page-specific content alone does not justify another hero or body-text style.
@@ -45,7 +47,7 @@ A class covers its BEM parts and modifiers, and a colour covers its `-rgb` chann
 
 [index.css](../../src/design-system/index.css) imports every stylesheet once, in cascade order, and is imported from the application entry. A component pairs `Name.tsx` with `name.css`; related tokens and classes share a topic stylesheet such as `typography.css`. The `/design-system` page shows the topics in that order.
 
-[src/styles.css](../../src/styles.css) holds the application defaults: element defaults, the header and footer, and `Button` with its `.button` classes. Public pages use these directly. They are not design-system items.
+[src/styles.css](../../src/styles.css) holds the application defaults: element defaults, the header and the footer. They are not design-system items.
 
 ## Using And Changing It
 
@@ -74,6 +76,7 @@ A class covers its BEM parts and modifiers, and a colour covers its `-rgb` chann
 - public CSS that uses a name an item `@owns`; style a component through its `className` instead
 - colour literals in public CSS outside the palette
 - type values in public CSS outside the scale; custom properties, `em` sizes, the four weights and resets are allowed
+- transitions in public CSS that write their own time, and page underlines with their own distance, colour or thickness
 - `:focus-visible` outlines in public CSS that do not use the focus ring tokens
 
 The rules are in [checks.ts](../../src/dev/design-system/checks.ts). `npm run test:node` runs them too, and the `/design-system` page shows their result. Follow [Verification](VERIFICATION.md#shared-design-changes) for build and consumer checks.

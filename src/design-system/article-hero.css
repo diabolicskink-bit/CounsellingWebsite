@@ -21,20 +21,6 @@
   align-items: center;
 }
 
-.article-hero__breadcrumb a,
-.article-hero__details a {
-  color: inherit;
-  text-decoration: underline;
-  text-decoration-color: rgb(var(--sage-rgb) / 0.54);
-  text-underline-offset: 0.2em;
-}
-
-.article-hero__breadcrumb a:hover,
-.article-hero__details a:hover {
-  color: var(--chalk);
-  text-decoration-color: currentColor;
-}
-
 .article-hero__layout {
   display: grid;
   grid-template-areas:

@@ -43,6 +43,8 @@ const ruleNames: Record<PageProblem["rule"], string> = {
   owned: "Internal name used by a page",
   palette: "Colour outside the palette",
   type: "Type outside the scale",
+  motion: "Own hover timing",
+  link: "Own underline",
   focus: "Own focus outline",
   page: "This page",
 };
@@ -52,7 +54,7 @@ const guarantees = [
   "All CSS in the design system belongs to an item.",
   "Public pages use palette colours only.",
   "Public type comes from the shared scale, or a size the page names.",
-  "Public controls use the one site focus ring.",
+  "Public controls share one hover timing, underline style and focus ring.",
 ];
 
 function Health() {
@@ -148,7 +150,7 @@ export default function DesignSystem() {
             <p className="ds-eyebrow">Development workspace</p>
             <h1>Design system</h1>
             <p>
-              What public pages share: the palette, type, focus ring, sections, heroes, portraits and components.
+              What public pages share: the palette, type, sections, heroes, portraits, links, buttons and components.
               Each page keeps its own layout. This page reads the code directly, so it always shows the system as it is.
             </p>
             <p className="ds-cover__count">{`${plural(items.length, "item")} in ${plural(topics.length, "topic")}`}</p>

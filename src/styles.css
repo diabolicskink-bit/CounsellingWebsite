@@ -1,9 +1,8 @@
-/* Global defaults: document and element defaults, the header, footer and shared buttons. These are app styles,
-   not the design system, which lives in src/design-system/ along with the palette and type scale. */
+/* Global defaults: document and element defaults, the header and the footer. These are app styles, not the design
+   system, which lives in src/design-system/ along with the palette, type scale, buttons and links. */
 
 :root {
   color-scheme: light;
-  --radius: 8px;
   --site-header-height: 72px;
 }
 
@@ -165,7 +164,7 @@ h3 {
   align-items: center;
   min-height: var(--site-header-height);
   padding: 1px 13px 0;
-  transition: color 160ms ease;
+  transition: color var(--site-hover-timing);
 }
 
 .nav-link:hover {
@@ -227,7 +226,10 @@ h3 {
   opacity: 0;
   pointer-events: none;
   transform: translateY(7px);
-  transition: opacity 160ms ease, transform 160ms ease, visibility 160ms ease;
+  transition:
+    opacity var(--site-hover-timing),
+    transform var(--site-hover-timing),
+    visibility var(--site-hover-timing);
   visibility: hidden;
   z-index: 30;
 }
@@ -320,8 +322,8 @@ h3 {
   color: var(--ink);
   cursor: pointer;
   transition:
-    background-color 160ms ease,
-    border-color 160ms ease;
+    background-color var(--site-hover-timing),
+    border-color var(--site-hover-timing);
 }
 
 .menu-toggle:hover {
@@ -339,32 +341,12 @@ h3 {
   display: none;
 }
 
+/* The shared button, made smaller to fit the bar. */
 .site-header .header-button {
   min-height: 44px;
-  padding: 0.7rem 0.88rem 0.7rem 0.98rem;
-  border-color: var(--cedar);
-  border-radius: 2px;
-  background: var(--cedar);
-  color: var(--chalk);
-  box-shadow: none;
+  padding-inline: 16px 14px;
   font-size: var(--type-small);
   white-space: nowrap;
-}
-
-.site-header .header-button:hover {
-  border-color: var(--cedar-dark);
-  background: var(--cedar-dark);
-  color: var(--chalk);
-  transform: none;
-}
-
-.header-button__icon {
-  transition: transform 160ms ease;
-}
-
-.header-button:hover .header-button__icon,
-.header-button:focus-visible .header-button__icon {
-  transform: translateX(3px);
 }
 
 /* Header links fill the bar's height and menu rows their panel's width, so their rings sit inside them. */
@@ -372,64 +354,6 @@ h3 {
 .nav-submenu__link,
 .mobile-nav__link {
   --site-focus-offset: -3px;
-}
-
-/* Buttons */
-
-.button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  max-width: 100%;
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-  padding: 0.78rem 1.08rem;
-  cursor: pointer;
-  font-weight: 700;
-  line-height: var(--leading-subheading);
-  text-align: center;
-  transition:
-    background 160ms ease,
-    border-color 160ms ease,
-    color 160ms ease,
-    transform 160ms ease;
-}
-
-.button:hover {
-  transform: translateY(-1px);
-}
-
-.button:disabled {
-  cursor: not-allowed;
-  opacity: 0.68;
-}
-
-.button:disabled:hover {
-  transform: none;
-}
-
-.button--primary {
-  background: var(--cedar);
-  border-color: var(--cedar);
-  color: var(--chalk);
-  box-shadow: 0 8px 18px rgb(var(--cedar-rgb) / 0.14);
-}
-
-.button--primary:hover {
-  border-color: var(--cedar-dark);
-  background: var(--cedar-dark);
-}
-
-.button--secondary {
-  border-color: var(--line);
-  background: var(--chalk);
-  color: var(--ink);
-}
-
-.button--secondary:hover {
-  background: var(--paper);
-  border-color: var(--line);
 }
 
 /* Footer */
@@ -463,7 +387,7 @@ h3 {
   font-size: var(--wordmark-size);
   letter-spacing: var(--tracking-title);
   line-height: 1;
-  transition: color 160ms ease;
+  transition: color var(--site-hover-timing);
 }
 
 .site-footer__brand:hover {
@@ -492,7 +416,7 @@ h3 {
   font-size: var(--type-small);
   font-weight: 600;
   line-height: var(--leading-snug);
-  transition: color 160ms ease;
+  transition: color var(--site-hover-timing);
 }
 
 .site-footer__nav a:hover {
@@ -503,21 +427,9 @@ h3 {
   grid-area: email;
   justify-self: end;
   min-width: 0;
-  color: var(--cedar-dark);
   font-size: var(--type-small);
   font-weight: 700;
   line-height: var(--leading-snug);
-  text-decoration: underline;
-  text-decoration-color: rgb(var(--cedar-rgb) / 0.28);
-  text-underline-offset: 0.24em;
-  transition:
-    color 160ms ease,
-    text-decoration-color 160ms ease;
-}
-
-.site-footer__email:hover {
-  color: var(--ink);
-  text-decoration-color: var(--ink);
 }
 
 .site-footer__utility {
@@ -541,6 +453,10 @@ h3 {
   line-height: inherit;
 }
 
+.site-footer__social {
+  --site-link-colour: currentColor;
+}
+
 .site-footer__social ul {
   display: flex;
   align-items: center;
@@ -553,18 +469,6 @@ h3 {
 .site-footer__social a {
   display: block;
   padding-block: 4px;
-  color: inherit;
-  text-decoration: underline;
-  text-decoration-color: rgb(var(--cedar-rgb) / 0.22);
-  text-underline-offset: 0.22em;
-  transition:
-    color 160ms ease,
-    text-decoration-color 160ms ease;
-}
-
-.site-footer__social a:hover {
-  color: var(--cedar-dark);
-  text-decoration-color: currentColor;
 }
 
 /* Inherited page defaults; page styles may override the text and heading colours. */
@@ -585,10 +489,6 @@ h3 {
 
 .site-page p {
   color: var(--color-text);
-}
-
-.site-page .button {
-  min-width: 210px;
 }
 
 /* Responsive layout */
@@ -654,9 +554,9 @@ h3 {
 
   .mobile-nav__link {
     transition:
-      background-color 160ms ease,
-      color 160ms ease,
-      padding-left 160ms ease;
+      background-color var(--site-hover-timing),
+      color var(--site-hover-timing),
+      padding-left var(--site-hover-timing);
   }
 
   .mobile-nav__link:hover {
@@ -759,15 +659,6 @@ h3 {
     align-items: flex-start;
     padding-block: 10px 12px;
   }
-
-  .button {
-    width: 100%;
-  }
-
-  .site-header .header-button {
-    width: auto;
-  }
-
 }
 
 @media (max-width: 430px) {
@@ -785,11 +676,11 @@ h3 {
 
   .site-header .header-button {
     min-height: 40px;
-    padding: 0.58rem 0.58rem 0.58rem 0.68rem;
+    padding-inline: 11px 9px;
     font-size: var(--type-caption);
   }
 
-  .header-button__icon {
+  .header-button .site-arrow {
     width: 14px;
     height: 14px;
   }
@@ -834,18 +725,7 @@ h3 {
     scroll-behavior: auto;
   }
 
-  .button,
-  .header-button__icon,
-  .menu-toggle,
-  .mobile-nav,
-  .mobile-nav__link,
-  .nav-link,
-  .nav-submenu,
-  .site-footer__brand,
-  .site-footer__email,
-  .site-footer__nav a,
-  .site-footer__social a {
+  .mobile-nav {
     animation: none;
-    transition: none;
   }
 }

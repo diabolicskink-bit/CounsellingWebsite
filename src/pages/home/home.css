@@ -34,55 +34,8 @@
 }
 
 .home-page__hero-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   max-width: 640px;
   margin-top: 16px;
-  border-top: 1px solid var(--section-dark-rule);
-}
-
-.home-page__hero-action {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-width: 0;
-  min-height: 52px;
-  gap: 20px;
-  padding: 11px 18px 11px 2px;
-  border-right: 1px solid var(--section-dark-rule);
-  border-bottom: 1px solid var(--section-dark-rule);
-  color: var(--mist);
-  font-family: var(--font-serif);
-  font-size: var(--type-subheading);
-  font-weight: 500;
-  line-height: var(--leading-subheading);
-  transition:
-    background-color 180ms ease,
-    color 180ms ease;
-}
-
-.home-page__hero-action:last-child {
-  border-right: 0;
-  padding-left: 22px;
-}
-
-.home-page__hero-action--primary {
-  color: var(--site-hero-foreground);
-}
-
-.home-page__hero-action:hover,
-.home-page__hero-action:focus-visible {
-  background: rgb(var(--chalk-rgb) / 0.07);
-  color: var(--chalk);
-}
-
-.home-page__hero-action {
-  --site-focus-offset: -3px;
-}
-
-.home-page__hero-action svg {
-  flex: 0 0 auto;
-  color: var(--site-hero-eyebrow-foreground);
 }
 
 /* About Vive */
@@ -160,7 +113,7 @@
   font-size: var(--type-compact);
   font-weight: 700;
   line-height: var(--leading-snug);
-  transition: background-color 180ms ease;
+  transition: background-color var(--site-hover-timing);
 }
 
 .home-about__portrait-link svg {
@@ -273,8 +226,8 @@
     0 7px 16px rgb(var(--cedar-dark-rgb) / 0.16);
   color: var(--cedar-dark);
   transition:
-    box-shadow 180ms ease,
-    transform 180ms ease;
+    box-shadow var(--site-hover-timing),
+    transform var(--site-hover-timing);
 }
 
 .home-inclusive__topic::before {
@@ -330,24 +283,14 @@
     0 10px 22px rgb(var(--cedar-dark-rgb) / 0.18);
 }
 
+/* A quiet button, so the cards above it stay the main choices. */
 .home-inclusive__hub-link {
-  display: inline-flex;
-  gap: 14px;
-  align-items: center;
-  justify-self: end;
-  min-height: 48px;
-  width: max-content;
-  margin-top: 28px;
-  padding: 12px 16px;
-  background: rgb(var(--chalk-rgb) / 0.07);
-  color: rgb(var(--mist-rgb) / 0.9);
-  font-size: var(--type-compact);
-  font-weight: 700;
-  line-height: var(--leading-snug);
-}
+  --site-button-surface: rgb(var(--chalk-rgb) / 0.07);
+  --site-button-surface-hover: rgb(var(--chalk-rgb) / 0.13);
+  --site-button-text: var(--mist);
 
-.home-inclusive__hub-link svg {
-  color: var(--sage-deep);
+  justify-self: end;
+  margin-top: 28px;
 }
 
 /* Responsive layout */
@@ -366,15 +309,6 @@
 
   .home-page__hero-actions {
     max-width: none;
-  }
-
-  .home-page__hero-action {
-    min-height: 54px;
-    padding: 12px 16px 12px 2px;
-  }
-
-  .home-page__hero-action:last-child {
-    padding-left: 20px;
   }
 
   .home-about__layout {
@@ -453,16 +387,6 @@
   .site-hero.home-page__hero {
     --site-hero-statement-size: clamp(2.55rem, 11vw, 3.1rem);
     --site-hero-statement-max-width: 14ch;
-  }
-
-  .home-page__hero-actions {
-    grid-template-columns: 1fr;
-  }
-
-  .home-page__hero-action,
-  .home-page__hero-action:last-child {
-    padding: 11px 4px;
-    border-right: 0;
   }
 
   .home-about__layout {
@@ -563,9 +487,7 @@
   }
 
   .home-inclusive__hub-link {
-    justify-content: space-between;
     justify-self: stretch;
-    width: 100%;
     margin-top: 20px;
   }
 }
@@ -573,19 +495,9 @@
 /* Interaction preferences */
 
 @media (hover: none), (pointer: coarse) {
-  .home-page__hero-action > span,
   .home-about__portrait-link > span,
-  .home-inclusive__topic h3,
-  .home-inclusive__hub-link > span {
-    text-decoration-line: underline;
-    text-decoration-thickness: 0.06em;
-    text-underline-offset: 0.22em;
-    text-decoration-skip-ink: auto;
-  }
-
-  .home-page__hero-action:active {
-    background: rgb(var(--chalk-rgb) / 0.1);
-    color: var(--chalk);
+  .home-inclusive__topic h3 {
+    text-decoration: underline;
   }
 
   .home-inclusive__topic:active {
@@ -595,38 +507,14 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .home-page__hero-action,
-  .home-about__portrait-link,
-  .home-inclusive__topic {
-    transition: none;
-  }
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  :is(.home-page__hero-action, .home-about__portrait-link, .home-inclusive__topic, .home-inclusive__hub-link) > svg {
-    transition: transform 180ms ease;
-  }
-
-  :is(.home-page__hero-action, .home-about__portrait-link, .home-inclusive__hub-link):is(:hover, :focus-visible) > svg {
-    transform: translateX(4px);
-  }
-
   .home-inclusive__topic:is(:hover, :focus-visible) {
     transform: translateY(-5px);
-  }
-
-  .home-inclusive__topic:is(:hover, :focus-visible) > svg {
-    transform: translateX(5px);
   }
 
   @media (hover: none), (pointer: coarse) {
     .home-inclusive__topic:active {
       transform: translateY(-3px);
-    }
-
-    :is(.home-page__hero-action, .home-about__portrait-link, .home-inclusive__topic, .home-inclusive__hub-link):active > svg {
-      transform: translateX(4px);
     }
   }
 }

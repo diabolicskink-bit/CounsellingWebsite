@@ -225,7 +225,7 @@ export default function EnmPolyamoryCounselling() {
                 <div className="enm-page__arrangement-lead">
                   <h3>{option.heading}</h3>
                   <p className="site-reading">{option.introduction}</p>
-                  <p className="enm-page__arrangement-sessions">{option.sessions}</p>
+                  <p className="enm-page__arrangement-sessions site-text-links">{option.sessions}</p>
                 </div>
 
                 <ul className="enm-page__arrangement-situations">

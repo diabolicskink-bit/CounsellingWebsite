@@ -209,9 +209,9 @@ function WorkingHeroSection({ hero }: { hero: WorkingHeroContent }) {
             {hero.title.after}
           </p>
 
-          <Link className="working-with-joel-page__hero-action" to={hero.contactLink.href} data-visit-section="joel_opening">
+          <Link className="site-arrow-link working-with-joel-page__hero-action" to={hero.contactLink.href} data-visit-section="joel_opening">
             <span>{hero.contactLink.label}</span>
-            <ArrowRight aria-hidden="true" size={18} />
+            <ArrowRight aria-hidden="true" className="site-arrow" size={18} />
           </Link>
 
           <CredentialsList items={hero.credentials} ariaLabel={hero.credentialsAriaLabel} />

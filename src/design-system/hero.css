@@ -72,13 +72,14 @@
  * @item Hero surface
  * @api .site-hero-surface
  *
- * The shared dark-green hero material: one restrained sage glow and a quiet lower edge. It also switches the
- * focus ring to its dark colour.
+ * The shared dark-green hero material: one restrained sage glow and a quiet lower edge. It also gives links and
+ * the focus ring their light colours.
  *
  * Only the material, clipping and lower edge: not height, padding, layout, type, actions or media.
  */
 .site-hero-surface {
   --site-focus-colour: var(--site-focus-colour-on-dark);
+  --site-link-colour: var(--mist);
 
   position: relative;
   isolation: isolate;

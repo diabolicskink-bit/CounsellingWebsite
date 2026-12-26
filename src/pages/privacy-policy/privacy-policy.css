@@ -64,15 +64,7 @@
 }
 
 .privacy-policy-page__content a {
-  color: var(--cedar);
   font-weight: 700;
-  text-decoration: underline;
-  text-decoration-color: rgb(var(--cedar-rgb) / 0.34);
-  text-underline-offset: 3px;
-}
-
-.privacy-policy-page__content a:hover {
-  text-decoration-color: currentColor;
 }
 
 @media (max-width: 680px) {

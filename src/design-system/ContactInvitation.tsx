@@ -57,7 +57,7 @@ export default function ContactInvitation() {
             </div>
           </dl>
 
-          <p className="contact-invitation__fees-note">
+          <p className="contact-invitation__fees-note site-text-links">
             For relationship counselling involving more than two people,
             please <Link to={contactStartHref}>send an enquiry</Link>.
           </p>
@@ -65,16 +65,16 @@ export default function ContactInvitation() {
 
         <div className="contact-invitation__actions">
           <Link
-            className="contact-invitation__action"
+            className="site-button site-button--large contact-invitation__action"
             data-visit-section="consult_button"
             to={contactStartHref}
             onClick={recordConsultCtaClick}
           >
             <span>Request a free consult</span>
-            <ArrowRight aria-hidden="true" className="contact-invitation__action-icon" size={18} />
+            <ArrowRight aria-hidden="true" className="site-arrow" size={18} />
           </Link>
 
-          <p className="contact-invitation__alternative">
+          <p className="contact-invitation__alternative site-text-links">
             <span>Have a question first?</span>{" "}
             <Link to={contactStartHref}>Send a general enquiry</Link> or{" "}
             <a href={`mailto:${enquiryEmail}`}>email me</a>.

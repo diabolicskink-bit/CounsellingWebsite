@@ -31,7 +31,7 @@ export default function ArticleHero({ article }: ArticleHeroProps) {
         >
           <ol>
             <li>
-              <Link to={publicRoutePaths.articles}>Articles</Link>
+              <Link className="site-text-link" to={publicRoutePaths.articles}>Articles</Link>
             </li>
             <li>
               <span className="article-hero__breadcrumb-separator" aria-hidden="true">
@@ -61,7 +61,7 @@ export default function ArticleHero({ article }: ArticleHeroProps) {
             <div>
               <dt className="site-label site-label--small">Author</dt>
               <dd>
-                <Link to={publicRoutePaths.workingWithJoel}>{article.author}</Link>
+                <Link className="site-text-link" to={publicRoutePaths.workingWithJoel}>{article.author}</Link>
               </dd>
             </div>
             <div>

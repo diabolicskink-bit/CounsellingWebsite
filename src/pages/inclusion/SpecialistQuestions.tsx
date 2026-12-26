@@ -47,7 +47,7 @@ export default function SpecialistQuestions({ heading, questions, reading, surfa
                 <span>{item.question}</span>
                 <span className="specialist-questions__marker" aria-hidden="true" />
               </summary>
-              <p className="site-reading">{item.answer}</p>
+              <p className="site-reading site-text-links">{item.answer}</p>
             </details>
           ))}
         </div>
@@ -62,7 +62,7 @@ export default function SpecialistQuestions({ heading, questions, reading, surfa
                     <span className="specialist-questions__reading-link-title">{link.title}</span>
                     <span className="specialist-questions__reading-link-description">{link.description}</span>
                   </span>
-                  <ArrowRight size={18} aria-hidden="true" />
+                  <ArrowRight className="site-arrow" size={18} aria-hidden="true" />
                 </Link>
               </li>
             ))}

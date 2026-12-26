@@ -1,0 +1,47 @@
+/**
+ * @item Button
+ * @api .site-button, .site-button--large
+ * @hooks --site-button-surface, --site-button-surface-hover, --site-button-text
+ *
+ * The filled action: cedar with chalk text, nearly square corners and a 52px height, darkening on hover. The
+ * large one is 64px, for an action that a section or page is built around.
+ *
+ * Use it on a link that goes somewhere or a `button` that does something, with an optional icon; an arrow takes
+ * `.site-arrow`. It is as wide as its label, so pages set any other width.
+ *
+ * Set the colour hooks for a different material: a light or translucent surface on a dark section, or the
+ * emergency red.
+ */
+.site-button {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  min-height: 52px;
+  padding: 10px 22px;
+  /* Invisible here, but outlines the button when a visitor's own high-contrast colours replace the surface. */
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: var(--site-button-surface, var(--cedar));
+  color: var(--site-button-text, var(--chalk));
+  cursor: pointer;
+  font-size: var(--type-compact);
+  font-weight: 700;
+  line-height: var(--leading-subheading);
+  text-align: center;
+  transition: background-color var(--site-hover-timing);
+}
+
+.site-button--large {
+  min-height: 64px;
+}
+
+.site-button:not(:disabled):hover {
+  background: var(--site-button-surface-hover, var(--cedar-dark));
+}
+
+.site-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.68;
+}

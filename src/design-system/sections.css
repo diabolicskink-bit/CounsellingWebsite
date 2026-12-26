@@ -7,8 +7,9 @@
  * dark cedar with a sage glow. Each has a quiet lower rule and 60px above and below its content, or 48px at
  * 700px and below.
  *
- * Alternate them so neighbouring sections stay distinct. The dark one gives its headings, text and focus ring
- * their light colours; a light panel inside it sets `--color-heading` and `--color-text` back to ink and body.
+ * Alternate them so neighbouring sections stay distinct. The dark one gives its headings, text, links and focus
+ * ring their light colours; a light panel inside it sets `--color-heading`, `--color-text` and
+ * `--site-link-colour` back to ink, body and dark cedar.
  *
  * Pages own content and layout. Set `--site-section-space` to 0 on a section whose inner regions carry the
  * spacing, and read it for a section with a material of its own. `--site-section-sage-surface` is the sage
@@ -51,6 +52,7 @@
   --color-heading: var(--chalk);
   --color-text: rgb(var(--mist-rgb) / 0.86);
   --site-focus-colour: var(--site-focus-colour-on-dark);
+  --site-link-colour: var(--mist);
 
   border-bottom-color: rgb(var(--chalk-rgb) / 0.12);
   background:

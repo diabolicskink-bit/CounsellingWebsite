@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { publicRoutePaths } from "../../app/routes";
 import { articleMetadata } from "../../content/articles/manifest";
@@ -85,6 +86,19 @@ function AnchorExample() {
   );
 }
 
+/** The same kind of content on a light panel and on the dark hero surface. */
+function Surfaces({ light, dark = light }: { light: ReactNode; dark?: ReactNode }) {
+  return (
+    <div className="ds-surfaces">
+      <div className="ds-surfaces__panel">{light}</div>
+      <div className="ds-surfaces__panel site-hero-surface">{dark}</div>
+    </div>
+  );
+}
+
+const forwardArrow = <ArrowRight className="site-arrow" size={18} aria-hidden="true" />;
+const backArrow = <ArrowLeft className="site-arrow site-arrow--back" size={18} aria-hidden="true" />;
+
 function SectionContent({ name }: { name: string }) {
   return (
     <Container className="ds-section__content">
@@ -100,11 +114,20 @@ export const examples: Readonly<Record<string, (item: DesignItem) => ReactNode>>
   "--site-anchor-offset": () => <AnchorExample />,
   "--site-focus-colour": () => (
     <>
-      <div className="ds-focus">
-        <div className="ds-focus__panel"><button type="button">On a light surface</button></div>
-        <div className="ds-focus__panel site-hero-surface"><button type="button">On a dark surface</button></div>
-      </div>
+      <Surfaces
+        light={<button className="site-button" type="button">On a light surface</button>}
+        dark={<button className="site-button" type="button">On a dark surface</button>}
+      />
       <p className="ds-caption">Press Tab to move onto these buttons. The dark panel is the hero surface, which switches the ring colour.</p>
+    </>
+  ),
+  ".site-arrow": () => (
+    <>
+      <Surfaces
+        light={<Link className="site-text-link ds-surfaces__link" to={publicRoutePaths.articles}>{backArrow} All articles</Link>}
+        dark={<Link className="site-text-link ds-surfaces__link" to={publicRoutePaths.workingWithJoel}>Working with Joel {forwardArrow}</Link>}
+      />
+      <p className="ds-caption">Hover over the links to see the arrows move, at the shared hover timing.</p>
     </>
   ),
   "--font-serif": scale("fontFamily", "Counselling for the life you live"),
@@ -150,6 +173,38 @@ export const examples: Readonly<Record<string, (item: DesignItem) => ReactNode>>
   ),
   ".site-hero-surface": () => (
     <div className="site-hero-surface ds-surface"><p>The dark cedar material behind every hero.</p></div>
+  ),
+  ".site-text-link": () => (
+    <Surfaces
+      light={(
+        <p className="site-text-links">
+          You can <Link to={publicRoutePaths.contact}>send an enquiry</Link> or read <Link to={publicRoutePaths.workingWithJoel}>how I work</Link>.
+        </p>
+      )}
+    />
+  ),
+  ".site-arrow-link": () => (
+    <Surfaces
+      light={<Link className="site-arrow-link" to={publicRoutePaths.inclusion}><span>Inclusive counselling</span>{forwardArrow}</Link>}
+      dark={(
+        <div className="site-arrow-links">
+          <Link className="site-arrow-link" to={publicRoutePaths.contact}><span>Get in touch</span>{forwardArrow}</Link>
+          <Link className="site-arrow-link" to={publicRoutePaths.articles}>{backArrow}<span>Articles</span></Link>
+        </div>
+      )}
+    />
+  ),
+  ".site-button": () => (
+    <Surfaces
+      light={(
+        <>
+          <button className="site-button site-button--large" type="button">Large {forwardArrow}</button>
+          <button className="site-button" type="button">Standard</button>
+          <button className="site-button" type="button" disabled>Disabled</button>
+        </>
+      )}
+      dark={<button className="site-button" type="button">Light, through the hooks {forwardArrow}</button>}
+    />
   ),
   ".site-portrait": () => (
     <div className="ds-portraits">

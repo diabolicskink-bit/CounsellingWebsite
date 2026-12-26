@@ -90,9 +90,9 @@ function InclusionChapterSection({ chapter }: { chapter: InclusionChapter }) {
 
         <div className="inclusion-hub-page__chapter-overview">
           <p className="site-reading">{chapter.overview}</p>
-          <Link className="inclusion-hub-page__chapter-link" to={chapter.href}>
+          <Link className="site-arrow-link" to={chapter.href}>
             <span>{chapter.linkLabel}</span>
-            <ArrowRight size={18} aria-hidden="true" />
+            <ArrowRight className="site-arrow" size={18} aria-hidden="true" />
           </Link>
         </div>
       </Container>

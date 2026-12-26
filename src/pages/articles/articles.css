@@ -13,25 +13,6 @@
   background: var(--article-ground);
 }
 
-/* Links
-   Markdown emits plain anchors, so article links are reached by element rather
-   than by class. Prose and citation links carry the accent colour; the return
-   link owns its own and is styled with the return strip below. */
-
-:is(.article-page__prose, .article-page__reference-list) a {
-  color: var(--article-accent);
-}
-
-:is(.article-page__prose, .article-page__reference-list, .article-page__return) a {
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--article-accent) 38%, transparent);
-  text-underline-offset: 0.2em;
-}
-
-:is(.article-page__prose, .article-page__reference-list, .article-page__return) a:hover {
-  text-decoration-color: currentColor;
-}
-
 /* Reading area */
 
 .article-page__reading-area {
@@ -270,24 +251,8 @@
   display: inline-flex;
   gap: 9px;
   align-items: center;
-  color: var(--ink);
   font-size: var(--type-small);
   font-weight: 700;
-}
-
-.article-page__return a:hover {
-  color: var(--article-accent);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .article-page__return svg {
-    transition: transform 160ms ease;
-  }
-
-  .article-page__return a:hover svg,
-  .article-page__return a:focus-visible svg {
-    transform: translateX(-3px);
-  }
 }
 
 /* Responsive */

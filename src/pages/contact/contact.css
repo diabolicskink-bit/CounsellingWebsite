@@ -1,7 +1,6 @@
 /* Contact-page composition for the live Contact route. */
 
 .contact-page {
-  --contact-page-underline: rgb(var(--cedar-rgb) / 0.34);
   /* Interior lines of the hours table, quieter than its --line frame. */
   --contact-page-rule-quiet: rgb(var(--cedar-rgb) / 0.14);
   --contact-page-card-surface: var(--chalk);
@@ -16,13 +15,6 @@
 .contact-page .contact-page__hero .site-hero__statement {
   max-width: 780px;
   margin: var(--site-hero-eyebrow-gap) 0 0;
-}
-
-/* Shared states for the underlined cedar links on this page. */
-
-.contact-page__enquiry-intro a:hover,
-.contact-page__fee-action:hover {
-  text-decoration-color: currentColor;
 }
 
 /* Enquiry */
@@ -51,14 +43,6 @@
 
 .contact-page__enquiry-intro p {
   max-width: 31ch;
-}
-
-.contact-page__enquiry-intro a {
-  color: var(--cedar-dark);
-  font-weight: 700;
-  text-decoration: underline;
-  text-decoration-color: var(--contact-page-underline);
-  text-underline-offset: 4px;
 }
 
 /* Direct contact details */
@@ -95,19 +79,14 @@
   padding-top: 7px;
 }
 
-.contact-page__enquiry-intro .contact-page__direct-contact-link {
+.contact-page__direct-contact-link {
   justify-self: start;
   min-width: 0;
   max-width: 100%;
   overflow-wrap: anywhere;
-  color: var(--cedar-dark);
   font-size: var(--type-compact);
   font-weight: 700;
   line-height: var(--leading-snug);
-  text-decoration-color: var(--contact-page-underline);
-  transition:
-    color 160ms ease,
-    text-decoration-color 160ms ease;
 }
 
 .contact-page__direct-contact-hours {
@@ -237,8 +216,8 @@
   background: var(--chalk);
   color: var(--ink);
   transition:
-    border-color 160ms ease,
-    box-shadow 160ms ease;
+    border-color var(--site-hover-timing),
+    box-shadow var(--site-hover-timing);
 }
 
 .contact-page__form-field textarea {
@@ -291,24 +270,15 @@
   padding-top: 4px;
 }
 
-.contact-page__form-actions .button {
-  min-width: min(100%, 260px);
-}
-
 .contact-page__form-error {
+  --site-link-colour: currentColor;
+
   padding: 18px 20px;
   border-left: 3px solid var(--error-rule);
   background: var(--error-surface);
   color: var(--error-ink);
   font-size: var(--type-small);
   line-height: var(--leading-body);
-}
-
-.contact-page__form-error a {
-  color: inherit;
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 .contact-page__crisis-note {
@@ -320,12 +290,8 @@
   line-height: var(--leading-body);
 }
 
-.contact-page__crisis-note a {
-  color: var(--cedar);
+:is(.contact-page__form-error, .contact-page__crisis-note) a {
   font-weight: 700;
-  text-decoration: underline;
-  text-decoration-color: var(--contact-page-underline);
-  text-underline-offset: 3px;
 }
 
 /* Confirmation, shown in place of the form after a successful enquiry */
@@ -450,13 +416,9 @@
 
 .contact-page__fee-action {
   width: fit-content;
-  color: var(--cedar-dark);
   font-size: var(--type-subheading-large);
   font-weight: 700;
   line-height: var(--leading-subheading);
-  text-decoration: underline;
-  text-decoration-color: var(--contact-page-underline);
-  text-underline-offset: 4px;
 }
 
 /* Utilities */
@@ -611,10 +573,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .contact-page__enquiry-intro .contact-page__direct-contact-link {
-    transition: none;
-  }
-
   .contact-page__form-fields--conditional {
     animation: none;
   }
