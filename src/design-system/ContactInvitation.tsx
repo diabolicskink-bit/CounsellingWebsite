@@ -1,7 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { visitEventTypes } from "../shared/visits/events";
-import { enquiryEmail } from "../shared/enquiry/contact";
 import { publicRoutePaths } from "../app/routes";
 import { recordVisitEvent } from "../tracking/visits/visitEvents";
 import Container from "./Container";
@@ -15,57 +14,58 @@ function recordConsultCtaClick() {
 /**
  * @item Contact invitation
  * @api <ContactInvitation />
- * @owns .contact-invitation, --contact-invitation-heading-size, --contact-invitation-fee-size
+ * @owns .contact-invitation, --contact-invitation-cut
  *
- * The closing invitation at the end of a public content page: a low-commitment consult explanation, online
- * session fees, a note about relationship counselling for more than two people, and consult, general-enquiry
- * and email actions. The consult action records a `consult_cta_clicked` event.
+ * The closing invitation at the end of a public content page: the case for a free 15-minute consult beside a card
+ * of fees. The card opens with the free consult, gives a contact link for more than two people, and ends with the
+ * consult action, which records a `consult_cta_clicked` event.
  *
  * No props: its copy, destinations, fees, surface, layout and interaction are fixed. Pages choose only where it
  * goes: at most once, as the final section, and not on Contact or development routes.
+ *
+ * The layout follows its own width and the visitor's text size rather than the screen.
  */
 export default function ContactInvitation() {
   return (
     <section className="contact-invitation" aria-labelledby="contact-invitation-heading">
-      <Container className="contact-invitation__inner">
-        <div className="contact-invitation__primary">
+      <Container className="contact-invitation__layout">
+        <div className="contact-invitation__introduction">
           <h2 className="contact-invitation__heading" id="contact-invitation-heading">
-            <span>Let’s start with</span>{" "}
-            <em>a conversation.</em>
+            Want to talk first?
           </h2>
-
-          <p className="contact-invitation__copy site-reading">
-            I offer a free 15-minute consult so you can speak with me before
-            deciding whether to book. We can talk briefly about what brings you
-            here, and you can ask questions about how I work.
+          <p className="site-reading">
+            It can be hard to choose a counsellor from a website. I offer a free 15-minute consult so you can ask me
+            questions, find out how I work and get a sense of whether I’m someone you’d feel comfortable talking to.
+          </p>
+          <p className="site-reading">
+            You don’t need to know exactly what to say. A rough idea of what’s been going on is plenty, and there’s
+            no pressure to book a session afterwards.
           </p>
         </div>
 
-        <div className="contact-invitation__details">
-          <h3 className="contact-invitation__fees-heading site-label site-label--large" id="contact-invitation-fees-heading">
-            Online session fees
-          </h3>
-
-          <dl className="contact-invitation__fees" aria-labelledby="contact-invitation-fees-heading" data-visit-section="session_fees">
+        <div className="contact-invitation__card">
+          <dl className="contact-invitation__fees" data-visit-section="session_fees">
             <div>
-              <dt>Individual counselling</dt>
+              <dt>15-minute consult</dt>
+              <dd>Free</dd>
+            </div>
+            <div>
+              <dt>Individual session</dt>
               <dd>$120</dd>
             </div>
             <div>
-              <dt>Couples counselling</dt>
+              <dt>Couples session</dt>
               <dd>$150</dd>
             </div>
+            <div>
+              <dt>More than two people</dt>
+              <dd className="contact-invitation__fee-enquiry">
+                <Link className="site-text-link" to={contactStartHref}>Ask about fees</Link>
+              </dd>
+            </div>
           </dl>
-
-          <p className="contact-invitation__fees-note site-text-links">
-            For relationship counselling involving more than two people,
-            please <Link to={contactStartHref}>send an enquiry</Link>.
-          </p>
-        </div>
-
-        <div className="contact-invitation__actions">
           <Link
-            className="site-button site-button--large contact-invitation__action"
+            className="site-button site-button--large"
             data-visit-section="consult_button"
             to={contactStartHref}
             onClick={recordConsultCtaClick}
@@ -73,12 +73,6 @@ export default function ContactInvitation() {
             <span>Request a free consult</span>
             <ArrowRight aria-hidden="true" className="site-arrow" size={18} />
           </Link>
-
-          <p className="contact-invitation__alternative site-text-links">
-            <span>Have a question first?</span>{" "}
-            <Link to={contactStartHref}>Send a general enquiry</Link> or{" "}
-            <a href={`mailto:${enquiryEmail}`}>email me</a>.
-          </p>
         </div>
       </Container>
     </section>
