@@ -1,9 +1,9 @@
 import { ArrowLeft } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
-import Container from "../../components/Container";
+import Container from "../../design-system/Container";
 import ArticleMarkdown from "./ArticleMarkdown";
 import ArticleReferences from "./ArticleReferences";
-import ArticleHero from "./ArticleHero";
+import ArticleHero from "../../design-system/ArticleHero";
 import { getArticleBySlug, type Article } from "../../content/articles/articles";
 import { getArticleDocumentMetadata } from "../../content/articles/manifest";
 import { publicRoutePaths } from "../../app/routes";
@@ -21,10 +21,10 @@ function PublishedArticlePage({ article }: { article: Article }) {
         <ArticleHero article={article} />
 
         <div className="article-page__reading-area">
-          <Container className="article-page__reading-inner">
+          <Container className="article-page__reading-inner site-text-links">
             {article.sourceNote ? (
               <aside className="article-page__source-note" aria-labelledby="article-source-note-title">
-                <h2 id="article-source-note-title">Publication note</h2>
+                <h2 className="site-label site-label--small" id="article-source-note-title">Publication note</h2>
                 <p>{article.sourceNote}</p>
               </aside>
             ) : null}
@@ -37,8 +37,8 @@ function PublishedArticlePage({ article }: { article: Article }) {
 
       <div className="article-page__return">
         <Container>
-          <Link to={publicRoutePaths.articles}>
-            <ArrowLeft size={18} aria-hidden="true" /> All articles
+          <Link className="site-text-link" to={publicRoutePaths.articles}>
+            <ArrowLeft className="site-arrow site-arrow--back" size={18} aria-hidden="true" /> All articles
           </Link>
         </Container>
       </div>

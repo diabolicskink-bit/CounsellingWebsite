@@ -1,0 +1,18 @@
+/* <Container /> styles. Its contract is documented in Container.tsx. */
+
+/* Section backgrounds can align with the same edges as their child Container. */
+:root {
+  --container-gutter: 20px;
+  --container-width: min(100% - 2 * var(--container-gutter), 1180px);
+}
+
+@media (max-width: 700px) {
+  :root {
+    --container-gutter: 14px;
+  }
+}
+
+.container {
+  width: var(--container-width);
+  margin-inline: auto;
+}

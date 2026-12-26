@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
-import Container from "../../components/Container";
-import ContactInvitation from "../../components/ContactInvitation";
+import Container from "../../design-system/Container";
+import ContactInvitation from "../../design-system/ContactInvitation";
 import { getRouteMetadata } from "../../app/routeMetadata";
 import { publicRoutePaths } from "../../app/routes";
 import useDocumentMetadata from "../../app/useDocumentMetadata";
@@ -214,7 +214,7 @@ export default function KinkBdsmCounselling() {
           <SpecialistPortrait image={introduction.portrait} tilt="left" />
 
           <div className="kink-page__introduction-copy">
-            <h2 className="specialist-title kink-page__introduction-title" id="kink-introduction-heading">
+            <h2 className="site-section-title kink-page__introduction-title" id="kink-introduction-heading">
               {introduction.heading}
             </h2>
             <p className="specialist-standfirst">{introduction.standfirst}</p>
@@ -225,9 +225,9 @@ export default function KinkBdsmCounselling() {
         </Container>
       </section>
 
-      <section className="specialist-section-sage" aria-labelledby="kink-regular-heading">
+      <section className="site-section-sage" aria-labelledby="kink-regular-heading">
         <Container className="kink-page__regular-layout">
-          <h2 className="specialist-title kink-page__regular-title" id="kink-regular-heading">
+          <h2 className="site-section-title kink-page__regular-title" id="kink-regular-heading">
             {regular.heading}
           </h2>
           <p className="specialist-standfirst kink-page__regular-lead">{regular.lead}</p>
@@ -235,7 +235,7 @@ export default function KinkBdsmCounselling() {
 
           {/* Illustrates the paragraph beside it: the real words struck out, the euphemisms written in. */}
           <figure className="kink-page__example" aria-hidden="true">
-            <figcaption className="kink-page__example-label">{regular.example.label}</figcaption>
+            <figcaption className="kink-page__example-label site-label">{regular.example.label}</figcaption>
             <p className="kink-page__example-sentence">
               {regular.example.runs.map((run) =>
                 run.editedTo ? (
@@ -257,7 +257,7 @@ export default function KinkBdsmCounselling() {
 
       <section className="site-section-warm" aria-labelledby="kink-bring-heading">
         <Container>
-          <h2 className="specialist-title kink-page__bring-title" id="kink-bring-heading">
+          <h2 className="site-section-title kink-page__bring-title" id="kink-bring-heading">
             {bring.heading}
           </h2>
 

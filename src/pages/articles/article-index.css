@@ -1,19 +1,19 @@
 /* Article index composition: the hero opening and the reading-card grid. */
 
 .article-index {
-  background: var(--paper);
   overflow-wrap: anywhere;
 }
 
 /* Hero */
 
-/* Outranks the shared .site-hero statement rule, which owns the default measure and scale. */
+/* A short statement, between the display and large display sizes. */
+.site-hero.article-index__hero {
+  --site-hero-statement-size: clamp(3.7rem, 5.5vw, 5.1rem);
+}
+
 .article-index .article-index__hero .site-hero__statement {
   max-width: 15ch;
   margin: var(--site-hero-eyebrow-gap) 0 0;
-  font-size: clamp(3.7rem, 5.5vw, 5.1rem);
-  letter-spacing: -0.045em;
-  line-height: 0.93;
 }
 
 /* Card grid */
@@ -48,21 +48,11 @@
   border-radius: 18px;
   background: var(--chalk);
   box-shadow: 0 5px 24px rgb(var(--ink-rgb) / 0.045);
+  transition: box-shadow var(--site-hover-timing);
 }
 
 .article-index__article-link:hover {
   box-shadow: 0 8px 28px rgb(var(--ink-rgb) / 0.09);
-}
-
-.article-index__article-link:focus-visible {
-  outline: 3px solid var(--cedar);
-  outline-offset: 5px;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .article-index__article-link {
-    transition: box-shadow 180ms ease;
-  }
 }
 
 /* Card contents */
@@ -76,7 +66,7 @@
   width: 100%;
   color: var(--muted);
   font-size: var(--type-caption);
-  line-height: 1.5;
+  line-height: var(--leading-body);
 }
 
 .article-index__topic {
@@ -85,9 +75,8 @@
 }
 
 .article-index .article-index__entry h2 {
-  font-size: clamp(1.75rem, 2.5vw, 2.1rem);
-  letter-spacing: -0.02em;
-  line-height: 1.18;
+  font-size: var(--type-title);
+  line-height: var(--leading-title);
   text-wrap: pretty;
 }
 
@@ -104,7 +93,7 @@
 
 .article-index__author {
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: var(--type-caption);
 }
 
 .article-index__read {
@@ -129,7 +118,6 @@
 .article-index__article-link:hover .article-index__read,
 .article-index__article-link:focus-visible .article-index__read {
   text-decoration: underline;
-  text-underline-offset: 4px;
 }
 
 /* Outranks .site-page p, which sets the shared body colour. */
@@ -141,9 +129,12 @@
 /* Responsive */
 
 @media (max-width: 700px) {
+  .site-hero.article-index__hero {
+    --site-hero-statement-size: clamp(3rem, 14vw, 3.65rem);
+  }
+
   .article-index .article-index__hero .site-hero__statement {
     max-width: 100%;
-    font-size: clamp(3rem, 14vw, 3.65rem);
   }
 
   .article-index__list {

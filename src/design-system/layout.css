@@ -1,0 +1,12 @@
+/**
+ * @item Anchor offset
+ * @api --site-anchor-offset
+ *
+ * The space an in-page scroll target keeps clear of the sticky header, for `scroll-margin-top`. It follows the
+ * header height, so it is 96px above 700px and 90px at or below.
+ *
+ * Header clearance only: not a general spacing value, and not a fixed number of pixels.
+ */
+:root {
+  --site-anchor-offset: calc(var(--site-header-height) + 24px);
+}

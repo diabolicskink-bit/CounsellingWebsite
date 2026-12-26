@@ -1,7 +1,3 @@
-.enm-page {
-  background: var(--section-warm);
-}
-
 /* Who's coming to therapy: choose one, as a couple or more, and see what that looks like. */
 
 .enm-page__arrangements-header {
@@ -45,6 +41,9 @@
   border: 1px solid var(--line);
   background: rgb(var(--chalk-rgb) / 0.4);
   cursor: pointer;
+  transition:
+    background-color var(--site-hover-timing),
+    border-color var(--site-hover-timing);
 }
 
 /* The real radio covers its option, so the whole card is the hit area while staying invisible. */
@@ -65,6 +64,12 @@
   overflow: visible;
 }
 
+.enm-page__constellation :is(line, circle) {
+  transition:
+    fill var(--site-hover-timing),
+    stroke var(--site-hover-timing);
+}
+
 .enm-page__constellation line {
   stroke: rgb(var(--cedar-rgb) / 0.45);
   stroke-width: 1.5;
@@ -81,9 +86,9 @@
   align-self: end;
   color: var(--ink);
   font-family: var(--font-serif);
-  font-size: clamp(1.2rem, 1.6vw, 1.42rem);
+  font-size: var(--type-subheading-large);
   font-weight: 500;
-  line-height: 1.2;
+  line-height: var(--leading-subheading);
 }
 
 .enm-page__option-caption {
@@ -92,7 +97,7 @@
   margin-top: 2px;
   color: var(--muted);
   font-size: var(--type-small);
-  line-height: 1.4;
+  line-height: var(--leading-snug);
 }
 
 .enm-page__option:hover {
@@ -129,9 +134,10 @@
   stroke: var(--cedar);
 }
 
+/* The radio is a transparent overlay, so the option card shows its focus. */
 .enm-page__option:has(:focus-visible) {
-  outline: 3px solid rgb(var(--cedar-rgb) / 0.4);
-  outline-offset: 3px;
+  outline: 3px solid var(--site-focus-colour);
+  outline-offset: var(--site-focus-offset);
 }
 
 .enm-page__arrangement {
@@ -165,9 +171,8 @@
 }
 
 .enm-page__arrangement-lead h3 {
-  font-size: clamp(1.7rem, 2.5vw, 2.2rem);
-  letter-spacing: -0.03em;
-  line-height: 1.05;
+  font-size: var(--type-title);
+  line-height: var(--leading-title);
 }
 
 .enm-page__arrangement-lead .site-reading {
@@ -181,25 +186,8 @@
   border-top: 1px solid var(--line);
   color: var(--cedar-dark);
   font-size: var(--type-body);
-  font-weight: 650;
-  line-height: 1.5;
-}
-
-.enm-page__arrangement-sessions a {
-  text-decoration: underline;
-  text-decoration-color: rgb(var(--cedar-dark-rgb) / 0.48);
-  text-underline-offset: 0.2em;
-}
-
-.enm-page__arrangement-sessions a:hover {
-  color: var(--cedar);
-  text-decoration-color: currentColor;
-}
-
-.enm-page__arrangement-sessions a:focus-visible {
-  border-radius: 2px;
-  outline: 3px solid rgb(var(--cedar-rgb) / 0.4);
-  outline-offset: 3px;
+  font-weight: 700;
+  line-height: var(--leading-body);
 }
 
 .enm-page__arrangement-situations {
@@ -224,15 +212,15 @@
   margin: 0;
   color: var(--color-heading);
   font-family: var(--font-serif);
-  font-size: clamp(1.12rem, 1.3vw, 1.2rem);
+  font-size: var(--type-subheading);
   font-weight: 500;
-  line-height: 1.22;
+  line-height: var(--leading-subheading);
 }
 
 .enm-page .enm-page__arrangement-situations p {
   color: var(--body);
-  font-size: 0.97rem;
-  line-height: 1.55;
+  font-size: var(--type-compact);
+  line-height: var(--leading-body);
   text-wrap: pretty;
 }
 
@@ -334,7 +322,7 @@
   }
 
   .enm-page__option-label {
-    font-size: 1.02rem;
+    font-size: var(--type-body);
   }
 
   .enm-page__option-caption {
@@ -359,19 +347,5 @@
   .enm-page__stance-copy {
     grid-column: 1;
     grid-row: auto;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .enm-page__option {
-    transition:
-      background-color 160ms ease,
-      border-color 160ms ease;
-  }
-
-  .enm-page__constellation :is(line, circle) {
-    transition:
-      fill 180ms ease,
-      stroke 180ms ease;
   }
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import Container from "../../components/Container";
+import Container from "../../design-system/Container";
 import { businessHours, enquiryEmail, enquiryPhone } from "../../shared/enquiry/contact";
 import { getRouteMetadata } from "../../app/routeMetadata";
 import { publicRoutePaths } from "../../app/routes";
@@ -102,7 +102,7 @@ export default function Contact({ initialRenderAt }: ContactPageProps) {
               <div className="contact-page__direct-contact-option">
                 <span className="contact-page__direct-contact-label">Email</span>
                 <a
-                  className="contact-page__direct-contact-link"
+                  className="site-text-link contact-page__direct-contact-link"
                   href={`mailto:${enquiryEmail}`}
                 >
                   {enquiryEmail}
@@ -111,7 +111,7 @@ export default function Contact({ initialRenderAt }: ContactPageProps) {
               <div className="contact-page__direct-contact-option">
                 <span className="contact-page__direct-contact-label">Phone</span>
                 <a
-                  className="contact-page__direct-contact-link"
+                  className="site-text-link contact-page__direct-contact-link"
                   href={enquiryPhone.href}
                   onClick={() => {
                     trackPhoneLinkClicked();
@@ -146,30 +146,30 @@ export default function Contact({ initialRenderAt }: ContactPageProps) {
           </h2>
           <dl className="contact-page__fee-list" data-visit-section="session_fees">
             <div>
-              <dt>Initial consult</dt>
+              <dt className="site-label">Initial consult</dt>
               <dd>
                 <strong>Free</strong>
                 <span>15 minutes</span>
               </dd>
             </div>
             <div>
-              <dt>Individual</dt>
+              <dt className="site-label">Individual</dt>
               <dd>
                 <strong>$120</strong>
                 <span>50 minutes</span>
               </dd>
             </div>
             <div>
-              <dt>Couples</dt>
+              <dt className="site-label">Couples</dt>
               <dd>
                 <strong>$150</strong>
                 <span>50 minutes</span>
               </dd>
             </div>
             <div>
-              <dt>More than two?</dt>
+              <dt className="site-label">More than two?</dt>
               <dd>
-                <a className="contact-page__fee-action" href="#contact-start">
+                <a className="site-text-link contact-page__fee-action" href="#contact-start">
                   Get in touch
                 </a>
               </dd>

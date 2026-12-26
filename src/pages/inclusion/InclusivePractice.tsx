@@ -1,6 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import Container from "../../components/Container";
+import Container from "../../design-system/Container";
 import { getRouteMetadata } from "../../app/routeMetadata";
 import { publicRoutePaths } from "../../app/routes";
 import useDocumentMetadata from "../../app/useDocumentMetadata";
@@ -85,14 +85,14 @@ function InclusionChapterSection({ chapter }: { chapter: InclusionChapter }) {
     <section className="inclusion-hub-page__chapter site-section-warm" aria-labelledby={headingId}>
       <Container className="inclusion-hub-page__chapter-layout">
         <header className="inclusion-hub-page__chapter-heading">
-          <h2 id={headingId}>{chapter.heading}</h2>
+          <h2 className="site-section-title" id={headingId}>{chapter.heading}</h2>
         </header>
 
         <div className="inclusion-hub-page__chapter-overview">
           <p className="site-reading">{chapter.overview}</p>
-          <Link className="inclusion-hub-page__chapter-link" to={chapter.href}>
+          <Link className="site-arrow-link" to={chapter.href}>
             <span>{chapter.linkLabel}</span>
-            <ArrowRight size={18} aria-hidden="true" />
+            <ArrowRight className="site-arrow" size={18} aria-hidden="true" />
           </Link>
         </div>
       </Container>

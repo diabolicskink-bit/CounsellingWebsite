@@ -4,6 +4,20 @@ body:has(.dashboard-shell) {
   background: #f5f6fa;
 }
 
+/* The dashboard keeps its own text rhythm, apart from the public type scale that sets the element defaults. */
+.dashboard-shell,
+.dashboard-privacy {
+  --type-body: 1.03rem;
+  --type-card-title: 1.45rem;
+  --leading-heading: 1.1;
+  --leading-title: 1.18;
+  --leading-body: 1.52;
+  --tracking-display: 0;
+  --tracking-title: 0;
+
+  line-height: var(--leading-body);
+}
+
 .dashboard-shell {
   --report-ink: #1b233d;
   --report-muted: #626c82;

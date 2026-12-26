@@ -13,9 +13,16 @@ function recordConsultCtaClick() {
 }
 
 /**
- * Canonical closing invitation for public pages that lead naturally into the
- * contact journey. Consumers own placement only; the component owns its copy,
- * destinations, accessible heading relationship, and responsive presentation.
+ * @item Contact invitation
+ * @api <ContactInvitation />
+ * @owns .contact-invitation, --contact-invitation-heading-size, --contact-invitation-fee-size
+ *
+ * The closing invitation at the end of a public content page: a low-commitment consult explanation, online
+ * session fees, a note about relationship counselling for more than two people, and consult, general-enquiry
+ * and email actions. The consult action records a `consult_cta_clicked` event.
+ *
+ * No props: its copy, destinations, fees, surface, layout and interaction are fixed. Pages choose only where it
+ * goes: at most once, as the final section, and not on Contact or development routes.
  */
 export default function ContactInvitation() {
   return (
@@ -35,7 +42,7 @@ export default function ContactInvitation() {
         </div>
 
         <div className="contact-invitation__details">
-          <h3 className="contact-invitation__fees-heading" id="contact-invitation-fees-heading">
+          <h3 className="contact-invitation__fees-heading site-label site-label--large" id="contact-invitation-fees-heading">
             Online session fees
           </h3>
 
@@ -50,7 +57,7 @@ export default function ContactInvitation() {
             </div>
           </dl>
 
-          <p className="contact-invitation__fees-note">
+          <p className="contact-invitation__fees-note site-text-links">
             For relationship counselling involving more than two people,
             please <Link to={contactStartHref}>send an enquiry</Link>.
           </p>
@@ -58,16 +65,16 @@ export default function ContactInvitation() {
 
         <div className="contact-invitation__actions">
           <Link
-            className="contact-invitation__action"
+            className="site-button site-button--large contact-invitation__action"
             data-visit-section="consult_button"
             to={contactStartHref}
             onClick={recordConsultCtaClick}
           >
             <span>Request a free consult</span>
-            <ArrowRight aria-hidden="true" className="contact-invitation__action-icon" size={18} />
+            <ArrowRight aria-hidden="true" className="site-arrow" size={18} />
           </Link>
 
-          <p className="contact-invitation__alternative">
+          <p className="contact-invitation__alternative site-text-links">
             <span>Have a question first?</span>{" "}
             <Link to={contactStartHref}>Send a general enquiry</Link> or{" "}
             <a href={`mailto:${enquiryEmail}`}>email me</a>.

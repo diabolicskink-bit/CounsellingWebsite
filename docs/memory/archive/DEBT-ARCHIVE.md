@@ -2,6 +2,24 @@
 
 This file preserves resolved and superseded `DEBT-*` items moved out of the [active project debt tracker](../DEBT.md). Stable IDs remain searchable, but archived items are supporting history rather than active requirements.
 
+### DEBT-37 - Design system needs source-backed reconciliation
+
+Closed on 2026-12-24 when the design system was rebuilt. `src/design-system/` is now the whole system: each item is documented in an `@item` comment beside its implementation, and `npm run check:design` (also run by `test:node`) fails when an item is undocumented, unused, missing from its files, or when the folder holds CSS no item lists. The Markdown catalogues, legacy register and their reconciliation process were removed, so there is no longer a separate record to keep in step with source.
+
+Between August and December 2026 this item promoted the palette, focus ring, reading and section-title type, editorial sections, hero frame and surface, framed portrait, `<Container />`, `<ArticleHero />` and `<ContactInvitation />`. Further promotion happens as ordinary page work under [Design](../../guidance/DESIGN.md#using-and-changing-it).
+
+### DEBT-21 - Shared production typography needs raw-size and fluid-rule audit
+
+Closed on 2026-12-24 with the design-system rebuild (`DEBT-37`). The shared reading and section-title roles were promoted into the design system; the type tokens and remaining shared sizes in `src/styles.css` are now documented as application defaults rather than unreconciled design-system debt. A new shared type role is added when a page task finds a recurring need.
+
+### DEBT-20 - Page-specific typography overrides need role audit
+
+Closed on 2026-12-24 with the design-system rebuild (`DEBT-37`). All public content routes use `.site-reading` for substantive prose and the Inclusion routes share `.site-section-title`; Crisis Support uses the shared heading defaults. Remaining page type rules are page-owned composition, and moving any of them to a shared role is ordinary page work rather than a tracked audit.
+
+### DEBT-13 - Legacy CSS layers need focused cleanup
+
+Closed on 2026-12-24 with the design-system rebuild (`DEBT-37`). Successive source-first sweeps from June to September 2026 removed the dormant card, topic, panel, strip, section, stack, copy-wrapper and hero selector families, the unused `SplitSection` and `SectionHeading` components and orphaned tokens. What remains in `src/styles.css` is live application default styling. Cleanup sweeps select further work from source.
+
 ### DEBT-43 - API handler tests repeat response fixtures
 
 Resolved on 2026-09-16 during the test ownership review. Enquiry, analytics, exclusion, visit, event, engagement and retention handler tests now use `tests/node/support/http-response.mjs` for the shared response recorder. Endpoint payloads, dependencies and assertions stay with their owning suites; the fixture supports JSON, HTML and empty responses without a general handler-testing framework.

@@ -1,8 +1,8 @@
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import BroadTabPanel from "./BroadTabPanel";
-import ContactInvitation from "../../components/ContactInvitation";
-import Container from "../../components/Container";
+import ContactInvitation from "../../design-system/ContactInvitation";
+import Container from "../../design-system/Container";
 import { getRouteMetadata } from "../../app/routeMetadata";
 import { publicRoutePaths } from "../../app/routes";
 import useDocumentMetadata from "../../app/useDocumentMetadata";
@@ -209,9 +209,9 @@ function WorkingHeroSection({ hero }: { hero: WorkingHeroContent }) {
             {hero.title.after}
           </p>
 
-          <Link className="working-with-joel-page__hero-action" to={hero.contactLink.href} data-visit-section="joel_opening">
+          <Link className="site-arrow-link working-with-joel-page__hero-action" to={hero.contactLink.href} data-visit-section="joel_opening">
             <span>{hero.contactLink.label}</span>
-            <ArrowRight aria-hidden="true" size={18} />
+            <ArrowRight aria-hidden="true" className="site-arrow" size={18} />
           </Link>
 
           <CredentialsList items={hero.credentials} ariaLabel={hero.credentialsAriaLabel} />
@@ -240,13 +240,13 @@ function IntroductionSection({
 }) {
   return (
     <section
-      className="working-with-joel-page__intro site-section-warm"
+      className="site-section-warm"
       aria-labelledby="working-with-joel-intro-title"
     >
       <Container className="working-with-joel-page__intro-layout">
         <div className="working-with-joel-page__intro-copy">
           <article className="working-with-joel-page__intro-panel">
-            <h2 id="working-with-joel-intro-title" data-visit-section="joel_intro">{introduction.title}</h2>
+            <h2 className="site-section-title" id="working-with-joel-intro-title" data-visit-section="joel_intro">{introduction.title}</h2>
             {introduction.paragraphs.map((paragraph, index) => (
               <p
                 className={index === 0 ? "site-reading site-reading--lead" : "site-reading"}
@@ -269,13 +269,13 @@ function IntroductionSection({
 function PortraitNote({ portrait }: { portrait: WorkingHeroPortrait }) {
   return (
     <figure
-      className="working-with-joel-page__intro-note"
+      className="working-with-joel-page__intro-note site-portrait"
       aria-label={portrait.ariaLabel}
     >
-      <div className="working-with-joel-page__portrait-frame">
+      <div className="working-with-joel-page__portrait-frame site-portrait__frame">
         <img src={portrait.imageSrc} alt={portrait.alt} loading="lazy" decoding="async" />
       </div>
-      <figcaption className="working-with-joel-page__intro-note-details">
+      <figcaption className="working-with-joel-page__intro-note-details site-portrait__footer">
         <strong>{portrait.name}</strong>
         <span>{portrait.qualification}</span>
       </figcaption>
@@ -294,10 +294,10 @@ function ApproachSection({ approach }: { approach: ApproachContent }) {
   }));
 
   return (
-    <section className="working-with-joel-page__approach" aria-labelledby="working-approach-title">
+    <section className="site-section-paper" aria-labelledby="working-approach-title">
       <Container className="working-approach">
         <div className="working-approach__intro">
-          <h2 className="working-with-joel-page__section-title" id="working-approach-title" data-visit-section="joel_approach">
+          <h2 className="working-with-joel-page__section-title site-section-title" id="working-approach-title" data-visit-section="joel_approach">
             {approach.title}
           </h2>
           <div className="working-approach__overview">
@@ -319,10 +319,10 @@ function FocusSection({ focus }: { focus: FocusContent }) {
   const focusItems = [...focus.items, focus.closingItem];
 
   return (
-    <section className="working-topics" aria-labelledby="issues-i-work-with">
-      <Container>
+    <section className="site-section-dark" aria-labelledby="issues-i-work-with">
+      <Container className="working-topics__layout">
         <div className="working-topics__header">
-          <h2 className="working-with-joel-page__section-title" id="issues-i-work-with" data-visit-section="joel_topics" tabIndex={-1}>
+          <h2 className="working-with-joel-page__section-title site-section-title" id="issues-i-work-with" data-visit-section="joel_topics" tabIndex={-1}>
             {focus.title}
           </h2>
         </div>

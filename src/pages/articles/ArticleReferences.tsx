@@ -17,7 +17,7 @@ export default function ArticleReferences({ references }: ArticleReferencesProps
     >
       <header className="article-page__references-heading">
         <h2 id="article-references-title">References</h2>
-        <p className="article-page__reference-count">
+        <p className="article-page__reference-count site-label site-label--small">
           {references.length} {references.length === 1 ? "source" : "sources"}
         </p>
       </header>
