@@ -1,161 +1,160 @@
 ---
 name: code-quality-pass
-description: Review and improve a specified implementation or change set as a very senior programmer, making it well designed and well written while identifying and correcting defects. Use for code reviews, quality passes, and requests to improve or refactor named code, components, pages, styles, scripts, tests, configuration, or diffs. Implement justified improvements unless the user requests findings only. Repository-wide cleanup sweeps use their separate skill.
+description: Review and improve a named implementation or diff. Use for code reviews, quality passes and requests to simplify or refactor specific code. Rethink the architecture, remove accumulated complexity and refine working code line by line. Implement and verify improvements by default. Respect findings-only requests. Repository-wide cleanup uses the separate cleanup-sweep skill.
 ---
 
 # Code Quality Pass
 
-Review the implementation as a very senior programmer taking responsibility for
-its quality. Assess whether it is written in the best way for its actual purpose
-and context, and implement the improvements that judgment supports. Examine both
-the overall engineering choices and the craftsmanship of individual lines.
+**How would you write this today, knowing what the application actually needs?**
 
-Making code better written is a central outcome of the pass. Actively improve
-working code where a better implementation is justified. A functional defect,
-failing test, or anticipated future bug is not a prerequisite for improving its
-design, organisation, simplicity, or expression. Identify and correct defects
-alongside that work, and verify the resulting behaviour.
+Review the selected code as the senior programmer responsible for maintaining
+it over time. Improve how the parts work together and how well each line
+expresses its purpose. Give working code the full review even when all tests
+pass and you find no defects. Fix any defects you discover and continue with
+the design and writing.
 
-## Establish purpose and scope
+## Understand the work and its boundaries
 
-Read the governing repository guidance and enough of the current implementation
-to understand its responsibilities, real consumers, intended behaviour, and
-maintenance needs. Inspect relevant callers, dependencies, styles, tests, and
-configuration. Source and executable contracts establish implementation facts;
-plans and historical notes provide supporting context.
+Read `AGENTS.md` and the relevant guidance. Trace inputs, decisions and results
+through the implementation and its callers. Identify the behaviour, side
+effects and constraints that must survive a rewrite. Use the source, tests
+and configuration to distinguish actual requirements from incidental choices.
 
-Treat the user's named surface or change set as the selection boundary. A page
-or feature can span several files; a named file may need adjacent changes to
-complete its improvement. For a diff, assess both the changes and the resulting
-implementation. Preserve unrelated working-tree changes and keep feature work
-and repository-wide cleanup outside the review.
+- Review the named implementation or change set. Follow dependencies as far as
+  needed to understand it. Edit adjacent code when it shares the responsibility
+  under review or needs to change to integrate or verify the improvement.
+  Report important unrelated opportunities separately. Preserve unrelated work.
+- For a diff, compare the previous and resulting implementations. Look for lost
+  behaviour, incomplete migrations, callers still following old conventions and
+  parallel paths left behind. Distinguish introduced regressions from existing
+  problems.
+- Implement improvements by default. For review-only requests, apply the same
+  judgement without editing. Respect narrower instructions throughout.
 
-Implement justified improvements unless the user requests review-only findings.
-In review-only mode, assess the same engineering and craftsmanship questions and
-report recommended improvements and defects without editing. Follow repository
-rules for verification, project memory, and Git actions.
+## Form an independent view of the design
 
-Calibrate decisions to the real product and operator. In this repository, use
-`AGENTS.md` and the relevant project guidance for the public counselling site,
-owner-only analytics, shared infrastructure, and their different risk and
-verification boundaries. The small operating model favours direct, maintainable
-solutions. Data correctness, enquiry delivery, authentication, and privacy still
-warrant careful treatment wherever the selected implementation engages them.
+Set aside the existing file and component boundaries for a moment. Work out
+the simplest clear way to fulfil the same responsibilities. Which concepts
+does the problem need? Where should each decision live? What would the caller
+have to know? Consider whether a different data structure, algorithm or
+framework feature would make whole stages of the implementation unnecessary.
 
-## Judge the engineering choices
+Compare that design with the existing one. Trace a realistic next change through
+both. Where would you start reading? Which decisions would you need to
+reconstruct? What would you have to remember to keep in sync? Let the answers
+guide the scale of the edit, from rewriting a single expression to reorganising
+the entire implementation in scope.
 
-Form a view of the implementation as a whole before settling on local changes.
-Ask how well its design expresses the problem it solves:
+## Challenge what needs to exist
 
-- **Responsibilities and boundaries:** Are modules, components, functions, and
-  styles cohesive? Does each responsibility live with the code that naturally
-  owns it? Is related logic easy to understand together?
-- **Representation and contracts:** Do the data structures, types, parameters,
-  return values, and interfaces express the domain and its constraints clearly?
-  Do callers have a straightforward contract to work with?
-- **Control and data flow:** Are decisions, transformations, state, mutation,
-  effects, and errors easy to follow? Is the important sequence of work visible?
-- **Abstractions and dependencies:** Do helpers and shared layers clarify real
-  responsibilities? Is useful logic buried in indirection, or is an important
-  concept repeatedly reimplemented? Would combining, separating, moving, or
-  removing code make the whole easier to maintain?
-- **Implementation approach:** Are algorithms, language features, and framework
-  mechanisms well chosen for the work? Does the solution carry avoidable
-  complexity, duplicated sources of truth, brittle coupling, or obsolete paths?
+Look for work the implementation creates for itself. Start with the largest
+questionable concept and follow the code it requires. Several well-written
+helpers can all disappear when the assumption behind them goes away.
 
-Consider practical alternatives where the current arrangement can be improved.
-Existing structure is open to revision within the selected scope. Choose the
-form that best serves current requirements and realistic maintenance, including
-meaningful restructuring when that produces a better implementation.
+- **Remove unnecessary work.** Trace values back to their source. Question
+  conversions that undo one another, state kept in sync with other state,
+  effects that reproduce a calculation and repeated decisions at several layers.
+- **Test the need for flexibility.** Check which callers actually vary an
+  option, supply a fallback or need a special case. See what the code would
+  look like with the fixed choices expressed directly. Check external contracts
+  before relying on the absence of local callers.
+- **Follow the indirection.** Mentally inline a wrapper, helper or component.
+  Does it give a useful name to a concept, hide a difficult detail or protect
+  a boundary? If it mostly relays arguments or makes the reader assemble one
+  idea across several files, bring the idea back together.
+- **Question supporting code.** Identify the purpose of each guard, test,
+  dependency and layer of configuration. Keep safeguards at the boundary that
+  owns the decision. Before removing an apparent duplicate, check whether it
+  protects a different failure mode, trust boundary or irreversible operation.
 
-Apply this judgment to every medium in the selected surface. CSS has selector,
-cascade, ownership, and responsive concerns; markup has semantic structure and
-accessible relationships; scripts have sequencing and failure behaviour; tests
-have readable scenarios, useful contracts, and understandable failure messages.
+Apply the same scrutiny to additions. When a new flag, guard, fallback or
+helper seems necessary, ask which existing choice created that need. Can you
+simplify that choice instead? Add code where it serves a current responsibility
+or addresses a concrete risk.
 
-## Review the individual lines
+For example, a group of pages might each pass the same fees, destination and
+tracking options to a shared invitation. If those choices always change together,
+let the invitation own them. The pages can express placement directly. That
+decision can eliminate the options, their types, defaults and repeated
+arguments in one change. Keep genuinely page-specific decisions with the pages.
 
-Perform a deliberate craftsmanship pass over the selected implementation even
-when its architecture and behaviour are sound. Read the code in the order a
-maintainer encounters it, and assess how well each part communicates its work:
+## Restore coherence across the implementation
 
-- Names should express meaning, role, units, and lifecycle accurately. Review
-  vague, misleading, overlong, or unnecessarily abbreviated names in context.
-- Functions and blocks should have a coherent shape, a clear sequence, and an
-  appropriate level of detail. Keep related operations together and make their
-  dependencies apparent.
-- Conditions, expressions, transformations, and return paths should be direct
-  and easy to reason about. Choose intermediate values, branches, early returns,
-  or language idioms where they make the logic clearer.
-- Parameters, destructuring, defaults, types, and error handling should make the
-  contract legible. Remove ceremony and repeated work that obscure it.
-- Comments should preserve useful intent, constraints, and non-obvious reasons.
-  Improve the code where it can explain itself; retain or add comments where
-  the reason belongs in words. Remove stale or purely narrating comments.
-- Organisation, grouping, and local conventions should help the reader follow
-  the implementation. Assess awkward details as well as large structural choices.
+Read related code together. Look for the effects of successive changes, such as
+exceptions layered over defaults, variants of one rule drifting apart, CSS
+overrides cancelling earlier rules, or an old and a new approach still in use.
+Reconsider the underlying decision before adding another exception.
 
-Use the form that communicates the work best. An explicit branch or intermediate
-value can improve concise but difficult code; a direct expression can improve
-needlessly elaborate code. Line count alone does not establish quality.
+Give a shared rule one clear owner. Separate responsibilities that change for
+different reasons. Similar-looking markup or expressions can be easier to
+maintain independently when sharing would require flags and exceptions. A new
+abstraction can be worthwhile when it makes a real concept explicit or handles
+a difficult detail on behalf of several callers.
 
-## Exercise judgment and complete the improvements
+Judge the result across the whole path. Splitting a large component may leave
+the reader doing more work. Bringing related logic together may make a longer
+function easier to follow. Choose the arrangement that makes the important
+decisions and their consequences easiest to see.
 
-For each change, be able to explain the concrete engineering or craftsmanship
-benefit. Clearer meaning, less mental translation, stronger cohesion, simpler
-reasoning, and easier modification are sufficient benefits in their own right.
-Use comparative judgment about the actual code; a personal preference without a
-clear benefit does not justify replacing an equally good implementation.
+## Rewrite for the reader
 
-Let the improvement determine the necessary extent of the edit. This may be a
-precise local refinement or a substantial reorganisation of the named surface.
-Complete the coherent set of improvements, update affected consumers and
-contracts, and remove superseded implementation. Reassess the result so that
-individual edits form a well-written whole.
+Give the code a deliberate line-by-line editing pass even when the design is
+already sound. Read it in the order a maintainer will encounter it. Rewrite
+awkward passages wherever you can express the same idea better.
 
-Keep architecture proportionate to demonstrated needs. Add an abstraction when
-it clarifies a real concept or shared responsibility; combine or remove one
-when it obscures them. Scale guards and tests to actual failure consequences,
-and understand the protection they provide before removing them. Preserve
-intended behaviour, public copy, visual direction, routes, and external contracts
-unless the task authorizes a change or the review establishes a defect.
+- Give names the meaning, role, units or lifetime the reader needs. Use the
+  same vocabulary for the same concept across its callers and implementation.
+- Shape functions and blocks so the main sequence is apparent. Put related
+  decisions together and make the order of mutation, effects and errors clear.
+- Work through conditions, transformations and return paths. Try a direct
+  expression, a named intermediate value or an explicit branch and choose the
+  version that takes the least mental translation.
+- Refine types, parameters, destructuring and defaults so valid inputs and
+  results are easy to understand. Prefer a representation that makes invalid
+  combinations hard to express when that simplifies the work.
+- Add or retain comments that explain intent, constraints or surprising
+  relationships. Let the code explain routine mechanics. Remove stale narration.
 
-## Check correctness and integration throughout
+Apply the same care to semantic markup and accessible relationships, CSS
+selectors and responsive behaviour, script sequencing, and the readability of
+test scenarios and failures. Clearer writing is a sufficient reason to edit.
+Leave equally good alternatives alone.
 
-Trace the implementation's relevant behaviour, including realistic edge cases,
-failure paths, callers, and side effects. Address correctness, accessibility,
-security, privacy, reliability, and performance where the surface warrants them.
-Resolve defects discovered during either the design or craftsmanship review and
-continue assessing the quality of the implementation as a whole.
+## Implement and verify the result
 
-Use focused verification suited to what changed and to repository policy.
-Prefer relevant existing coverage. Add or update tests for changed behavioural
-contracts, meaningful regressions, consequential side effects, or data/security
-boundaries. Routine naming and organisation improvements usually need existing
-checks and source review; tests should provide confidence in behaviour and
-contracts without freezing incidental implementation details.
+Complete the coherent change, including affected consumers, styles, tests and
+contracts. Remove superseded code. Preserve intended behaviour, public wording,
+visual direction, routes and external contracts unless the task authorises a
+change or evidence establishes a defect. Keep new features outside the review.
 
-When a substantial or complex review warrants independent perspectives and
-delegation is authorized, use bounded reviewers for engineering choices,
-line-level craftsmanship, or behaviour and failure modes. Resolve their
-recommendations against the source and product context; the primary reviewer
-owns the integrated result.
+Check correctness throughout. Follow realistic edge cases, failure paths and
+side effects. Scale the design and safeguards to this small, owner-operated site
+and its current needs. Give enquiry delivery, data correctness, authentication
+and privacy particular care. Check accessibility, security, reliability and
+performance where the implementation affects them.
 
-## Judge the finished implementation
+For substantial work where independent perspectives would help and delegation
+is authorised, give reviewers focused questions about design, writing or
+behaviour. Resolve their recommendations against the source and own the result.
 
-Reread the complete resulting surface after editing, including a fresh line-level
-pass over rewritten code. Assess whether the design choices work together,
-whether the code is well organised and well expressed, and whether behaviour
-and integration remain sound. Passing tests establishes only part of that
-assessment; the writing and engineering still require judgment.
+Follow repository verification, project memory and Git guidance. Use focused
+existing checks first. Add or change tests where they protect consequential
+behaviour or prevent a meaningful regression.
 
-Finish when the selected implementation has received both levels of review,
-the worthwhile improvements you can justify are complete, and the relevant
-checks pass or their limitations are clearly identified. Already well-written
-code may need no edits. There is no target diff size or required finding count.
-Inspect the final diff and run `git diff --check` when changes were made.
+## Read the finished code afresh
 
-Report how the implementation became better designed or better written and why
-those changes help, together with defects corrected and verification performed.
-Explain consequential tradeoffs or remaining issues. If no changes were justified,
-say so and describe the basis for that assessment.
+Reread the complete result, including a fresh line-level pass over rewritten
+code. Trace the next realistic change again. Did complexity disappear or move
+into callers, configuration or tests? Can someone now follow the work and
+change it more confidently? Check the behaviour you set out to preserve.
+Address remaining worthwhile improvements and verify any further edits.
+Inspect the final diff, account for staged and new files in scope, and run
+`git diff --check` after edits.
+
+Report the scope and the most useful changes in terms of what is now easier
+to understand or change. Include defects corrected, checks performed and
+consequential trade-offs or gaps. For findings-only work, prioritise concrete
+recommendations by impact, with locations, reasoning and the proposed change.
+Distinguish defects from design and writing improvements. If the existing code
+already serves its purpose well, explain why you would keep it. There is no
+target number of edits or findings.
