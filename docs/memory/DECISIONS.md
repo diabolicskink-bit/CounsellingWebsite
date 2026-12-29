@@ -22,6 +22,11 @@ Consequential decisions and milestones that help later work. Git retains detaile
 - When adding the first entry for a new month, move completed months to `archive/DECISIONS-YYYY-MM.md` and update the archive index. Preserve links to moved entries or update their incoming references.
 - Condense older history around decisions, outcomes and consequential transitions. Git preserves routine detail. Retain meaningful dates and tracker IDs; replace superseded pending statements with the recorded later outcome, and ensure unresolved work remains discoverable through its current owner. Routine log maintenance does not need its own milestone.
 
+## 2026-12-29 - Code Review Priorities
+
+- The owner found that reviews often focused on defects and missing pieces while leaving awkward code and accumulated complexity intact.
+- [Code Quality Pass](../../.agents/skills/code-quality-pass/SKILL.md) now asks reviewers to design for today's requirements, challenge whether whole concepts and their supporting code still need to exist, and improve working code line by line.
+
 ## 2026-12-24 - Design System Rebuild
 
 - The design system is now its source. [src/design-system/](../../src/design-system/index.css) holds every supported item, each documented in an `@item` comment beside its code. The Markdown catalogues, legacy register and CSS review checklist were removed, and DEBT-13, DEBT-20, DEBT-21 and DEBT-37 closed with them, so no separate record has to be kept in step with the code. See [Design](../guidance/DESIGN.md#the-design-system).

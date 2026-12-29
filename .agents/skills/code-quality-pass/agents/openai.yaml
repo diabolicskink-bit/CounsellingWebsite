@@ -1,4 +1,4 @@
 interface:
   display_name: "Code Quality Pass"
-  short_description: "Senior code review of design, craftsmanship, and correctness"
-  default_prompt: "Use $code-quality-pass to review this implementation as a very senior programmer, improve its design and line-level craftsmanship even where it works correctly, and fix defects."
+  short_description: "Rethink the design, simplify and improve working code"
+  default_prompt: "Use $code-quality-pass to review and improve this implementation, rethink its design, remove unnecessary complexity, refine the code line by line, and verify the result."

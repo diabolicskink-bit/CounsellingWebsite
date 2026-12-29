@@ -11,9 +11,7 @@
 .crisis-support-page .crisis-support-page__hero .site-hero__eyebrow {
   color: var(--site-hero-emphasis-foreground);
   font-size: var(--type-caption);
-  font-weight: 700;
   letter-spacing: 0;
-  line-height: var(--leading-snug);
 }
 
 .crisis-support-page .crisis-support-page__hero .site-hero__statement {
@@ -23,6 +21,7 @@
 .crisis-support-page__emergency {
   --color-heading: var(--emergency);
   --color-text: var(--emergency-ink);
+  --site-focus-colour: var(--emergency);
 
   padding-block: var(--site-section-space);
   border-bottom: 1px solid rgb(var(--emergency-rgb) / 0.4);
@@ -114,26 +113,58 @@
   list-style: none;
 }
 
-.crisis-support-page__national-service {
+.crisis-support-page__national-service,
+.crisis-support-page__state-service {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(310px, auto);
-  align-items: center;
-  gap: 30px 52px;
   padding-block: 30px;
   border-bottom: 1px solid var(--line);
 }
 
-.crisis-support-page__service-copy,
-.crisis-support-page__state-service-main {
+.crisis-support-page__national-service {
+  --crisis-contact-text-width: 8rem;
+
+  grid-template-columns: minmax(0, 1fr) minmax(310px, auto);
+  align-items: center;
+  gap: 30px 52px;
+}
+
+.crisis-support-page__state-service {
+  --crisis-contact-text-width: 12rem;
+
+  grid-template-columns: minmax(150px, 0.32fr) minmax(320px, 1fr) minmax(260px, 0.76fr);
+  align-items: start;
+  gap: 24px clamp(24px, 4vw, 56px);
+  scroll-margin-top: var(--site-anchor-offset);
+  transition: background-color var(--site-hover-timing);
+}
+
+.crisis-support-page__state-service:target {
+  background: var(--crisis-soft-green);
+  box-shadow: inset 3px 0 0 var(--cedar);
+}
+
+.crisis-support-page__region {
+  --color-text: var(--cedar-dark);
+
+  font-size: var(--type-small);
+  font-weight: 700;
+}
+
+.crisis-support-page__service-copy {
   display: grid;
   gap: 10px;
 }
 
-.crisis-support-page__service-copy p,
-.crisis-support-page__state-service-main > p {
+.crisis-support-page__service-copy p {
   max-width: 62ch;
   font-size: var(--type-compact);
   line-height: var(--leading-reading);
+}
+
+.crisis-support-page__state-note {
+  --color-text: var(--ink);
+
+  font-weight: 700;
 }
 
 /* Each service's heading is its link, so it keeps the heading colour. */
@@ -151,14 +182,25 @@
 }
 
 .crisis-support-page__service-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
   gap: 9px;
 }
 
+.crisis-support-page__national-service .crisis-support-page__service-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.crisis-support-page__state-service .crisis-support-page__service-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.crisis-support-page__national-service .crisis-support-page__contact-action {
+  min-width: 205px;
+}
+
 .crisis-support-page__contact-action {
-  --crisis-contact-text-width: 8rem;
   display: grid;
   grid-template-columns: 18px minmax(0, 1fr);
   grid-template-areas:
@@ -166,7 +208,6 @@
     "icon number";
   align-items: center;
   gap: 0 9px;
-  min-width: 205px;
   min-height: 60px;
   padding: 9px 14px;
   border: 1px solid rgb(var(--cedar-rgb) / 0.4);
@@ -242,46 +283,6 @@
   text-align: center;
 }
 
-.crisis-support-page__state-service {
-  display: grid;
-  grid-template-columns: minmax(150px, 0.32fr) minmax(320px, 1fr) minmax(260px, 0.76fr);
-  align-items: start;
-  gap: 24px clamp(24px, 4vw, 56px);
-  scroll-margin-top: var(--site-anchor-offset);
-  padding-block: 30px;
-  border-bottom: 1px solid var(--line);
-  transition: background-color var(--site-hover-timing);
-}
-
-.crisis-support-page__state-service:target {
-  background: var(--crisis-soft-green);
-  box-shadow: inset 3px 0 0 var(--cedar);
-}
-
-.crisis-support-page__region {
-  --color-text: var(--cedar-dark);
-
-  font-size: var(--type-small);
-  font-weight: 700;
-  line-height: var(--leading-body);
-}
-
-.crisis-support-page__state-service-main > .crisis-support-page__state-note {
-  color: var(--ink);
-  font-weight: 700;
-}
-
-.crisis-support-page__state-service .crisis-support-page__service-actions {
-  display: grid;
-  justify-content: stretch;
-}
-
-.crisis-support-page__state-service .crisis-support-page__contact-action {
-  --crisis-contact-text-width: 12rem;
-  min-width: 0;
-  width: 100%;
-}
-
 .crisis-support-page__information-note {
   --color-text: var(--muted);
 
@@ -295,16 +296,14 @@
   line-height: var(--leading-body);
 }
 
-.crisis-support-page__emergency {
-  --site-focus-colour: var(--emergency);
-}
-
 @media (max-width: 1060px) {
   .crisis-support-page__section-heading,
   .crisis-support-page__emergency-copy {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
+}
 
+@media (760px < width <= 1060px) {
   .crisis-support-page__state-service {
     grid-template-columns: minmax(130px, 0.28fr) minmax(280px, 1fr);
   }
@@ -344,7 +343,7 @@
     align-items: start;
   }
 
-  .crisis-support-page__service-actions {
+  .crisis-support-page__national-service .crisis-support-page__service-actions {
     justify-content: flex-start;
   }
 
@@ -352,14 +351,8 @@
     gap: 12px;
   }
 
-  .crisis-support-page__state-service-main {
-    margin-bottom: 10px;
-  }
-
   .crisis-support-page__state-service .crisis-support-page__service-actions {
-    grid-column: auto;
-    grid-template-columns: minmax(0, 1fr);
-    margin-top: 8px;
+    margin-top: 18px;
   }
 }
 
