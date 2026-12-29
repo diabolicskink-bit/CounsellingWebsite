@@ -34,7 +34,6 @@ export const contrastPairs: Readonly<Record<Token, readonly ContrastPair[]>> = {
     { text: "--body", surface: "--section-warm" },
     { text: "--muted", surface: "--section-warm" },
   ],
-  "--section-warm-deep": [{ text: "--ink", surface: "--section-warm-deep" }],
   "--field-placeholder": [
     { text: "--field-placeholder", surface: "--chalk" },
     { text: "--field-border", surface: "--chalk", nonText: true },

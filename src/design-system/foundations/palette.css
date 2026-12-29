@@ -40,21 +40,12 @@
    * @item Warm paper
    * @api --section-warm
    *
-   * Flat warm paper for the site chrome and for editorial page backings, sections and content. For a full
-   * section, use `.site-section-warm`.
+   * A warm background for site navigation, editorial sections, cards and code samples.
+   * For a full section, use `.site-section-warm`.
    *
    * Ink is 13.9:1, body 8.2:1 and muted 6.3:1 on it.
    */
   --section-warm: #f2efe8;
-
-  /**
-   * @item Deep warm paper
-   * @api --section-warm-deep
-   *
-   * A second warm material for a surface that must stand apart from neighbouring paper or warm paper. Not a
-   * hover state or a text colour. Ink is 13.5:1 on it.
-   */
-  --section-warm-deep: #f1ece2;
 
   /**
    * @item Line

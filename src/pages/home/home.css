@@ -183,7 +183,7 @@
 }
 
 .home-inclusive__topics > li:nth-child(2) {
-  --topic-surface: var(--section-warm-deep);
+  --topic-surface: var(--section-warm);
   --topic-orb: rgb(var(--earth-tan-rgb) / 0.22);
 
   z-index: 2;

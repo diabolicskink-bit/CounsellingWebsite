@@ -97,7 +97,7 @@
 .ds-preview__scroller {
   overflow-x: auto;
   border-block: 1px solid var(--line);
-  background: var(--section-warm-deep);
+  background: var(--section-warm);
 }
 
 .ds-preview__scroller:focus-visible {
