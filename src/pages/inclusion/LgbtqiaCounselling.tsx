@@ -1,5 +1,5 @@
-import Container from "../../design-system/Container";
-import ContactInvitation from "../../design-system/ContactInvitation";
+import Container from "../../design-system/components/Container";
+import ContactInvitation from "../../design-system/components/ContactInvitation";
 import { getRouteMetadata } from "../../app/routeMetadata";
 import { publicRoutePaths } from "../../app/routes";
 import useDocumentMetadata from "../../app/useDocumentMetadata";
@@ -72,7 +72,7 @@ export default function LgbtqiaCounselling() {
       <SpecialistCounsellingHero eyebrow={hero.eyebrow} title={hero.title} />
 
       <section
-        className="site-section-warm"
+        className="site-section site-surface-warm"
         aria-labelledby="lgbtqia-recognition-heading"
       >
         <Container>
@@ -92,7 +92,7 @@ export default function LgbtqiaCounselling() {
       </section>
 
       <section
-        className="site-section-sage"
+        className="site-section site-surface-sage"
         aria-labelledby="lgbtqia-assumptions-heading"
       >
         <Container className="lgbtqia-page__assumptions-layout">
@@ -122,7 +122,7 @@ export default function LgbtqiaCounselling() {
       </section>
 
       <section
-        className="site-section-dark"
+        className="site-section site-surface-dark"
         aria-labelledby="lgbtqia-disclosure-heading"
       >
         <Container className="specialist-split lgbtqia-page__disclosure-layout">

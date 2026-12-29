@@ -60,22 +60,20 @@
    * @item Line
    * @api --line
    *
-   * The one neutral line on light surfaces: editorial separators, panel and table borders, and text-field
-   * boundaries. Dark surfaces use `--section-dark-rule`.
-   *
-   * Never the only cue to structure. As a field boundary it is 1.6:1 on chalk, below the 3:1 guideline, so
-   * labels and the focus ring carry a field's cues.
+   * Decorative rule for editorial separators and panel and table borders on light surfaces. Use
+   * `--section-dark-rule` on dark surfaces and `--field-border` to make an input identifiable.
    */
   --line: #c5cdc3;
 
   /**
-   * @item Field placeholder
-   * @api --field-placeholder
+   * @item Field colours
+   * @api --field-placeholder, --field-border
    *
-   * Placeholder text in form fields. At 4.2:1 on chalk it is below the 4.5:1 text guideline, so visible labels
-   * carry each field's meaning. Do not use it for anything else.
+   * Placeholder text on chalk has a contrast of 4.6:1. Keep a visible label for the field.
+   * The border distinguishes the field from both its chalk interior (3.3:1) and the surrounding paper (3.1:1).
    */
-  --field-placeholder: #727c73;
+  --field-placeholder: #6c766d;
+  --field-border: #838e84;
 
   /**
    * @item Dark cedar

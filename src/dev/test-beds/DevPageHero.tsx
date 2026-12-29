@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Container from "../../design-system/Container";
+import Container from "../../design-system/components/Container";
 
 type Props = {
   badge: string;

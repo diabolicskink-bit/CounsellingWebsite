@@ -104,7 +104,7 @@
   line-height: var(--leading-reading);
 }
 
-.site-reading.site-reading--lead {
+.site-reading--lead {
   color: var(--color-heading, var(--ink));
   font-weight: 500;
 }

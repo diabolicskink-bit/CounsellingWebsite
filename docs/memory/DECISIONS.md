@@ -22,6 +22,12 @@ Consequential decisions and milestones that help later work. Git retains detaile
 - When adding the first entry for a new month, move completed months to `archive/DECISIONS-YYYY-MM.md` and update the archive index. Preserve links to moved entries or update their incoming references.
 - Condense older history around decisions, outcomes and consequential transitions. Git preserves routine detail. Retain meaningful dates and tracker IDs; replace superseded pending statements with the recorded later outcome, and ensure unresolved work remains discoverable through its current owner. Routine log maintenance does not need its own milestone.
 
+## 2026-12-29 - Design System Composition And Exploration
+
+- The owner wants to reuse shared work and freely explore redesigns. [The design system](../guidance/DESIGN.md#the-design-system) now groups foundations, CSS patterns and React components in cascade layers. A page can override defaults locally and choose section spacing independently of surface colours.
+- The development catalogue, usage command and design check share one source analysis. Broken dependencies and CSS parse errors block the check. Suggestions about reuse, documentation and styling stay advisory. The catalogue adds search, adjustable examples, snippets and links to consumers.
+- The invitation, enquiry choices, service pages and generated metadata share [fees and durations](../../src/shared/enquiry/fees.ts).
+
 ## 2026-12-29 - Code Review Priorities
 
 - The owner found that reviews often focused on defects and missing pieces while leaving awkward code and accumulated complexity intact.
@@ -32,13 +38,13 @@ Consequential decisions and milestones that help later work. Git retains detaile
 - The design system is now its source. [src/design-system/](../../src/design-system/index.css) holds every supported item, each documented in an `@item` comment beside its code. The Markdown catalogues, legacy register and CSS review checklist were removed, and DEBT-13, DEBT-20, DEBT-21 and DEBT-37 closed with them, so no separate record has to be kept in step with the code. See [Design](../guidance/DESIGN.md#the-design-system).
 - The owner reads the system at `/design-system`: one page with every item, a live example built from production code, where it is used and the current check result. Agents read the source.
 - `npm run check:design`, also run by `test:node`, fails when an item is undocumented or unused, when the folder holds CSS no item lists, or when public CSS uses an item's internal names, a colour outside the palette, type outside the scale, or its own hover timing, underline or focus outline. Production CSS output did not change; two development-only colours moved to the Documents page.
-- [Container](../../src/design-system/Container.tsx) owns the site width and responsive gutters.
-- [Framed portraits](../../src/design-system/portrait.css) share a panel, frame and optional footer across four pages. Each page keeps control of the crop, placement and whether the portrait carries a caption or a link.
-- The Inclusion pages now share an [editorial heading](../../src/design-system/typography.css) and a [sage section](../../src/design-system/sections.css). The hub's partial overlay keeps its own layout and uses the same sage material.
-- Every public control takes its keyboard focus ring from [one implementation](../../src/design-system/focus.css): a 3px cedar outline, light on dark materials. An audit of 585 controls had found 25 near-identical rings, 228 of them under the 3:1 contrast minimum; pages no longer write focus outlines.
-- Public type has [one scale](../../src/design-system/typography.css) of sizes, line heights, letter spacing and four weights, plus a shared label role. The owner asked for near-identical values to be merged, so 111 font sizes became 13 and small size changes appear across the site. Type composed for one page, such as the Home and Crisis Support statements, keeps its own size as a named custom property. The private dashboard keeps its earlier values.
-- Full-width page bands come from four [editorial sections](../../src/design-system/sections.css): paper, warm, sage and dark. Three near-identical dark greens became one, and every section now has 60px of vertical space, or 48px on phones, where pages had used 48px, 56px and 60px at different widths.
-- Actions take one of three shapes: a [button](../../src/design-system/button.css), an [arrow link](../../src/design-system/links.css) or a [text link](../../src/design-system/links.css). They replaced six separate filled buttons, four serif arrow links and about 17 underline styles, and every hover change now takes [160ms](../../src/design-system/motion.css). "Send enquiry" lost its rounded corners and shadow to match the rest. Crisis Support keeps its red call button, through the button's colour hooks, and its own phone-number buttons.
+- [Container](../../src/design-system/components/Container.tsx) owns the site width and responsive gutters.
+- [Framed portraits](../../src/design-system/patterns/portrait.css) share a panel, frame and optional footer across four pages. Each page keeps control of the crop, placement and whether the portrait carries a caption or a link.
+- The Inclusion pages now share an [editorial heading](../../src/design-system/foundations/typography.css) and a [sage section](../../src/design-system/patterns/sections.css). The hub's partial overlay keeps its own layout and uses the same sage material.
+- Every public control takes its keyboard focus ring from [one implementation](../../src/design-system/foundations/focus.css): a 3px cedar outline, light on dark materials. An audit of 585 controls had found 25 near-identical rings, 228 of them under the 3:1 contrast minimum; pages no longer write focus outlines.
+- Public type has [one scale](../../src/design-system/foundations/typography.css) of sizes, line heights, letter spacing and four weights, plus a shared label role. The owner asked for near-identical values to be merged, so 111 font sizes became 13 and small size changes appear across the site. Type composed for one page, such as the Home and Crisis Support statements, keeps its own size as a named custom property. The private dashboard keeps its earlier values.
+- Full-width page bands come from four [editorial sections](../../src/design-system/patterns/sections.css): paper, warm, sage and dark. Three near-identical dark greens became one, and every section now has 60px of vertical space, or 48px on phones, where pages had used 48px, 56px and 60px at different widths.
+- Actions take one of three shapes: a [button](../../src/design-system/patterns/button.css), an [arrow link](../../src/design-system/patterns/links.css) or a [text link](../../src/design-system/patterns/links.css). They replaced six separate filled buttons, four serif arrow links and about 17 underline styles, and every hover change now takes [160ms](../../src/design-system/foundations/motion.css). "Send enquiry" lost its rounded corners and shadow to match the rest. Crisis Support keeps its red call button, through the button's colour hooks, and its own phone-number buttons.
 
 ## 2026-12-22 - Site Name And Organization Locality
 
@@ -125,7 +131,7 @@ Consequential decisions and milestones that help later work. Git retains detaile
 
 - Promoted `--site-anchor-offset` and replaced five arbitrary per-page `scroll-margin-top` values (84px, 92px, 96px, 100px and a viewport clamp) across Contact, Crisis Support, Articles, Privacy Policy, Working with Joel and the development workspace. The owner directed the site-wide reconciliation after the article quality pass surfaced the spread.
 - The offset now derives from the header instead of guessing at it, so anchors follow the header down to its 66px narrow-screen height rather than over-shooting by a fixed 96px. `--site-header-height` moved from `.site-header` to `:root` so consumers outside the header can read it; the header box, its inner min-height and the mobile navigation were verified unchanged.
-- Implemented in [layout.css](../../src/design-system/layout.css). Verified by rendered measurement at four widths and by unchanged full-page captures; no Preview check was needed for a scroll-position change.
+- Implemented in [layout.css](../../src/design-system/foundations/layout.css). Verified by rendered measurement at four widths and by unchanged full-page captures; no Preview check was needed for a scroll-position change.
 
 ## 2026-09-16 - Contact Hero Migrated To Shared Opening Roles
 
@@ -203,12 +209,12 @@ Consequential decisions and milestones that help later work. Git retains detaile
 
 - Removed unused custom-presentation and sample states so every published article used one shared shell and appeared as an indexable sitemap entry. This retired the optional presentation mechanism introduced in August and used briefly for perfectionism in September.
 - Centralised document title/robots metadata and made visible and structured breadcrumbs follow Articles to the current title, avoiding topic hierarchy without matching archive routes.
-- Updated [article publishing](../guidance/ARTICLES.md#implementing-and-publishing), the system guide and ArticleHero's [component contract](../../src/design-system/ArticleHero.tsx) to match the simplified model.
+- Updated [article publishing](../guidance/ARTICLES.md#implementing-and-publishing), the system guide and ArticleHero's [component contract](../../src/design-system/components/ArticleHero.tsx) to match the simplified model.
 
 ## 2026-09-09 - Contact Invitation Redesigned
 
 - Replaced the compact closing invitation across its five consumers with the owner-selected two-part invitation/fees composition and closing action row, recomposed in reading order on narrower screens.
-- Preserved the consult explanation, contact choices and individual/couples fees within the shared [ContactInvitation contract](../../src/design-system/ContactInvitation.tsx).
+- Preserved the consult explanation, contact choices and individual/couples fees within the shared [ContactInvitation contract](../../src/design-system/components/ContactInvitation.tsx).
 
 ## 2026-09-09 - Public Route Metadata Refined
 
@@ -301,4 +307,4 @@ Consequential decisions and milestones that help later work. Git retains detaile
 
 - At the owner's direction, every public-site colour became a promoted foundation token, and colour literals were removed from public page and component CSS. Translucent uses derive from `--name-rgb` channel tokens, so each hue has one source of truth while consumers own opacity.
 - The owner authorized consolidating colours the eye cannot tell apart: 138 distinct public colours became one palette. Merges were accepted at roughly CIEDE2000 < 2 against each colour's real backdrop, and never across gradient stops or resting/hover state pairs. `--section-dark-soft`, `--surface-strong`, `--surface-muted` and `--site-footer-bg` were withdrawn into `--cedar`, `--chalk`, `--paper` and `--site-chrome`. The owner then judged `--forest-deep`, `--forest` and `--section-dark` superfluous and withdrew all three into `--cedar-dark`, which became the single dark green for surfaces, gradient starts, shadows and strong foregrounds; dark gradients now run from `--cedar-dark` to `--cedar`. The owner also merged the identical `--site-chrome` alias into `--section-warm`, and replaced `--line`, `--field-border` and the translucent `--section-rule` with one opaque `--line` at their average, `#c5cdc3`.
-- Headings use one colour site-wide: ink on light surfaces, with light heading roles on dark surfaces. [Design governance](../guidance/DESIGN.md#visual-direction) owns both rules; [palette.css](../../src/design-system/palette.css) holds the palette.
+- Headings use one colour site-wide: ink on light surfaces, with light heading roles on dark surfaces. [Design governance](../guidance/DESIGN.md#visual-direction) owns both rules; [palette.css](../../src/design-system/foundations/palette.css) holds the palette.

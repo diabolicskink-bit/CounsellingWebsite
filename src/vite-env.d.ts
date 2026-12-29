@@ -1,5 +1,10 @@
 /// <reference types="vite/client" />
 
+declare module "virtual:design-system" {
+  const catalogue: import("./dev/design-system/registry").Catalogue;
+  export default catalogue;
+}
+
 interface ImportMetaEnv {
   readonly VITE_ANALYTICS_ENABLED?: string;
   readonly VITE_ANALYTICS_ALLOWED_HOSTS?: string;

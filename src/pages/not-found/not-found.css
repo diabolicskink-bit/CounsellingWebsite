@@ -4,7 +4,10 @@
   min-height: 100svh;
 }
 
-.not-found-page.site-hero {
+.not-found-page {
+  --site-hero-eyebrow-gap: 20px;
+  --site-hero-statement-max-width: 16ch;
+
   display: grid;
   flex: 1;
   align-items: center;
@@ -24,14 +27,9 @@
   min-width: 0;
 }
 
-.not-found-page.site-hero .site-hero__statement {
-  max-width: 16ch;
-  margin-block: 20px 24px;
-}
-
 .not-found-page__lead {
   max-width: 49ch;
-  color: var(--site-hero-supporting-foreground);
+  margin-top: 24px;
   line-height: var(--leading-reading);
   text-wrap: pretty;
 }
@@ -96,12 +94,10 @@
 }
 
 @media (max-width: 600px) {
-  .not-found-page.site-hero {
-    padding-block: 52px;
-  }
+  .not-found-page {
+    --site-hero-statement-max-width: 12ch;
 
-  .not-found-page.site-hero .site-hero__statement {
-    max-width: 12ch;
+    padding-block: 52px;
   }
 
   .not-found-page__routes ul {

@@ -1,5 +1,5 @@
 import { ArrowUpRight, MessageSquareText, Phone } from "lucide-react";
-import Container from "../../design-system/Container";
+import Container from "../../design-system/components/Container";
 import { getRouteMetadata } from "../../app/routeMetadata";
 import { publicRoutePaths } from "../../app/routes";
 import useDocumentMetadata from "../../app/useDocumentMetadata";
@@ -101,7 +101,7 @@ export default function CrisisSupport() {
         </Container>
       </section>
 
-      <section aria-labelledby="crisis-emergency-title" className="crisis-support-page__emergency">
+      <section aria-labelledby="crisis-emergency-title" className="site-section crisis-support-page__emergency">
         <Container className="crisis-support-page__emergency-layout">
           <div className="crisis-support-page__emergency-copy">
             <h2 id="crisis-emergency-title">Immediate danger</h2>

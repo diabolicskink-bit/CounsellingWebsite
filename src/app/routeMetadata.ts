@@ -1,5 +1,7 @@
 import { getArticleRouteMetadata } from "../content/articles/manifest";
+import { consultMinutes, sessionFees, sessionMinutes } from "../shared/enquiry/fees";
 import metadata from "./routeMetadata.json";
+import { publicRoutePaths } from "./routes";
 
 export type RouteMetadata = {
   title: string;
@@ -112,6 +114,15 @@ function parseRoutePageType(value: string | undefined): RouteMetadata["pageType"
 
 export const siteMetadata = {
   ...metadata.site,
+  service: {
+    ...metadata.site.service,
+    offers: Object.entries(sessionFees).map(([type, fee]) => ({
+      name: `${sessionMinutes}-minute ${type} counselling session`,
+      price: String(fee),
+      priceCurrency: "AUD",
+      url: publicRoutePaths.contact,
+    })),
+  },
   person: {
     ...metadata.site.person,
     credentials: metadata.site.person.credentials.map((credential) => ({
@@ -126,9 +137,16 @@ export const siteMetadata = {
 
 export const notFoundMetadata = metadata.notFound satisfies NotFoundMetadata;
 
-const jsonRoutes: Record<string, UncheckedRouteMetadata> = metadata.routes;
+const baseRoutes: Record<string, UncheckedRouteMetadata> = {
+  ...metadata.routes,
+  [publicRoutePaths.contact]: {
+    ...metadata.routes[publicRoutePaths.contact],
+    description: `${sessionMinutes}-minute online counselling sessions at $${sessionFees.individual} for individuals`
+      + ` and $${sessionFees.couples} for couples. Ask a question or request a free ${consultMinutes}-minute consultation with Joel.`,
+  },
+};
 const publicRouteMetadata: Record<string, RouteMetadata> = Object.fromEntries(
-  Object.entries(jsonRoutes).map(([path, route]): [string, RouteMetadata] => [
+  Object.entries(baseRoutes).map(([path, route]): [string, RouteMetadata] => [
     path,
     { ...route, pageType: parseRoutePageType(route.pageType) },
   ]),

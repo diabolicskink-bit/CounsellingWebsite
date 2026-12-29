@@ -6,15 +6,11 @@
   max-width: 780px;
 }
 
-.site-hero.privacy-policy-page__hero {
+.privacy-policy-page__hero {
   --site-hero-statement-size: var(--type-display-large);
 }
 
-.privacy-policy-page .privacy-policy-page__hero .site-hero__statement {
-  margin: 0;
-}
-
-.privacy-policy-page .privacy-policy-page__updated {
+.privacy-policy-page__updated {
   color: rgb(var(--mist-rgb) / 0.74);
   font-size: var(--type-small);
   line-height: var(--leading-body);

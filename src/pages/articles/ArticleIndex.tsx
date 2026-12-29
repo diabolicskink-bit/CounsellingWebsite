@@ -1,6 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import Container from "../../design-system/Container";
+import Container from "../../design-system/components/Container";
 import {
   articleMetadata,
   formatArticleDate,

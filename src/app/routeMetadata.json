@@ -83,21 +83,7 @@
       "deliveryChannel": {
         "name": "Online counselling",
         "url": "/contact"
-      },
-      "offers": [
-        {
-          "name": "50-minute individual counselling session",
-          "price": "120",
-          "priceCurrency": "AUD",
-          "url": "/contact"
-        },
-        {
-          "name": "50-minute couples counselling session",
-          "price": "150",
-          "priceCurrency": "AUD",
-          "url": "/contact"
-        }
-      ]
+      }
     },
     "specialistServices": {
       "/kink-bdsm-counselling": {
@@ -169,8 +155,7 @@
       "pageType": "collection"
     },
     "/contact": {
-      "title": "Counselling Fees & Contact | Vive Counselling",
-      "description": "50-minute online counselling sessions at $120 for individuals and $150 for couples. Ask a question or request a free 15-minute consultation with Joel."
+      "title": "Counselling Fees & Contact | Vive Counselling"
     },
     "/crisis-support": {
       "title": "Crisis Support Numbers in Australia | Vive Counselling",

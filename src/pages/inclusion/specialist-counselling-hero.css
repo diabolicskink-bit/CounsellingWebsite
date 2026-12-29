@@ -1,12 +1,11 @@
+.specialist-counselling-hero {
+  --site-hero-statement-max-width: 16ch;
+}
+
 .specialist-counselling-hero__copy {
   display: grid;
   align-content: start;
   min-width: 0;
-}
-
-.site-page .specialist-counselling-hero .site-hero__statement {
-  max-width: 16ch;
-  margin: var(--site-hero-eyebrow-gap) 0 0;
 }
 
 .specialist-counselling-hero .site-hero__statement > span {
@@ -19,8 +18,8 @@
 }
 
 @media (max-width: 700px) {
-  .site-page .specialist-counselling-hero .site-hero__statement {
-    max-width: 12ch;
+  .specialist-counselling-hero {
+    --site-hero-statement-max-width: 12ch;
   }
 
   .specialist-counselling-hero__actions {

@@ -14,9 +14,8 @@
   min-width: 0;
 }
 
-/* Serif opening paragraph. Two classes outrank the global .site-page paragraph colour; a page
-   recolours one through --specialist-standfirst-color, which works regardless of stylesheet order. */
-.site-page .specialist-standfirst {
+/* Serif opening paragraph. A page can change its emphasis with --specialist-standfirst-color. */
+.specialist-standfirst {
   max-width: 34ch;
   color: var(--specialist-standfirst-color, var(--ink));
   font-family: var(--font-serif);

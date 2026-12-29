@@ -1,8 +1,8 @@
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import BroadTabPanel from "./BroadTabPanel";
-import ContactInvitation from "../../design-system/ContactInvitation";
-import Container from "../../design-system/Container";
+import ContactInvitation from "../../design-system/components/ContactInvitation";
+import Container from "../../design-system/components/Container";
 import { getRouteMetadata } from "../../app/routeMetadata";
 import { publicRoutePaths } from "../../app/routes";
 import useDocumentMetadata from "../../app/useDocumentMetadata";
@@ -349,7 +349,7 @@ function FocusTopicItem({
   isClosingItem: boolean;
 }) {
   const itemClassName = isClosingItem
-    ? "working-topics__item working-topics__item--closing"
+    ? "working-topics__item working-topics__item--closing site-surface-light"
     : "working-topics__item";
 
   return (

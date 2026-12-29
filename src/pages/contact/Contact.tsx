@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import Container from "../../design-system/Container";
+import Container from "../../design-system/components/Container";
 import { businessHours, enquiryEmail, enquiryPhone } from "../../shared/enquiry/contact";
+import { consultMinutes, sessionFees, sessionMinutes } from "../../shared/enquiry/fees";
 import { getRouteMetadata } from "../../app/routeMetadata";
 import { publicRoutePaths } from "../../app/routes";
 import useDocumentMetadata from "../../app/useDocumentMetadata";
@@ -88,7 +89,7 @@ export default function Contact({ initialRenderAt }: ContactPageProps) {
               Send me a message to ask a question or arrange a session.
             </p>
             <p className="site-reading">
-              If you’d like to talk first, I offer a free 15-minute consultation
+              If you’d like to talk first, I offer a free {consultMinutes}-minute consultation
               so you can tell me a little about what you’d like help with and see
               how you feel talking with me. There’s no obligation to book a
               session afterwards.
@@ -149,21 +150,21 @@ export default function Contact({ initialRenderAt }: ContactPageProps) {
               <dt className="site-label">Initial consult</dt>
               <dd>
                 <strong>Free</strong>
-                <span>15 minutes</span>
+                <span>{consultMinutes} minutes</span>
               </dd>
             </div>
             <div>
               <dt className="site-label">Individual</dt>
               <dd>
-                <strong>$120</strong>
-                <span>50 minutes</span>
+                <strong>${sessionFees.individual}</strong>
+                <span>{sessionMinutes} minutes</span>
               </dd>
             </div>
             <div>
               <dt className="site-label">Couples</dt>
               <dd>
-                <strong>$150</strong>
-                <span>50 minutes</span>
+                <strong>${sessionFees.couples}</strong>
+                <span>{sessionMinutes} minutes</span>
               </dd>
             </div>
             <div>

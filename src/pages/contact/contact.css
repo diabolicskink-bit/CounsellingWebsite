@@ -8,13 +8,9 @@
 
 /* Hero */
 
-.site-hero.contact-page__hero {
+.contact-page__hero {
   --site-hero-statement-size: var(--type-display-large);
-}
-
-.contact-page .contact-page__hero .site-hero__statement {
-  max-width: 780px;
-  margin: var(--site-hero-eyebrow-gap) 0 0;
+  --site-hero-statement-max-width: 780px;
 }
 
 /* Enquiry */
@@ -174,11 +170,6 @@
   gap: 18px;
 }
 
-/* Uppercase label role above the form. */
-.contact-page__form-eyebrow {
-  color: var(--cedar);
-}
-
 .contact-page__form-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -205,19 +196,15 @@
   font-weight: 700;
 }
 
-.contact-page__form-field input,
-.contact-page__form-field select,
-.contact-page__form-field textarea {
+.contact-page__form-field :is(input, select, textarea) {
   width: 100%;
   min-height: 52px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--field-border);
   border-radius: 5px;
   padding: 0.76rem 0.86rem;
   background: var(--chalk);
   color: var(--ink);
-  transition:
-    border-color var(--site-hover-timing),
-    box-shadow var(--site-hover-timing);
+  transition: border-color var(--site-hover-timing);
 }
 
 .contact-page__form-field textarea {
@@ -230,12 +217,8 @@
   opacity: 1;
 }
 
-.contact-page__form-field input:focus,
-.contact-page__form-field select:focus,
-.contact-page__form-field textarea:focus {
-  outline: 0;
+.contact-page__form-field :is(input, select, textarea):focus {
   border-color: var(--cedar);
-  box-shadow: 0 0 0 3px rgb(var(--cedar-rgb) / 0.14);
 }
 
 /* Enquiry path select, with a drawn chevron in place of the native arrow. These
@@ -271,23 +254,23 @@
 }
 
 .contact-page__form-error {
+  --color-text: var(--error-ink);
   --site-link-colour: currentColor;
 
   padding: 18px 20px;
   border-left: 3px solid var(--error-rule);
   background: var(--error-surface);
-  color: var(--error-ink);
+}
+
+.contact-page__form-error p {
   font-size: var(--type-small);
-  line-height: var(--leading-body);
 }
 
 .contact-page__crisis-note {
   padding: 18px 44px 20px;
   border-top: 1px solid var(--line);
   background: var(--contact-page-card-surface);
-  color: var(--muted);
   font-size: var(--type-caption);
-  line-height: var(--leading-body);
 }
 
 :is(.contact-page__form-error, .contact-page__crisis-note) a {
@@ -494,7 +477,7 @@
     --site-section-space: 0;
   }
 
-  .contact-page__enquiry .contact-page__enquiry-layout {
+  .contact-page__enquiry-layout {
     width: 100%;
     gap: 0;
   }

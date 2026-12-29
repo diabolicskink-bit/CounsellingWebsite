@@ -4,57 +4,47 @@
  * @hooks --site-hero-eyebrow-gap, --site-hero-statement-size, --site-hero-statement-max-width, --site-hero-foreground, --site-hero-eyebrow-foreground, --site-hero-emphasis-foreground, --site-hero-supporting-foreground
  *
  * The frame and opening roles of every public hero: 40px vertical padding, an uppercase sans eyebrow, and a
- * balanced serif statement 16px below it, at the display size. The dark-hero colours for foreground, eyebrow,
- * emphasis and supporting text are hooks pages can read.
+ * balanced serif statement at the display size. An eyebrow directly before the statement adds a 16px gap.
+ * Set `--site-hero-eyebrow-gap` to 0 when a grid provides that space. The page owns the space that follows.
  *
- * Not a template. Pages own the surface, statement measure, grid, actions, supporting content, media and line
- * breaks, so each hero keeps its own composition. Set `--site-hero-statement-size` on the hero when its
- * statement needs another size: large display for one or two words, or a page's own size for a longer or
- * tightly composed line. Pair it with `.site-hero-surface`. Use `.site-hero__statement` for the opening
- * statement whether it is an `h1` or a `p`.
+ * Pair with `.site-hero-surface`. The statement can be an `h1` or a `p`. Set `--site-hero-statement-size`
+ * and `--site-hero-statement-max-width` on the hero to adjust its type and measure. Pages arrange the grid,
+ * actions, media and supporting content and can read the foreground colours for those roles.
  */
 .site-hero {
   --site-hero-eyebrow-gap: 16px;
-  --site-hero-statement-max-width: 18ch;
   --site-hero-foreground: var(--chalk);
   --site-hero-eyebrow-foreground: var(--sage);
   --site-hero-emphasis-foreground: var(--section-sage);
   --site-hero-supporting-foreground: rgb(var(--mist-rgb) / 0.86);
 
-  position: relative;
-  isolation: isolate;
   width: 100%;
   padding: 40px 0;
 }
 
-.site-hero > .container {
-  position: relative;
-  z-index: 1;
-}
-
-.site-hero .site-hero__statement {
-  max-width: var(--site-hero-statement-max-width);
+.site-hero__statement {
+  max-width: var(--site-hero-statement-max-width, 18ch);
   font-family: var(--font-serif);
   font-size: var(--site-hero-statement-size, var(--type-display));
   font-weight: 500;
   line-height: var(--leading-display);
   letter-spacing: var(--tracking-display);
   color: var(--site-hero-foreground);
-  margin: 0 0 32px;
+  margin: 0;
   text-wrap: balance;
 }
 
-.site-hero__eyebrow + .site-hero__statement {
+:where(.site-hero__eyebrow) + .site-hero__statement {
   margin-top: var(--site-hero-eyebrow-gap);
 }
 
-.site-hero .site-hero__statement em {
+.site-hero__statement em {
   font-style: normal;
   color: var(--site-hero-emphasis-foreground);
   font-weight: 600;
 }
 
-.site-hero .site-hero__eyebrow {
+.site-hero__eyebrow {
   display: block;
   width: fit-content;
   max-width: none;
@@ -72,12 +62,14 @@
  * @item Hero surface
  * @api .site-hero-surface
  *
- * The shared dark-green hero material: one restrained sage glow and a quiet lower edge. It also gives links and
- * the focus ring their light colours.
+ * The shared dark-green hero material with a sage glow and a quiet lower edge. It gives headings, text,
+ * links and the focus ring their light colours.
  *
  * Only the material, clipping and lower edge: not height, padding, layout, type, actions or media.
  */
 .site-hero-surface {
+  --color-heading: var(--chalk);
+  --color-text: rgb(var(--mist-rgb) / 0.86);
   --site-focus-colour: var(--site-focus-colour-on-dark);
   --site-link-colour: var(--mist);
 
@@ -88,4 +80,5 @@
   background:
     radial-gradient(ellipse at 80% 0%, rgb(var(--sage-glow-rgb) / 0.32), transparent 42%),
     linear-gradient(132deg, var(--cedar-dark) 54%, var(--cedar) 100%);
+  color: var(--color-text);
 }

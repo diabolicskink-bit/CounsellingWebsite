@@ -1,11 +1,12 @@
 import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
-import Container from "../../design-system/Container";
-import ContactInvitation from "../../design-system/ContactInvitation";
+import Container from "../../design-system/components/Container";
+import ContactInvitation from "../../design-system/components/ContactInvitation";
 import { getRouteMetadata } from "../../app/routeMetadata";
 import { publicRoutePaths } from "../../app/routes";
 import useDocumentMetadata from "../../app/useDocumentMetadata";
 import { getArticlePath, getPublishedArticle } from "../../content/articles/manifest";
+import { consultMinutes } from "../../shared/enquiry/fees";
 import "./specialist-sections.css";
 import "./kink-bdsm.css";
 import SpecialistCounsellingHero from "./SpecialistCounsellingHero";
@@ -179,7 +180,7 @@ const pageContent = {
       {
         question: "I’ve had a bad experience with a therapist before. Why would this be different?",
         answer:
-          "You don’t have to take a website’s word for it. You can ask me direct questions, tell me what went wrong last time and take your time deciding what to share. The free 15-minute consult is a good place to start.",
+          `You don’t have to take a website’s word for it. You can ask me direct questions, tell me what went wrong last time and take your time deciding what to share. The free ${consultMinutes}-minute consult is a good place to start.`,
       },
     ] satisfies SpecialistQuestion[],
     reading: {
@@ -234,7 +235,7 @@ export default function KinkBdsmCounselling() {
           <p className="site-reading kink-page__regular-editing">{regular.editing}</p>
 
           {/* Illustrates the paragraph beside it: the real words struck out, the euphemisms written in. */}
-          <figure className="kink-page__example" aria-hidden="true">
+          <figure className="kink-page__example site-surface-paper" aria-hidden="true">
             <figcaption className="kink-page__example-label site-label">{regular.example.label}</figcaption>
             <p className="kink-page__example-sentence">
               {regular.example.runs.map((run) =>

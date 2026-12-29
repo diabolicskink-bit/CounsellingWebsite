@@ -1,7 +1,7 @@
 import { renderToString } from "react-dom/server";
-import { getArticleRouteMetadata } from "./content/articles/manifest";
 import { StaticApp } from "./app/StaticApp";
 
+export { notFoundMetadata, routeMetadata, siteMetadata } from "./app/routeMetadata";
 export { privateRoutePaths } from "./app/routes";
 
 export type RenderRouteOptions = {
@@ -10,8 +10,4 @@ export type RenderRouteOptions = {
 
 export function renderRoute(pathname: string, { initialRenderAt }: RenderRouteOptions): string {
   return renderToString(<StaticApp initialRenderAt={initialRenderAt} location={pathname} />);
-}
-
-export function getAdditionalPrerenderRouteMetadata() {
-  return getArticleRouteMetadata();
 }

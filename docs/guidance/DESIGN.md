@@ -1,28 +1,52 @@
 # Design
 
-Use this guide for public visual work, new components and design-system changes. The private dashboard follows [Analytics](ANALYTICS.md).
+Use this guide for public pages and the shared design system. The private dashboard follows [Analytics](ANALYTICS.md).
 
 ## Visual Direction
 
-- Public pages should belong recognisably to the same site, share implementation for recurring needs, and leave room for creative composition and new components. Use [website-design](../../.agents/skills/website-design/SKILL.md) for fresh creation or redesign.
-- Unless the task explicitly changes the visual identity, keep the established fonts, type roles and scale, palette and colour roles, shared navigation and footer, interaction conventions and accessibility baseline. Use the shared values directly rather than copying them or creating page substitutes.
-- Take every public colour from the [palette](../../src/design-system/palette.css). Add a palette colour only for a visibly distinct colour with a real role.
-- Take every public font, size, weight, line height and letter spacing from the [type scale](../../src/design-system/typography.css), or use a role that already sets them: `.site-reading`, `.site-section-title`, `.site-label` or the hero classes. `h1`, `h2` and `h3` have defaults, so set only what differs.
-- Type composed for one page may keep its own size. Set it through the item's hook, such as `--site-hero-statement-size`, or a named page custom property, such as `--home-about-heading-size`, with a short comment saying why. A size close to the scale is not a reason; use the scale.
-- Build a page's full-width bands from the [editorial sections](../../src/design-system/sections.css): paper, warm, sage or dark. They set the material, vertical spacing and lower rule. A section with a genuinely different material, such as the Crisis Support emergency panel, keeps its own and reads `--site-section-space`.
-- Give an action one of three shapes: a [button](../../src/design-system/button.css), an [arrow link](../../src/design-system/links.css) on its own ruled row, or a [text link](../../src/design-system/links.css). Pages set width, position and surrounding type, and use the button's colour hooks for a special case such as the emergency red. Other controls, such as whole-card links, disclosures and tabs, stay with their page.
-- Every hover change uses the [hover timing](../../src/design-system/motion.css), which already respects reduced motion. An arrow that moves on hover is a `.site-arrow`.
-- Headings share one colour: `--ink` on light surfaces, through `.site-page`'s `--color-heading`, and the established light heading roles on dark surfaces, which `.site-section-dark` sets for you. Do not give individual headings accent colours.
-- Keyboard focus comes from the [focus ring](../../src/design-system/focus.css). Pages set only its documented tokens, and any new dark material gives its content the dark focus colour.
-- Reuse a design-system item when it fits the content and role. Related pages should normally share hero foundations and suitable component families; page-specific content alone does not justify another hero or body-text style.
-- Develop new components and treatments when they give the content or interaction a clearer, more engaging form: structure, imagery, grids, surfaces, layering, motion and responsive composition are all open, within the site's identity and accessibility.
-- Keep genuinely unique work in the page. Judge the result by content fit, visual coherence, accessibility and maintenance cost; new design should earn its complexity.
+Start with the content and what a visitor needs to do. Look for useful foundations, patterns and components in [the design system](../../src/design-system/), then compose the page around its particular needs. The owner can explore examples at `/design-system` in development. For fresh creation or redesign, use [website-design](../../.agents/skills/website-design/SKILL.md).
+
+- Preserve the site's recognisable identity, navigation and accessibility unless the task explicitly changes them. Prefer the [palette](../../src/design-system/foundations/palette.css), [type scale](../../src/design-system/foundations/typography.css) and established text roles. Headings normally use ink on light materials and the surface's heading colour on dark ones.
+- Explore new layouts, materials, typography, imagery, interaction and composition when the content benefits. Local colours, sizing, controls and alternative treatments are legitimate design choices. Keep one-off work local and describe non-obvious decisions where they are made.
+- Use [buttons](../../src/design-system/patterns/button.css) and [links](../../src/design-system/patterns/links.css) as starting points. Choose the element by behaviour. A link navigates and a button performs an action.
+- Keep keyboard focus visible, including in forced colours. Check text, controls and focus contrast against the actual surrounding material. Respect reduced motion. The [focus ring](../../src/design-system/foundations/focus.css) and [motion](../../src/design-system/foundations/motion.css) already cover common cases.
 
 ## The Design System
 
-[src/design-system/](../../src/design-system/) is the design system. Everything in it is supported for reuse and nothing outside it is. The owner reads it at the development-only `/design-system` page; agents read the source.
+| Location | Responsibility |
+| --- | --- |
+| [Foundations](../../src/design-system/foundations/) | Site values and defaults for colour, type, focus, motion and anchor clearance. |
+| [Patterns](../../src/design-system/patterns/) | CSS roles that can be combined with different structures and content. |
+| [Components](../../src/design-system/components/) | React markup and its paired stylesheet where structure, content or behaviour belongs together. |
+| [Pages](../../src/pages/) | Individual compositions, experiments and patterns specific to a family of pages. |
 
-Each item is documented where it is implemented, in an `@item` comment. A component's comment sits above the component in `Name.tsx`; a stylesheet's items sit above their rules or, in the palette, above their declarations.
+[The entry](../../src/main.tsx) loads [application defaults](../../src/styles.css) and [the system index](../../src/design-system/index.css). Normal declarations follow the cascade layers `base`, `foundation`, `pattern`, `component`, then unlayered page and shell CSS. Use a local class for layout and adjustments. There is usually no need to add ancestor selectors. The application supplies border-box sizing, text and element defaults, the header height and the shared header and footer. Public focus and underline behaviour use `.site-shell`. A normal public main element uses `.site-page`.
+
+### Composing a page
+
+Use [a section](../../src/design-system/patterns/sections.css) for vertical space and the lower rule. A surface supplies the background and local text, heading, link and focus colours. Either works independently. Existing shorthands such as `.site-section-sage` combine both. A nested light surface restores its own colours. Use `.site-surface-light` for a panel with a custom light background.
+
+```tsx
+<section className="site-section site-surface-dark">
+  <Container className="page-layout">
+    <h2 className="site-section-title">{heading}</h2>
+    <div className="site-surface-paper page-panel">{children}</div>
+  </Container>
+</section>
+```
+
+[Hero roles](../../src/design-system/patterns/hero.css) supply the opening type and the gap between an eyebrow and a following statement. The page owns the layout, measure, actions and space that follows. Set hooks such as `--site-hero-statement-max-width` on the local hero class. [Container](../../src/design-system/components/Container.tsx) owns gutters. Use its `className` to compose the interior.
+
+## Using And Changing It
+
+1. Read the relevant `@item` comments. Prefer the public API and hooks. Use local classes for placement and experiments, and a modifier for a recurring variation. Internal names may change without notice.
+2. Keep new ideas in their page while exploring them. Related pages can share a pattern locally for as long as that is useful. Promote it when the same responsibility makes sense across the site.
+3. A page task can introduce a directly needed shared item or variant. Update the implementation, its comment and affected consumers together. Keep identity changes, broad migrations and removing supported items within the agreed task scope. Temporarily unused items can remain available during a redesign.
+4. Find affected consumers with `npm.cmd run design:usage -- <text>` or the catalogue. Follow [Verification](VERIFICATION.md#shared-design-changes) for build and consumer checks.
+
+### Documenting items
+
+Place an `@item` comment above a component in its TSX file or beside the relevant stylesheet rules. Write a short first paragraph about when to use it. Explain the division of responsibilities, options and any read-only hooks in later paragraphs.
 
 ```css
 /**
@@ -30,53 +54,32 @@ Each item is documented where it is implemented, in an `@item` comment. A compon
  * @api .site-hero, .site-hero__eyebrow, .site-hero__statement
  * @hooks --site-hero-eyebrow-gap, --site-hero-statement-max-width
  *
- * What the item is for, in one paragraph. The page shows this first.
+ * Opening roles for an editorial hero.
  *
- * Later paragraphs: how to use it, and what it leaves to pages.
+ * The page arranges its actions, media and following space.
  */
 ```
 
-| Tag | Lists |
+| Tag | Meaning |
 | --- | --- |
-| `@item` | The item's name. |
-| `@api` | What consumers use: custom properties, classes, or a component as `<Name />`. Each must exist in the item's files and be used in production. |
-| `@hooks` | Custom properties consumers may set or read to adjust the item. |
-| `@owns` | Internal classes and custom properties. Consumers do not use them. |
+| `@item` | Unique, readable name. |
+| `@api` | Supported classes, tokens or a component such as `<Container />`. The first identifier selects the example. |
+| `@hooks` | Properties callers can set or read according to the contract. |
+| `@owns` | Internal classes and custom properties, including their BEM parts and modifiers. |
 
-A class covers its BEM parts and modifiers, and a colour covers its `-rgb` channel token. Write the text for someone choosing whether and how to use the item: current behaviour, no history, no consumer lists.
-
-[index.css](../../src/design-system/index.css) imports every stylesheet once, in cascade order, and is imported from the application entry. A component pairs `Name.tsx` with `name.css`; related tokens and classes share a topic stylesheet such as `typography.css`. The `/design-system` page shows the topics in that order.
-
-[src/styles.css](../../src/styles.css) holds the application defaults: element defaults, the header and the footer. They are not design-system items.
-
-## Using And Changing It
-
-- Use an item through its `@api` and `@hooks`. Do not copy its values or restyle what it owns.
-- A page task may add a shared variant or move a recurring role into the design system when the task directly needs it. Identity changes, broad migrations and removing items need explicit scope; the owner approves identity changes.
-- Add an item when the same role recurs across pages, not for a visual likeness alone. Move the implementation into the folder, document it and migrate its consumers so no copy remains.
-- Change an item's comment in the same change as its behaviour. `npm run design:usage -- <text>` lists the files that use each matching public identifier or hook, to check.
-- Remove an item once nothing uses it: delete its implementation and comment together. Git and [decisions](../memory/DECISIONS.md) keep the history.
-- A live example on `/design-system` is optional. Add one to [examples.tsx](../../src/dev/design-system/examples.tsx), keyed by the item's first `@api` identifier and built from the real production code; a colour's contrast pairs go in [colours.tsx](../../src/dev/design-system/colours.tsx).
+Import a stylesheet once in [index.css](../../src/design-system/index.css) under the relevant layer. Pair `Name.tsx` with `name.css` in the same directory. Examples are optional. Add them in [examples.tsx](../../src/dev/design-system/examples.tsx), dynamic controls in [Playground.tsx](../../src/dev/design-system/Playground.tsx) and selected contrast pairs in [colours.tsx](../../src/dev/design-system/colours.tsx). Preview widths exercise container queries. Use the browser viewport for media queries.
 
 ## Naming
 
-- Prefix site-wide classes with `site-`: a block for the item, `__part` for an owned element, and `--modifier` only for a real variant.
-- Name components in PascalCase by role, with a matching kebab-case class root: `<ArticleHero />` owns `.article-hero*`.
-- Prefix an item's custom properties with its name, such as `--site-hero-*`. Palette colours keep short semantic names, such as `--cedar` and `--section-warm`.
-- Name a role or material, not a technique, route or visual accident: a hero material is a `surface`, not a `background`.
-- Page CSS uses the page's own namespace. A similar name does not make a page selector part of the design system.
+- Use `site-` for shared style roles, `__part` for elements and `--modifier` for variants.
+- Name React components in PascalCase with matching kebab-case classes, such as `ArticleHero` and `.article-hero`.
+- Name tokens for their role or material. Prefix hooks with the item name. Use the page's own namespace for local styles.
 
 ## Checks
 
-`npm run check:design` reads the design system and reports:
+`npm.cmd run check:design` and the focused Node tests use the [same analysis](../../src/dev/design-system/checks.ts) as the catalogue.
 
-- stylesheets in the folder that `index.css` does not import, and files without an `@item` comment
-- `@api`, `@hooks` and `@owns` identifiers missing from the item's code, and `@api` identifiers no production code uses; comments do not count
-- classes or custom properties in the folder that no item lists
-- public CSS that uses a name an item `@owns`; style a component through its `className` instead
-- colour literals in public CSS outside the palette
-- type values in public CSS outside the scale; custom properties, `em` sizes, the four weights and resets are allowed
-- transitions in public CSS that write their own time, and page underlines with their own distance, colour or thickness
-- `:focus-visible` outlines in public CSS that do not use the focus ring tokens
-
-The rules are in [checks.ts](../../src/dev/design-system/checks.ts). `npm run test:node` runs them too, and the `/design-system` page shows their result. Follow [Verification](VERIFICATION.md#shared-design-changes) for build and consumer checks.
+- **Errors** cover broken entry imports, invalid public CSS and required CSS property references without a declaration in the scanned sources. Give optional hooks a fallback.
+- **Advice** covers incomplete documentation, unregistered stylesheets, unused identifiers, internal names, local colour literals and removed focus outlines. Review the context. Advice does not block changes. Individual typography, spacing, timing and treatments remain open to experimentation.
+- **Usage** separates markup and reads, shared dependencies, customisation, selectors, private dashboard and development references. Add `--dev` to the usage command for development matches. Results include direct consumers of shared roles. Dynamic names, runtime style changes and exact cascade behaviour require inspection.
+- **Contrast** in the catalogue covers selected colour pairs. Check the full composition, input states and keyboard navigation on the real page.

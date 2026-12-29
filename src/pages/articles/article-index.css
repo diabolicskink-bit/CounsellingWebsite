@@ -7,13 +7,9 @@
 /* Hero */
 
 /* A short statement, between the display and large display sizes. */
-.site-hero.article-index__hero {
+.article-index__hero {
   --site-hero-statement-size: clamp(3.7rem, 5.5vw, 5.1rem);
-}
-
-.article-index .article-index__hero .site-hero__statement {
-  max-width: 15ch;
-  margin: var(--site-hero-eyebrow-gap) 0 0;
+  --site-hero-statement-max-width: 15ch;
 }
 
 /* Card grid */
@@ -74,7 +70,7 @@
   font-weight: 600;
 }
 
-.article-index .article-index__entry h2 {
+.article-index__entry h2 {
   font-size: var(--type-title);
   line-height: var(--leading-title);
   text-wrap: pretty;
@@ -120,8 +116,7 @@
   text-decoration: underline;
 }
 
-/* Outranks .site-page p, which sets the shared body colour. */
-.article-index .article-index__empty {
+.article-index__empty {
   padding: 40px 0;
   color: var(--muted);
 }
@@ -129,12 +124,9 @@
 /* Responsive */
 
 @media (max-width: 700px) {
-  .site-hero.article-index__hero {
+  .article-index__hero {
     --site-hero-statement-size: clamp(3rem, 14vw, 3.65rem);
-  }
-
-  .article-index .article-index__hero .site-hero__statement {
-    max-width: 100%;
+    --site-hero-statement-max-width: 100%;
   }
 
   .article-index__list {

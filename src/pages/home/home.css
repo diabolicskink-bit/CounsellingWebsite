@@ -16,7 +16,7 @@
 /* Hero */
 
 /* The statement is a full sentence, so it runs smaller than the shared display size. */
-.site-hero.home-page__hero {
+.home-page__hero {
   --site-hero-statement-size: clamp(2.9rem, 4.2vw, 4rem);
   --site-hero-statement-max-width: 20ch;
 }
@@ -26,11 +26,6 @@
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   max-width: 1080px;
-}
-
-/* Shared hero and site-page type rules require these scoped overrides. */
-.home-page .home-page__hero .site-hero__statement {
-  margin: var(--site-hero-eyebrow-gap) 0 0;
 }
 
 .home-page__hero-actions {
@@ -59,7 +54,7 @@
 }
 
 /* An oversized masthead beside the portrait, larger than any section title. */
-.home-page .home-about__heading {
+.home-about__heading {
   --home-about-heading-size: clamp(4.25rem, 5.3vw, 5.55rem);
 
   max-width: 4.3ch;
@@ -140,16 +135,16 @@
   align-items: start;
 }
 
-.home-page .home-inclusive__heading {
+.home-inclusive__heading {
   grid-column: 1 / 5;
   max-width: 9ch;
 }
 
-.home-page .home-inclusive__heading .home-page__emphasis {
+.home-inclusive__heading .home-page__emphasis {
   color: var(--sage);
 }
 
-.home-page .home-inclusive__copy {
+.home-inclusive__copy {
   grid-column: 6 / 13;
   max-width: 62ch;
   text-wrap: pretty;
@@ -198,6 +193,7 @@
 .home-inclusive__topics > li:nth-child(3) {
   --topic-surface: var(--sage-deep);
   --topic-orb: rgb(var(--chalk-rgb) / 0.2);
+  --topic-text: rgb(var(--cedar-dark-rgb) / 0.82);
 
   z-index: 3;
   grid-column: 2 / 11;
@@ -252,14 +248,14 @@
   min-width: 0;
 }
 
-.home-page .home-inclusive__topic h3 {
+.home-inclusive__topic h3 {
   max-width: 19ch;
   text-wrap: balance;
 }
 
-.home-page .home-inclusive__topic p {
+.home-inclusive__topic p {
   max-width: 59ch;
-  color: rgb(var(--cedar-dark-rgb) / 0.78);
+  color: var(--topic-text, rgb(var(--cedar-dark-rgb) / 0.78));
   font-size: var(--type-compact);
   line-height: var(--leading-reading);
   text-wrap: pretty;
@@ -296,13 +292,13 @@
 /* Responsive layout */
 
 @media (max-width: 1080px) {
-  .site-hero.home-page__hero {
+  .home-page__hero {
     --site-hero-statement-size: clamp(3.1rem, 5.7vw, 4rem);
   }
 }
 
 @media (max-width: 900px) {
-  .site-hero.home-page__hero {
+  .home-page__hero {
     --site-hero-statement-size: clamp(2.9rem, 7.5vw, 3.7rem);
     --site-hero-statement-max-width: 18ch;
   }
@@ -321,7 +317,7 @@
     padding-right: 0;
   }
 
-  .home-page .home-about__heading {
+  .home-about__heading {
     --home-about-heading-size: clamp(4rem, 10vw, 5.4rem);
 
     max-width: none;
@@ -343,11 +339,11 @@
   }
 
   /* The heading shares its row with the introduction until the layout stacks at 660px. */
-  .home-page .home-inclusive__heading {
+  .home-inclusive__heading {
     --site-section-title-size: clamp(2.55rem, 5vw, 3.25rem);
   }
 
-  .home-page .home-inclusive__copy {
+  .home-inclusive__copy {
     grid-column: 5 / 13;
     padding-left: 18px;
   }
@@ -380,11 +376,11 @@
 }
 
 @media (max-width: 660px) {
-  .home-page .home-page__hero .site-hero__eyebrow {
+  .home-page__hero .site-hero__eyebrow {
     max-width: 31ch;
   }
 
-  .site-hero.home-page__hero {
+  .home-page__hero {
     --site-hero-statement-size: clamp(2.55rem, 11vw, 3.1rem);
     --site-hero-statement-max-width: 14ch;
   }
@@ -398,7 +394,7 @@
     grid-column: 1;
   }
 
-  .home-page .home-about__heading {
+  .home-about__heading {
     --home-about-heading-size: clamp(3.45rem, 16vw, 4.4rem);
   }
 
@@ -419,18 +415,18 @@
     row-gap: 0;
   }
 
-  .home-page .home-inclusive__heading,
-  .home-page .home-inclusive__copy {
+  .home-inclusive__heading,
+  .home-inclusive__copy {
     grid-column: 1;
   }
 
-  .home-page .home-inclusive__heading {
+  .home-inclusive__heading {
     --site-section-title-size: var(--type-section-title);
 
     max-width: none;
   }
 
-  .home-page .home-inclusive__copy {
+  .home-inclusive__copy {
     max-width: none;
     margin-top: 24px;
     padding: 0;
@@ -473,7 +469,7 @@
     gap: 14px;
   }
 
-  .home-page .home-inclusive__topic h3 {
+  .home-inclusive__topic h3 {
     max-width: 22ch;
   }
 

@@ -1,3 +1,5 @@
+import { consultMinutes } from "./fees.ts";
+
 type EnquiryOption = Readonly<{
   label: string;
   value: string;
@@ -34,7 +36,7 @@ export const bookingTypes = {
     value: "appointment",
   },
   consult: {
-    label: "Request a 15-minute consult",
+    label: `Request a ${consultMinutes}-minute consult`,
     value: "consult",
   },
 } as const satisfies Record<string, EnquiryOption>;

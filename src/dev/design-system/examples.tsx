@@ -3,9 +3,10 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { publicRoutePaths } from "../../app/routes";
 import { articleMetadata } from "../../content/articles/manifest";
-import ArticleHero from "../../design-system/ArticleHero";
-import ContactInvitation from "../../design-system/ContactInvitation";
-import Container from "../../design-system/Container";
+import ArticleHero from "../../design-system/components/ArticleHero";
+import ContactInvitation from "../../design-system/components/ContactInvitation";
+import Container from "../../design-system/components/Container";
+import { ButtonPlayground, HeroPlayground, Preview, SectionPlayground, SurfacePlayground } from "./Playground";
 import type { DesignItem } from "./registry";
 
 /** Reads a computed value once the example has rendered, and again when the window is resized. */
@@ -28,7 +29,7 @@ function TypeSample({ className, as: Element = "p", children }: { className: str
   const { ref, value: facts } = useComputed<HTMLParagraphElement & HTMLHeadingElement, [string, string][]>(element => {
     const style = getComputedStyle(element);
     return [
-      ["Family", style.fontFamily.split(",")[0].replace(/["']/g, "")],
+      ["Configured stack", style.fontFamily],
       ["Size", style.fontSize],
       ["Weight", style.fontWeight],
       ["Leading", style.lineHeight],
@@ -55,7 +56,6 @@ function ScaleRow({ token, property, sample }: { token: string; property: ScaleP
   const { ref, value } = useComputed<HTMLElement, string>(element => {
     const style = getComputedStyle(element);
     if (property === "fontSize") return `${Math.round(parseFloat(style.fontSize) * 10) / 10}px`;
-    if (property === "fontFamily") return style.fontFamily.split(",")[0].replace(/["']/g, "");
     return style.getPropertyValue(token).trim();
   });
 
@@ -99,18 +99,19 @@ function Surfaces({ light, dark = light }: { light: ReactNode; dark?: ReactNode 
 const forwardArrow = <ArrowRight className="site-arrow" size={18} aria-hidden="true" />;
 const backArrow = <ArrowLeft className="site-arrow site-arrow--back" size={18} aria-hidden="true" />;
 
-function SectionContent({ name }: { name: string }) {
-  return (
-    <Container className="ds-section__content">
-      <p className="ds-section__label">{name}</p>
-      <h4 className="site-section-title">A section the page lays out</h4>
-      <p className="site-reading">The section gives the material and the space around it; everything inside belongs to the page.</p>
-    </Container>
-  );
-}
+/** These examples supply their own snippet because the code depends on the user's choices. */
+const playgrounds = {
+  ".site-section": () => <SectionPlayground />,
+  ".site-surface-paper": () => <SurfacePlayground />,
+  ".site-hero": () => <HeroPlayground />,
+  ".site-button": () => <ButtonPlayground />,
+};
+
+export const interactiveExampleKeys: ReadonlySet<string> = new Set(Object.keys(playgrounds));
 
 /** Live examples rendered with the real production styles and components, keyed by an item's first identifier. */
 export const examples: Readonly<Record<string, (item: DesignItem) => ReactNode>> = {
+  ...playgrounds,
   "--site-anchor-offset": () => <AnchorExample />,
   "--site-focus-colour": () => (
     <>
@@ -130,7 +131,12 @@ export const examples: Readonly<Record<string, (item: DesignItem) => ReactNode>>
       <p className="ds-caption">Hover over the links to see the arrows move, at the shared hover timing.</p>
     </>
   ),
-  "--font-serif": scale("fontFamily", "Counselling for the life you live"),
+  "--font-serif": item => (
+    <>
+      <p className="ds-caption">Configured font stacks in order of preference. The browser picks an available face.</p>
+      {scale("fontFamily", "Counselling for the life you live")(item)}
+    </>
+  ),
   "--type-body": scale("fontSize", "Online counselling and therapy across Australia", "ds-scale--text"),
   "--type-display-large": scale("fontSize", "Get in touch", "ds-scale--headings"),
   "--leading-display": scale("lineHeight", "Counselling for the life you live, online and across Australia", "ds-scale--leading"),
@@ -155,22 +161,6 @@ export const examples: Readonly<Record<string, (item: DesignItem) => ReactNode>>
       <TypeSample className="site-label site-label--small">Published</TypeSample>
     </div>
   ),
-  ".site-section-paper": ({ api }) => (
-    <div className="ds-sections">
-      {api.map(name => (
-        <section className={`ds-section ${name.slice(1)}`} key={name}><SectionContent name={name} /></section>
-      ))}
-    </div>
-  ),
-  ".site-hero": () => (
-    <section className="site-hero site-hero-surface">
-      <Container>
-        <p className="site-hero__eyebrow">Eyebrow</p>
-        <p className="site-hero__statement">A statement that <em>opens</em> the page.</p>
-        <p className="ds-hero__supporting">Below the statement, each page arranges its own content, actions and media.</p>
-      </Container>
-    </section>
-  ),
   ".site-hero-surface": () => (
     <div className="site-hero-surface ds-surface"><p>The dark cedar material behind every hero.</p></div>
   ),
@@ -194,18 +184,6 @@ export const examples: Readonly<Record<string, (item: DesignItem) => ReactNode>>
       )}
     />
   ),
-  ".site-button": () => (
-    <Surfaces
-      light={(
-        <>
-          <button className="site-button site-button--large" type="button">Large {forwardArrow}</button>
-          <button className="site-button" type="button">Standard</button>
-          <button className="site-button" type="button" disabled>Disabled</button>
-        </>
-      )}
-      dark={<button className="site-button" type="button">Light, through the hooks {forwardArrow}</button>}
-    />
-  ),
   ".site-portrait": () => (
     <div className="ds-portraits">
       <figure className="site-portrait ds-portraits__standard">
@@ -222,11 +200,15 @@ export const examples: Readonly<Record<string, (item: DesignItem) => ReactNode>>
     </div>
   ),
   "<Container />": () => (
-    <>
+    <Preview title="Container">
       <div className="ds-container"><Container className="ds-container__content">Content area</Container></div>
       <p className="ds-caption">The green bands either side are the gutters.</p>
-    </>
+    </Preview>
   ),
-  "<ArticleHero />": () => <ArticleHero article={articleMetadata[0]} />,
-  "<ContactInvitation />": () => <ContactInvitation />,
+  "<ArticleHero />": () => articleMetadata.length ? (
+    <Preview title="Article hero"><ArticleHero article={articleMetadata[0]} /></Preview>
+  ) : (
+    <p className="ds-caption">The article hero preview needs a published article.</p>
+  ),
+  "<ContactInvitation />": () => <Preview title="Contact invitation"><ContactInvitation /></Preview>,
 };

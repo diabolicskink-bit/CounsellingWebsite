@@ -6,7 +6,7 @@ import "./documents.css";
 import DocumentsSidebar, {
   type DocumentsSidebarGroup,
 } from "./DocumentsSidebar";
-import Container from "../../design-system/Container";
+import Container from "../../design-system/components/Container";
 import useDocumentMetadata from "../../app/useDocumentMetadata";
 
 type DocumentCategory =

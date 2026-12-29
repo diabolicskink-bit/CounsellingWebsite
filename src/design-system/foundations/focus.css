@@ -7,12 +7,12 @@
  * `--site-focus-colour-on-dark`, about 5:1 on dark cedar, and its content inherits it; the hero surface, dark
  * section and portraits already do.
  *
- * Pages and components never write focus outlines. They may set `--site-focus-offset`, negative for a control
- * that fills a clipped bar, row or panel, or `--site-focus-colour`: the dark value, or a semantic colour where
- * cedar would not stand out from what the ring surrounds. Where an element's own ring cannot show, such as a
- * transparent radio overlay, draw the same tokens on its container with `:has(:focus-visible)`. Form fields
- * that show focus with their own border and shadow, and `:target` marks, are separate. The private dashboard
- * sits outside `.site-shell` and keeps its own focus style.
+ * Prefer the shared outline. Set `--site-focus-offset` to a negative value for a control that fills a clipped
+ * bar, row or panel. Set `--site-focus-colour` when cedar would blend into the surrounding material.
+ * Where an element's own ring cannot show, such as a
+ * transparent radio overlay, draw the same tokens on its container with `:has(:focus-visible)`. Keep the ring
+ * available in forced colours, where a field's shadow or change in border colour can disappear. The private
+ * dashboard sits outside `.site-shell` and keeps its own focus style.
  */
 :root {
   --site-focus-colour: var(--cedar);

@@ -1,19 +1,19 @@
 /*
- * The design system: everything in this folder is supported for reuse, and nothing outside it is. Each item is
- * documented where it is implemented, in an @item comment. See docs/guidance/DESIGN.md.
- * Imported once from the application entry. Keep this order: it is the cascade order.
+ * Loaded after styles.css, which establishes layer order. Pages compose these roles
+ * in unlayered CSS. Each reusable item documents its own contract in source.
  */
+@import "./foundations/palette.css" layer(foundation);
+@import "./foundations/layout.css" layer(foundation);
+@import "./foundations/typography.css" layer(foundation);
+@import "./foundations/focus.css" layer(foundation);
+@import "./foundations/motion.css" layer(foundation);
 
-@import "./palette.css";
-@import "./layout.css";
-@import "./focus.css";
-@import "./motion.css";
-@import "./typography.css";
-@import "./sections.css";
-@import "./hero.css";
-@import "./portrait.css";
-@import "./container.css";
-@import "./links.css";
-@import "./button.css";
-@import "./article-hero.css";
-@import "./contact-invitation.css";
+@import "./patterns/sections.css" layer(pattern);
+@import "./patterns/hero.css" layer(pattern);
+@import "./patterns/portrait.css" layer(pattern);
+@import "./patterns/links.css" layer(pattern);
+@import "./patterns/button.css" layer(pattern);
+
+@import "./components/container.css" layer(component);
+@import "./components/article-hero.css" layer(component);
+@import "./components/contact-invitation.css" layer(component);

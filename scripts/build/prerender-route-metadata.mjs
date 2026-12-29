@@ -12,7 +12,6 @@ import {
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const distDir = path.join(rootDir, "dist");
 const indexPath = path.join(distDir, "index.html");
-const metadataPath = path.join(rootDir, "src", "app", "routeMetadata.json");
 const serverEntryPath = path.join(rootDir, ".prerender", "server", "entry-server.js");
 const metadataBlockStart = "<!-- Document metadata -->";
 const metadataBlockEnd = "<!-- /Document metadata -->";
@@ -389,27 +388,19 @@ async function writeOutputFile(outputPath, contents) {
   await writeFile(outputPath, contents);
 }
 
-const [templateHtml, metadataJson] = await Promise.all([
-  readFile(indexPath, "utf8"),
-  readFile(metadataPath, "utf8"),
-]);
-
-const { notFound: notFoundMetadata, routes: baseRoutes, site } = JSON.parse(metadataJson);
-const siteOrigin = getSiteOrigin(site);
+const templateHtml = await readFile(indexPath, "utf8");
 const prerenderedAt = new Date().toISOString();
 
 process.env.NODE_ENV = "production";
 const serverEntry = await import(pathToFileURL(serverEntryPath).href);
+const { notFoundMetadata, routeMetadata: routes, siteMetadata: site } = serverEntry;
+const siteOrigin = getSiteOrigin(site);
 const privateShellRoutePaths = Object.values(serverEntry.privateRoutePaths);
 
 if (typeof serverEntry.renderRoute !== "function") {
   throw new Error(`Server render bundle does not export renderRoute: ${serverEntryPath}`);
 }
 
-const additionalRoutes = typeof serverEntry.getAdditionalPrerenderRouteMetadata === "function"
-  ? serverEntry.getAdditionalPrerenderRouteMetadata()
-  : {};
-const routes = { ...baseRoutes, ...additionalRoutes };
 const publicRoutes = getPublicRouteEntries(routes);
 const sitemapEntries = renderSitemapEntries(publicRoutes, siteOrigin);
 

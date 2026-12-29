@@ -4,6 +4,10 @@
 
 /* Hero */
 
+.working-with-joel-page__hero {
+  --site-hero-statement-max-width: 15ch;
+}
+
 .working-with-joel-page__hero-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.18fr) minmax(330px, 0.82fr);
@@ -20,14 +24,15 @@
   min-width: 0;
 }
 
-.working-with-joel-page .working-with-joel-page__hero .site-hero__eyebrow {
+.working-with-joel-page__hero .site-hero__eyebrow {
   grid-area: badge;
 }
 
-.working-with-joel-page .working-with-joel-page__hero .site-hero__statement {
+.working-with-joel-page__hero .site-hero__statement {
+  /* The grid already provides the gap on both sides of this row. */
+  --site-hero-eyebrow-gap: 0;
+
   grid-area: display;
-  max-width: 15ch;
-  margin: 0;
 }
 
 .working-with-joel-page__hero-action {
@@ -333,11 +338,7 @@
   line-height: var(--leading-reading);
 }
 
-/* The closing card is a light panel on the dark section. */
 .working-topics__item--closing {
-  --color-heading: var(--ink);
-  --color-text: var(--body);
-
   background: var(--section-sage);
 }
 

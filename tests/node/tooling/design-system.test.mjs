@@ -1,17 +1,15 @@
 import assert from "node:assert/strict";
-import { globSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { checkDesignSystem } from "../../../src/dev/design-system/checks.ts";
-import { findUsage, itemKind, parseItems, readDesignSystem } from "../../../src/dev/design-system/registry.ts";
+import { analyseDesignSystem } from "../../../src/dev/design-system/checks.ts";
+import { parseItems, usesOf } from "../../../src/dev/design-system/registry.ts";
+import { loadCatalogue } from "../../../src/dev/design-system/registrySource.ts";
 
-const root = new URL("../../../", import.meta.url);
+const errors = result => result.diagnostics.filter(note => note.level === "error").map(note => note.message);
 
-test("the design system has no problems", () => {
-  const paths = globSync("src/**/*.{ts,tsx,css}", { cwd: fileURLToPath(root) }).map(path => path.replaceAll("\\", "/"));
-  const files = Object.fromEntries(paths.map(path => [path, readFileSync(new URL(path, root), "utf8")]));
-  assert.ok(paths.includes("src/design-system/index.css"));
-  assert.deepEqual(checkDesignSystem(files), []);
+test("the public design system has no broken dependencies", () => {
+  const result = loadCatalogue(fileURLToPath(new URL("../../../", import.meta.url)));
+  assert.deepEqual(errors(result), []);
 });
 
 test("an item comment gives tags, a summary paragraph and later paragraphs", () => {
@@ -30,87 +28,99 @@ test("an item comment gives tags, a summary paragraph and later paragraphs", () 
   });
 });
 
-// A small design system: a palette, a component paired with its stylesheet, and one page using both.
+const index = "src/design-system/index.css";
+const type = "src/design-system/foundations/type.css";
+const page = "src/pages/home/Home.tsx";
+const styles = "src/pages/home/home.css";
 const fixture = {
-  "src/design-system/index.css": '@import "./palette.css";\n@import "./card.css";\n',
-  "src/design-system/palette.css": "/**\n * @item Cedar\n * @api --cedar\n *\n * Accent.\n */\n:root { --cedar-rgb: 35 75 61; --cedar: rgb(var(--cedar-rgb)); }",
-  "src/design-system/Card.tsx": "/**\n * @item Card\n * @api <Card />\n * @owns .card\n *\n * A card.\n */\nexport default function Card() { return <div className=\"card\" />; }",
-  "src/design-system/card.css": ".card { color: var(--cedar); }\n.card__title { margin: 0; }",
-  "src/pages/home/Home.tsx": "<Card /><CardList />",
-  "src/pages/home/home.css": ".home { background: rgb(var(--cedar-rgb) / 0.2); border-color: var(--cedar-dark); }",
-  "src/dev/example.css": ".x { color: var(--cedar); }",
+  "src/main.tsx": 'import "./design-system/index.css";',
+  [index]: "@import './foundations/type.css' layer(foundation);\n@import './components/card.css' layer(component);",
+  [type]: `/**
+ * @item Cedar
+ * @api --cedar
+ *
+ * Accent.
+ */
+:root { --cedar-rgb: 35 75 61; --cedar: rgb(var(--cedar-rgb)); }
+/**
+ * @item Label
+ * @api .site-label
+ * @hooks --label-gap
+ *
+ * Small label.
+ */
+.site-label { color: var(--cedar); gap: var(--label-gap, 1em); }`,
+  "src/design-system/components/Card.tsx": `/**
+ * @item Card
+ * @api <Card />
+ * @owns .card
+ *
+ * A card.
+ */
+export default function Card() { return <div className="card" />; }`,
+  "src/design-system/components/card.css": ".card { display: grid; }",
+  [page]: '<Card /><p className="site-label" />',
+  [styles]: ".home { --label-gap: 2em; }",
 };
 
-test("topics follow index.css and pair a component with its stylesheet", () => {
-  const { topics } = readDesignSystem(fixture);
-  assert.deepEqual(topics.map(({ name, files }) => [name, files]), [
-    ["Palette", ["src/design-system/palette.css"]],
-    ["Card", ["src/design-system/Card.tsx", "src/design-system/card.css"]],
-  ]);
-  assert.deepEqual(topics.map(topic => itemKind(topic.items[0])), ["Tokens", "Component"]);
+const analyse = changes => analyseDesignSystem({ ...fixture, ...changes });
+
+test("only active imports register a topic, including quoted imports with layers", () => {
+  const result = analyse();
+  assert.deepEqual(result.diagnostics, []);
+  assert.deepEqual(result.topics.map(topic => topic.group), ["Foundations", "Components"]);
+  assert.equal(result.topics[1].items[0].name, "Card");
+  assert.match(errors(analyse({ "src/main.tsx": "// " + fixture["src/main.tsx"] }))[0], /main.tsx/);
+  assert.match(errors(analyse({ [index]: fixture[index] + fixture[index] }))[0], /twice/);
+  assert.match(errors(analyse({ [index]: '@import "./missing.css";' }))[0], /missing.css/);
+  const disconnected = analyse({ [index]: "/* " + fixture[index] + " */", [styles]: ".home { color: var(--cedar); }" });
+  assert.ok(!disconnected.topics.some(topic => topic.files.includes(type)));
+  assert.match(errors(disconnected)[0], /--cedar/);
 });
 
-test("usage includes channel tokens and components, but not the item's own files or longer names", () => {
-  const [cedar, card] = readDesignSystem(fixture).items;
-  const [cedarUsage] = findUsage(cedar, fixture);
-  assert.deepEqual(cedarUsage.production, ["src/design-system/card.css", "src/pages/home/home.css"]);
-  assert.deepEqual(cedarUsage.development, ["src/dev/example.css"]);
-  assert.deepEqual(findUsage(card, fixture)[0].production, ["src/pages/home/Home.tsx"]);
-});
-
-test("naming an identifier in a comment neither defines nor uses it", () => {
-  const rulesFor = changes => checkDesignSystem({ ...fixture, ...changes }).map(({ rule }) => rule);
-  const card = fixture["src/design-system/Card.tsx"];
-  assert.deepEqual(rulesFor({ "src/design-system/Card.tsx": card.replace("@owns .card", "@hooks --card-gap\n * @owns .card, .gone") }), ["exists", "exists"]);
-  assert.deepEqual(rulesFor({ "src/pages/home/Home.tsx": "// Not a <Card /> yet.\n{/* <Card /> */}\n<div />" }), ["used"]);
-  assert.deepEqual(rulesFor({ "src/pages/home/Home.tsx": 'const url = "https://example.com"; <Card />' }), []);
-});
-
-/** The problems one declaration in a page's CSS causes under one rule. */
-const pageProblems = (rule, declaration) => checkDesignSystem({
-  ...fixture,
-  "src/pages/home/home.css": `${fixture["src/pages/home/home.css"]}\n.home p { ${declaration}; }`,
-}).filter(problem => problem.rule === rule);
-
-test("type comes from the scale or a named custom property", () => {
-
-  for (const allowed of [
-    "font-size: var(--home-statement-size)", "font-size: 0.9em", "font-weight: 600", "font-weight: inherit",
-    "line-height: 1", "letter-spacing: 0", "font: inherit", "--home-statement-size: 3.85rem",
-  ]) assert.deepEqual(pageProblems("type", allowed), [], allowed);
-
-  for (const loose of [
-    "font-size: 0.9rem", "font-size: clamp(1rem, 2vw, 2rem)", "font-weight: 650", "line-height: 1.52",
-    "letter-spacing: -0.03em", "font-family: Georgia, serif", "font: 700 1rem serif",
-  ]) assert.equal(pageProblems("type", loose).length, 1, loose);
-});
-
-test("transitions and underlines come from the shared timing and text link", () => {
-  for (const allowed of ["transition: none", "transition: color var(--site-hover-timing), top var(--card-2s)", "animation: rise 220ms ease"]) {
-    assert.deepEqual(pageProblems("motion", allowed), [], allowed);
-  }
-  for (const loose of ["transition: color 180ms ease", "transition: color .2s", "transition-duration: 1s"]) {
-    assert.equal(pageProblems("motion", loose).length, 1, loose);
-  }
-  for (const allowed of ["text-decoration: underline", "text-decoration: none"]) {
-    assert.deepEqual(pageProblems("link", allowed), [], allowed);
-  }
-  for (const loose of ["text-underline-offset: 4px", "text-decoration-color: currentColor", "text-decoration: underline 2px"]) {
-    assert.equal(pageProblems("link", loose).length, 1, loose);
-  }
-});
-
-test("checks name each kind of fault", () => {
-  assert.deepEqual(checkDesignSystem(fixture), []);
-  const faults = checkDesignSystem({
-    ...fixture,
-    "src/design-system/stray.css": ".stray {}",
-    "src/design-system/card.css": ".card { color: var(--cedar); }\n.loose { margin: 0; }",
-    "src/pages/home/Home.tsx": "<div />",
-    "src/pages/home/home.css": ".home .card__title { color: oklch(0.6 0.1 150); }\n.home h2 { font-size: 1.93rem; }\n.home a { transition: color 1s; text-underline-offset: 5px; }\n.home a:focus-visible { outline: 2px solid #c00; }",
+test("the catalogue traces same-file roles to public markup and separates overrides and selectors", () => {
+  const { usage } = analyse({
+    "src/dashboard/shell.css": ":root { --cedar: #111; }",
+    "src/dev/demo.css": ".demo { color: var(--cedar); }",
+    [styles]: ".home { --label-gap: 3em; color: rgb(var(--cedar-rgb) / 0.1); } .home .site-label { margin: 0; }",
   });
-  assert.deepEqual(
-    faults.map(({ rule }) => rule),
-    ["structure", "used", "covered", "covered", "owned", "palette", "type", "motion", "link", "palette", "focus"],
-  );
+  assert.deepEqual([...usesOf(usage, "--cedar").through.get(".site-label")], [page]);
+  assert.deepEqual(usage["--cedar"].map(use => use.kind).sort(), ["Dashboard", "Development", "Public", "System"]);
+  assert.deepEqual(usage[".site-label"].map(use => use.kind).sort(), ["Public", "Selector"]);
+  assert.ok(usage["--label-gap"].some(use => use.kind === "Customisation" && use.path === styles));
+});
+
+test("selectors, comments, private overrides and development examples do not establish public use", () => {
+  const result = analyse({
+    [page]: '// <Card />\n<div>{/* <Card /> */}<CardList /></div>',
+    [styles]: ".site-label { margin: 0; }",
+    "src/dashboard/shell.css": ":root { --cedar: #111; }",
+    "src/dev/example.tsx": '<Card /><p className="site-label" />',
+  });
+  assert.deepEqual(errors(result), []);
+  const advice = result.diagnostics.map(note => note.message).join("\n");
+  assert.match(advice, /No direct .*<Card \/>/);
+  assert.match(advice, /No direct .*\.site-label/);
+});
+
+test("unknown required properties fail while fallback hooks and inline properties are supported", () => {
+  const result = analyse({
+    [page]: '<Card /><div style={{ "--offset": 2 }} />',
+    [styles]: ".home { top: calc(1px * var(--offset)); gap: var(--local, 2px); }",
+  });
+  assert.deepEqual(errors(result), []);
+  assert.match(errors(analyse({ [type]: fixture[type].replace("--cedar-rgb: 35 75 61;", "") }))[0], /--cedar-rgb/);
+  assert.match(errors(analyse({ [styles]: ".home { &:hover { color: var(--cedra); } }" }))[0], /--cedra/);
+});
+
+test("experiments and use of private names produce advice without blocking a redesign", () => {
+  const result = analyse({
+    [page]: '<Card /><div className="card__body" />',
+    [styles]: ".home { color: #abc; font-size: 1.23rem; transition: color .3s; }",
+    [type]: fixture[type] + "\n.card__body { margin: 0; }",
+    "src/design-system/patterns/experiment.css": ".local { color: red; }",
+  });
+  assert.deepEqual(errors(result), []);
+  assert.equal(result.diagnostics.filter(note => note.message.includes("internal .card__body")).length, 2);
+  assert.ok(result.diagnostics.some(note => note.message.includes("experiment.css")));
 });
