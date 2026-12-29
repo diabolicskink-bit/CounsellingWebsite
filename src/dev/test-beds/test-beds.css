@@ -23,7 +23,7 @@
 }
 
 .test-bed-hero__panel {
-  --color-text: var(--site-hero-foreground);
+  --color-text: var(--color-heading);
 
   display: grid;
   padding-left: 22px;

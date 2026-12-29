@@ -91,12 +91,10 @@
 
 /* The open lines leave room for the edits written above the words. */
 .kink-page__example-sentence {
-  --kink-example-leading: 2.2;
-
   color: var(--ink);
   font-family: var(--font-serif);
   font-size: var(--type-subheading-large);
-  line-height: var(--kink-example-leading);
+  line-height: 2.2;
 }
 
 .kink-page__edit {

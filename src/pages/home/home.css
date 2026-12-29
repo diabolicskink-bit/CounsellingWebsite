@@ -193,7 +193,6 @@
 .home-inclusive__topics > li:nth-child(3) {
   --topic-surface: var(--sage-deep);
   --topic-orb: rgb(var(--chalk-rgb) / 0.2);
-  --topic-text: rgb(var(--cedar-dark-rgb) / 0.82);
 
   z-index: 3;
   grid-column: 2 / 11;
@@ -255,7 +254,7 @@
 
 .home-inclusive__topic p {
   max-width: 59ch;
-  color: var(--topic-text, rgb(var(--cedar-dark-rgb) / 0.78));
+  color: rgb(var(--cedar-dark-rgb) / 0.82);
   font-size: var(--type-compact);
   line-height: var(--leading-reading);
   text-wrap: pretty;

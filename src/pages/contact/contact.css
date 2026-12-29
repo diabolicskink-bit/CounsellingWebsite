@@ -3,7 +3,6 @@
 .contact-page {
   /* Interior lines of the hours table, quieter than its --line frame. */
   --contact-page-rule-quiet: rgb(var(--cedar-rgb) / 0.14);
-  --contact-page-card-surface: var(--chalk);
 }
 
 /* Hero */
@@ -149,7 +148,7 @@
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 3px;
-  background: var(--contact-page-card-surface);
+  background: var(--chalk);
   box-shadow: 0 20px 46px rgb(var(--ink-rgb) / 0.09);
 }
 
@@ -269,7 +268,7 @@
 .contact-page__crisis-note {
   padding: 18px 44px 20px;
   border-top: 1px solid var(--line);
-  background: var(--contact-page-card-surface);
+  background: var(--chalk);
   font-size: var(--type-caption);
 }
 

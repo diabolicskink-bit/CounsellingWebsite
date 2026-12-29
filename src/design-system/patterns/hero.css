@@ -1,24 +1,24 @@
 /**
  * @item Hero frame
  * @api .site-hero, .site-hero__eyebrow, .site-hero__statement
- * @hooks --site-hero-eyebrow-gap, --site-hero-statement-size, --site-hero-statement-max-width, --site-hero-foreground, --site-hero-eyebrow-foreground, --site-hero-emphasis-foreground, --site-hero-supporting-foreground
+ * @hooks --site-hero-eyebrow-gap, --site-hero-statement-size, --site-hero-statement-max-width, --site-hero-eyebrow-foreground, --site-hero-emphasis-foreground
  *
  * Use `.site-hero` for 40px of vertical space. Add `.site-hero-surface` for the usual dark gradient or
- * choose another surface. The statement follows the heading colour and the supporting copy follows the text.
+ * choose another surface. The statement uses the surface's `--color-heading` and supporting paragraphs
+ * use `--color-text`.
  *
  * Use `<HeroIntro />` for a paired eyebrow and statement. Use individual roles for a standalone heading,
  * breadcrumb or split statement. An eyebrow immediately before a statement adds a 16px gap. Set
  * `--site-hero-eyebrow-gap` to 0 when a grid supplies that space.
  *
  * Set `--site-hero-statement-size` and `--site-hero-statement-max-width` on the hero or statement to change
- * its type and measure. Pages place actions, media and supporting content and can read the foreground colours.
+ * its type and measure. Pages place actions, media and supporting content and may adjust the eyebrow and
+ * emphasis colours independently.
  */
 .site-hero {
   --site-hero-eyebrow-gap: 16px;
-  --site-hero-foreground: var(--color-heading, var(--ink));
   --site-hero-eyebrow-foreground: var(--site-link-colour);
   --site-hero-emphasis-foreground: var(--site-link-colour);
-  --site-hero-supporting-foreground: var(--color-text, var(--body));
 
   padding-block: 40px;
 }
@@ -30,7 +30,7 @@
   font-weight: 500;
   line-height: var(--leading-display);
   letter-spacing: var(--tracking-display);
-  color: var(--site-hero-foreground);
+  color: var(--color-heading, var(--ink));
   margin: 0;
   text-wrap: balance;
 }

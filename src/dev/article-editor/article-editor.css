@@ -1,6 +1,6 @@
 .article-editor-page {
   min-height: 100vh;
-  background: #f5f2eb;
+  background: var(--section-warm);
 }
 
 .article-editor-page__hero {
@@ -34,7 +34,6 @@
 .article-editor-page__hero-inner > div > p {
   max-width: 62ch;
   margin: 0;
-  color: var(--site-hero-supporting-foreground);
   font-size: 0.98rem;
   line-height: 1.6;
 }
@@ -54,7 +53,7 @@
   margin-inline: calc(clamp(20px, 3vw, 34px) * -1);
   padding: 18px clamp(20px, 3vw, 34px);
   border-bottom: 1px solid color-mix(in srgb, var(--cedar) 24%, transparent);
-  background: color-mix(in srgb, #f5f2eb 94%, transparent);
+  background: color-mix(in srgb, var(--section-warm) 94%, transparent);
   box-shadow: 0 12px 24px rgba(23, 48, 40, 0.04);
   backdrop-filter: blur(14px);
 }
@@ -135,7 +134,7 @@
 .article-editor-toolbar .article-editor-toolbar__save {
   border-color: var(--cedar-dark);
   background: var(--cedar-dark);
-  color: #fcfcfa;
+  color: var(--chalk);
 }
 
 .article-editor-toolbar .article-editor-toolbar__save:not(:disabled):hover {
@@ -254,7 +253,7 @@
 .article-editor-document {
   padding: clamp(26px, 4vw, 42px) clamp(24px, 5vw, 56px) clamp(48px, 7vw, 72px);
   border: 1px solid color-mix(in srgb, var(--cedar) 20%, transparent);
-  background: #fffefb;
+  background: var(--chalk);
   box-shadow: 0 24px 54px rgba(23, 48, 40, 0.07);
 }
 

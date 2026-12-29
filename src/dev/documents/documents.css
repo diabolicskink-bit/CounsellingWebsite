@@ -32,7 +32,6 @@
   margin: 0;
   padding: 20px 0 2px;
   border-top: 1px solid var(--section-dark-rule);
-  color: rgba(239, 244, 240, 0.84);
   font-size: var(--type-body);
   line-height: 1.64;
   text-wrap: pretty;

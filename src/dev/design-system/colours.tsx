@@ -45,7 +45,10 @@ export const contrastPairs: Readonly<Record<Token, readonly ContrastPair[]>> = {
     { text: "--cedar-dark", surface: "--paper" },
     { text: "--cedar-dark", surface: "--section-warm" },
     { text: "--cedar-dark", surface: "--section-sage" },
-    { text: "--cedar-dark", surface: "--sage-deep", opacity: 0.82 },
+    // Homepage topic descriptions share a single text treatment on three backgrounds.
+    ...(["--section-sage", "--section-warm", "--sage-deep"] as const).map(surface => ({
+      text: "--cedar-dark" as const, surface, opacity: 0.82,
+    })),
   ],
   "--section-sage": [
     { text: "--ink", surface: "--section-sage" },
