@@ -76,11 +76,19 @@
 }
 
 .lgbtqia-page__assumptions-label {
-  color: var(--cedar-dark);
-  font-family: var(--font-serif);
-  font-size: var(--type-card-title);
-  font-weight: 500;
-  line-height: var(--leading-subheading);
+  color: var(--muted);
+}
+
+@media (width > 980px) {
+  .lgbtqia-page__assumptions-label {
+    color: var(--cedar-dark);
+    font-family: var(--font-serif);
+    font-size: var(--type-card-title);
+    font-weight: 500;
+    letter-spacing: normal;
+    line-height: var(--leading-subheading);
+    text-transform: none;
+  }
 }
 
 .lgbtqia-page__assumptions-list {
@@ -204,16 +212,6 @@
     padding: 30px 32px 32px;
     border-left: 3px solid rgb(var(--cedar-rgb) / 0.5);
     background: rgb(var(--chalk-rgb) / 0.5);
-  }
-
-  .lgbtqia-page__assumptions-label {
-    color: var(--muted);
-    font-family: var(--font-sans);
-    font-size: var(--type-caption);
-    font-weight: 700;
-    letter-spacing: var(--tracking-label);
-    line-height: var(--leading-snug);
-    text-transform: uppercase;
   }
 
   .lgbtqia-page__assumptions-list {

@@ -32,7 +32,7 @@
    * @api --paper
    *
    * The root canvas for the document and `.site-page`, and quiet alternate washes on light pages. It is lighter
-   * than warm paper. For a full section, use `.site-section-paper`.
+   * than warm paper. Use `.site-surface-paper` to include the matching text and link colours.
    */
   --paper: #f7f6f2;
 
@@ -41,7 +41,7 @@
    * @api --section-warm
    *
    * A warm background for site navigation, editorial sections, cards and code samples.
-   * For a full section, use `.site-section-warm`.
+   * Use `.site-surface-warm` to include the matching text and link colours.
    *
    * Ink is 13.9:1, body 8.2:1 and muted 6.3:1 on it.
    */
@@ -114,7 +114,8 @@
    * @api --section-sage
    *
    * Pale sage for editorial fields, sections and supporting fills, and the emphasis and active colour on dark
-   * surfaces. Not a success colour or a general control state. For a full section, use `.site-section-sage`.
+   * surfaces. It carries no success or control state meaning. Use `.site-surface-sage` for the highlighted
+   * background with matching text and link colours.
    *
    * Ink is 12.7:1 and body 7.5:1 on it; as text it is 9.1:1 on dark cedar.
    */

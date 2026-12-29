@@ -27,14 +27,14 @@ type SpecialistQuestionsProps = {
 };
 
 const surfaceClassNames = {
-  warm: "site-section-warm",
-  sage: "site-section-sage",
+  warm: "site-surface-warm",
+  sage: "site-surface-sage",
 } as const;
 
 // Expandable questions beside a further-reading column, used once per specialist page.
 export default function SpecialistQuestions({ heading, questions, reading, surface }: SpecialistQuestionsProps) {
   return (
-    <section className={surfaceClassNames[surface]} aria-labelledby="specialist-questions-heading">
+    <section className={`site-section ${surfaceClassNames[surface]}`} aria-labelledby="specialist-questions-heading">
       <Container className="specialist-questions">
         <h2 className="site-section-title specialist-questions__title" id="specialist-questions-heading">
           {heading}

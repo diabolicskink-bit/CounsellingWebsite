@@ -107,7 +107,7 @@ export default function LgbtqiaCounselling() {
             className="lgbtqia-page__assumptions-examples"
             aria-labelledby="lgbtqia-assumptions-examples-label"
           >
-            <p className="lgbtqia-page__assumptions-label" id="lgbtqia-assumptions-examples-label">
+            <p className="lgbtqia-page__assumptions-label site-label" id="lgbtqia-assumptions-examples-label">
               {assumptions.examplesHeading}
             </p>
             <ul className="lgbtqia-page__assumptions-list">

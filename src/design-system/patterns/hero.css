@@ -8,8 +8,8 @@
  * use `--color-text`.
  *
  * Use `<HeroIntro />` for a paired eyebrow and statement. Use individual roles for a standalone heading,
- * breadcrumb or split statement. An eyebrow immediately before a statement adds a 16px gap. Set
- * `--site-hero-eyebrow-gap` to 0 when a grid supplies that space.
+ * breadcrumb or split statement. The eyebrow uses the large label typography. An eyebrow immediately
+ * before a statement adds a 16px gap. Set `--site-hero-eyebrow-gap` to 0 when a grid supplies that space.
  *
  * Set `--site-hero-statement-size` and `--site-hero-statement-max-width` on the hero or statement to change
  * its type and measure. Pages place actions, media and supporting content and may adjust the eyebrow and
@@ -50,12 +50,6 @@
   width: fit-content;
   max-width: none;
   margin: 0;
-  font-family: var(--font-sans);
-  font-size: var(--type-small);
-  font-weight: 700;
-  letter-spacing: var(--tracking-label);
-  line-height: var(--leading-snug);
-  text-transform: uppercase;
   color: var(--site-hero-eyebrow-foreground);
 }
 

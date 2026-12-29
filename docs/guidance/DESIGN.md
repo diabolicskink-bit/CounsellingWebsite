@@ -24,7 +24,7 @@ Start with the content and what a visitor needs to do. Look for useful foundatio
 
 ### Composing a page
 
-Use [a section](../../src/design-system/patterns/sections.css) for vertical space and the lower rule. A surface supplies the background and local text, heading, link and focus colours. Either works independently. Existing shorthands such as `.site-section-sage` combine both. A nested light surface restores its own colours. Use `.site-surface-light` for a panel with a custom light background.
+Use [`.site-section`](../../src/design-system/patterns/sections.css) for vertical space and the lower rule. Add a surface for the background and local text, heading, link and focus colours. Either works independently. A nested light surface restores its own colours. Use `.site-surface-light` for a panel with a custom light background.
 
 ```tsx
 <section className="site-section site-surface-dark">

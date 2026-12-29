@@ -184,7 +184,7 @@ export default function EnmPolyamoryCounselling() {
     <main className="site-page enm-page">
       <SpecialistCounsellingHero {...hero} />
 
-      <section className="site-section-warm" aria-labelledby="enm-arrangements-heading">
+      <section className="site-section site-surface-warm" aria-labelledby="enm-arrangements-heading">
         <Container>
           <div className="enm-page__arrangements-header">
             <h2 className="site-section-title enm-page__arrangements-title" id="enm-arrangements-heading">
@@ -230,7 +230,7 @@ export default function EnmPolyamoryCounselling() {
                 <ul className="enm-page__arrangement-situations">
                   {option.situations.map((situation) => (
                     <li key={situation.title}>
-                      <h4>{situation.title}</h4>
+                      <h4 className="specialist-situation-title">{situation.title}</h4>
                       <p>{situation.body}</p>
                     </li>
                   ))}
@@ -241,7 +241,7 @@ export default function EnmPolyamoryCounselling() {
         </Container>
       </section>
 
-      <section className="site-section-sage" aria-labelledby="enm-stance-heading">
+      <section className="site-section site-surface-sage" aria-labelledby="enm-stance-heading">
         <Container className="enm-page__stance">
           <SpecialistPortrait image={stance.portrait} tilt="right" className="enm-page__stance-portrait" />
 

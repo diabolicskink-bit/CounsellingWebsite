@@ -208,15 +208,6 @@
   border-top: 1px solid var(--line);
 }
 
-.enm-page__arrangement-situations h4 {
-  margin: 0;
-  color: var(--color-heading);
-  font-family: var(--font-serif);
-  font-size: var(--type-subheading);
-  font-weight: 500;
-  line-height: var(--leading-subheading);
-}
-
 .enm-page__arrangement-situations p {
   font-size: var(--type-compact);
   line-height: var(--leading-body);

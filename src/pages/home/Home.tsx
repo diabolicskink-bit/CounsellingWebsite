@@ -178,10 +178,10 @@ function HeroSection({ hero }: { hero: HomeHeroContent }) {
 
 function AboutSection({ about, portrait }: { about: HomeAboutContent; portrait: HomePortrait }) {
   return (
-    <section className="home-about site-section-warm" aria-labelledby="home-about-title">
+    <section className="home-about site-section site-surface-warm" aria-labelledby="home-about-title">
       <Container className="home-about__layout">
         <header className="home-about__masthead">
-          <h2 className="home-about__heading" id="home-about-title" data-visit-section="home_about">
+          <h2 className="home-about__heading site-section-title" id="home-about-title" data-visit-section="home_about">
             <EmphasisText copy={about.heading} className="home-page__emphasis" />
           </h2>
         </header>
@@ -217,7 +217,7 @@ function AboutSection({ about, portrait }: { about: HomeAboutContent; portrait: 
 
 function InclusiveSection({ inclusive }: { inclusive: HomeInclusiveContent }) {
   return (
-    <section className="home-inclusive site-section-dark" aria-labelledby="home-inclusive-title">
+    <section className="home-inclusive site-section site-surface-dark" aria-labelledby="home-inclusive-title">
       <Container>
         <header className="home-inclusive__header">
           <h2 className="home-inclusive__heading site-section-title" id="home-inclusive-title" data-visit-section="home_inclusive">

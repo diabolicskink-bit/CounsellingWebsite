@@ -229,15 +229,13 @@ function Toggle({ children, checked, onChange }: {
 
 export function SectionPlayground() {
   const [surface, setSurface] = useState("sage");
-  const [shorthand, setShorthand] = useState(false);
   const [spaced, setSpaced] = useState(true);
-  const classes = shorthand ? `site-section-${surface}` : `site-section site-surface-${surface}`;
+  const classes = `site-section site-surface-${surface}`;
   const hooks: Hooks = spaced ? {} : { "--site-section-space": "0" };
   const controls = (
     <div className="ds-preview__row">
       <SurfaceSelect label="Section surface" value={surface} onChange={setSurface} />
       <Toggle checked={spaced} onChange={setSpaced}>Section spacing</Toggle>
-      <Toggle checked={shorthand} onChange={setShorthand}>Use shorthand</Toggle>
     </div>
   );
   const code = `<section className="${classes}"${hookAttribute(hooks)}>

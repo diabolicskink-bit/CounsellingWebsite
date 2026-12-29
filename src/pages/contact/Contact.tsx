@@ -74,7 +74,7 @@ export default function Contact({ initialRenderAt }: ContactPageProps) {
 
       <section
         aria-labelledby="contact-enquiry-intro-title"
-        className="contact-page__enquiry site-section-warm"
+        className="contact-page__enquiry site-section site-surface-warm"
         id="contact-start"
         tabIndex={-1}
       >

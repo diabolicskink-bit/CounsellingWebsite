@@ -30,7 +30,7 @@ export default function ContactInvitation() {
     <section className="contact-invitation" aria-labelledby="contact-invitation-heading">
       <Container className="contact-invitation__layout">
         <div className="contact-invitation__introduction">
-          <h2 className="contact-invitation__heading" id="contact-invitation-heading">
+          <h2 className="contact-invitation__heading site-section-title" id="contact-invitation-heading">
             Want to talk first?
           </h2>
           <p className="site-reading">

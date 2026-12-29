@@ -82,7 +82,7 @@ function InclusionChapterSection({ chapter }: { chapter: InclusionChapter }) {
   const headingId = `inclusion-${chapter.id}-heading`;
 
   return (
-    <section className="inclusion-hub-page__chapter site-section-warm" aria-labelledby={headingId}>
+    <section className="inclusion-hub-page__chapter site-section site-surface-warm" aria-labelledby={headingId}>
       <Container className="inclusion-hub-page__chapter-layout">
         <header className="inclusion-hub-page__chapter-heading">
           <h2 className="site-section-title" id={headingId}>{chapter.heading}</h2>

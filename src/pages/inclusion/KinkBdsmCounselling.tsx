@@ -210,7 +210,7 @@ export default function KinkBdsmCounselling() {
     <main className="site-page kink-page">
       <SpecialistCounsellingHero {...hero} />
 
-      <section className="site-section-warm" aria-labelledby="kink-introduction-heading">
+      <section className="site-section site-surface-warm" aria-labelledby="kink-introduction-heading">
         <Container className="kink-page__introduction">
           <SpecialistPortrait image={introduction.portrait} tilt="left" />
 
@@ -226,7 +226,7 @@ export default function KinkBdsmCounselling() {
         </Container>
       </section>
 
-      <section className="site-section-sage" aria-labelledby="kink-regular-heading">
+      <section className="site-section site-surface-sage" aria-labelledby="kink-regular-heading">
         <Container className="kink-page__regular-layout">
           <h2 className="site-section-title kink-page__regular-title" id="kink-regular-heading">
             {regular.heading}
@@ -256,7 +256,7 @@ export default function KinkBdsmCounselling() {
         </Container>
       </section>
 
-      <section className="site-section-warm" aria-labelledby="kink-bring-heading">
+      <section className="site-section site-surface-warm" aria-labelledby="kink-bring-heading">
         <Container>
           <h2 className="site-section-title kink-page__bring-title" id="kink-bring-heading">
             {bring.heading}
@@ -276,7 +276,7 @@ export default function KinkBdsmCounselling() {
                   <ul className="kink-page__card-situations">
                     {card.situations.map((situation) => (
                       <li key={situation.title}>
-                        <h4>{situation.title}</h4>
+                        <h4 className="specialist-situation-title">{situation.title}</h4>
                         <p className="site-reading">{situation.body}</p>
                       </li>
                     ))}

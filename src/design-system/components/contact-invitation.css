@@ -16,6 +16,7 @@
 }
 
 .contact-invitation__introduction {
+  --color-heading: var(--ink);
   --color-text: var(--ink);
 
   display: grid;
@@ -25,12 +26,9 @@
 }
 
 .contact-invitation__heading {
+  --site-section-title-size: var(--type-display);
+
   margin-bottom: 6px;
-  color: var(--ink);
-  font-size: var(--type-display);
-  letter-spacing: var(--tracking-display);
-  line-height: var(--leading-display);
-  text-wrap: balance;
 }
 
 /* The cut corner and the orb match the topic cards. */
