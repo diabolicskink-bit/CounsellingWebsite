@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
+import { getRouteMetadata } from "../../app/routeMetadata";
+import { publicRoutePaths } from "../../app/routes";
+import useDocumentMetadata from "../../app/useDocumentMetadata";
 import Container from "../../design-system/components/Container";
 import HeroIntro from "../../design-system/components/HeroIntro";
 import { businessHours, enquiryEmail, enquiryPhone } from "../../shared/enquiry/contact";
 import { consultMinutes, sessionFees, sessionMinutes } from "../../shared/enquiry/fees";
-import { getRouteMetadata } from "../../app/routeMetadata";
-import { publicRoutePaths } from "../../app/routes";
-import useDocumentMetadata from "../../app/useDocumentMetadata";
+import { getActiveAustralianTimeZoneOptions, getBusinessHoursByTimeZone } from "../../shared/enquiry/timeZones";
 import { trackPhoneLinkClicked } from "../../tracking/third-party/analytics";
 import { recordVisitEvent } from "../../tracking/visits/visitEvents";
-import { getBusinessHoursByTimeZone, type BusinessHoursInTimeZone } from "../../shared/enquiry/timeZones";
 import EnquiryForm from "./EnquiryForm";
 import "./contact.css";
 
@@ -18,37 +18,12 @@ type ContactPageProps = {
 
 const contactMetadata = getRouteMetadata(publicRoutePaths.contact);
 
-function haveSameHours(first: readonly BusinessHoursInTimeZone[], second: readonly BusinessHoursInTimeZone[]) {
-  return first.length === second.length &&
-    first.every((row, index) => (
-      row.abbreviation === second[index].abbreviation && row.hours === second[index].hours
-    ));
-}
-
-function BusinessHoursTable({ initialRenderAt }: ContactPageProps) {
-  const [hoursTable, setHoursTable] = useState(() => ({
-    rows: getBusinessHoursByTimeZone(new Date(initialRenderAt)),
-    source: "prerendered" as "current" | "prerendered",
-  }));
-
-  useEffect(() => {
-    const currentRows = getBusinessHoursByTimeZone();
-
-    setHoursTable((existingTable) => (
-      haveSameHours(existingTable.rows, currentRows)
-        ? existingTable
-        : { rows: currentRows, source: "current" }
-    ));
-  }, [initialRenderAt]);
-
+function BusinessHoursTable({ date }: { date: Date }) {
   return (
-    <table
-      className="contact-page__business-hours"
-      data-timezone-notes-source={hoursTable.source}
-    >
+    <table className="contact-page__business-hours">
       <caption>{businessHours.days}</caption>
       <tbody>
-        {hoursTable.rows.map(({ abbreviation, hours }) => (
+        {getBusinessHoursByTimeZone(date).map(({ abbreviation, hours }) => (
           <tr key={abbreviation}>
             <th scope="row">{abbreviation}</th>
             <td>{hours}</td>
@@ -61,6 +36,12 @@ function BusinessHoursTable({ initialRenderAt }: ContactPageProps) {
 
 export default function Contact({ initialRenderAt }: ContactPageProps) {
   useDocumentMetadata(contactMetadata.title, contactMetadata.description);
+
+  // Match the prerendered HTML first, then refresh both sets of time zones together.
+  const [date, setDate] = useState(() => new Date(initialRenderAt));
+  useEffect(() => {
+    setDate(new Date());
+  }, []);
 
   return (
     <main className="site-page contact-page">
@@ -80,9 +61,7 @@ export default function Contact({ initialRenderAt }: ContactPageProps) {
       >
         <Container className="contact-page__enquiry-layout">
           <header className="contact-page__enquiry-intro">
-            <h2 id="contact-enquiry-intro-title">
-              Get in touch
-            </h2>
+            <h2 id="contact-enquiry-intro-title">Get in touch</h2>
             <p className="site-reading">
               Send me a message to ask a question or arrange a session.
             </p>
@@ -98,38 +77,27 @@ export default function Contact({ initialRenderAt }: ContactPageProps) {
               className="contact-page__direct-contact"
               data-visit-section="contact_details"
             >
-              <div className="contact-page__direct-contact-option">
-                <span className="contact-page__direct-contact-label">Email</span>
-                <a
-                  className="site-text-link contact-page__direct-contact-link"
-                  href={`mailto:${enquiryEmail}`}
-                >
-                  {enquiryEmail}
-                </a>
-              </div>
-              <div className="contact-page__direct-contact-option">
-                <span className="contact-page__direct-contact-label">Phone</span>
-                <a
-                  className="site-text-link contact-page__direct-contact-link"
-                  href={enquiryPhone.href}
-                  onClick={() => {
-                    trackPhoneLinkClicked();
-                    recordVisitEvent("phone_link_clicked", {});
-                  }}
-                >
-                  {enquiryPhone.label}
-                </a>
-              </div>
-              <div className="contact-page__direct-contact-option contact-page__direct-contact-option--hours">
-                <span className="contact-page__direct-contact-label">Hours</span>
-                <div className="contact-page__direct-contact-hours">
-                  <BusinessHoursTable initialRenderAt={initialRenderAt} />
-                </div>
-              </div>
+              <span>Email</span>
+              <a className="site-text-link" href={`mailto:${enquiryEmail}`}>
+                {enquiryEmail}
+              </a>
+              <span>Phone</span>
+              <a
+                className="site-text-link"
+                href={enquiryPhone.href}
+                onClick={() => {
+                  trackPhoneLinkClicked();
+                  recordVisitEvent("phone_link_clicked", {});
+                }}
+              >
+                {enquiryPhone.label}
+              </a>
+              <span className="contact-page__hours-label">Hours</span>
+              <BusinessHoursTable date={date} />
             </address>
           </header>
 
-          <EnquiryForm initialRenderAt={initialRenderAt} />
+          <EnquiryForm timeZoneOptions={getActiveAustralianTimeZoneOptions(date)} />
         </Container>
       </section>
 
@@ -176,7 +144,6 @@ export default function Contact({ initialRenderAt }: ContactPageProps) {
           </dl>
         </Container>
       </section>
-
     </main>
   );
 }
