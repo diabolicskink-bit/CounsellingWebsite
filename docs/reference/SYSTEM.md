@@ -86,6 +86,8 @@ Public write endpoints share origin allowlists, cross-site checks and blocked-re
 
 Public and development pages use the shared layout; the dashboard renders outside the public navigation/footer. The ordinary public information is authored in page components. Contact details and success/failure messages are shared through [src/shared/enquiry/contact.ts](../../src/shared/enquiry/contact.ts). Fees and service statements also appear in page/closing-invitation copy and structured metadata, so a change to an offer needs a consumer search rather than assuming one central pricing record.
 
+[Working with Joel](../../src/pages/working-with-joel/WorkingWithJoel.tsx) uses the practitioner name and portrait from [site metadata](../../src/app/routeMetadata.json). [ApproachTabs](../../src/pages/working-with-joel/ApproachTabs.tsx) renders every explanation in the generated HTML. When the tabs appear after hydration, the page shortens. For visitors who followed a direct link to `#issues-i-work-with`, the component scrolls the focused heading back into view.
+
 `/about`, `/fees`, and `/inclusion` redirect to `/working-with-joel`, `/contact`, and `/inclusive-counselling`. The former article slug `kink-affirming-therapy` redirects to `kink-aware-therapy`. Browser aliases and Vercel redirects are maintained in different sources and must agree.
 
 Fees-labelled navigation and footer links deliberately open `/contact` while passing router state that records a virtual `/fees` page view. The navigation's active state follows that tracked path. A direct Contact visit remains `/contact`; a plain `/fees` redirect does not itself carry the navigation state. Preserve this distinction when changing navigation or attribution.
