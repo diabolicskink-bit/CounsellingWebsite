@@ -1,5 +1,6 @@
 import { ArrowUpRight, MessageSquareText, Phone } from "lucide-react";
 import Container from "../../design-system/components/Container";
+import HeroIntro from "../../design-system/components/HeroIntro";
 import { getRouteMetadata } from "../../app/routeMetadata";
 import { publicRoutePaths } from "../../app/routes";
 import useDocumentMetadata from "../../app/useDocumentMetadata";
@@ -94,10 +95,9 @@ export default function CrisisSupport() {
         className="site-hero site-hero-surface crisis-support-page__hero"
       >
         <Container>
-          <p className="site-hero__eyebrow">Crisis support services</p>
-          <h1 className="site-hero__statement" id="crisis-support-title">
+          <HeroIntro eyebrow="Crisis support services" id="crisis-support-title">
             Australian urgent mental health support services.
-          </h1>
+          </HeroIntro>
         </Container>
       </section>
 

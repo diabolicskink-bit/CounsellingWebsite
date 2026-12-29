@@ -17,7 +17,7 @@ Start with the content and what a visitor needs to do. Look for useful foundatio
 | --- | --- |
 | [Foundations](../../src/design-system/foundations/) | Site values and defaults for colour, type, focus, motion and anchor clearance. |
 | [Patterns](../../src/design-system/patterns/) | CSS roles that can be combined with different structures and content. |
-| [Components](../../src/design-system/components/) | React markup and its paired stylesheet where structure, content or behaviour belongs together. |
+| [Components](../../src/design-system/components/) | React markup for recurring structure, content or behaviour. Components can use existing patterns or bring their own styles. |
 | [Pages](../../src/pages/) | Individual compositions, experiments and patterns specific to a family of pages. |
 
 [The entry](../../src/main.tsx) loads [application defaults](../../src/styles.css) and [the system index](../../src/design-system/index.css). Normal declarations follow the cascade layers `base`, `foundation`, `pattern`, `component`, then unlayered page and shell CSS. Use a local class for layout and adjustments. There is usually no need to add ancestor selectors. The application supplies border-box sizing, text and element defaults, the header height and the shared header and footer. Public focus and underline behaviour use `.site-shell`. A normal public main element uses `.site-page`.
@@ -35,7 +35,22 @@ Use [a section](../../src/design-system/patterns/sections.css) for vertical spac
 </section>
 ```
 
-[Hero roles](../../src/design-system/patterns/hero.css) supply the opening type and the gap between an eyebrow and a following statement. The page owns the layout, measure, actions and space that follows. Set hooks such as `--site-hero-statement-max-width` on the local hero class. [Container](../../src/design-system/components/Container.tsx) owns gutters. Use its `className` to compose the interior.
+### Choosing a hero
+
+Use the [hero frame](../../src/design-system/patterns/hero.css) for spacing and choose the surface separately. Use [HeroIntro](../../src/design-system/components/HeroIntro.tsx) for an eyebrow followed by a statement. The statement is the `h1` by default. Choose `heading="eyebrow"` if the eyebrow names the page, as it does on Home. Place actions and media alongside the pair.
+
+```tsx
+<section className="site-hero site-hero-surface page-opening" aria-labelledby="page-title">
+  <Container>
+    <HeroIntro eyebrow="Contact and fees" id="page-title">Make an enquiry.</HeroIntro>
+  </Container>
+</section>
+```
+
+Set `--site-hero-statement-size` and `--site-hero-statement-max-width` on the local hero class. Use [Container](../../src/design-system/components/Container.tsx) for gutters and its `className` for a grid. For a single title, split statement or breadcrumb, use the individual CSS roles directly.
+
+- [SpecialistCounsellingHero](../../src/pages/inclusion/SpecialistCounsellingHero.tsx) supplies the shared Contact and Inclusion actions for the three specialist service pages. It stays with that page family.
+- [ArticleHero](../../src/design-system/components/ArticleHero.tsx) owns the breadcrumb, title, abstract and publication details of an article.
 
 ## Using And Changing It
 
@@ -67,7 +82,7 @@ Place an `@item` comment above a component in its TSX file or beside the relevan
 | `@hooks` | Properties callers can set or read according to the contract. |
 | `@owns` | Internal classes and custom properties, including their BEM parts and modifiers. |
 
-Import a stylesheet once in [index.css](../../src/design-system/index.css) under the relevant layer. Pair `Name.tsx` with `name.css` in the same directory. Examples are optional. Add them in [examples.tsx](../../src/dev/design-system/examples.tsx), dynamic controls in [Playground.tsx](../../src/dev/design-system/Playground.tsx) and selected contrast pairs in [colours.tsx](../../src/dev/design-system/colours.tsx). Preview widths exercise container queries. Use the browser viewport for media queries.
+When a component needs its own stylesheet, pair `Name.tsx` with `name.css` in the same directory. Import each stylesheet once in [index.css](../../src/design-system/index.css) under the relevant layer. Examples are optional. Add them in [examples.tsx](../../src/dev/design-system/examples.tsx), dynamic controls in [Playground.tsx](../../src/dev/design-system/Playground.tsx) and selected contrast pairs in [colours.tsx](../../src/dev/design-system/colours.tsx). Preview widths exercise container queries. Use the browser viewport for media queries.
 
 ## Naming
 

@@ -28,6 +28,11 @@ const snippets: Record<string, string> = {
   "<Container />": '<Container className="page-layout">{children}</Container>',
   "<ContactInvitation />": "<ContactInvitation />",
   "<ArticleHero />": "<ArticleHero article={article} />",
+  "<HeroIntro />": `<section className="site-hero site-surface-sage">
+  <Container>
+    <HeroIntro eyebrow="Online counselling" heading="eyebrow">Counselling for the <em>life you live.</em></HeroIntro>
+  </Container>
+</section>`,
   ".site-reading": '<p className="site-reading site-reading--lead">{introduction}</p>\n<p className="site-reading">{body}</p>',
   ".site-label": '<span className="site-label">{label}</span>',
   ".site-section-title": '<h2 className="site-section-title">{heading}</h2>',

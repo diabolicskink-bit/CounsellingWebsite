@@ -82,14 +82,19 @@
 }
 
 .site-surface-dark,
-.site-section-dark {
+.site-section-dark,
+.site-hero-surface {
   --color-heading: var(--chalk);
   --color-text: rgb(var(--mist-rgb) / 0.86);
   --site-focus-colour: var(--site-focus-colour-on-dark);
   --site-link-colour: var(--mist);
 
+  color: var(--color-text);
+}
+
+.site-surface-dark,
+.site-section-dark {
   background:
     radial-gradient(ellipse at 82% 16%, rgb(var(--sage-glow-rgb) / 0.2), transparent 42%),
     linear-gradient(132deg, var(--cedar-dark) 58%, var(--cedar) 100%);
-  color: var(--color-text);
 }

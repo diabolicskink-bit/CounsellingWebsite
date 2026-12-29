@@ -43,11 +43,9 @@ export default function ArticleHero({ article }: ArticleHeroProps) {
         </nav>
 
         <div className="article-hero__layout">
-          <div className="article-hero__heading">
-            <h1 className="site-hero__statement" id="article-hero-title">
-              {article.title}
-            </h1>
-          </div>
+          <h1 className="site-hero__statement article-hero__heading" id="article-hero-title">
+            {article.title}
+          </h1>
 
           <section
             className="article-hero__abstract"

@@ -1,8 +1,6 @@
 /* <ArticleHero /> styles. Its contract is documented in ArticleHero.tsx. */
 
 .article-hero {
-  --site-hero-statement-max-width: 100%;
-
   container-name: article-hero;
   container-type: inline-size;
 }
@@ -40,9 +38,9 @@
 }
 
 .article-hero__heading {
+  --site-hero-statement-max-width: 100%;
+
   grid-area: heading;
-  display: grid;
-  align-content: start;
 }
 
 .article-hero__abstract {

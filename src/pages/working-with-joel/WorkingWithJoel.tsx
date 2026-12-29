@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import BroadTabPanel from "./BroadTabPanel";
 import ContactInvitation from "../../design-system/components/ContactInvitation";
 import Container from "../../design-system/components/Container";
+import HeroIntro from "../../design-system/components/HeroIntro";
 import { getRouteMetadata } from "../../app/routeMetadata";
 import { publicRoutePaths } from "../../app/routes";
 import useDocumentMetadata from "../../app/useDocumentMetadata";
@@ -16,7 +17,7 @@ type EmphasisCopy = {
   after: string;
 };
 
-type WorkingHeroPortrait = {
+type IntroductionPortrait = {
   imageSrc: string;
   alt: string;
   ariaLabel: string;
@@ -25,18 +26,18 @@ type WorkingHeroPortrait = {
 };
 
 type WorkingHeroContent = {
-  badge: string;
-  title: EmphasisCopy;
+  eyebrow: string;
+  statement: EmphasisCopy;
   contactLink: {
     href: string;
     label: string;
   };
   credentialsAriaLabel: string;
   credentials: string[];
-  portrait: WorkingHeroPortrait;
 };
 
 type IntroductionContent = {
+  portrait: IntroductionPortrait;
   title: string;
   paragraphs: string[];
 };
@@ -79,8 +80,8 @@ const pageContent: WorkingWithJoelPageContent = {
   title: pageMetadata.title,
   meta: pageMetadata.description,
   hero: {
-    badge: "Joel Griffiths, Psychodynamic Counsellor",
-    title: {
+    eyebrow: "Joel Griffiths, Psychodynamic Counsellor",
+    statement: {
       before: "A little ",
       emphasis: "about me",
       after: " and my approach.",
@@ -90,12 +91,14 @@ const pageContent: WorkingWithJoelPageContent = {
       label: "Get in touch",
     },
     credentialsAriaLabel: "Joel Griffiths credentials and practice details",
-               credentials: [
+    credentials: [
       "GradDip. Counselling and Psychotherapy",
       "ACA Registered",
       "Kink & ENM informed",
-              "LGBTQIA+ affirming",
+      "LGBTQIA+ affirming",
     ],
+  },
+  introduction: {
     portrait: {
       imageSrc: portraitSrc,
       alt: "Joel Griffiths",
@@ -103,8 +106,6 @@ const pageContent: WorkingWithJoelPageContent = {
       name: "Joel Griffiths",
       qualification: "GradDip. Counselling and Psychotherapy",
     },
-  },
-  introduction: {
     title: "Introducing Joel",
     paragraphs: [
       "I’m Joel Griffiths, the counsellor behind Vive Counselling. I’m ACA-registered, based in Perth, and work online with adults across Australia.",
@@ -199,23 +200,21 @@ const pageContent: WorkingWithJoelPageContent = {
 function WorkingHeroSection({ hero }: { hero: WorkingHeroContent }) {
   return (
     <section className="site-hero site-hero-surface working-with-joel-page__hero">
-      <Container>
-        <div className="working-with-joel-page__hero-layout">
-          <h1 className="site-hero__eyebrow">{hero.badge}</h1>
-          <p className="site-hero__statement">
-            {hero.title.before}
-            <em>{hero.title.emphasis}</em>
+      <Container className="working-with-joel-page__hero-layout">
+        <div>
+          <HeroIntro heading="eyebrow" eyebrow={hero.eyebrow}>
+            {hero.statement.before}
+            <em>{hero.statement.emphasis}</em>
             <br />
-            {hero.title.after}
-          </p>
+            {hero.statement.after}
+          </HeroIntro>
 
           <Link className="site-arrow-link working-with-joel-page__hero-action" to={hero.contactLink.href} data-visit-section="joel_opening">
             <span>{hero.contactLink.label}</span>
             <ArrowRight aria-hidden="true" className="site-arrow" size={18} />
           </Link>
-
-          <CredentialsList items={hero.credentials} ariaLabel={hero.credentialsAriaLabel} />
         </div>
+        <CredentialsList items={hero.credentials} ariaLabel={hero.credentialsAriaLabel} />
       </Container>
     </section>
   );
@@ -231,13 +230,7 @@ function CredentialsList({ items, ariaLabel }: { items: string[]; ariaLabel: str
   );
 }
 
-function IntroductionSection({
-  introduction,
-  portrait,
-}: {
-  introduction: IntroductionContent;
-  portrait: WorkingHeroPortrait;
-}) {
+function IntroductionSection({ introduction }: { introduction: IntroductionContent }) {
   return (
     <section
       className="site-section-warm"
@@ -259,14 +252,14 @@ function IntroductionSection({
         </div>
 
         <div className="working-with-joel-page__intro-media">
-          <PortraitNote portrait={portrait} />
+          <PortraitNote portrait={introduction.portrait} />
         </div>
       </Container>
     </section>
   );
 }
 
-function PortraitNote({ portrait }: { portrait: WorkingHeroPortrait }) {
+function PortraitNote({ portrait }: { portrait: IntroductionPortrait }) {
   return (
     <figure
       className="working-with-joel-page__intro-note site-portrait"
@@ -368,7 +361,7 @@ export default function WorkingWithJoel() {
   return (
     <main className="site-page working-with-joel-page">
       <WorkingHeroSection hero={hero} />
-      <IntroductionSection introduction={introduction} portrait={hero.portrait} />
+      <IntroductionSection introduction={introduction} />
       <ApproachSection approach={approach} />
       <FocusSection focus={focus} />
       <ContactInvitation />

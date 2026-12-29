@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import Container from "../../design-system/components/Container";
+import HeroIntro from "../../design-system/components/HeroIntro";
 import { businessHours, enquiryEmail, enquiryPhone } from "../../shared/enquiry/contact";
 import { consultMinutes, sessionFees, sessionMinutes } from "../../shared/enquiry/fees";
 import { getRouteMetadata } from "../../app/routeMetadata";
@@ -63,14 +64,11 @@ export default function Contact({ initialRenderAt }: ContactPageProps) {
 
   return (
     <main className="site-page contact-page">
-      <section className="site-hero contact-page__hero site-hero-surface" aria-labelledby="contact-title">
+      <section className="site-hero site-hero-surface contact-page__hero" aria-labelledby="contact-title">
         <Container>
-          <header>
-            <span className="site-hero__eyebrow">Contact and fees</span>
-            <h1 className="site-hero__statement" id="contact-title" data-visit-section="contact_opening">
-              Make an enquiry.
-            </h1>
-          </header>
+          <HeroIntro eyebrow="Contact and fees" id="contact-title" data-visit-section="contact_opening">
+            Make an enquiry.
+          </HeroIntro>
         </Container>
       </section>
 

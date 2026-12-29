@@ -42,12 +42,10 @@ const enmArticle = getPublishedArticle("why-people-choose-ethical-non-monogamy")
 const pageContent = {
   hero: {
     eyebrow: "Polyamory and ethical non-monogamy counselling and therapy",
-    title: (
+    statement: (
       <>
-        <span>Every relationship,</span>{" "}
-        <span>
-          taken <em>seriously.</em>
-        </span>
+        Every relationship, <br />
+        taken <em>seriously.</em>
       </>
     ),
   },
@@ -184,7 +182,7 @@ export default function EnmPolyamoryCounselling() {
 
   return (
     <main className="site-page enm-page">
-      <SpecialistCounsellingHero eyebrow={hero.eyebrow} title={hero.title} />
+      <SpecialistCounsellingHero {...hero} />
 
       <section className="site-section-warm" aria-labelledby="enm-arrangements-heading">
         <Container>

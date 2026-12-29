@@ -12,12 +12,10 @@ const pageMetadata = getRouteMetadata(publicRoutePaths.lgbtqia);
 const pageContent = {
   hero: {
     eyebrow: "LGBTQIA+ affirming counselling and therapy",
-    title: (
+    statement: (
       <>
-        <span>Who you are</span>{" "}
-        <span>
-          is <em>not up for debate.</em>
-        </span>
+        Who you are <br />
+        is <em>not up for debate.</em>
       </>
     ),
   },
@@ -69,7 +67,7 @@ export default function LgbtqiaCounselling() {
 
   return (
     <main className="site-page lgbtqia-page">
-      <SpecialistCounsellingHero eyebrow={hero.eyebrow} title={hero.title} />
+      <SpecialistCounsellingHero {...hero} />
 
       <section
         className="site-section site-surface-warm"

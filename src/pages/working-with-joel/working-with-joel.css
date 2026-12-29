@@ -11,12 +11,7 @@
 .working-with-joel-page__hero-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.18fr) minmax(330px, 0.82fr);
-  grid-template-areas:
-    "badge credentials"
-    "display credentials"
-    "action credentials";
   column-gap: clamp(58px, 8vw, 118px);
-  row-gap: var(--site-hero-eyebrow-gap);
   align-items: start;
 }
 
@@ -24,25 +19,12 @@
   min-width: 0;
 }
 
-.working-with-joel-page__hero .site-hero__eyebrow {
-  grid-area: badge;
-}
-
-.working-with-joel-page__hero .site-hero__statement {
-  /* The grid already provides the gap on both sides of this row. */
-  --site-hero-eyebrow-gap: 0;
-
-  grid-area: display;
-}
-
 .working-with-joel-page__hero-action {
-  grid-area: action;
-  justify-self: start;
   width: min(100%, 300px);
+  margin-top: 16px;
 }
 
 .working-with-joel-page__hero-credentials {
-  grid-area: credentials;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 8px;
@@ -345,16 +327,7 @@
 /* Responsive layout */
 
 @media (max-width: 1040px) {
-  .working-with-joel-page__hero-layout {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "badge"
-      "display"
-      "action"
-      "credentials";
-    column-gap: 0;
-  }
-
+  .working-with-joel-page__hero-layout,
   .working-approach,
   .working-topics__layout {
     grid-template-columns: minmax(0, 1fr);
@@ -364,7 +337,6 @@
   .working-with-joel-page__hero-credentials {
     justify-self: start;
     max-width: 720px;
-    margin-top: 26px;
   }
 
   .working-with-joel-page .site-broad-tabs {

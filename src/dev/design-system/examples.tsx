@@ -6,6 +6,7 @@ import { articleMetadata } from "../../content/articles/manifest";
 import ArticleHero from "../../design-system/components/ArticleHero";
 import ContactInvitation from "../../design-system/components/ContactInvitation";
 import Container from "../../design-system/components/Container";
+import HeroIntro from "../../design-system/components/HeroIntro";
 import { ButtonPlayground, HeroPlayground, Preview, SectionPlayground, SurfacePlayground } from "./Playground";
 import type { DesignItem } from "./registry";
 
@@ -209,6 +210,13 @@ export const examples: Readonly<Record<string, (item: DesignItem) => ReactNode>>
     <Preview title="Article hero"><ArticleHero article={articleMetadata[0]} /></Preview>
   ) : (
     <p className="ds-caption">The article hero preview needs a published article.</p>
+  ),
+  "<HeroIntro />": () => (
+    <section className="site-hero site-surface-sage">
+      <Container>
+        <HeroIntro eyebrow="Online counselling" heading="eyebrow">Counselling for the <em>life you live.</em></HeroIntro>
+      </Container>
+    </section>
   ),
   "<ContactInvitation />": () => <Preview title="Contact invitation"><ContactInvitation /></Preview>,
 };

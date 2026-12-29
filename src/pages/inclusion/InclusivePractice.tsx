@@ -63,7 +63,7 @@ export default function InclusivePractice() {
 
           <div className="inclusion-hub-page__hero-promise">
             {hero.promise.map((line) => (
-              <p className="inclusion-hub-page__hero-promise-line" key={line}>{line}</p>
+              <p className="site-hero__statement inclusion-hub-page__hero-promise-line" key={line}>{line}</p>
             ))}
           </div>
 

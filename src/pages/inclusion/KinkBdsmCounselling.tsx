@@ -36,7 +36,7 @@ const kinkArticle = getPublishedArticle("kink-aware-therapy");
 const pageContent = {
   hero: {
     eyebrow: "Kink and BDSM-aware counselling and therapy",
-    title: (
+    statement: (
       <>
         Regular therapy for <em>kinky people.</em>
       </>
@@ -208,7 +208,7 @@ export default function KinkBdsmCounselling() {
 
   return (
     <main className="site-page kink-page">
-      <SpecialistCounsellingHero eyebrow={hero.eyebrow} title={hero.title} />
+      <SpecialistCounsellingHero {...hero} />
 
       <section className="site-section-warm" aria-labelledby="kink-introduction-heading">
         <Container className="kink-page__introduction">

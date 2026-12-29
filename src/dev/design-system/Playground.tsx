@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { publicRoutePaths } from "../../app/routes";
 import Container from "../../design-system/components/Container";
+import HeroIntro from "../../design-system/components/HeroIntro";
 import { Snippet } from "./Snippet";
 import "./playground.css";
 
@@ -102,6 +103,9 @@ const heroPresets = {
 
 export function HeroPlayground() {
   const [hero, setHero] = useState(heroPresets.Default);
+  const [surface, setSurface] = useState("hero");
+  const [eyebrowHeading, setEyebrowHeading] = useState(false);
+  const classes = surface === "hero" ? "site-hero site-hero-surface" : `site-hero site-surface-${surface}`;
   const eyebrow = hero.eyebrow.trim();
   const emphasis = hero.emphasis.trim();
   const statement = hero.statement.trim() || (emphasis ? "" : "Your statement");
@@ -115,6 +119,12 @@ export function HeroPlayground() {
         {Object.entries(heroPresets).map(([name, preset]) => (
           <button key={name} type="button" onClick={() => setHero(preset)}>{name}</button>
         ))}
+      </div>
+      <div className="ds-preview__row">
+        <SurfaceSelect label="Surface" value={surface} onChange={setSurface} variant="hero" />
+        {eyebrow && (
+          <Toggle checked={eyebrowHeading} onChange={setEyebrowHeading}>Use the eyebrow as the h1</Toggle>
+        )}
       </div>
       <div className="ds-preview__row">
         <label className="ds-preview__wide">
@@ -158,43 +168,47 @@ export function HeroPlayground() {
     </>
   );
 
-  const opening = eyebrow ? `    <p className="site-hero__eyebrow">${jsxText(eyebrow)}</p>\n` : "";
+  const content = <>{statement}{statement && emphasis && " "}{emphasis && <em>{emphasis}</em>}</>;
   const ending = emphasis ? `${statement ? " " : ""}<em>${jsxText(emphasis)}</em>` : "";
-  const code = `<section className="site-hero site-hero-surface"${hookAttribute(hooks)}>
+  const body = jsxText(statement) + ending;
+  const intro = eyebrow
+    ? `<HeroIntro eyebrow={${JSON.stringify(eyebrow)}}${eyebrowHeading ? ' heading="eyebrow"' : ""}>${body}</HeroIntro>`
+    : `<h1 className="site-hero__statement">${body}</h1>`;
+  const code = `<section className="${classes}"${hookAttribute(hooks)}>
   <Container>
-${opening}    <h1 className="site-hero__statement">${jsxText(statement)}${ending}</h1>
+    ${intro}
   </Container>
 </section>`;
 
   return (
     <Preview title="Hero" controls={controls} code={code}>
-      <section className="site-hero site-hero-surface" style={hooks as CSSProperties}>
+      <section className={classes} style={hooks as CSSProperties}>
         <Container>
-          {eyebrow && <p className="site-hero__eyebrow">{eyebrow}</p>}
-          <h1 className="site-hero__statement">
-            {statement}{statement && emphasis && " "}{emphasis && <em>{emphasis}</em>}
-          </h1>
+          {eyebrow
+            ? <HeroIntro eyebrow={eyebrow} heading={eyebrowHeading ? "eyebrow" : "statement"}>{content}</HeroIntro>
+            : <h1 className="site-hero__statement">{content}</h1>}
         </Container>
       </section>
     </Preview>
   );
 }
 
-function SurfaceSelect({ label, value, onChange, panel }: {
+function SurfaceSelect({ label, value, onChange, variant }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
-  panel?: boolean;
+  variant?: "hero" | "panel";
 }) {
   return (
     <label>
       {label}
       <select value={value} onChange={event => onChange(event.target.value)}>
+        {variant === "hero" && <option value="hero">Hero gradient</option>}
         <option value="paper">Paper</option>
         <option value="warm">Warm</option>
         <option value="sage">Sage</option>
         <option value="dark">Dark</option>
-        {panel && <option value="light">Light surface on chalk</option>}
+        {variant === "panel" && <option value="light">Light surface on chalk</option>}
       </select>
     </label>
   );
@@ -251,7 +265,7 @@ export function SurfacePlayground() {
   const controls = (
     <div className="ds-preview__row">
       <SurfaceSelect label="Outer surface" value={outer} onChange={setOuter} />
-      <SurfaceSelect label="Nested panel" value={inner} onChange={setInner} panel />
+      <SurfaceSelect label="Nested panel" value={inner} onChange={setInner} variant="panel" />
       <p>Tab between the links to check each surface’s focus ring.</p>
     </div>
   );

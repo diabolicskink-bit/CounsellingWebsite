@@ -309,7 +309,7 @@ export default function ArticleEditor() {
         <Container className="article-editor-page__hero-inner">
           <p className="site-hero__eyebrow">Developer tool</p>
           <div>
-            <h1>Article editor</h1>
+            <h1 className="site-hero__statement">Article editor</h1>
             <p>
               Edit the body as a readable document. Paragraph breaks are handled for you;
               inline Markdown remains visible where it carries meaning.

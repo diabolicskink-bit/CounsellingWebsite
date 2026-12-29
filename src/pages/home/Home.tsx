@@ -2,6 +2,7 @@ import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import ContactInvitation from "../../design-system/components/ContactInvitation";
 import Container from "../../design-system/components/Container";
+import HeroIntro from "../../design-system/components/HeroIntro";
 import { getRouteMetadata } from "../../app/routeMetadata";
 import { publicRoutePaths } from "../../app/routes";
 import useDocumentMetadata from "../../app/useDocumentMetadata";
@@ -161,10 +162,9 @@ function HeroSection({ hero }: { hero: HomeHeroContent }) {
     <section className="site-hero site-hero-surface home-page__hero">
       <Container>
         <div className="home-page__hero-copy">
-          <h1 className="site-hero__eyebrow">{hero.eyebrow}</h1>
-          <p className="site-hero__statement">
+          <HeroIntro eyebrow={hero.eyebrow} heading="eyebrow">
             <EmphasisText copy={hero.statement} />
-          </p>
+          </HeroIntro>
 
           <nav className="home-page__hero-actions site-arrow-links" aria-label="Page actions" data-visit-section="home_intro">
             <ArrowLink className="site-arrow-link" link={hero.contactLink} />
