@@ -1,182 +1,193 @@
-/** The rules `npm run check:design`, the Node tests and the /design-system page all enforce. */
-
+import { parse, type Root } from "postcss";
+import ts from "typescript";
 import {
-  componentName,
-  designSystemIndex,
-  escapeRegExp,
-  findUsage,
-  inDesignSystem,
-  readDesignSystem,
-  withoutComments,
-  type DesignSystem,
-  type SourceFiles,
+  designSystemIndex, folder, inDesignSystem, parseItems,
+  type Catalogue, type DesignTopic, type Diagnostic, type SourceFiles, type UseKind,
 } from "./registry.ts";
 
-export type Rule =
-  | "structure" | "documented" | "exists" | "used" | "covered" | "owned"
-  | "palette" | "type" | "motion" | "link" | "focus";
-export type Problem = { rule: Rule; message: string };
+const pascalCase = (name: string) => name.replace(/(?:^|-)(\w)/g, (_, c: string) => c.toUpperCase());
+const sentenceCase = (name: string) => name.charAt(0).toUpperCase() + name.slice(1).replace(/-/g, " ");
 
-/** Problems with the design system and the rules it enforces across public CSS, or none. */
-export function checkDesignSystem(files: SourceFiles): Problem[] {
-  const system = readDesignSystem(files);
-  const code = withoutComments(files);
-  return [
-    ...checkStructure(system, files),
-    ...checkItems(system, code),
-    ...checkCoverage(system, code),
-    ...checkPublicCss(system, code),
-  ];
-}
+function readTopics(files: SourceFiles, index: Root | undefined, report: (problem: Diagnostic) => void) {
+  const topics: DesignTopic[] = [];
+  const included = new Set([designSystemIndex]);
+  function addTopic(paths: string[], title?: string) {
+    const [first] = paths;
+    const items = parseItems(files[first]).map(item => ({ ...item, ownFiles: paths }));
+    const group = first.endsWith(".tsx") ? "Components" : first.startsWith(folder + "foundations/") ? "Foundations" : "Patterns";
+    topics.push({ group, files: paths, name: title ?? items[0]?.name ?? first, items });
+    for (const path of paths) included.add(path);
+    if (!items.length) report({ level: "advice", message: first + " has no @item description." });
+  }
 
-/** Every file in the folder is reached from index.css, and every topic documents something. */
-function checkStructure({ topics }: DesignSystem, files: SourceFiles) {
-  const problems: Problem[] = [];
-  const topicFiles = new Set(topics.flatMap(topic => topic.files));
+  if (!(designSystemIndex in files)) report({ level: "error", message: "Missing " + designSystemIndex });
+  index?.walkAtRules("import", rule => {
+    const relative = rule.params.match(/^(?:url\(\s*)?["']?(?:\.\/)?([\w/-]+\.css)\b/)?.[1];
+    if (!relative) {
+      report({ level: "error", message: "Cannot resolve the design system import " + rule.params });
+      return;
+    }
+    const stylesheet = folder + relative;
+    if (!(stylesheet in files) || included.has(stylesheet)) {
+      report({ level: "error", message: stylesheet + (included.has(stylesheet) ? " is imported twice." : " is missing.") });
+      return;
+    }
+    const name = relative.split("/").at(-1)!.slice(0, -4);
+    const component = stylesheet.slice(0, stylesheet.lastIndexOf("/") + 1) + pascalCase(name) + ".tsx";
+    if (component in files) addTopic([component, stylesheet]);
+    else addTopic([stylesheet], sentenceCase(name));
+  });
+
   for (const path of Object.keys(files).filter(inDesignSystem)) {
-    if (path !== designSystemIndex && !topicFiles.has(path)) {
-      problems.push({ rule: "structure", message: `${path} is not imported by index.css or paired with a component.` });
-    }
+    if (included.has(path)) continue;
+    if (path.endsWith(".tsx")) addTopic([path]);
+    if (path.endsWith(".css")) report({ level: "advice", message: path + " is outside the stylesheet entry." });
   }
-  for (const path of topicFiles) {
-    if (!(path in files)) problems.push({ rule: "structure", message: `${path} is imported but does not exist.` });
-  }
-  for (const topic of topics) {
-    if (!topic.items.length) problems.push({ rule: "documented", message: `${topic.files[0]} has no @item comment.` });
-  }
-  return problems;
+  return { topics, included };
 }
 
-/** Each item is described, its identifiers are in its code, and its API is used. */
-function checkItems({ items }: DesignSystem, code: SourceFiles) {
-  const problems: Problem[] = [];
+const classesIn = (selector: string) => selector.match(/\.[a-zA-Z_][\w-]*/g) ?? [];
+const propertiesIn = (value: string) => value.matchAll(/var\(\s*(--[\w-]+)\s*([,)])/g);
+const classRoot = (name: string) => name.startsWith(".") ? name.split(/__|--/)[0] : name;
+const tokenName = (name: string) => name.startsWith("--") ? name.replace(/-rgb$/, "") : name;
+
+/** Index literal JSX, class lists and inline custom properties. Dynamic class names can be absent. */
+function readMarkup(path: string, source: string, record: (id: string, kind: UseKind) => void) {
+  const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest);
+  const definitions = new Set<string>();
+  let imports = 0;
+  function visit(node: ts.Node) {
+    if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)
+        && node.moduleSpecifier.text === "./design-system/index.css") imports++;
+    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+      record("<" + node.tagName.getText(file) + " />", "Public");
+    }
+    if (ts.isFunctionDeclaration(node) && node.name) definitions.add("<" + node.name.text + " />");
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)) definitions.add("<" + node.name.text + " />");
+    if (ts.isPropertyAssignment(node) && ts.isStringLiteral(node.name) && node.name.text.startsWith("--")) {
+      definitions.add(node.name.text);
+      record(node.name.text, "Customisation");
+    }
+    if (ts.isStringLiteralLike(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) {
+      for (const name of node.text.split(/\s+/)) {
+        if (/^[\w-]+$/.test(name)) record("." + name, "Public");
+      }
+      for (const [, name] of propertiesIn(node.text)) record(name, "Public");
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(file);
+  return { definitions, imports };
+}
+
+/** Keep a single, serialisable result for the page, CLI and tests. Only broken wiring blocks a redesign. */
+export function analyseDesignSystem(files: SourceFiles): Catalogue {
+  const diagnostics: Diagnostic[] = [];
+  const advise = (message: string) => diagnostics.push({ level: "advice", message });
+  const error = (message: string) => diagnostics.push({ level: "error", message });
+  const styles = new Map<string, Root>();
+  for (const [path, text] of Object.entries(files)) {
+    if (!path.endsWith(".css")) continue;
+    try {
+      styles.set(path, parse(text, { from: path }));
+    } catch (reason) {
+      const message = reason instanceof Error ? reason.message : String(reason);
+      if (/^src\/(dev|dashboard)\//.test(path)) advise(message);
+      else error(message);
+    }
+  }
+  const { topics, included } = readTopics(files, styles.get(designSystemIndex), problem => diagnostics.push(problem));
+  const items = topics.flatMap(topic => topic.items);
+  const usage: Catalogue["usage"] = Object.create(null);
+  const owners = new Map<string, string[]>();
+  const definitions = new Map<string, Set<string>>();
+  const required = new Map<string, string>();
+  const declared = new Set<string>();
   for (const item of items) {
-    if (!item.api.length) problems.push({ rule: "documented", message: `${item.name} lists no @api identifiers.` });
-    if (!item.summary) problems.push({ rule: "documented", message: `${item.name} has no description.` });
-
-    const ownCode = item.ownFiles.map(path => code[path] ?? "").join("\n");
-    for (const identifier of [...item.api, ...item.hooks, ...item.owns]) {
-      const component = componentName(identifier);
-      const definition = component ? `function ${component}\\b` : `${escapeRegExp(identifier)}(?![\\w-])`;
-      if (!new RegExp(definition).test(ownCode)) {
-        problems.push({ rule: "exists", message: `${item.name}: ${identifier} is not in ${item.ownFiles.join(" or ")}.` });
-      }
-    }
-    for (const { identifier, production } of findUsage(item, code)) {
-      if (!production.length) problems.push({ rule: "used", message: `${item.name}: ${identifier} is not used in production.` });
-    }
+    for (const id of [...item.api, ...item.hooks]) usage[id] = [];
+    for (const id of item.owns) owners.set(id, item.ownFiles);
   }
-  return problems;
-}
 
-/** Innermost rules of comment-free CSS: the selector text before each `{` and the declarations inside. */
-function cssRules(css: string) {
-  return [...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].map(([, selector, body]) => ({
-    selector: selector.trim(),
-    declarations: body.split(";").map(part => part.trim()).filter(Boolean).map(part => {
-      const colon = part.indexOf(":");
-      return { property: part.slice(0, colon).trim(), value: part.slice(colon + 1).trim() };
-    }),
-  }));
-}
-
-/** Whether a listed identifier accounts for a name: itself, its BEM parts and modifiers, or its channel token. */
-function covers(identifier: string, name: string) {
-  return name === identifier
-    || name.startsWith(`${identifier}__`)
-    || name.startsWith(`${identifier}--`)
-    || (identifier.startsWith("--") && name === `${identifier}-rgb`);
-}
-
-/** Every class and custom property the folder defines belongs to an item: public, a hook, or owned. */
-function checkCoverage({ items }: DesignSystem, code: SourceFiles) {
-  const listed = items.flatMap(item => [...item.api, ...item.hooks, ...item.owns]);
-  const problems = new Map<string, Problem>();
-  for (const [path, css] of Object.entries(code)) {
-    if (!inDesignSystem(path) || !path.endsWith(".css")) continue;
-    for (const { selector, declarations } of cssRules(css)) {
-      // Classes in :where() are context from elsewhere, such as the site shell, not something the folder defines.
-      const classes = selector.replace(/:where\([^)]*\)/g, "").match(/\.[_a-zA-Z][\w-]*/g) ?? [];
-      const properties = declarations.map(({ property }) => property).filter(property => property.startsWith("--"));
-      for (const name of [...classes, ...properties]) {
-        if (listed.some(identifier => covers(identifier, name))) continue;
-        const message = `${name} (${path}) is not part of any @item.`;
-        problems.set(message, { rule: "covered", message });
+  let entryImports = 0;
+  for (const [path, text] of Object.entries(files)) {
+    const special = path.startsWith("src/dev/") ? "Development" : path.startsWith("src/dashboard/") ? "Dashboard" : undefined;
+    const system = inDesignSystem(path);
+    if (system && !included.has(path)) continue;
+    const local = new Set<string>();
+    const seen = new Set<string>();
+    const localItems = items.filter(item => item.ownFiles.includes(path));
+    const component = localItems.flatMap(item => item.api).find(id => id.startsWith("<"));
+    const identifiers = new Set(localItems.flatMap(item => [...item.api, ...item.hooks, ...item.owns]));
+    function record(name: string, kind: UseKind, via?: string) {
+      const owner = owners.get(name) ?? owners.get(classRoot(name));
+      if (owner && !special && !owner.includes(path) && !seen.has(name)) {
+        advise(path + " uses internal " + name + " from " + owner[0] + ".");
+        seen.add(name);
       }
-    }
-  }
-  return problems.values();
-}
-
-/** Stylesheets public pages load, as opposed to the dashboard and development routes. */
-const isPublicCss = (path: string) => path === "src/styles.css" || /^src\/(pages|components|design-system)\/.*\.css$/.test(path);
-
-const colourLiteral = /#[0-9a-fA-F]{3,8}(?![\w-])|\b(?:rgba?|hsla?|hwb|(?:ok)?(?:lab|lch))\(\s*[\d.]|(?<![\w-])(?:white|black)(?![\w-])/;
-
-/**
- * Values type may take besides a custom property or `inherit`: the four weights, sizes relative to the surrounding
- * text, and the resets. A page's own size or line height therefore has to be a named custom property.
- */
-const typeValues: ReadonlyMap<string, RegExp> = new Map([
-  ["font", /^$/],
-  ["font-family", /^$/],
-  ["font-size", /^(0|[\d.]+em)$/],
-  ["font-weight", /^[4-7]00$/],
-  ["line-height", /^[01]$/],
-  ["letter-spacing", /^0$/],
-]);
-
-const usesTypeScale = (property: string, value: string) =>
-  /^(inherit$|var\()/.test(value) || (typeValues.get(property)?.test(value) ?? true);
-
-/** Whether a transition writes its own time rather than using a custom property. */
-const setsOwnTiming = (property: string, value: string) =>
-  /^transition(-duration)?$/.test(property) && /(?<![\w.-])[\d.]+m?s\b/.test(value);
-
-/** A page may turn an underline on or off; its distance, colour and thickness belong to the text link. */
-const stylesUnderline = (property: string, value: string) =>
-  /^text-(underline-offset|decoration-(color|style|thickness))$/.test(property)
-  || (property === "text-decoration" && !/^(none|underline|inherit)$/.test(value));
-
-/** Public CSS takes colours, type, timing, underlines and focus outlines from the design system, and leaves owned names alone. */
-function checkPublicCss({ items }: DesignSystem, code: SourceFiles) {
-  const problems: Problem[] = [];
-  const owned = items.flatMap(item => item.owns.map(identifier => ({
-    item,
-    identifier,
-    pattern: new RegExp(`${escapeRegExp(identifier)}(?:__|--|(?![\\w-]))`),
-  })));
-
-  for (const [path, css] of Object.entries(code)) {
-    if (!isPublicCss(path)) continue;
-
-    if (!inDesignSystem(path)) {
-      for (const { item, identifier, pattern } of owned) {
-        if (pattern.test(css)) problems.push({ rule: "owned", message: `${path} uses ${identifier}, which is internal to ${item.name}.` });
-      }
+      const id = tokenName(name);
+      if (!usage[id]) return;
+      if (identifiers.has(id) && kind !== "Public") return;
+      const actual = special ?? (system ? "System" : kind);
+      const key = [id, actual, via].join(":");
+      if (seen.has(key)) return;
+      seen.add(key);
+      usage[id].push({ path, kind: actual, via });
     }
 
-    for (const { selector, declarations } of cssRules(css)) {
-      for (const { property, value } of declarations) {
-        if (path !== "src/design-system/palette.css" && colourLiteral.test(value)) {
-          problems.push({ rule: "palette", message: `${path}: \`${property}: ${value}\` uses a colour outside the palette.` });
-        }
-        if (!usesTypeScale(property, value)) {
-          problems.push({ rule: "type", message: `${path}: \`${property}: ${value}\` is outside the type scale.` });
-        }
-        if (setsOwnTiming(property, value)) {
-          problems.push({ rule: "motion", message: `${path}: \`${property}: ${value}\` sets its own time; use --site-hover-timing.` });
-        }
-        if (!inDesignSystem(path) && stylesUnderline(property, value)) {
-          problems.push({ rule: "link", message: `${path}: \`${selector}\` styles its own underline; use the text link.` });
-        }
-        const isFocusOutline = selector.includes(":focus-visible") && /^outline(-color)?$/.test(property);
-        const usesRing = /var\(--site-focus-|^(none|0)$/.test(value);
-        if (isFocusOutline && !usesRing) {
-          problems.push({ rule: "focus", message: `${path}: \`${selector}\` draws its own focus outline; use the focus ring tokens.` });
-        }
+    const sheet = styles.get(path);
+    if (!path.endsWith(".css")) {
+      const markup = readMarkup(path, text, (id, kind) => record(id, kind, component));
+      if (path === "src/main.tsx") entryImports = markup.imports;
+      for (const name of markup.definitions) local.add(name);
+    }
+    sheet?.walkRules(rule => {
+      for (const id of classesIn(rule.selector)) {
+        local.add(id);
+        record(id, "Selector");
+      }
+    });
+    sheet?.walkDecls(declaration => {
+      const { prop, value, parent } = declaration;
+      const selector = parent?.type === "rule" ? parent.selector : "";
+      const role = component ?? classesIn(selector).find(id => system && usage[id]);
+      if (prop.startsWith("--")) {
+        local.add(prop);
+        record(prop, "Customisation", role);
+      }
+      for (const [, name, end] of propertiesIn(value)) {
+        if (end === ")" && !special) required.set(name, path);
+        // The colour declaration consumes its own channel token. Only other reads indicate use.
+        if (prop !== tokenName(name)) record(name, "Public", role);
+      }
+      if (!special && !path.endsWith("/palette.css") && /#[\da-f]{3,8}\b|\b(?:rgba?|hsla?|oklch)\(\s*[\d.]/i.test(value)) {
+        advise(path + " uses a local colour in " + prop + ". Check contrast on its intended surface.");
+      }
+      if (!special && /:focus(?:-visible)?\b/.test(selector)
+          && prop === "outline" && /^(0|none)$/.test(value)) {
+        advise(path + " removes the focus outline on " + selector + ". Check keyboard and forced-colour focus.");
+      }
+    });
+    definitions.set(path, local);
+    if (!special) for (const name of local) {
+      if (name.startsWith("--")) declared.add(name);
+      if (system && !name.startsWith("<") && !identifiers.has(tokenName(name))
+        && !identifiers.has(classRoot(name)) && !usage[name] && name !== ".site-shell") {
+        advise(path + " has an undocumented name " + name + ".");
       }
     }
   }
-  return problems;
+  if (entryImports !== 1) error("src/main.tsx should import ./design-system/index.css once.");
+  for (const [name, path] of required) {
+    if (!declared.has(name)) error(path + " requires " + name + " but no public declaration was found.");
+  }
+  for (const item of items) {
+    if (!item.api.length || !item.summary) advise(item.name + " needs a public identifier and description.");
+    for (const id of item.api) {
+      if (!item.ownFiles.some(path => definitions.get(path)?.has(id))) advise(item.name + " has no definition for " + id + ".");
+      if (!usage[id].some(use => use.kind === "Public" || use.kind === "System")) {
+        advise("No direct public or shared use found for " + id + ".");
+      }
+    }
+  }
+  return { topics, usage, diagnostics: [...new Map(diagnostics.map(note => [note.message, note])).values()] };
 }

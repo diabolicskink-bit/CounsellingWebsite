@@ -3,19 +3,16 @@
 }
 
 /* A quieter opening, so the emergency panel below it leads the page. */
-.site-hero.crisis-support-page__hero {
+.crisis-support-page__hero {
+  --site-hero-eyebrow-gap: 0;
+  --site-hero-eyebrow-foreground: var(--site-hero-emphasis-foreground);
   --site-hero-statement-size: 3.85rem;
   --site-hero-statement-max-width: 14ch;
 }
 
-.crisis-support-page .crisis-support-page__hero .site-hero__eyebrow {
-  color: var(--site-hero-emphasis-foreground);
+.crisis-support-page__hero .site-hero__eyebrow {
   font-size: var(--type-caption);
   letter-spacing: 0;
-}
-
-.crisis-support-page .crisis-support-page__hero .site-hero__statement {
-  margin: 0;
 }
 
 .crisis-support-page__emergency {
@@ -23,8 +20,7 @@
   --color-text: var(--emergency-ink);
   --site-focus-colour: var(--emergency);
 
-  padding-block: var(--site-section-space);
-  border-bottom: 1px solid rgb(var(--emergency-rgb) / 0.4);
+  border-bottom-color: rgb(var(--emergency-rgb) / 0.4);
   background: var(--emergency-surface);
 }
 
@@ -315,7 +311,7 @@
 }
 
 @media (max-width: 900px) {
-  .site-hero.crisis-support-page__hero {
+  .crisis-support-page__hero {
     --site-hero-statement-size: 2.5rem;
   }
 }

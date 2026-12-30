@@ -6,7 +6,8 @@ import "./documents.css";
 import DocumentsSidebar, {
   type DocumentsSidebarGroup,
 } from "./DocumentsSidebar";
-import Container from "../../design-system/Container";
+import Container from "../../design-system/components/Container";
+import HeroIntro from "../../design-system/components/HeroIntro";
 import useDocumentMetadata from "../../app/useDocumentMetadata";
 
 type DocumentCategory =
@@ -217,9 +218,8 @@ export default function Documents() {
     <main className="site-page documents-page">
       <section className="site-hero site-hero-surface documents-page__hero">
         <Container className="documents-page__hero-layout">
-          <div className="documents-page__hero-heading">
-            <p className="site-hero__eyebrow">Dev documents</p>
-            <h1>Documents</h1>
+          <div>
+            <HeroIntro eyebrow="Dev documents">Documents</HeroIntro>
           </div>
           <p className="documents-page__hero-description">
             A small reader for working guidance, project references and memory, research, and plans. Drop markdown

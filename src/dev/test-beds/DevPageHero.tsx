@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import Container from "../../design-system/Container";
+import Container from "../../design-system/components/Container";
+import HeroIntro from "../../design-system/components/HeroIntro";
 
 type Props = {
   badge: string;
@@ -10,17 +11,14 @@ type Props = {
 
 export default function DevPageHero({ badge, title, description, children }: Props) {
   return (
-    <section className="site-hero site-hero-surface">
-      <Container>
-        <div className="hero-top">
-          <div>
-            <h1 className="site-hero__eyebrow">{badge}</h1>
-            <p className="site-hero__statement">{title}</p>
-          </div>
-          <div className="hero-copy-panel">
-            <p>{description}</p>
-            {children}
-          </div>
+    <section className="site-hero site-hero-surface test-bed-hero">
+      <Container className="test-bed-hero__layout">
+        <div>
+          <HeroIntro eyebrow={badge} heading="eyebrow">{title}</HeroIntro>
+        </div>
+        <div className="test-bed-hero__panel">
+          <p>{description}</p>
+          {children}
         </div>
       </Container>
     </section>

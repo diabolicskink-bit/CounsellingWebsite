@@ -180,7 +180,7 @@
   text-wrap: pretty;
 }
 
-.enm-page .enm-page__arrangement-sessions {
+.enm-page__arrangement-sessions {
   margin-top: 4px;
   padding-top: 16px;
   border-top: 1px solid var(--line);
@@ -208,17 +208,7 @@
   border-top: 1px solid var(--line);
 }
 
-.enm-page__arrangement-situations h4 {
-  margin: 0;
-  color: var(--color-heading);
-  font-family: var(--font-serif);
-  font-size: var(--type-subheading);
-  font-weight: 500;
-  line-height: var(--leading-subheading);
-}
-
-.enm-page .enm-page__arrangement-situations p {
-  color: var(--body);
+.enm-page__arrangement-situations p {
   font-size: var(--type-compact);
   line-height: var(--leading-body);
   text-wrap: pretty;

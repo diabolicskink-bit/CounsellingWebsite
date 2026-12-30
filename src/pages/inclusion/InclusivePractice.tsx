@@ -1,6 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import Container from "../../design-system/Container";
+import Container from "../../design-system/components/Container";
 import { getRouteMetadata } from "../../app/routeMetadata";
 import { publicRoutePaths } from "../../app/routes";
 import useDocumentMetadata from "../../app/useDocumentMetadata";
@@ -63,7 +63,7 @@ export default function InclusivePractice() {
 
           <div className="inclusion-hub-page__hero-promise">
             {hero.promise.map((line) => (
-              <p className="inclusion-hub-page__hero-promise-line" key={line}>{line}</p>
+              <p className="site-hero__statement inclusion-hub-page__hero-promise-line" key={line}>{line}</p>
             ))}
           </div>
 
@@ -82,7 +82,7 @@ function InclusionChapterSection({ chapter }: { chapter: InclusionChapter }) {
   const headingId = `inclusion-${chapter.id}-heading`;
 
   return (
-    <section className="inclusion-hub-page__chapter site-section-warm" aria-labelledby={headingId}>
+    <section className="inclusion-hub-page__chapter site-section site-surface-warm" aria-labelledby={headingId}>
       <Container className="inclusion-hub-page__chapter-layout">
         <header className="inclusion-hub-page__chapter-heading">
           <h2 className="site-section-title" id={headingId}>{chapter.heading}</h2>

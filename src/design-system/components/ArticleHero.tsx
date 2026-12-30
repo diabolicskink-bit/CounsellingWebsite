@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import Container from "./Container";
-import { publicRoutePaths } from "../app/routes";
-import { formatArticleDate, type ArticleMetadata } from "../content/articles/manifest";
+import { publicRoutePaths } from "../../app/routes";
+import { formatArticleDate, type ArticleMetadata } from "../../content/articles/manifest";
 
 type ArticleHeroProps = Readonly<{
   article: ArticleMetadata;
@@ -15,8 +15,8 @@ type ArticleHeroProps = Readonly<{
  * The hero for every published article. From an article's metadata it renders the Articles breadcrumb, title,
  * abstract, author linked to Working with Joel, and dates on the hero surface, and recomposes at narrow widths.
  *
- * Use it once at the top of each article. It doesn't render the body, source note, return navigation or tags,
- * and the article must not restyle it.
+ * Use it once at the top of each article. The page supplies the body, source note, return navigation and tags.
+ * Keep changes that should apply to all article openings here.
  */
 export default function ArticleHero({ article }: ArticleHeroProps) {
   return (
@@ -43,11 +43,9 @@ export default function ArticleHero({ article }: ArticleHeroProps) {
         </nav>
 
         <div className="article-hero__layout">
-          <div className="article-hero__heading">
-            <h1 className="site-hero__statement" id="article-hero-title">
-              {article.title}
-            </h1>
-          </div>
+          <h1 className="site-hero__statement article-hero__heading" id="article-hero-title">
+            {article.title}
+          </h1>
 
           <section
             className="article-hero__abstract"

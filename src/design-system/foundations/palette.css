@@ -32,7 +32,7 @@
    * @api --paper
    *
    * The root canvas for the document and `.site-page`, and quiet alternate washes on light pages. It is lighter
-   * than warm paper. For a full section, use `.site-section-paper`.
+   * than warm paper. Use `.site-surface-paper` to include the matching text and link colours.
    */
   --paper: #f7f6f2;
 
@@ -40,42 +40,31 @@
    * @item Warm paper
    * @api --section-warm
    *
-   * Flat warm paper for the site chrome and for editorial page backings, sections and content. For a full
-   * section, use `.site-section-warm`.
+   * A warm background for site navigation, editorial sections, cards and code samples.
+   * Use `.site-surface-warm` to include the matching text and link colours.
    *
    * Ink is 13.9:1, body 8.2:1 and muted 6.3:1 on it.
    */
   --section-warm: #f2efe8;
 
   /**
-   * @item Deep warm paper
-   * @api --section-warm-deep
-   *
-   * A second warm material for a surface that must stand apart from neighbouring paper or warm paper. Not a
-   * hover state or a text colour. Ink is 13.5:1 on it.
-   */
-  --section-warm-deep: #f1ece2;
-
-  /**
    * @item Line
    * @api --line
    *
-   * The one neutral line on light surfaces: editorial separators, panel and table borders, and text-field
-   * boundaries. Dark surfaces use `--section-dark-rule`.
-   *
-   * Never the only cue to structure. As a field boundary it is 1.6:1 on chalk, below the 3:1 guideline, so
-   * labels and the focus ring carry a field's cues.
+   * Decorative rule for editorial separators and panel and table borders on light surfaces. Use
+   * `--section-dark-rule` on dark surfaces and `--field-border` to make an input identifiable.
    */
   --line: #c5cdc3;
 
   /**
-   * @item Field placeholder
-   * @api --field-placeholder
+   * @item Field colours
+   * @api --field-placeholder, --field-border
    *
-   * Placeholder text in form fields. At 4.2:1 on chalk it is below the 4.5:1 text guideline, so visible labels
-   * carry each field's meaning. Do not use it for anything else.
+   * Placeholder text on chalk has a contrast of 4.6:1. Keep a visible label for the field.
+   * The border distinguishes the field from both its chalk interior (3.3:1) and the surrounding paper (3.1:1).
    */
-  --field-placeholder: #727c73;
+  --field-placeholder: #6c766d;
+  --field-border: #838e84;
 
   /**
    * @item Dark cedar
@@ -125,7 +114,8 @@
    * @api --section-sage
    *
    * Pale sage for editorial fields, sections and supporting fills, and the emphasis and active colour on dark
-   * surfaces. Not a success colour or a general control state. For a full section, use `.site-section-sage`.
+   * surfaces. It carries no success or control state meaning. Use `.site-surface-sage` for the highlighted
+   * background with matching text and link colours.
    *
    * Ink is 12.7:1 and body 7.5:1 on it; as text it is 9.1:1 on dark cedar.
    */

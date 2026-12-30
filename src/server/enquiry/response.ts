@@ -14,12 +14,6 @@ export type EnquiryResponse = {
   status(statusCode: number): EnquiryResponse;
 };
 
-const invalidSubmissionMessage = "Invalid enquiry submission.";
-
-function sendJsonError(response: EnquiryResponse, status: number, error: string) {
-  return response.status(status).json({ error });
-}
-
 function renderNativeResponseHtml(title: string, message: string) {
   const safeTitle = escapeHtml(title);
   const safeMessage = escapeHtml(message);
@@ -94,12 +88,7 @@ function sendNativeHtml(response: EnquiryResponse, status: number, title: string
 
 export function sendSuccess(response: EnquiryResponse, mode: ResponseMode) {
   if (mode === "html") {
-    return sendNativeHtml(
-      response,
-      200,
-      enquirySuccessContent.title,
-      enquirySuccessContent.note,
-    );
+    return sendNativeHtml(response, 200, enquirySuccessContent.title, enquirySuccessContent.note);
   }
 
   return response.status(200).json({ ok: true });
@@ -110,13 +99,6 @@ export function sendPublicFailure(response: EnquiryResponse, status: number, mod
     return sendNativeHtml(response, status, enquiryFailureContent.title, enquiryFailureMessage);
   }
 
-  return sendJsonError(response, status, enquiryFailureMessage);
-}
-
-export function sendValidationError(response: EnquiryResponse, mode: ResponseMode) {
-  if (mode === "html") {
-    return sendNativeHtml(response, 400, enquiryFailureContent.title, enquiryFailureMessage);
-  }
-
-  return sendJsonError(response, 400, invalidSubmissionMessage);
+  const error = status === 400 ? "Invalid enquiry submission." : enquiryFailureMessage;
+  return response.status(status).json({ error });
 }

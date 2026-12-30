@@ -1,11 +1,12 @@
 import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
-import Container from "../../design-system/Container";
-import ContactInvitation from "../../design-system/ContactInvitation";
+import Container from "../../design-system/components/Container";
+import ContactInvitation from "../../design-system/components/ContactInvitation";
 import { getRouteMetadata } from "../../app/routeMetadata";
 import { publicRoutePaths } from "../../app/routes";
 import useDocumentMetadata from "../../app/useDocumentMetadata";
 import { getArticlePath, getPublishedArticle } from "../../content/articles/manifest";
+import { consultMinutes } from "../../shared/enquiry/fees";
 import "./specialist-sections.css";
 import "./kink-bdsm.css";
 import SpecialistCounsellingHero from "./SpecialistCounsellingHero";
@@ -35,7 +36,7 @@ const kinkArticle = getPublishedArticle("kink-aware-therapy");
 const pageContent = {
   hero: {
     eyebrow: "Kink and BDSM-aware counselling and therapy",
-    title: (
+    statement: (
       <>
         Regular therapy for <em>kinky people.</em>
       </>
@@ -179,7 +180,7 @@ const pageContent = {
       {
         question: "I’ve had a bad experience with a therapist before. Why would this be different?",
         answer:
-          "You don’t have to take a website’s word for it. You can ask me direct questions, tell me what went wrong last time and take your time deciding what to share. The free 15-minute consult is a good place to start.",
+          `You don’t have to take a website’s word for it. You can ask me direct questions, tell me what went wrong last time and take your time deciding what to share. The free ${consultMinutes}-minute consult is a good place to start.`,
       },
     ] satisfies SpecialistQuestion[],
     reading: {
@@ -207,9 +208,9 @@ export default function KinkBdsmCounselling() {
 
   return (
     <main className="site-page kink-page">
-      <SpecialistCounsellingHero eyebrow={hero.eyebrow} title={hero.title} />
+      <SpecialistCounsellingHero {...hero} />
 
-      <section className="site-section-warm" aria-labelledby="kink-introduction-heading">
+      <section className="site-section site-surface-warm" aria-labelledby="kink-introduction-heading">
         <Container className="kink-page__introduction">
           <SpecialistPortrait image={introduction.portrait} tilt="left" />
 
@@ -225,7 +226,7 @@ export default function KinkBdsmCounselling() {
         </Container>
       </section>
 
-      <section className="site-section-sage" aria-labelledby="kink-regular-heading">
+      <section className="site-section site-surface-sage" aria-labelledby="kink-regular-heading">
         <Container className="kink-page__regular-layout">
           <h2 className="site-section-title kink-page__regular-title" id="kink-regular-heading">
             {regular.heading}
@@ -234,7 +235,7 @@ export default function KinkBdsmCounselling() {
           <p className="site-reading kink-page__regular-editing">{regular.editing}</p>
 
           {/* Illustrates the paragraph beside it: the real words struck out, the euphemisms written in. */}
-          <figure className="kink-page__example" aria-hidden="true">
+          <figure className="kink-page__example site-surface-paper" aria-hidden="true">
             <figcaption className="kink-page__example-label site-label">{regular.example.label}</figcaption>
             <p className="kink-page__example-sentence">
               {regular.example.runs.map((run) =>
@@ -255,7 +256,7 @@ export default function KinkBdsmCounselling() {
         </Container>
       </section>
 
-      <section className="site-section-warm" aria-labelledby="kink-bring-heading">
+      <section className="site-section site-surface-warm" aria-labelledby="kink-bring-heading">
         <Container>
           <h2 className="site-section-title kink-page__bring-title" id="kink-bring-heading">
             {bring.heading}
@@ -275,7 +276,7 @@ export default function KinkBdsmCounselling() {
                   <ul className="kink-page__card-situations">
                     {card.situations.map((situation) => (
                       <li key={situation.title}>
-                        <h4>{situation.title}</h4>
+                        <h4 className="specialist-situation-title">{situation.title}</h4>
                         <p className="site-reading">{situation.body}</p>
                       </li>
                     ))}

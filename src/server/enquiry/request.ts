@@ -4,7 +4,7 @@ import {
   getHeader,
   enquiryOriginPolicy,
 } from "../http/request-origin.ts";
-import { getJsonPayloadBody, getMediaType } from "../http/request-body.ts";
+import { getBodyByteLength, getJsonPayloadBody, getMediaType } from "../http/request-body.ts";
 
 export type EnquiryRequest = {
   body?: unknown;
@@ -20,81 +20,38 @@ type RequestShapeBlock = {
 };
 
 const maxEnquiryBodyBytes = 25 * 1024;
+const formMediaType = "application/x-www-form-urlencoded";
 
-function isJsonContentType(contentType: string) {
-  return getMediaType(contentType) === "application/json";
-}
-
-function isFormContentType(contentType: string) {
-  return getMediaType(contentType) === "application/x-www-form-urlencoded";
+function getRequestMediaType(request: EnquiryRequest) {
+  return getMediaType(getHeader(request, "content-type"));
 }
 
 export function getResponseMode(request: EnquiryRequest): ResponseMode {
-  const contentType = getHeader(request, "content-type").toLowerCase();
+  if (getRequestMediaType(request) === formMediaType) return "html";
+
   const accept = getHeader(request, "accept").toLowerCase();
-
-  if (isFormContentType(contentType)) {
-    return "html";
-  }
-
-  if (accept.includes("text/html") && !accept.includes("application/json")) {
-    return "html";
-  }
-
-  return "json";
-}
-
-function getDeclaredContentLength(request: EnquiryRequest) {
-  const contentLength = getHeader(request, "content-length").trim();
-
-  if (!contentLength) {
-    return undefined;
-  }
-
-  const parsedLength = Number(contentLength);
-
-  return Number.isFinite(parsedLength) && parsedLength >= 0 ? parsedLength : undefined;
-}
-
-function getBodyByteLength(request: EnquiryRequest) {
-  if (typeof request.body === "string") {
-    return new TextEncoder().encode(request.body).length;
-  }
-
-  if (request.body instanceof URLSearchParams) {
-    return new TextEncoder().encode(request.body.toString()).length;
-  }
-
-  return undefined;
+  return accept.includes("text/html") && !accept.includes("application/json") ? "html" : "json";
 }
 
 export function getRequestShapeBlock(
   request: EnquiryRequest,
   environment: Readonly<Record<string, string | undefined>>,
 ): RequestShapeBlock | null {
-  const contentType = getHeader(request, "content-type");
+  const mediaType = getRequestMediaType(request);
 
-  if (!isJsonContentType(contentType) && !isFormContentType(contentType)) {
+  if (mediaType !== "application/json" && mediaType !== formMediaType) {
     return { reason: "unsupported_content_type", status: 415 };
   }
 
-  const declaredContentLength = getDeclaredContentLength(request);
-  const bodyByteLength = getBodyByteLength(request);
+  const declaredBytes = Number(getHeader(request, "content-length"));
+  const body = request.body instanceof URLSearchParams ? request.body.toString() : request.body;
 
-  if (
-    (typeof declaredContentLength === "number" && declaredContentLength > maxEnquiryBodyBytes) ||
-    (typeof bodyByteLength === "number" && bodyByteLength > maxEnquiryBodyBytes)
-  ) {
+  if (declaredBytes > maxEnquiryBodyBytes || getBodyByteLength(body) > maxEnquiryBodyBytes) {
     return { reason: "body_too_large", status: 413 };
   }
 
-  const crossSiteBlockReason = getCrossSiteBlockReason(request, environment, enquiryOriginPolicy);
-
-  if (crossSiteBlockReason) {
-    return { reason: crossSiteBlockReason, status: 403 };
-  }
-
-  return null;
+  const reason = getCrossSiteBlockReason(request, environment, enquiryOriginPolicy);
+  return reason ? { reason, status: 403 } : null;
 }
 
 export function logBlockedEnquiryRequest(
@@ -106,15 +63,10 @@ export function logBlockedEnquiryRequest(
 }
 
 export function getPayloadBody(request: EnquiryRequest): Record<string, unknown> {
-  const { body: requestBody } = request;
-  const contentType = getHeader(request, "content-type").toLowerCase();
-
-  if (requestBody instanceof URLSearchParams) {
-    return Object.fromEntries(requestBody.entries());
-  }
-
-  if (typeof requestBody === "string" && isFormContentType(contentType)) {
-    return Object.fromEntries(new URLSearchParams(requestBody).entries());
+  const { body } = request;
+  if (body instanceof URLSearchParams) return Object.fromEntries(body);
+  if (typeof body === "string" && getRequestMediaType(request) === formMediaType) {
+    return Object.fromEntries(new URLSearchParams(body));
   }
 
   return getJsonPayloadBody(request);

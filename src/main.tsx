@@ -1,6 +1,5 @@
 import { initBotId } from "botid/client/core";
 import { createRoot, hydrateRoot } from "react-dom/client";
-import { BrowserApp } from "./app/BrowserApp";
 import {
   isVisitAnalyticsHostAllowed,
   visitAnalyticsEnabled,
@@ -8,6 +7,7 @@ import {
 } from "./tracking/visits/visitAnalytics";
 import "./styles.css";
 import "./design-system/index.css";
+import { BrowserApp } from "./app/BrowserApp";
 
 if (visitAnalyticsEnabled && visitBotDetectionEnabled && isVisitAnalyticsHostAllowed()) {
   initBotId({

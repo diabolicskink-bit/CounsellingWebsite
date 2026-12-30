@@ -1,5 +1,5 @@
-import Container from "../../design-system/Container";
-import ContactInvitation from "../../design-system/ContactInvitation";
+import Container from "../../design-system/components/Container";
+import ContactInvitation from "../../design-system/components/ContactInvitation";
 import { getRouteMetadata } from "../../app/routeMetadata";
 import { publicRoutePaths } from "../../app/routes";
 import useDocumentMetadata from "../../app/useDocumentMetadata";
@@ -12,12 +12,10 @@ const pageMetadata = getRouteMetadata(publicRoutePaths.lgbtqia);
 const pageContent = {
   hero: {
     eyebrow: "LGBTQIA+ affirming counselling and therapy",
-    title: (
+    statement: (
       <>
-        <span>Who you are</span>{" "}
-        <span>
-          is <em>not up for debate.</em>
-        </span>
+        Who you are <br />
+        is <em>not up for debate.</em>
       </>
     ),
   },
@@ -69,10 +67,10 @@ export default function LgbtqiaCounselling() {
 
   return (
     <main className="site-page lgbtqia-page">
-      <SpecialistCounsellingHero eyebrow={hero.eyebrow} title={hero.title} />
+      <SpecialistCounsellingHero {...hero} />
 
       <section
-        className="site-section-warm"
+        className="site-section site-surface-warm"
         aria-labelledby="lgbtqia-recognition-heading"
       >
         <Container>
@@ -92,7 +90,7 @@ export default function LgbtqiaCounselling() {
       </section>
 
       <section
-        className="site-section-sage"
+        className="site-section site-surface-sage"
         aria-labelledby="lgbtqia-assumptions-heading"
       >
         <Container className="lgbtqia-page__assumptions-layout">
@@ -109,7 +107,7 @@ export default function LgbtqiaCounselling() {
             className="lgbtqia-page__assumptions-examples"
             aria-labelledby="lgbtqia-assumptions-examples-label"
           >
-            <p className="lgbtqia-page__assumptions-label" id="lgbtqia-assumptions-examples-label">
+            <p className="lgbtqia-page__assumptions-label site-label" id="lgbtqia-assumptions-examples-label">
               {assumptions.examplesHeading}
             </p>
             <ul className="lgbtqia-page__assumptions-list">
@@ -122,7 +120,7 @@ export default function LgbtqiaCounselling() {
       </section>
 
       <section
-        className="site-section-dark"
+        className="site-section site-surface-dark"
         aria-labelledby="lgbtqia-disclosure-heading"
       >
         <Container className="specialist-split lgbtqia-page__disclosure-layout">

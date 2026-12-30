@@ -1,0 +1,74 @@
+/**
+ * @item Hero frame
+ * @api .site-hero, .site-hero__eyebrow, .site-hero__statement
+ * @hooks --site-hero-eyebrow-gap, --site-hero-statement-size, --site-hero-statement-max-width, --site-hero-eyebrow-foreground, --site-hero-emphasis-foreground
+ *
+ * Use `.site-hero` for 40px of vertical space. Add `.site-hero-surface` for the usual dark gradient or
+ * choose another surface. The statement uses the surface's `--color-heading` and supporting paragraphs
+ * use `--color-text`.
+ *
+ * Use `<HeroIntro />` for a paired eyebrow and statement. Use individual roles for a standalone heading,
+ * breadcrumb or split statement. The eyebrow uses the large label typography. An eyebrow immediately
+ * before a statement adds a 16px gap. Set `--site-hero-eyebrow-gap` to 0 when a grid supplies that space.
+ *
+ * Set `--site-hero-statement-size` and `--site-hero-statement-max-width` on the hero or statement to change
+ * its type and measure. Pages place actions, media and supporting content and may adjust the eyebrow and
+ * emphasis colours independently.
+ */
+.site-hero {
+  --site-hero-eyebrow-gap: 16px;
+  --site-hero-eyebrow-foreground: var(--site-link-colour);
+  --site-hero-emphasis-foreground: var(--site-link-colour);
+
+  padding-block: 40px;
+}
+
+.site-hero__statement {
+  max-width: var(--site-hero-statement-max-width, 18ch);
+  font-family: var(--font-serif);
+  font-size: var(--site-hero-statement-size, var(--type-display));
+  font-weight: 500;
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-display);
+  color: var(--color-heading, var(--ink));
+  margin: 0;
+  text-wrap: balance;
+}
+
+:where(.site-hero__eyebrow) + .site-hero__statement {
+  margin-top: var(--site-hero-eyebrow-gap);
+}
+
+.site-hero__statement em {
+  font-style: normal;
+  color: var(--site-hero-emphasis-foreground);
+  font-weight: 600;
+}
+
+.site-hero__eyebrow {
+  display: block;
+  width: fit-content;
+  max-width: none;
+  margin: 0;
+  color: var(--site-hero-eyebrow-foreground);
+}
+
+/**
+ * @item Hero surface
+ * @api .site-hero-surface
+ *
+ * A dark green gradient with a sage glow and a quiet lower edge. It shares its text, link and focus colours
+ * with dark sections. Add it to a hero or use it on its own for a custom layout with its own spacing.
+ */
+.site-hero-surface {
+  --site-hero-eyebrow-foreground: var(--sage);
+  --site-hero-emphasis-foreground: var(--section-sage);
+
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  border-bottom: 1px solid rgb(var(--chalk-rgb) / 0.12);
+  background:
+    radial-gradient(ellipse at 80% 0%, rgb(var(--sage-glow-rgb) / 0.32), transparent 42%),
+    linear-gradient(132deg, var(--cedar-dark) 54%, var(--cedar) 100%);
+}

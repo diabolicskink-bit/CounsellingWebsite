@@ -8,6 +8,7 @@ export type Colours = ReadonlyMap<Token, Rgba>;
 type ContrastPair = {
   text: Token;
   surface: Token;
+  opacity?: number;
   /** Rules and boundaries are graded against 3:1 rather than the text thresholds. */
   nonText?: boolean;
 };
@@ -18,7 +19,7 @@ const shownOver: ReadonlyMap<Token, Token> = new Map([
   ["--portrait-footer-tint", "--portrait-panel"],
 ]);
 
-/** The pairs each colour is used in, keyed by the item's first token. Colours without pairs never carry text. */
+/** Selected combinations, keyed by the item's first token. */
 export const contrastPairs: Readonly<Record<Token, readonly ContrastPair[]>> = {
   "--ink": [
     { text: "--ink", surface: "--paper" },
@@ -33,15 +34,21 @@ export const contrastPairs: Readonly<Record<Token, readonly ContrastPair[]>> = {
     { text: "--body", surface: "--section-warm" },
     { text: "--muted", surface: "--section-warm" },
   ],
-  "--section-warm-deep": [{ text: "--ink", surface: "--section-warm-deep" }],
-  "--line": [{ text: "--line", surface: "--chalk", nonText: true }],
-  "--field-placeholder": [{ text: "--field-placeholder", surface: "--chalk" }],
+  "--field-placeholder": [
+    { text: "--field-placeholder", surface: "--chalk" },
+    { text: "--field-border", surface: "--chalk", nonText: true },
+    { text: "--field-border", surface: "--paper", nonText: true },
+  ],
   "--cedar": [{ text: "--chalk", surface: "--cedar" }, { text: "--cedar", surface: "--paper" }],
   "--cedar-dark": [
     { text: "--chalk", surface: "--cedar-dark" },
     { text: "--cedar-dark", surface: "--paper" },
     { text: "--cedar-dark", surface: "--section-warm" },
     { text: "--cedar-dark", surface: "--section-sage" },
+    // Homepage topic descriptions share a single text treatment on three backgrounds.
+    ...(["--section-sage", "--section-warm", "--sage-deep"] as const).map(surface => ({
+      text: "--cedar-dark" as const, surface, opacity: 0.82,
+    })),
   ],
   "--section-sage": [
     { text: "--ink", surface: "--section-sage" },
@@ -49,7 +56,11 @@ export const contrastPairs: Readonly<Record<Token, readonly ContrastPair[]>> = {
     { text: "--section-sage", surface: "--cedar-dark" },
   ],
   "--sage": [{ text: "--sage", surface: "--cedar-dark" }, { text: "--cedar-dark", surface: "--sage-deep" }],
-  "--mist": [{ text: "--mist", surface: "--cedar-dark" }],
+  "--mist": [
+    { text: "--mist", surface: "--cedar-dark" },
+    { text: "--mist", surface: "--cedar-dark", opacity: 0.86 },
+    { text: "--mist", surface: "--cedar-dark", opacity: 0.64, nonText: true },
+  ],
   "--earth-tan": [{ text: "--ink", surface: "--earth-tan" }, { text: "--cedar-dark", surface: "--earth-tan" }],
   "--portrait-panel": [{ text: "--chalk", surface: "--portrait-panel" }],
   "--portrait-frame": [{ text: "--portrait-panel", surface: "--portrait-frame", nonText: true }],
@@ -85,8 +96,12 @@ export function useResolvedColours(tokens: readonly Token[]) {
     document.body.append(probe);
     const resolved = new Map<Token, Rgba>();
     for (const token of tokens) {
-      probe.style.color = `var(${token})`;
-      const channels = getComputedStyle(probe).color.match(/[\d.]+/g)?.map(Number);
+      const value = getComputedStyle(probe).getPropertyValue(token).trim();
+      if (!CSS.supports("color", value)) continue;
+      probe.style.color = value;
+      const colour = getComputedStyle(probe).color;
+      if (!/^rgba?\(/.test(colour)) continue;
+      const channels = colour.match(/[\d.]+/g)?.map(Number);
       if (channels && channels.length >= 3) resolved.set(token, [channels[0], channels[1], channels[2], channels[3] ?? 1]);
     }
     probe.remove();
@@ -151,19 +166,35 @@ function Swatch({ colours, token }: { colours: Colours; token: Token }) {
   );
 }
 
-function Contrast({ colours, pair }: { colours: Colours; pair: ContrastPair }) {
+function measure(colours: Colours, pair: ContrastPair) {
   const surface = shownColour(colours, pair.surface);
   const text = colours.get(pair.text);
   if (!surface || !text) return null;
-  const ratio = contrastRatio(composite(text, surface), surface);
-  const grade = gradeOf(ratio, pair.nonText);
+  const [r, g, b, alpha] = text;
+  const ratio = contrastRatio(composite([r, g, b, alpha * (pair.opacity ?? 1)], surface), surface);
+  return { ratio, grade: gradeOf(ratio, pair.nonText) };
+}
+
+export function contrastNotes(colours: Colours) {
+  return Object.values(contrastPairs).flat().flatMap(pair => {
+    const result = measure(colours, pair);
+    if (result?.grade.passes) return [];
+    const status = result ? result.ratio.toFixed(2) + ":1" : "unresolved colour";
+    return [`${pair.text} at ${(pair.opacity ?? 1) * 100}% on ${pair.surface} (${status})`];
+  });
+}
+
+function Contrast({ colours, pair }: { colours: Colours; pair: ContrastPair }) {
+  const result = measure(colours, pair);
+  if (!result) return null;
+  const { ratio, grade } = result;
 
   return (
     <li className="ds-contrast" data-below={!grade.passes || undefined}>
       <span className="ds-contrast__sample" style={{ ...fill(pair.surface), color: `var(${pair.text})` }} aria-hidden="true">
-        {pair.nonText ? <span className="ds-contrast__boundary" /> : "Aa"}
+        <span style={{ opacity: pair.opacity }} className={pair.nonText ? "ds-contrast__boundary" : undefined}>{pair.nonText ? null : "Aa"}</span>
       </span>
-      <span className="ds-contrast__label"><code>{pair.text}</code> on <code>{pair.surface}</code></span>
+      <span className="ds-contrast__label"><code>{pair.text}</code>{pair.opacity && ` at ${pair.opacity * 100}%`} on <code>{pair.surface}</code></span>
       <span className="ds-contrast__ratio">{`${ratio.toFixed(2)}:1`}<em>{grade.label}</em></span>
     </li>
   );
@@ -179,9 +210,9 @@ export function ColourExample({ colours, item }: { colours: Colours; item: Desig
       </ul>
       {pairs.length ? (
         <ul className="ds-colour__contrast" aria-label={`${item.name} contrast`}>
-          {pairs.map(pair => <Contrast key={pair.text + pair.surface} colours={colours} pair={pair} />)}
+          {pairs.map(pair => <Contrast key={pair.text + pair.surface + pair.opacity} colours={colours} pair={pair} />)}
         </ul>
-      ) : <p className="ds-colour__note">Never carries text.</p>}
+      ) : <p className="ds-colour__note">No contrast sample for this material.</p>}
     </div>
   );
 }

@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
-import Container from "../../design-system/Container";
-import { businessHours, enquiryEmail, enquiryPhone } from "../../shared/enquiry/contact";
 import { getRouteMetadata } from "../../app/routeMetadata";
 import { publicRoutePaths } from "../../app/routes";
 import useDocumentMetadata from "../../app/useDocumentMetadata";
+import Container from "../../design-system/components/Container";
+import HeroIntro from "../../design-system/components/HeroIntro";
+import { businessHours, enquiryEmail, enquiryPhone } from "../../shared/enquiry/contact";
+import { consultMinutes, sessionFees, sessionMinutes } from "../../shared/enquiry/fees";
+import { getActiveAustralianTimeZoneOptions, getBusinessHoursByTimeZone } from "../../shared/enquiry/timeZones";
 import { trackPhoneLinkClicked } from "../../tracking/third-party/analytics";
 import { recordVisitEvent } from "../../tracking/visits/visitEvents";
-import { getBusinessHoursByTimeZone, type BusinessHoursInTimeZone } from "../../shared/enquiry/timeZones";
 import EnquiryForm from "./EnquiryForm";
 import "./contact.css";
 
@@ -16,37 +18,12 @@ type ContactPageProps = {
 
 const contactMetadata = getRouteMetadata(publicRoutePaths.contact);
 
-function haveSameHours(first: readonly BusinessHoursInTimeZone[], second: readonly BusinessHoursInTimeZone[]) {
-  return first.length === second.length &&
-    first.every((row, index) => (
-      row.abbreviation === second[index].abbreviation && row.hours === second[index].hours
-    ));
-}
-
-function BusinessHoursTable({ initialRenderAt }: ContactPageProps) {
-  const [hoursTable, setHoursTable] = useState(() => ({
-    rows: getBusinessHoursByTimeZone(new Date(initialRenderAt)),
-    source: "prerendered" as "current" | "prerendered",
-  }));
-
-  useEffect(() => {
-    const currentRows = getBusinessHoursByTimeZone();
-
-    setHoursTable((existingTable) => (
-      haveSameHours(existingTable.rows, currentRows)
-        ? existingTable
-        : { rows: currentRows, source: "current" }
-    ));
-  }, [initialRenderAt]);
-
+function BusinessHoursTable({ date }: { date: Date }) {
   return (
-    <table
-      className="contact-page__business-hours"
-      data-timezone-notes-source={hoursTable.source}
-    >
+    <table className="contact-page__business-hours">
       <caption>{businessHours.days}</caption>
       <tbody>
-        {hoursTable.rows.map(({ abbreviation, hours }) => (
+        {getBusinessHoursByTimeZone(date).map(({ abbreviation, hours }) => (
           <tr key={abbreviation}>
             <th scope="row">{abbreviation}</th>
             <td>{hours}</td>
@@ -60,35 +37,36 @@ function BusinessHoursTable({ initialRenderAt }: ContactPageProps) {
 export default function Contact({ initialRenderAt }: ContactPageProps) {
   useDocumentMetadata(contactMetadata.title, contactMetadata.description);
 
+  // Match the prerendered HTML first, then refresh both sets of time zones together.
+  const [date, setDate] = useState(() => new Date(initialRenderAt));
+  useEffect(() => {
+    setDate(new Date());
+  }, []);
+
   return (
     <main className="site-page contact-page">
-      <section className="site-hero contact-page__hero site-hero-surface" aria-labelledby="contact-title">
+      <section className="site-hero site-hero-surface contact-page__hero" aria-labelledby="contact-title">
         <Container>
-          <header>
-            <span className="site-hero__eyebrow">Contact and fees</span>
-            <h1 className="site-hero__statement" id="contact-title" data-visit-section="contact_opening">
-              Make an enquiry.
-            </h1>
-          </header>
+          <HeroIntro eyebrow="Contact and fees" id="contact-title" data-visit-section="contact_opening">
+            Make an enquiry.
+          </HeroIntro>
         </Container>
       </section>
 
       <section
         aria-labelledby="contact-enquiry-intro-title"
-        className="contact-page__enquiry site-section-warm"
+        className="contact-page__enquiry site-section site-surface-warm"
         id="contact-start"
         tabIndex={-1}
       >
         <Container className="contact-page__enquiry-layout">
           <header className="contact-page__enquiry-intro">
-            <h2 id="contact-enquiry-intro-title">
-              Get in touch
-            </h2>
+            <h2 id="contact-enquiry-intro-title">Get in touch</h2>
             <p className="site-reading">
               Send me a message to ask a question or arrange a session.
             </p>
             <p className="site-reading">
-              If you’d like to talk first, I offer a free 15-minute consultation
+              If you’d like to talk first, I offer a free {consultMinutes}-minute consultation
               so you can tell me a little about what you’d like help with and see
               how you feel talking with me. There’s no obligation to book a
               session afterwards.
@@ -99,38 +77,27 @@ export default function Contact({ initialRenderAt }: ContactPageProps) {
               className="contact-page__direct-contact"
               data-visit-section="contact_details"
             >
-              <div className="contact-page__direct-contact-option">
-                <span className="contact-page__direct-contact-label">Email</span>
-                <a
-                  className="site-text-link contact-page__direct-contact-link"
-                  href={`mailto:${enquiryEmail}`}
-                >
-                  {enquiryEmail}
-                </a>
-              </div>
-              <div className="contact-page__direct-contact-option">
-                <span className="contact-page__direct-contact-label">Phone</span>
-                <a
-                  className="site-text-link contact-page__direct-contact-link"
-                  href={enquiryPhone.href}
-                  onClick={() => {
-                    trackPhoneLinkClicked();
-                    recordVisitEvent("phone_link_clicked", {});
-                  }}
-                >
-                  {enquiryPhone.label}
-                </a>
-              </div>
-              <div className="contact-page__direct-contact-option contact-page__direct-contact-option--hours">
-                <span className="contact-page__direct-contact-label">Hours</span>
-                <div className="contact-page__direct-contact-hours">
-                  <BusinessHoursTable initialRenderAt={initialRenderAt} />
-                </div>
-              </div>
+              <span>Email</span>
+              <a className="site-text-link" href={`mailto:${enquiryEmail}`}>
+                {enquiryEmail}
+              </a>
+              <span>Phone</span>
+              <a
+                className="site-text-link"
+                href={enquiryPhone.href}
+                onClick={() => {
+                  trackPhoneLinkClicked();
+                  recordVisitEvent("phone_link_clicked", {});
+                }}
+              >
+                {enquiryPhone.label}
+              </a>
+              <span className="contact-page__hours-label">Hours</span>
+              <BusinessHoursTable date={date} />
             </address>
           </header>
 
-          <EnquiryForm initialRenderAt={initialRenderAt} />
+          <EnquiryForm timeZoneOptions={getActiveAustralianTimeZoneOptions(date)} />
         </Container>
       </section>
 
@@ -149,21 +116,21 @@ export default function Contact({ initialRenderAt }: ContactPageProps) {
               <dt className="site-label">Initial consult</dt>
               <dd>
                 <strong>Free</strong>
-                <span>15 minutes</span>
+                <span>{consultMinutes} minutes</span>
               </dd>
             </div>
             <div>
               <dt className="site-label">Individual</dt>
               <dd>
-                <strong>$120</strong>
-                <span>50 minutes</span>
+                <strong>${sessionFees.individual}</strong>
+                <span>{sessionMinutes} minutes</span>
               </dd>
             </div>
             <div>
               <dt className="site-label">Couples</dt>
               <dd>
-                <strong>$150</strong>
-                <span>50 minutes</span>
+                <strong>${sessionFees.couples}</strong>
+                <span>{sessionMinutes} minutes</span>
               </dd>
             </div>
             <div>
@@ -177,7 +144,6 @@ export default function Contact({ initialRenderAt }: ContactPageProps) {
           </dl>
         </Container>
       </section>
-
     </main>
   );
 }

@@ -1,6 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
-import Container from "../../design-system/Container";
+import Container from "../../design-system/components/Container";
+import HeroIntro from "../../design-system/components/HeroIntro";
 import { notFoundMetadata } from "../../app/routeMetadata";
 import { publicRoutePaths } from "../../app/routes";
 import useDocumentMetadata from "../../app/useDocumentMetadata";
@@ -35,8 +36,7 @@ export default function NotFound() {
     <main className="not-found-page site-hero site-hero-surface">
       <Container className="not-found-page__inner">
         <div className="not-found-page__content">
-          <p className="site-hero__eyebrow">404 / Page not found</p>
-          <h1 className="site-hero__statement">{notFoundMetadata.heading}</h1>
+          <HeroIntro eyebrow="404 / Page not found">{notFoundMetadata.heading}</HeroIntro>
           <p className="not-found-page__lead">
             The link may be out of date, or the address may have been typed incorrectly.
             You can start again from the homepage or try one of the pages below.

@@ -104,7 +104,7 @@
   line-height: var(--leading-reading);
 }
 
-.site-reading.site-reading--lead {
+.site-reading--lead {
   color: var(--color-heading, var(--ink));
   font-weight: 500;
 }
@@ -117,9 +117,8 @@
  * The large, balanced serif heading for a main editorial section, in the surface's heading colour. It steps
  * down at 700px and below.
  *
- * Heroes, cards and supporting headings have their own roles. Pages own measure, spacing and placement. Set
- * `--site-section-title-size` only where a layout cannot fit the shared size. Dark surfaces supply the light
- * heading colour.
+ * Heroes, cards and supporting headings have their own roles. Pages own measure, spacing and placement.
+ * Set `--site-section-title-size` to adjust the scale while keeping the section title's other type settings.
  */
 .site-section-title {
   color: var(--color-heading, var(--ink));
@@ -136,11 +135,12 @@
  * @api .site-label, .site-label--large, .site-label--small
  *
  * The bold uppercase sans label for a detail, figure or group, whatever its element. Large names a panel or
- * form and matches the hero eyebrow; small sits inside compact details.
+ * form and shares its typography with the hero eyebrow. Small sits inside compact details.
  *
  * Keep it to a few words. Pages own the colour and spacing. Heroes use `.site-hero__eyebrow`.
  */
-.site-label {
+.site-label,
+.site-hero__eyebrow {
   font-family: var(--font-sans);
   font-size: var(--type-caption);
   font-weight: 700;
@@ -149,7 +149,8 @@
   text-transform: uppercase;
 }
 
-.site-label--large {
+.site-label--large,
+.site-hero__eyebrow {
   font-size: var(--type-small);
 }
 

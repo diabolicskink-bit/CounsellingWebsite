@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { enquiryFailureMessage } from "../../../src/shared/enquiry/contact.ts";
-import { analyticsContext, generalEnquiry, submitEnquiry } from "./handler-fixtures.mjs";
+import { analyticsContext, consultEnquiry, submitEnquiry } from "./handler-fixtures.mjs";
 
-const trackedEnquiry = { ...generalEnquiry, ...analyticsContext };
+const trackedEnquiry = { ...consultEnquiry, ...analyticsContext };
 
 function assertTrackedEvents(events, outcome, properties) {
   const attribution = {
@@ -16,24 +16,29 @@ function assertTrackedEvents(events, outcome, properties) {
     { ...attribution, eventType: "enquiry_submit_attempted", properties: {} },
     { ...attribution, eventType: outcome, properties },
   ]);
-  assert.ok(events.every(({ eventId }) => /^[0-9a-f-]{36}$/i.test(eventId)));
+  for (const { eventId } of events) {
+    assert.match(eventId, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+  }
   assert.notEqual(events[0].eventId, events[1].eventId);
 }
 
 test("records the attempt and successful send against the visit without enquiry contents", async () => {
-  const { events, background } = await submitEnquiry(trackedEnquiry);
-  await Promise.all(background);
+  const { deliveries, events } = await submitEnquiry(trackedEnquiry);
+  assert.equal(deliveries.length, 1);
+  assert.ok(deliveries[0].body.text.includes(trackedEnquiry.mobile));
   assertTrackedEvents(events, "enquiry_sent", {});
 });
 
-test("provider rejection exposes only a public fallback and a controlled analytics reason", async () => {
-  const { result, events, background } = await submitEnquiry(trackedEnquiry, {
-    fetch: async () => new Response("quota exceeded", { status: 429 }),
+test("provider rejection keeps the response body out of logs, analytics and public errors", async () => {
+  const { result, errors, events } = await submitEnquiry(trackedEnquiry, {
+    fetch: async () => new Response(`Rejected reply address ${trackedEnquiry.email}`, { status: 429 }),
   });
-  await Promise.all(background);
 
   assert.equal(result.statusCode, 502);
   assert.deepEqual(result.body, { error: enquiryFailureMessage });
+  const log = JSON.stringify(errors);
+  assert.match(log, /429/);
+  assert.ok(!log.includes(trackedEnquiry.email));
   assertTrackedEvents(events, "enquiry_failed", { reason: "email_provider" });
 });
 
@@ -44,7 +49,6 @@ test("invalid tracking IDs never prevent delivery and only valid visits are attr
   assert.deepEqual(invalidVisit.events, []);
 
   const invalidPage = await submitEnquiry({ ...trackedEnquiry, analyticsPageViewId: "not-a-page-view" });
-  await Promise.all(invalidPage.background);
   assert.equal(invalidPage.result.statusCode, 200);
   assert.equal(invalidPage.deliveries.length, 1);
   assert.equal(invalidPage.events.length, 2);
@@ -55,10 +59,9 @@ test("invalid tracking IDs never prevent delivery and only valid visits are attr
 });
 
 test("analytics failure leaves delivery intact and database details out of logs", async () => {
-  const { result, deliveries, warnings, background } = await submitEnquiry(trackedEnquiry, {
+  const { result, deliveries, warnings } = await submitEnquiry(trackedEnquiry, {
     recordVisitEvent: async () => { throw new Error("private analytics database detail"); },
   });
-  await Promise.all(background);
 
   assert.equal(result.statusCode, 200);
   assert.equal(deliveries.length, 1);
@@ -69,7 +72,9 @@ test("analytics failure leaves delivery intact and database details out of logs"
 test("a slow attempt write delays the sent event without blocking email delivery", async () => {
   const attempt = Promise.withResolvers();
   const recorded = [];
-  const { result, deliveries, background } = await submitEnquiry(trackedEnquiry, {
+  const background = [];
+  const { result, deliveries } = await submitEnquiry(trackedEnquiry, {
+    waitUntil: work => background.push(work),
     recordVisitEvent: async ({ eventType }) => {
       recorded.push(eventType);
       if (eventType === "enquiry_submit_attempted") await attempt.promise;

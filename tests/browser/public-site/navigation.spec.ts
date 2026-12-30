@@ -1,5 +1,14 @@
 import { expect, test } from "playwright/test";
 
+test("the issues link stays in view when the approach explanations collapse into tabs", async ({ page }) => {
+  await page.goto("/working-with-joel#issues-i-work-with");
+  await expect(page.getByRole("tablist")).toBeVisible();
+
+  const target = page.locator("#issues-i-work-with");
+  await expect(target).toBeFocused();
+  await expect(target).toBeInViewport({ ratio: 1 });
+});
+
 test("desktop and mobile navigation reach public destinations", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("navigation", { name: "Main navigation" }).locator('a[href="/contact"]').click();

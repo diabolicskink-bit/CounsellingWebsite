@@ -1,6 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import Container from "../../design-system/Container";
+import Container from "../../design-system/components/Container";
+import HeroIntro from "../../design-system/components/HeroIntro";
 import {
   articleMetadata,
   formatArticleDate,
@@ -23,10 +24,9 @@ export default function ArticleIndex() {
         aria-labelledby="article-index-title"
       >
         <Container>
-          <p className="site-hero__eyebrow">Vive Counselling</p>
-          <h1 className="site-hero__statement" id="article-index-title">
+          <HeroIntro eyebrow="Vive Counselling" id="article-index-title">
             Psychology and counselling articles
-          </h1>
+          </HeroIntro>
         </Container>
       </header>
 

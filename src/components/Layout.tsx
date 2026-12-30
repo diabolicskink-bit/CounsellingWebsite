@@ -5,7 +5,7 @@ import { businessHours, enquiryEmail } from "../shared/enquiry/contact";
 import { getTrackedPagePath, publicRoutePaths, usesSharedChromePath } from "../app/routes";
 import { footerNavItems, navItems, socialProfileLinks } from "../app/navigation";
 import { formatClockTimeRange } from "../shared/enquiry/timeZones";
-import Container from "../design-system/Container";
+import Container from "../design-system/components/Container";
 import { DesktopNavigation, MobileNavigation, NavItemLink } from "./SiteNavigation";
 
 // A fixed publication year keeps prerendered and hydrated footer markup deterministic.

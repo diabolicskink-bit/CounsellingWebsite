@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import Container from "../../design-system/Container";
-import ContactInvitation from "../../design-system/ContactInvitation";
+import Container from "../../design-system/components/Container";
+import ContactInvitation from "../../design-system/components/ContactInvitation";
 import { getRouteMetadata } from "../../app/routeMetadata";
 import { publicRoutePaths } from "../../app/routes";
 import useDocumentMetadata from "../../app/useDocumentMetadata";
 import { getArticlePath, getPublishedArticle } from "../../content/articles/manifest";
+import { consultMinutes, sessionFees, sessionMinutes } from "../../shared/enquiry/fees";
 import "./specialist-sections.css";
 import "./enm-polyamory.css";
 import SpecialistCounsellingHero from "./SpecialistCounsellingHero";
@@ -41,12 +42,10 @@ const enmArticle = getPublishedArticle("why-people-choose-ethical-non-monogamy")
 const pageContent = {
   hero: {
     eyebrow: "Polyamory and ethical non-monogamy counselling and therapy",
-    title: (
+    statement: (
       <>
-        <span>Every relationship,</span>{" "}
-        <span>
-          taken <em>seriously.</em>
-        </span>
+        Every relationship, <br />
+        taken <em>seriously.</em>
       </>
     ),
   },
@@ -69,7 +68,7 @@ const pageContent = {
           { title: "Being the hinge", body: "Holding time and energy between partners who each need something from you." },
           { title: "Who to tell", body: "Family, friends or work, and what happens if someone finds out." },
         ],
-        sessions: "Individual sessions are 50 minutes and $120.",
+        sessions: `Individual sessions are ${sessionMinutes} minutes and $${sessionFees.individual}.`,
       },
       {
         id: "couple",
@@ -85,7 +84,7 @@ const pageContent = {
           { title: "Agreements", body: "Ones that no longer fit, were broken, or meant different things to each of you." },
           { title: "Closing or stepping back", body: "Without it being treated as either a failure or the right answer." },
         ],
-        sessions: "Couples sessions are 50 minutes and $150.",
+        sessions: `Couples sessions are ${sessionMinutes} minutes and $${sessionFees.couples}.`,
       },
       {
         id: "polycule",
@@ -156,7 +155,7 @@ const pageContent = {
       {
         question: "A therapist told me non-monogamy was the problem. Why would this be different?",
         answer:
-          "You don’t have to take a website’s word for it. You can ask me direct questions, tell me what happened last time and take your time deciding what to share. The free 15-minute consult is a good place to start.",
+          `You don’t have to take a website’s word for it. You can ask me direct questions, tell me what happened last time and take your time deciding what to share. The free ${consultMinutes}-minute consult is a good place to start.`,
       },
     ] satisfies SpecialistQuestion[],
     reading: {
@@ -183,9 +182,9 @@ export default function EnmPolyamoryCounselling() {
 
   return (
     <main className="site-page enm-page">
-      <SpecialistCounsellingHero eyebrow={hero.eyebrow} title={hero.title} />
+      <SpecialistCounsellingHero {...hero} />
 
-      <section className="site-section-warm" aria-labelledby="enm-arrangements-heading">
+      <section className="site-section site-surface-warm" aria-labelledby="enm-arrangements-heading">
         <Container>
           <div className="enm-page__arrangements-header">
             <h2 className="site-section-title enm-page__arrangements-title" id="enm-arrangements-heading">
@@ -231,7 +230,7 @@ export default function EnmPolyamoryCounselling() {
                 <ul className="enm-page__arrangement-situations">
                   {option.situations.map((situation) => (
                     <li key={situation.title}>
-                      <h4>{situation.title}</h4>
+                      <h4 className="specialist-situation-title">{situation.title}</h4>
                       <p>{situation.body}</p>
                     </li>
                   ))}
@@ -242,7 +241,7 @@ export default function EnmPolyamoryCounselling() {
         </Container>
       </section>
 
-      <section className="site-section-sage" aria-labelledby="enm-stance-heading">
+      <section className="site-section site-surface-sage" aria-labelledby="enm-stance-heading">
         <Container className="enm-page__stance">
           <SpecialistPortrait image={stance.portrait} tilt="right" className="enm-page__stance-portrait" />
 

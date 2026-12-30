@@ -49,6 +49,7 @@
     "@vitejs/plugin-react": "^6.0.1",
     "lighthouse": "^13.1.0",
     "playwright": "^1.59.1",
+    "postcss": "^8.5.33",
     "start-server-and-test": "^3.0.2",
     "typescript": "^5.7.2",
     "vite": "^8.0.8"

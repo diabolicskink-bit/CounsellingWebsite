@@ -13,15 +13,11 @@
  * and `--site-portrait-position` on the figure to change the default centred 4 / 4.6 crop, including at
  * breakpoints.
  */
-/* No specificity, so any page rule can set the figure's margin. */
-:where(.site-portrait) {
-  margin: 0;
-}
-
 .site-portrait {
   --site-portrait-padding: clamp(14px, 1.5vw, 20px);
   --site-focus-colour: var(--site-focus-colour-on-dark);
 
+  margin: 0;
   padding: var(--site-portrait-padding);
   border: 1px solid rgb(var(--portrait-shadow-rgb) / 0.32);
   background: var(--portrait-panel);

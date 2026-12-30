@@ -1,0 +1,114 @@
+/* Keep the controls outside .site-page so the examples inherit their production defaults. */
+.ds-preview {
+  min-width: 0;
+  background: var(--chalk);
+}
+
+.ds-preview__settings {
+  min-width: 0;
+  margin: 0;
+  padding: 0 clamp(16px, 2vw, 24px) 18px;
+  border: 0;
+  color: var(--ink);
+  font-size: var(--type-small);
+}
+
+.ds-preview__settings legend {
+  padding: 16px 0 12px;
+  color: var(--cedar-dark);
+  font-weight: 700;
+}
+
+.ds-preview__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: end;
+}
+
+.ds-preview__row + .ds-preview__row {
+  margin-top: 14px;
+}
+
+.ds-preview__row p {
+  flex: 1 1 26ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--type-caption);
+}
+
+.ds-preview__row label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+  font-size: var(--type-caption);
+  font-weight: 600;
+}
+
+.ds-preview__wide {
+  flex: 1 1 30ch;
+}
+
+.ds-preview__row :where(select, textarea, input:not([type="checkbox"]), button) {
+  min-width: 0;
+  min-height: 38px;
+  max-width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--field-border);
+  border-radius: 3px;
+  background: var(--chalk);
+  color: var(--ink);
+  font-size: var(--type-small);
+  font-weight: 400;
+  line-height: var(--leading-body);
+}
+
+.ds-preview__row textarea {
+  resize: vertical;
+}
+
+.ds-preview__row label:has([type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  gap: 7px;
+  cursor: pointer;
+}
+
+.ds-preview__row input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--cedar);
+}
+
+.ds-preview__row button {
+  border-color: var(--cedar);
+  color: var(--cedar-dark);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ds-preview__row button:hover {
+  background: var(--section-sage);
+}
+
+.ds-preview__scroller {
+  overflow-x: auto;
+  border-block: 1px solid var(--line);
+  background: var(--section-warm);
+}
+
+.ds-preview__scroller:focus-visible {
+  --site-focus-offset: -3px;
+}
+
+.ds-preview__page {
+  margin-inline: auto;
+}
+
+.ds-preview__status {
+  margin: 14px 0 0;
+  font-size: var(--type-caption);
+}

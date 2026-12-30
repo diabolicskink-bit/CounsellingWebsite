@@ -1,31 +1,20 @@
-/* Contact-page composition for the live Contact route. */
-
-.contact-page {
-  /* Interior lines of the hours table, quieter than its --line frame. */
-  --contact-page-rule-quiet: rgb(var(--cedar-rgb) / 0.14);
-  --contact-page-card-surface: var(--chalk);
-}
-
 /* Hero */
 
-.site-hero.contact-page__hero {
+.contact-page__hero {
   --site-hero-statement-size: var(--type-display-large);
-}
-
-.contact-page .contact-page__hero .site-hero__statement {
-  max-width: 780px;
-  margin: var(--site-hero-eyebrow-gap) 0 0;
+  --site-hero-statement-max-width: 780px;
 }
 
 /* Enquiry */
 
-.contact-page__enquiry {
+.contact-page__enquiry,
+.contact-page__fees {
   scroll-margin-top: var(--site-anchor-offset);
 }
 
 .contact-page__enquiry-layout {
   display: grid;
-  grid-template-columns: minmax(210px, 0.62fr) minmax(0, 1.38fr);
+  grid-template-columns: minmax(280px, 0.62fr) minmax(0, 1.38fr);
   gap: clamp(32px, 5vw, 68px);
   align-items: start;
 }
@@ -49,62 +38,43 @@
 
 .contact-page__direct-contact {
   display: grid;
-  gap: 3px;
-  margin-top: 8px;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
-  /* Cancels the italic user-agent style on <address>. */
-  font-style: normal;
-}
-
-.contact-page__direct-contact-option {
-  display: grid;
-  grid-template-columns: 52px minmax(0, 1fr);
-  gap: 12px;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 11px 12px;
   align-items: start;
-  min-width: 0;
-  padding: 4px 0;
-}
-
-.contact-page__direct-contact-label {
-  color: var(--muted);
-  font-family: var(--font-sans);
-  font-size: var(--type-caption);
-  font-weight: 700;
+  margin-top: 8px;
+  padding: 18px 0 4px;
+  border-top: 1px solid var(--line);
+  font-size: var(--type-compact);
+  font-style: normal;
   line-height: var(--leading-snug);
 }
 
-/* Aligns the label with the hours caption rather than the top of the table frame. */
-.contact-page__direct-contact-option--hours > .contact-page__direct-contact-label {
+.contact-page__direct-contact > span {
+  color: var(--muted);
+  font-size: var(--type-caption);
+  font-weight: 700;
+}
+
+/* Align the label with the table caption. */
+.contact-page__hours-label {
   padding-top: 7px;
 }
 
-.contact-page__direct-contact-link {
+.contact-page__direct-contact a {
   justify-self: start;
-  min-width: 0;
   max-width: 100%;
   overflow-wrap: anywhere;
-  font-size: var(--type-compact);
   font-weight: 700;
-  line-height: var(--leading-snug);
-}
-
-.contact-page__direct-contact-hours {
-  min-width: 0;
-  color: var(--body);
-  font-size: var(--type-compact);
-  line-height: var(--leading-snug);
 }
 
 .contact-page__business-hours {
+  --contact-page-rule-quiet: rgb(var(--cedar-rgb) / 0.14);
+
   width: min(100%, 250px);
   border: 1px solid var(--line);
-  /* Separate borders with no spacing so the caption and table share one rounded frame. */
-  border-collapse: separate;
   border-radius: 0 0 3px 3px;
   border-spacing: 0;
   background: rgb(var(--chalk-rgb) / 0.28);
-  color: var(--body);
   font-variant-numeric: tabular-nums;
 }
 
@@ -115,10 +85,8 @@
   border-radius: 3px 3px 0 0;
   background: rgb(var(--cedar-rgb) / 0.07);
   color: var(--cedar-dark);
-  font-family: var(--font-sans);
   font-size: var(--type-caption);
   font-weight: 700;
-  line-height: var(--leading-snug);
   text-align: left;
 }
 
@@ -129,8 +97,7 @@
   vertical-align: baseline;
 }
 
-.contact-page__business-hours tr + tr th,
-.contact-page__business-hours tr + tr td {
+.contact-page__business-hours tr + tr > * {
   border-top: 1px solid var(--contact-page-rule-quiet);
 }
 
@@ -153,7 +120,7 @@
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 3px;
-  background: var(--contact-page-card-surface);
+  background: var(--chalk);
   box-shadow: 0 20px 46px rgb(var(--ink-rgb) / 0.09);
 }
 
@@ -165,6 +132,9 @@
 .contact-page__form-details {
   display: grid;
   gap: 30px;
+  min-width: 0;
+  margin: 0;
+  border: 0;
   padding: 38px 44px 44px;
   background: var(--paper);
 }
@@ -174,11 +144,6 @@
   gap: 18px;
 }
 
-/* Uppercase label role above the form. */
-.contact-page__form-eyebrow {
-  color: var(--cedar);
-}
-
 .contact-page__form-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -186,6 +151,7 @@
 }
 
 .contact-page__form-fields--conditional {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
   animation: contact-form-details-in 220ms ease both;
 }
 
@@ -199,25 +165,26 @@
   grid-column: 1 / -1;
 }
 
-.contact-page__form-field label {
+.contact-page__form-field > span {
   color: var(--ink);
   font-size: var(--type-compact);
   font-weight: 700;
 }
 
-.contact-page__form-field input,
-.contact-page__form-field select,
-.contact-page__form-field textarea {
+.contact-page__form-field:has(:required) > span::after {
+  content: " *" / "";
+}
+
+.contact-page__form-field :where(input, select, textarea) {
   width: 100%;
+  min-width: 0;
   min-height: 52px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--field-border);
   border-radius: 5px;
   padding: 0.76rem 0.86rem;
   background: var(--chalk);
   color: var(--ink);
-  transition:
-    border-color var(--site-hover-timing),
-    box-shadow var(--site-hover-timing);
+  transition: border-color var(--site-hover-timing);
 }
 
 .contact-page__form-field textarea {
@@ -230,17 +197,9 @@
   opacity: 1;
 }
 
-.contact-page__form-field input:focus,
-.contact-page__form-field select:focus,
-.contact-page__form-field textarea:focus {
-  outline: 0;
+.contact-page__form-field :is(input, select, textarea):focus {
   border-color: var(--cedar);
-  box-shadow: 0 0 0 3px rgb(var(--cedar-rgb) / 0.14);
 }
-
-/* Enquiry path select, with a drawn chevron in place of the native arrow. These
-   rules must stay after the shared field styles: the padding that keeps the
-   value clear of the chevron has the same specificity as the field padding. */
 
 .contact-page__enquiry-path {
   position: relative;
@@ -265,29 +224,30 @@
   transform: translateY(-68%) rotate(45deg);
 }
 
-.contact-page__form-actions {
-  display: grid;
-  padding-top: 4px;
+.contact-page__form-details .site-button {
+  margin-top: 4px;
 }
 
 .contact-page__form-error {
+  --color-text: var(--error-ink);
   --site-link-colour: currentColor;
 
+  scroll-margin-block: var(--site-anchor-offset) 20px;
   padding: 18px 20px;
   border-left: 3px solid var(--error-rule);
   background: var(--error-surface);
-  color: var(--error-ink);
+}
+
+.contact-page__form-error p {
+  overflow-wrap: anywhere;
   font-size: var(--type-small);
-  line-height: var(--leading-body);
 }
 
 .contact-page__crisis-note {
   padding: 18px 44px 20px;
   border-top: 1px solid var(--line);
-  background: var(--contact-page-card-surface);
-  color: var(--muted);
+  background: var(--chalk);
   font-size: var(--type-caption);
-  line-height: var(--leading-body);
 }
 
 :is(.contact-page__form-error, .contact-page__crisis-note) a {
@@ -357,9 +317,7 @@
 
 /* Fees */
 
-/* A strip rather than a section: flat sage, with the spacing in its cells so their dividers run the full height. */
 .contact-page__fees {
-  scroll-margin-top: var(--site-anchor-offset);
   border-bottom: 1px solid var(--line);
   background: var(--section-sage);
 }
@@ -484,8 +442,6 @@
   .contact-page__fee-list > div {
     gap: 8px;
     min-height: 108px;
-    padding-top: 20px;
-    padding-bottom: 20px;
   }
 
   /* The card runs to the viewport edge, so the section and its container drop
@@ -494,7 +450,7 @@
     --site-section-space: 0;
   }
 
-  .contact-page__enquiry .contact-page__enquiry-layout {
+  .contact-page__enquiry-layout {
     width: 100%;
     gap: 0;
   }
@@ -514,7 +470,7 @@
   }
 
   .contact-page__direct-contact {
-    gap: 4px;
+    row-gap: 12px;
     margin-top: 6px;
   }
 
@@ -555,7 +511,6 @@
   .contact-page__success-icon {
     width: 46px;
   }
-
 }
 
 @media (max-width: 390px) {

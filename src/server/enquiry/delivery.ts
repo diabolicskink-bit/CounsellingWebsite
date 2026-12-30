@@ -1,12 +1,10 @@
-import type { EnquiryFailureReason } from "../../shared/visits/events.ts";
 import { enquiryEmail } from "../../shared/enquiry/contact.ts";
+import type { EnquiryFailureReason } from "../../shared/visits/events.ts";
 import { buildEnquiryEmail } from "./email.ts";
 import type { ValidatedEnquiry } from "./validation.ts";
 
-type EnquiryDeliveryEnvironment = Readonly<Record<string, string | undefined>>;
-
 type EnquiryDeliveryDependencies = {
-  environment: EnquiryDeliveryEnvironment;
+  environment: Readonly<Record<string, string | undefined>>;
   fetch: typeof globalThis.fetch;
   logError: (...data: unknown[]) => void;
 };
@@ -19,57 +17,38 @@ type EnquiryDeliveryResult =
       type: "failed";
     };
 
-const resendEndpoint = "https://api.resend.com/emails";
-
-function getMissingItems(items: Record<string, unknown>) {
-  return Object.entries(items)
-    .filter(([, value]) => !value)
-    .map(([label]) => label);
-}
-
 export async function deliverEnquiry(
   enquiry: ValidatedEnquiry,
   { environment, fetch, logError }: EnquiryDeliveryDependencies,
 ): Promise<EnquiryDeliveryResult> {
   const to = environment.ENQUIRY_TO_EMAIL || enquiryEmail;
-  const from = environment.ENQUIRY_FROM_EMAIL;
-  const apiKey = environment.RESEND_API_KEY;
+  const from = environment.ENQUIRY_FROM_EMAIL?.trim();
+  const apiKey = environment.RESEND_API_KEY?.trim();
 
   if (!apiKey || !from) {
-    const missingEnvironment = getMissingItems({
-      RESEND_API_KEY: apiKey,
-      ENQUIRY_FROM_EMAIL: from,
-    });
-
-    logError("Enquiry delivery configuration missing:", missingEnvironment.join(", "));
-
+    const missing = [!apiKey && "RESEND_API_KEY", !from && "ENQUIRY_FROM_EMAIL"].filter(Boolean);
+    logError("Enquiry delivery configuration missing", missing.join(", "));
     return { reason: "configuration", status: 500, type: "failed" };
   }
 
   try {
-    const resendResponse = await fetch(resendEndpoint, {
-      body: JSON.stringify(buildEnquiryEmail(enquiry, { from, to })),
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      redirect: "error",
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
-      method: "POST",
+      body: JSON.stringify(buildEnquiryEmail(enquiry, { from, to })),
     });
 
-    if (!resendResponse.ok) {
-      const resendError = await resendResponse.text();
+    if (response.ok) return { type: "sent" };
 
-      logError("Resend enquiry send failed:", resendResponse.status, resendError);
-
-      return { reason: "email_provider", status: 502, type: "failed" };
-    }
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-
-    logError("Unexpected enquiry send error:", message);
-
+    // Provider responses and exception messages can include enquiry details.
+    logError("Resend rejected the enquiry", response.status);
+    return { reason: "email_provider", status: 502, type: "failed" };
+  } catch {
+    logError("Enquiry delivery request failed");
     return { reason: "network", status: 500, type: "failed" };
   }
-
-  return { type: "sent" };
 }

@@ -1,270 +1,80 @@
 import {
-  bookingTypes,
+  contactPathOptions,
   enquiryFieldLimits,
-  enquiryTypes,
-  findBookingType,
   findContactPath,
-  findEnquiryType,
-  type BookingTypeOption,
 } from "../../shared/enquiry/contract.ts";
 import { getAustralianTimeZoneLabel } from "../../shared/enquiry/timeZones.ts";
 
-type ValidationIssue = {
-  code: "invalid_format" | "invalid_value" | "required" | "too_long";
-  field: string;
-  message: string;
-};
-
-type ValidatedEnquiryBase = {
+export type ValidatedEnquiry = {
   email: string;
   message: string;
   name: string;
-};
-
-type ValidatedGeneralEnquiry = ValidatedEnquiryBase & {
-  enquiryType: typeof enquiryTypes.general.value;
-  enquiryTypeLabel: typeof enquiryTypes.general.label;
-};
-
-type ValidatedAppointmentEnquiry = ValidatedEnquiryBase & {
-  availability: string;
-  bookingType: typeof bookingTypes.appointment.value;
-  bookingTypeLabel: typeof bookingTypes.appointment.label;
-  enquiryType: typeof enquiryTypes.booking.value;
-  enquiryTypeLabel: typeof enquiryTypes.booking.label;
-  timeZone: string;
-  timeZoneLabel: string;
-};
-
-type ValidatedConsultEnquiry = ValidatedEnquiryBase & {
-  availability: string;
-  bookingType: typeof bookingTypes.consult.value;
-  bookingTypeLabel: typeof bookingTypes.consult.label;
-  enquiryType: typeof enquiryTypes.booking.value;
-  enquiryTypeLabel: typeof enquiryTypes.booking.label;
-  mobile: string;
-  timeZone: string;
-  timeZoneLabel: string;
-};
-
-export type ValidatedEnquiry =
-  | ValidatedGeneralEnquiry
-  | ValidatedAppointmentEnquiry
-  | ValidatedConsultEnquiry;
+} & (
+  | { contactPath: "question" }
+  | { contactPath: "appointment"; availability: string; timeZoneLabel: string }
+  | { contactPath: "consult"; availability: string; timeZoneLabel: string; mobile: string }
+);
 
 type ValidationResult =
   | { type: "honeypot" }
-  | { issues: ValidationIssue[]; type: "invalid" }
-  | { enquiry: ValidatedEnquiry; type: "valid" };
+  | { type: "invalid" }
+  | { type: "valid"; enquiry: ValidatedEnquiry };
 
 function getText(value: unknown) {
-  if (typeof value === "string") {
-    return value.trim();
-  }
-
-  if (Array.isArray(value) && typeof value[0] === "string") {
-    return value[0].trim();
-  }
-
-  return "";
+  const first = Array.isArray(value) ? value[0] : value;
+  return typeof first === "string" ? first.trim() : "";
 }
 
-function addIssue(issues: ValidationIssue[], field: string, code: ValidationIssue["code"], message: string) {
-  issues.push({ field, code, message });
+function getContactPath(payload: Record<string, unknown>) {
+  const enquiryType = getText(payload.enquiryType);
+  if (!enquiryType) return findContactPath(getText(payload.contactPath))?.value;
+
+  // Earlier versions of the form sent the enquiry and booking types separately.
+  const bookingType = getText(payload.bookingType);
+  return contactPathOptions.find(path => {
+    if (path.enquiryType !== enquiryType) return false;
+    return path.enquiryType === "general" || path.bookingType === bookingType;
+  })?.value;
 }
 
-function getRequiredTextField(
-  payload: Record<string, unknown>,
-  field: string,
-  maxLength: number,
-  issues: ValidationIssue[],
-  label: string,
-) {
-  const value = getText(payload[field]);
-
-  if (!value) {
-    addIssue(issues, field, "required", `${label} is required.`);
-  } else if (value.length > maxLength) {
-    addIssue(issues, field, "too_long", `${label} is too long.`);
-  }
-
-  return value;
-}
-
-function isValidEmailAddress(email: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-}
-
-function applyContactPathFallback(payload: Record<string, unknown>) {
-  if (getText(payload.enquiryType)) {
-    return payload;
-  }
-
-  const contactPath = findContactPath(getText(payload.contactPath));
-
-  if (!contactPath) {
-    return payload;
-  }
-
-  return {
-    ...payload,
-    ...("bookingType" in contactPath ? { bookingType: contactPath.bookingType } : {}),
-    enquiryType: contactPath.enquiryType,
-  };
+function isValidReplyAddress(email: string) {
+  // Reply-To must contain a single address without header controls or list separators.
+  return !/[\u0000-\u001f\u007f<>,;]/.test(email) && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
 export function validateEnquiryPayload(payload: Record<string, unknown>): ValidationResult {
-  if (getText(payload.website)) {
-    return { type: "honeypot" };
+  if (getText(payload.website)) return { type: "honeypot" };
+
+  function field(key: keyof typeof enquiryFieldLimits) {
+    const value = getText(payload[key]);
+    return value.length <= enquiryFieldLimits[key] ? value : "";
   }
 
-  const enquiryPayload = applyContactPathFallback(payload);
-  const issues: ValidationIssue[] = [];
-  const enquiryTypeValue = getRequiredTextField(
-    enquiryPayload,
-    "enquiryType",
-    enquiryFieldLimits.enquiryType,
-    issues,
-    "Enquiry type",
-  );
-  const enquiryType = findEnquiryType(enquiryTypeValue);
-  const name = getRequiredTextField(
-    enquiryPayload,
-    "name",
-    enquiryFieldLimits.name,
-    issues,
-    "Name",
-  );
-  const email = getRequiredTextField(
-    enquiryPayload,
-    "email",
-    enquiryFieldLimits.email,
-    issues,
-    "Email",
-  );
-  const message = getRequiredTextField(
-    enquiryPayload,
-    "message",
-    enquiryFieldLimits.message,
-    issues,
-    "Message",
-  );
-  let bookingType: BookingTypeOption | undefined;
-  let availability = "";
-  let mobile = "";
-  let timeZone = "";
-  let timeZoneLabel = "";
+  const contactPath = getContactPath(payload);
+  const name = field("name");
+  const email = field("email");
+  const message = field("message");
+  if (!contactPath || !name || !message || !isValidReplyAddress(email)) return { type: "invalid" };
 
-  if (email && !isValidEmailAddress(email)) {
-    addIssue(issues, "email", "invalid_format", "Enter a valid email address.");
+  const contact = { name, email, message };
+  if (contactPath === "question") {
+    return { type: "valid", enquiry: { ...contact, contactPath } };
   }
 
-  if (enquiryTypeValue && !enquiryType) {
-    addIssue(issues, "enquiryType", "invalid_value", "Choose a valid enquiry type.");
+  const availability = field("availability");
+  const timeZone = field("timeZone");
+  if (!availability || !timeZone) return { type: "invalid" };
+
+  const timeZoneLabel = getAustralianTimeZoneLabel(timeZone);
+  if (!timeZoneLabel) return { type: "invalid" };
+
+  const booking = { ...contact, availability, timeZoneLabel };
+  if (contactPath === "appointment") {
+    return { type: "valid", enquiry: { ...booking, contactPath } };
   }
 
-  if (enquiryType?.value === enquiryTypes.booking.value) {
-    const bookingTypeValue = getRequiredTextField(
-      enquiryPayload,
-      "bookingType",
-      enquiryFieldLimits.bookingType,
-      issues,
-      "Booking request",
-    );
+  const mobile = field("mobile");
+  if (!mobile) return { type: "invalid" };
 
-    bookingType = findBookingType(bookingTypeValue);
-
-    if (bookingTypeValue && !bookingType) {
-      addIssue(issues, "bookingType", "invalid_value", "Choose a valid booking request.");
-    }
-
-    if (bookingType) {
-      availability = getRequiredTextField(
-        enquiryPayload,
-        "availability",
-        enquiryFieldLimits.availability,
-        issues,
-        "Availability",
-      );
-      timeZone = getRequiredTextField(
-        enquiryPayload,
-        "timeZone",
-        enquiryFieldLimits.timeZone,
-        issues,
-        "Timezone",
-      );
-      timeZoneLabel = getAustralianTimeZoneLabel(timeZone);
-
-      if (timeZone && !timeZoneLabel) {
-        addIssue(issues, "timeZone", "invalid_value", "Choose a valid timezone.");
-      }
-
-      if (bookingType.value === bookingTypes.consult.value) {
-        mobile = getRequiredTextField(
-          enquiryPayload,
-          "mobile",
-          enquiryFieldLimits.mobile,
-          issues,
-          "Mobile number",
-        );
-      }
-    }
-  }
-
-  if (issues.length || !enquiryType) {
-    return { issues, type: "invalid" };
-  }
-
-  const baseEnquiry = {
-    email,
-    message,
-    name,
-  };
-
-  if (enquiryType.value === enquiryTypes.general.value) {
-    return {
-      enquiry: {
-        ...baseEnquiry,
-        enquiryType: enquiryType.value,
-        enquiryTypeLabel: enquiryType.label,
-      },
-      type: "valid",
-    };
-  }
-
-  if (!bookingType) {
-    addIssue(issues, "bookingType", "required", "Booking request is required.");
-    return { issues, type: "invalid" };
-  }
-
-  if (bookingType.value === bookingTypes.appointment.value) {
-    return {
-      enquiry: {
-        ...baseEnquiry,
-        availability,
-        bookingType: bookingType.value,
-        bookingTypeLabel: bookingType.label,
-        enquiryType: enquiryType.value,
-        enquiryTypeLabel: enquiryType.label,
-        timeZone,
-        timeZoneLabel,
-      },
-      type: "valid",
-    };
-  }
-
-  return {
-    enquiry: {
-      ...baseEnquiry,
-      availability,
-      bookingType: bookingType.value,
-      bookingTypeLabel: bookingType.label,
-      enquiryType: enquiryType.value,
-      enquiryTypeLabel: enquiryType.label,
-      mobile,
-      timeZone,
-      timeZoneLabel,
-    },
-    type: "valid",
-  };
+  return { type: "valid", enquiry: { ...booking, contactPath, mobile } };
 }

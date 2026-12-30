@@ -76,7 +76,6 @@
   max-width: 430px;
   margin: 18px 0 0;
   padding: 22px 28px 26px;
-  background: var(--paper);
   box-shadow:
     0 24px 48px rgb(var(--cedar-dark-rgb) / 0.18),
     0 5px 12px rgb(var(--cedar-dark-rgb) / 0.12);
@@ -91,13 +90,11 @@
 }
 
 /* The open lines leave room for the edits written above the words. */
-.kink-page .kink-page__example-sentence {
-  --kink-example-leading: 2.2;
-
+.kink-page__example-sentence {
   color: var(--ink);
   font-family: var(--font-serif);
   font-size: var(--type-subheading-large);
-  line-height: var(--kink-example-leading);
+  line-height: 2.2;
 }
 
 .kink-page__edit {
@@ -163,6 +160,10 @@
 }
 
 .kink-page__card--dark {
+  --color-heading: var(--chalk);
+  --color-text: rgb(var(--mist-rgb) / 0.86);
+  --site-focus-colour: var(--site-focus-colour-on-dark);
+  --site-link-colour: var(--mist);
   --kink-card-surface: linear-gradient(132deg, var(--cedar-dark) 58%, var(--cedar) 100%);
   --kink-card-orb: rgb(var(--sage-glow-rgb) / 0.18);
 }
@@ -228,27 +229,9 @@
   grid-column: 1 / -1;
 }
 
-.kink-page__card-situations h4 {
-  margin: 0;
-  color: var(--color-heading);
-  font-family: var(--font-serif);
-  font-size: var(--type-subheading);
-  font-weight: 500;
-  line-height: var(--leading-subheading);
-}
-
 .kink-page__card-situations p {
   max-width: 58ch;
   text-wrap: pretty;
-}
-
-/* Two classes outrank the global .site-page heading and paragraph colours. */
-.kink-page .kink-page__card--dark :is(h3, h4) {
-  color: var(--chalk);
-}
-
-.kink-page .kink-page__card--dark p {
-  color: rgb(var(--mist-rgb) / 0.86);
 }
 
 .kink-page__card--dark .kink-page__card-situations li {

@@ -35,6 +35,21 @@ test.describe("first-party analytics", () => {
     await reveal("contact_options", "/fees");
   });
 
+  test("the consult invitation focuses the enquiry and credits the originating page once", async ({ page }) => {
+    const { visits, events } = await captureAnalytics(page);
+    await page.goto("/");
+    await expect.poll(() => visits[0]?.path).toBe("/");
+
+    await page.locator('[data-visit-section="consult_button"]').press("Enter");
+    await expect(page).toHaveURL(/\/contact#contact-start$/);
+    await expect(page.locator("#contact-start")).toBeFocused();
+
+    // The visit queue sends clicks before the destination page view.
+    await expect.poll(() => visits[1]?.path).toBe("/contact");
+    const clicks = events.filter(event => event.eventType === "consult_cta_clicked");
+    expect(clicks.map(event => event.pageViewId)).toEqual([visits[0].pageViewId]);
+  });
+
   test("records landing attribution and the Fees virtual page", async ({ page }) => {
     const { visits } = await captureAnalytics(page);
     await page.goto(

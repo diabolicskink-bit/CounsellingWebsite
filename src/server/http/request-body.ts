@@ -15,7 +15,8 @@ export function getMediaType(contentType: string) {
   return contentType.split(";")[0].trim().toLowerCase();
 }
 
-function getJsonBodyByteLength(body: unknown) {
+// The runtime can supply the raw body or an already parsed JSON value.
+export function getBodyByteLength(body: unknown) {
   try {
     const serializedBody = typeof body === "string" ? body : JSON.stringify(body);
     return Buffer.byteLength(serializedBody ?? "", "utf8");
@@ -39,7 +40,7 @@ export function getJsonRequestBodyBlock(
 
   if (
     Number(contentLength) > maximumBodyBytes
-    || getJsonBodyByteLength(request.body) > maximumBodyBytes
+    || getBodyByteLength(request.body) > maximumBodyBytes
   ) {
     return { reason: "body_too_large", status: 413 };
   }

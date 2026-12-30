@@ -1,13 +1,16 @@
-import { checkDesignSystem } from "./checks";
-import { findUsage, readDesignSystem, type SourceFiles } from "./registry";
+/** Run on the development server, in the CLI and in tests. The browser receives only the catalogue. */
+import { globSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { analyseDesignSystem } from "./checks.ts";
 
-// Development only: every source file, read live so the page cannot fall behind the code. A pattern from the
-// project root gives keys from the root too, which are repository paths after the leading slash.
-const sourceFiles: SourceFiles = Object.fromEntries(
-  Object.entries(import.meta.glob<string>("/src/**/*.{ts,tsx,css}", { eager: true, import: "default", query: "?raw" }))
-    .map(([key, text]) => [key.slice(1), text]),
-);
+export function isDesignSource(path: string) {
+  return path === "src/main.tsx" || path === "src/styles.css"
+    || /^src\/(design-system|pages|components|dev|dashboard)\/.*\.(tsx|css)$/.test(path)
+    || /^src\/(design-system|pages|components)\/.*\.ts$/.test(path);
+}
 
-export const designSystem = readDesignSystem(sourceFiles);
-export const problems = checkDesignSystem(sourceFiles);
-export const usageByItem = new Map(designSystem.items.map(item => [item, findUsage(item, sourceFiles)]));
+export function loadCatalogue(root: string) {
+  const paths = globSync("src/**/*.{css,ts,tsx}", { cwd: root })
+    .map(path => path.replaceAll("\\", "/")).filter(isDesignSource).sort();
+  return analyseDesignSystem(Object.fromEntries(paths.map(path => [path, readFileSync(join(root, path), "utf8")])));
+}

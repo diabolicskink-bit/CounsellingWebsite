@@ -1,6 +1,5 @@
-/* The split and standfirst shared by the Kink and BDSM, ENM and polyamory, and LGBTQIA+ pages.
-   Sections themselves come from the design system. Page stylesheets own heading measures, copy
-   treatments and any layout outside the split. */
+/* Layout and typography shared by the specialist counselling pages.
+   Each page sets its own heading measures and arranges its cards and lists. */
 
 /* Heading column beside a wider copy column. */
 .specialist-split {
@@ -14,9 +13,8 @@
   min-width: 0;
 }
 
-/* Serif opening paragraph. Two classes outrank the global .site-page paragraph colour; a page
-   recolours one through --specialist-standfirst-color, which works regardless of stylesheet order. */
-.site-page .specialist-standfirst {
+/* Serif opening paragraph. A page can change its emphasis with --specialist-standfirst-color. */
+.specialist-standfirst {
   max-width: 34ch;
   color: var(--specialist-standfirst-color, var(--ink));
   font-family: var(--font-serif);
@@ -25,6 +23,15 @@
   letter-spacing: var(--tracking-title);
   line-height: var(--leading-snug);
   text-wrap: pretty;
+}
+
+.specialist-situation-title {
+  margin: 0;
+  color: var(--color-heading);
+  font-family: var(--font-serif);
+  font-size: var(--type-subheading);
+  font-weight: 500;
+  line-height: var(--leading-subheading);
 }
 
 @media (max-width: 980px) {

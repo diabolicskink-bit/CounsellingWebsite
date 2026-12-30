@@ -1,7 +1,8 @@
 import {
   bookingTypes,
+  contactPaths,
   enquiryTypes,
-  type BookingType,
+  type ContactPath,
 } from "../../shared/enquiry/contract.ts";
 import { escapeHtml } from "./html.ts";
 import type { ValidatedEnquiry } from "./validation.ts";
@@ -12,10 +13,8 @@ type EmailTheme = {
   cardBackground: string;
   cardBorder: string;
   headerBackground: string;
-  headerText: string;
   labelText: string;
   messageBorder: string;
-  panelBackground: string;
   panelBorder: string;
   subtleText: string;
 };
@@ -31,8 +30,8 @@ type EmailPresentation = {
   theme: EmailTheme;
 };
 
-const emailPresentations: Record<BookingType | typeof enquiryTypes.general.value, EmailPresentation> = {
-  [bookingTypes.appointment.value]: {
+const emailPresentations: Record<ContactPath, EmailPresentation> = {
+  appointment: {
     heading: "Appointment Enquiry",
     subjectPrefix: "App Request",
     theme: {
@@ -41,15 +40,13 @@ const emailPresentations: Record<BookingType | typeof enquiryTypes.general.value
       cardBackground: "#f8fbfb",
       cardBorder: "#c8dadd",
       headerBackground: "#1f4c58",
-      headerText: "#fffaf1",
       labelText: "#d9edf0",
       messageBorder: "#bfd4d8",
-      panelBackground: "#fffaf1",
       panelBorder: "#c8dadd",
       subtleText: "#5a7479",
     },
   },
-  [bookingTypes.consult.value]: {
+  consult: {
     heading: "Consult Enquiry",
     subjectPrefix: "Consult Request",
     theme: {
@@ -58,15 +55,13 @@ const emailPresentations: Record<BookingType | typeof enquiryTypes.general.value
       cardBackground: "#fffaf1",
       cardBorder: "#e3c88f",
       headerBackground: "#7a4e1f",
-      headerText: "#fffaf1",
       labelText: "#ffe6b7",
       messageBorder: "#e3c88f",
-      panelBackground: "#fffaf1",
       panelBorder: "#e3c88f",
       subtleText: "#7b684b",
     },
   },
-  [enquiryTypes.general.value]: {
+  question: {
     heading: "General Enquiry",
     subjectPrefix: "General Enq",
     theme: {
@@ -75,10 +70,8 @@ const emailPresentations: Record<BookingType | typeof enquiryTypes.general.value
       cardBackground: "#ffffff",
       cardBorder: "#d8e2d9",
       headerBackground: "#234b3d",
-      headerText: "#fffaf1",
       labelText: "#d7e4da",
       messageBorder: "#cdd9cf",
-      panelBackground: "#fffaf1",
       panelBorder: "#cdd9cf",
       subtleText: "#6f7d73",
     },
@@ -94,7 +87,7 @@ function sanitizeHeaderName(name: string) {
 }
 
 function getSubjectName(name: string) {
-  const parts = sanitizeHeaderName(name).split(" ").filter(Boolean);
+  const parts = name.split(" ").filter(Boolean);
   const firstName = parts[0] ?? "";
   const lastInitial = parts.length > 1 ? parts[parts.length - 1][0].toUpperCase() : "";
 
@@ -108,77 +101,48 @@ function getSenderAddress(configuredSender: string) {
   return (addressMatch?.[1] ?? sender).trim();
 }
 
-function quoteEmailDisplayName(name: string) {
+function getEmailDisplayName(name: string) {
+  if (!name) return "Website visitor";
+  const atomPattern = /^[A-Za-z0-9!#$%&'*+\-/=?^_`{|}~.]+$/;
+
+  if (name.split(" ").every((part) => atomPattern.test(part))) {
+    return name;
+  }
+
   return `"${name.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
 }
 
-function getEmailDisplayName(name: string) {
-  const displayName = sanitizeHeaderName(name) || "Website visitor";
-  const atomPattern = /^[A-Za-z0-9!#$%&'*+\-/=?^_`{|}~.]+$/;
+type DetailRow = [label: string, value: string];
 
-  if (displayName.split(" ").every((part) => atomPattern.test(part))) {
-    return displayName;
-  }
+function getBookingRows(enquiry: ValidatedEnquiry, mobileLabel: string): DetailRow[] {
+  if (enquiry.contactPath === "question") return [];
 
-  return quoteEmailDisplayName(displayName);
-}
-
-function getEmailSender(enquiry: ValidatedEnquiry, configuredSender: string) {
-  return `${getEmailDisplayName(enquiry.name)} <${getSenderAddress(configuredSender)}>`;
-}
-
-function getEnquiryDetails(enquiry: ValidatedEnquiry) {
-  const rows: Array<[string, string]> = [
-    ["Enquiry type", enquiry.enquiryTypeLabel],
-  ];
-
-  if (enquiry.enquiryType === enquiryTypes.booking.value) {
-    rows.push(["Booking request", enquiry.bookingTypeLabel]);
-  }
-
-  rows.push(["Name", enquiry.name], ["Email", enquiry.email]);
-
-  if (enquiry.enquiryType === enquiryTypes.booking.value) {
-    if (enquiry.bookingType === bookingTypes.consult.value) {
-      rows.push(["Mobile number", enquiry.mobile]);
-    }
-
-    rows.push(["Availability", enquiry.availability], ["Timezone", enquiry.timeZoneLabel]);
-  }
-
+  const rows: DetailRow[] = [];
+  if (enquiry.contactPath === "consult") rows.push([mobileLabel, enquiry.mobile]);
+  rows.push(["Availability", enquiry.availability], ["Timezone", enquiry.timeZoneLabel]);
   return rows;
 }
 
 function getEnquiryText(enquiry: ValidatedEnquiry) {
+  const path = contactPaths[enquiry.contactPath];
+  const rows: DetailRow[] = [["Enquiry type", enquiryTypes[path.enquiryType].label]];
+  if (path.enquiryType === "booking") {
+    rows.push(["Booking request", bookingTypes[path.bookingType].label]);
+  }
+  rows.push(["Name", enquiry.name], ["Email", enquiry.email], ...getBookingRows(enquiry, "Mobile number"));
+
   return [
-    ...getEnquiryDetails(enquiry).map(([label, value]) => `${label}: ${value}`),
+    ...rows.map(([label, value]) => `${label}: ${value}`),
     "",
     `Message:\n${enquiry.message}`,
   ].join("\n");
-}
-
-function getSummaryRows(enquiry: ValidatedEnquiry) {
-  if (enquiry.enquiryType !== enquiryTypes.booking.value) {
-    return [];
-  }
-
-  const rows: Array<[string, string]> = [
-    ["Availability", enquiry.availability],
-    ["Timezone", enquiry.timeZoneLabel],
-  ];
-
-  if (enquiry.bookingType === bookingTypes.consult.value) {
-    rows.unshift(["Mobile", enquiry.mobile]);
-  }
-
-  return rows;
 }
 
 function renderMultilineText(value: string) {
   return escapeHtml(value).replace(/\r\n|\r|\n/g, "<br />");
 }
 
-function renderDetailPanel(rows: Array<[string, string]>, theme: EmailTheme) {
+function renderDetailPanel(rows: DetailRow[], theme: EmailTheme) {
   if (!rows.length) {
     return "";
   }
@@ -190,14 +154,10 @@ function renderDetailPanel(rows: Array<[string, string]>, theme: EmailTheme) {
       return `
         <tr>
           <td style="width: 116px; padding: 12px 16px 12px 18px; border-top: ${borderTop}; vertical-align: top;">
-            <p style="margin: 0; color: ${theme.subtleText}; font-family: Arial, sans-serif; font-size: 10px; font-weight: 700; letter-spacing: 0.12em; line-height: 1.4; text-transform: uppercase;">${escapeHtml(
-              label,
-            )}</p>
+            <p style="margin: 0; color: ${theme.subtleText}; font-family: Arial, sans-serif; font-size: 10px; font-weight: 700; letter-spacing: 0.12em; line-height: 1.4; text-transform: uppercase;">${escapeHtml(label)}</p>
           </td>
           <td style="padding: 12px 18px 12px 0; border-top: ${borderTop}; vertical-align: top;">
-            <p style="margin: 0; color: #1f2c25; font-family: Arial, sans-serif; font-size: 15px; line-height: 1.45;">${renderMultilineText(
-              value,
-            )}</p>
+            <p style="margin: 0; color: #1f2c25; font-family: Arial, sans-serif; font-size: 15px; line-height: 1.45;">${renderMultilineText(value)}</p>
           </td>
         </tr>
       `;
@@ -217,7 +177,7 @@ function getEnquiryHtml(enquiry: ValidatedEnquiry, { heading, theme }: EmailPres
   const safeEmailHeading = escapeHtml(heading);
   const safeName = escapeHtml(enquiry.name);
   const safeMessage = renderMultilineText(enquiry.message);
-  const detailPanel = renderDetailPanel(getSummaryRows(enquiry), theme);
+  const detailPanel = renderDetailPanel(getBookingRows(enquiry, "Mobile"), theme);
 
   return `<!doctype html>
 <html lang="en">
@@ -230,10 +190,10 @@ function getEnquiryHtml(enquiry: ValidatedEnquiry, { heading, theme }: EmailPres
         <td align="center" style="padding: 32px 14px;">
           <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="width: 100%; max-width: 680px; border-collapse: collapse;">
             <tr>
-              <td style="border: 1px solid ${theme.panelBorder}; border-radius: 24px; overflow: hidden; background: ${theme.panelBackground};">
-                <div style="padding: 28px 30px 25px; border-top: 7px solid ${theme.accent}; background: ${theme.headerBackground}; color: ${theme.headerText};">
+              <td style="border: 1px solid ${theme.panelBorder}; border-radius: 24px; overflow: hidden; background: #fffaf1;">
+                <div style="padding: 28px 30px 25px; border-top: 7px solid ${theme.accent}; background: ${theme.headerBackground}; color: #fffaf1;">
                   <p style="margin: 0 0 12px; color: ${theme.labelText}; font-family: Arial, sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;">${safeEmailHeading}</p>
-                  <h1 style="margin: 0; color: ${theme.headerText}; font-size: 31px; line-height: 1.12; font-weight: 500;">${safeName}</h1>
+                  <h1 style="margin: 0; color: #fffaf1; font-size: 31px; line-height: 1.12; font-weight: 500;">${safeName}</h1>
                 </div>
 
                 <div style="padding: 24px 30px 28px;">
@@ -255,15 +215,14 @@ function getEnquiryHtml(enquiry: ValidatedEnquiry, { heading, theme }: EmailPres
 }
 
 export function buildEnquiryEmail(enquiry: ValidatedEnquiry, addresses: EnquiryEmailAddresses) {
-  const presentation = emailPresentations[
-    enquiry.enquiryType === enquiryTypes.booking.value ? enquiry.bookingType : enquiry.enquiryType
-  ];
+  const presentation = emailPresentations[enquiry.contactPath];
+  const name = sanitizeHeaderName(enquiry.name);
 
   return {
-    from: getEmailSender(enquiry, addresses.from),
+    from: `${getEmailDisplayName(name)} <${getSenderAddress(addresses.from)}>`,
     html: getEnquiryHtml(enquiry, presentation),
     reply_to: enquiry.email,
-    subject: [presentation.subjectPrefix, getSubjectName(enquiry.name)].filter(Boolean).join(" - "),
+    subject: [presentation.subjectPrefix, getSubjectName(name)].filter(Boolean).join(" - "),
     text: getEnquiryText(enquiry),
     to: addresses.to,
   };

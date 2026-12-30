@@ -1,5 +1,6 @@
 import { ArrowUpRight, MessageSquareText, Phone } from "lucide-react";
-import Container from "../../design-system/Container";
+import Container from "../../design-system/components/Container";
+import HeroIntro from "../../design-system/components/HeroIntro";
 import { getRouteMetadata } from "../../app/routeMetadata";
 import { publicRoutePaths } from "../../app/routes";
 import useDocumentMetadata from "../../app/useDocumentMetadata";
@@ -94,14 +95,13 @@ export default function CrisisSupport() {
         className="site-hero site-hero-surface crisis-support-page__hero"
       >
         <Container>
-          <p className="site-hero__eyebrow">Crisis support services</p>
-          <h1 className="site-hero__statement" id="crisis-support-title">
+          <HeroIntro eyebrow="Crisis support services" id="crisis-support-title">
             Australian urgent mental health support services.
-          </h1>
+          </HeroIntro>
         </Container>
       </section>
 
-      <section aria-labelledby="crisis-emergency-title" className="crisis-support-page__emergency">
+      <section aria-labelledby="crisis-emergency-title" className="site-section crisis-support-page__emergency">
         <Container className="crisis-support-page__emergency-layout">
           <div className="crisis-support-page__emergency-copy">
             <h2 id="crisis-emergency-title">Immediate danger</h2>
@@ -117,7 +117,7 @@ export default function CrisisSupport() {
         </Container>
       </section>
 
-      <section aria-labelledby="crisis-support-guide-title" className="site-section-paper">
+      <section aria-labelledby="crisis-support-guide-title" className="site-section site-surface-paper">
         <Container>
           <header className="crisis-support-page__section-heading">
             <h2 id="crisis-support-guide-title">Which service should I contact?</h2>
@@ -153,7 +153,7 @@ export default function CrisisSupport() {
         </Container>
       </section>
 
-      <section aria-labelledby="national-crisis-support-title" className="site-section-warm">
+      <section aria-labelledby="national-crisis-support-title" className="site-section site-surface-warm">
         <Container>
           <header className="crisis-support-page__section-heading">
             <h2 id="national-crisis-support-title">National urgent support services</h2>
@@ -173,7 +173,7 @@ export default function CrisisSupport() {
         </Container>
       </section>
 
-      <section aria-labelledby="state-crisis-support-title" className="site-section-paper">
+      <section aria-labelledby="state-crisis-support-title" className="site-section site-surface-paper">
         <Container>
           <header className="crisis-support-page__section-heading">
             <h2 id="state-crisis-support-title">State and territory urgent support services</h2>

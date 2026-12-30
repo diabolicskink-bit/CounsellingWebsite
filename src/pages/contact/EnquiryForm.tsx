@@ -1,16 +1,9 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { enquiryFailureContent, enquirySuccessContent } from "../../shared/enquiry/contact";
-import {
-  contactPaths,
-  enquiryFieldLimits,
-  enquiryTypes,
-  findContactPath,
-  type BookingType,
-  type ContactPath,
-  type EnquiryType,
-} from "../../shared/enquiry/contract";
 import { publicRoutePaths } from "../../app/routes";
+import { enquiryFailureContent, enquirySuccessContent } from "../../shared/enquiry/contact";
+import { contactPaths, enquiryFieldLimits, enquiryTypes, findContactPath } from "../../shared/enquiry/contract";
+import type { TimeZoneOption } from "../../shared/enquiry/timeZones";
 import {
   trackContactOptionSelected,
   trackEnquiryStarted,
@@ -18,23 +11,14 @@ import {
 } from "../../tracking/third-party/analytics";
 import { recordVisitEvent } from "../../tracking/visits/visitEvents";
 import { getCurrentVisitEventContext } from "../../tracking/visits/visitSession";
-import { getActiveAustralianTimeZoneOptions } from "../../shared/enquiry/timeZones";
+
+type EnquiryFormProps = {
+  timeZoneOptions: readonly TimeZoneOption[];
+};
 
 type SubmitStatus = "idle" | "sending" | "success" | "error";
 
-type EnquiryPathOption = {
-  bookingType?: BookingType;
-  enquiryType: EnquiryType;
-  submitLabel: string;
-  title: string;
-  value: ContactPath;
-};
-
-type EnquiryFormProps = {
-  initialRenderAt: string;
-};
-
-const enquiryPathOptions: readonly EnquiryPathOption[] = [
+const enquiryPathOptions = [
   {
     ...contactPaths.question,
     submitLabel: "Send message",
@@ -52,93 +36,38 @@ const enquiryPathOptions: readonly EnquiryPathOption[] = [
   },
 ];
 
-const crisisSupportHref = publicRoutePaths.crisisSupport;
+async function sendEnquiry(form: HTMLFormElement) {
+  const visit = getCurrentVisitEventContext();
+  const response = await fetch(form.action, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      ...Object.fromEntries(new FormData(form)),
+      analyticsPageViewId: visit?.pageViewId,
+      analyticsVisitId: visit?.visitId,
+    }),
+  });
 
-function isEnquiryPath(value: FormDataEntryValue | null): value is ContactPath {
-  return typeof value === "string" && Boolean(findContactPath(value));
+  return response.ok && (await response.json())?.ok === true;
 }
 
-function getFormText(formData: FormData, fieldName: string) {
-  const value = formData.get(fieldName);
-  return typeof value === "string" ? value.trim() : "";
+function revealError(element: HTMLDivElement | null) {
+  element?.scrollIntoView({ behavior: "instant", block: "nearest" });
 }
 
-function buildEnquiryPayload(formData: FormData) {
-  const analyticsContext = getCurrentVisitEventContext();
+function focusConfirmation(element: HTMLDivElement | null) {
+  if (!element) return;
 
-  return {
-    analyticsPageViewId: analyticsContext?.pageViewId ?? "",
-    analyticsVisitId: analyticsContext?.visitId ?? "",
-    availability: getFormText(formData, "availability"),
-    bookingType: getFormText(formData, "bookingType"),
-    email: getFormText(formData, "email"),
-    enquiryType: getFormText(formData, "enquiryType"),
-    message: getFormText(formData, "message"),
-    mobile: getFormText(formData, "mobile"),
-    name: getFormText(formData, "name"),
-    timeZone: getFormText(formData, "timeZone"),
-    website: getFormText(formData, "website"),
-  };
-}
-
-function RequiredMark() {
-  return (
-    <>
-      <span aria-hidden="true"> *</span>
-      <span className="contact-page__sr-only"> (required)</span>
-    </>
-  );
-}
-
-function FormField({
-  children,
-  id,
-  label,
-  required = false,
-  wide = false,
-}: {
-  children: ReactNode;
-  id: string;
-  label: string;
-  required?: boolean;
-  wide?: boolean;
-}) {
-  return (
-    <div
-      className={
-        "contact-page__form-field" +
-        (wide ? " contact-page__form-field--wide" : "")
-      }
-    >
-      <label htmlFor={id}>
-        {label}
-        {required ? <RequiredMark /> : null}
-      </label>
-      {children}
-    </div>
-  );
+  element.focus({ preventScroll: true });
+  element.scrollIntoView({ behavior: "instant", block: "center" });
 }
 
 function EnquirySuccess() {
-  const statusRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const statusElement = statusRef.current;
-
-    // Position the focused confirmation clear of the sticky site header.
-    statusElement?.focus({ preventScroll: true });
-    statusElement?.scrollIntoView({
-      behavior: "instant",
-      block: "center",
-      inline: "nearest",
-    });
-  }, []);
-
   return (
     <section className="contact-page__success">
       <div
         className="contact-page__success-status"
-        ref={statusRef}
+        ref={focusConfirmation}
         role="status"
         tabIndex={-1}
       >
@@ -156,114 +85,72 @@ function EnquirySuccess() {
   );
 }
 
-export default function EnquiryForm({ initialRenderAt }: EnquiryFormProps) {
-  const formRef = useRef<HTMLFormElement>(null);
-  const enquiryStartTrackedRef = useRef(false);
-  const submissionInProgressRef = useRef(false);
-  const [selectedPath, setSelectedPath] = useState<ContactPath | "">("");
-  const [hasHydrated, setHasHydrated] = useState(false);
+export default function EnquiryForm({ timeZoneOptions }: EnquiryFormProps) {
+  const pathRef = useRef<HTMLSelectElement>(null);
+  const enquiryStarted = useRef(false);
+  const submissionInProgress = useRef(false);
+  const [selectedPath, setSelectedPath] = useState<string>();
   const [submitStatus, setSubmitStatus] = useState<SubmitStatus>("idle");
-  const timeZoneOptions = getActiveAustralianTimeZoneOptions(
-    hasHydrated ? new Date() : new Date(initialRenderAt),
-  );
 
   useEffect(() => {
-    const formElement = formRef.current;
-
-    if (formElement) {
-      const formData = new FormData(formElement);
-      const restoredPath = formData.get("contactPath");
-
-      if (isEnquiryPath(restoredPath)) {
-        setSelectedPath(restoredPath);
-      }
-    }
-
-    setHasHydrated(true);
+    // Keep a choice made in the native form before React took over.
+    setSelectedPath(pathRef.current?.value ?? "");
   }, []);
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submissionInProgress.current) return;
 
-    if (submissionInProgressRef.current) {
-      return;
-    }
-
-    const formElement = event.currentTarget;
-
-    submissionInProgressRef.current = true;
+    submissionInProgress.current = true;
+    const pending = sendEnquiry(event.currentTarget);
     setSubmitStatus("sending");
+    const sent = await pending.catch(() => false);
+    submissionInProgress.current = false;
 
-    try {
-      const response = await fetch("/api/enquiry", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(buildEnquiryPayload(new FormData(formElement))),
-      });
+    setSubmitStatus(sent ? "success" : "error");
+    if (sent) trackSuccessfulEnquirySubmission("contact");
+  }
 
-      if (!response.ok) {
-        throw new Error("Enquiry submission failed.");
-      }
-
-      trackSuccessfulEnquirySubmission("contact");
-      formElement.reset();
-      setSelectedPath("");
-      setSubmitStatus("success");
-    } catch {
-      setSubmitStatus("error");
-    } finally {
-      submissionInProgressRef.current = false;
-    }
-  };
-
-  const handleFormInput = (event: FormEvent<HTMLFormElement>) => {
+  function handleFormInput(event: FormEvent<HTMLFormElement>) {
     const target = event.target;
+    if (enquiryStarted.current || target === pathRef.current) return;
+    if (target instanceof HTMLInputElement && target.name === "website") return;
 
-    if (
-      enquiryStartTrackedRef.current ||
-      ((target instanceof HTMLInputElement || target instanceof HTMLSelectElement) &&
-        ["contactPath", "website"].includes(target.name))
-    ) {
-      return;
-    }
-
-    enquiryStartTrackedRef.current = true;
+    enquiryStarted.current = true;
     trackEnquiryStarted();
     recordVisitEvent("enquiry_started", {});
-  };
+  }
 
-  const handleEnquiryPathChange = (value: ContactPath) => {
-    trackContactOptionSelected(value);
-    recordVisitEvent("contact_option_selected", { option: value });
-    setSelectedPath(value);
+  function handlePathChange(value: string) {
+    const path = findContactPath(value);
+    if (!path) return;
+
+    setSelectedPath(path.value);
     setSubmitStatus("idle");
-  };
+    trackContactOptionSelected(path.value);
+    recordVisitEvent("contact_option_selected", { option: path.value });
+  }
 
   if (submitStatus === "success") {
     return <EnquirySuccess />;
   }
 
-  const selectedOption = enquiryPathOptions.find(
-    (option) => option.value === selectedPath,
-  );
-  const isConsult = selectedPath === contactPaths.consult.value;
+  const nativeForm = selectedPath === undefined;
+  const selectedOption = enquiryPathOptions.find(option => option.value === selectedPath);
   const isBooking = selectedOption?.enquiryType === enquiryTypes.booking.value;
-  const showBookingFields = isBooking || !hasHydrated;
-  const showConsultMobile = isConsult || !hasHydrated;
+  const isConsult = selectedPath === contactPaths.consult.value;
+  const sending = submitStatus === "sending";
 
   return (
     <form
       action="/api/enquiry"
-      aria-busy={submitStatus === "sending"}
+      aria-busy={sending}
       aria-labelledby="contact-form-title"
       className="contact-page__form"
       data-clarity-mask="true"
       method="post"
       onInputCapture={handleFormInput}
       onSubmit={handleSubmit}
-      ref={formRef}
     >
       <input
         aria-hidden="true"
@@ -273,27 +160,15 @@ export default function EnquiryForm({ initialRenderAt }: EnquiryFormProps) {
         tabIndex={-1}
       />
 
-      <div className="contact-page__form-details">
-        <input
-          name="enquiryType"
-          type="hidden"
-          value={selectedOption?.enquiryType ?? ""}
-        />
-        {selectedOption?.bookingType ? (
-          <input
-            name="bookingType"
-            type="hidden"
-            value={selectedOption.bookingType}
-          />
-        ) : null}
-
+      <fieldset className="contact-page__form-details" disabled={sending}>
         <div className="contact-page__form-start">
-          <h2 className="contact-page__form-eyebrow site-label site-label--large" id="contact-form-title" data-visit-section="contact_form">
+          <h2 className="site-label site-label--large" id="contact-form-title" data-visit-section="contact_form">
             Contact Vive Counselling
           </h2>
 
           <div className="contact-page__form-fields">
-            <FormField id="contact-name" label="Name" required>
+            <label className="contact-page__form-field">
+              <span>Name</span>
               <input
                 autoComplete="name"
                 id="contact-name"
@@ -303,9 +178,10 @@ export default function EnquiryForm({ initialRenderAt }: EnquiryFormProps) {
                 required
                 type="text"
               />
-            </FormField>
+            </label>
 
-            <FormField id="contact-email" label="Email" required>
+            <label className="contact-page__form-field">
+              <span>Email</span>
               <input
                 autoComplete="email"
                 id="contact-email"
@@ -315,9 +191,10 @@ export default function EnquiryForm({ initialRenderAt }: EnquiryFormProps) {
                 required
                 type="email"
               />
-            </FormField>
+            </label>
 
-            <FormField id="contact-message" label="Your message" required wide>
+            <label className="contact-page__form-field contact-page__form-field--wide">
+              <span>Your message</span>
               <textarea
                 id="contact-message"
                 maxLength={enquiryFieldLimits.message}
@@ -325,7 +202,7 @@ export default function EnquiryForm({ initialRenderAt }: EnquiryFormProps) {
                 required
                 rows={4}
               />
-            </FormField>
+            </label>
           </div>
         </div>
 
@@ -333,41 +210,24 @@ export default function EnquiryForm({ initialRenderAt }: EnquiryFormProps) {
           <select
             aria-label="How would you like to start?"
             data-visit-section="contact_options"
+            defaultValue=""
             id="contact-path"
             name="contactPath"
-            onChange={(event) => {
-              const value = event.currentTarget.value;
-
-              if (isEnquiryPath(value)) {
-                handleEnquiryPathChange(value);
-              }
-            }}
+            onChange={event => handlePathChange(event.currentTarget.value)}
+            ref={pathRef}
             required
-            value={selectedPath}
           >
-            <option disabled value="">
-              Choose an option
-            </option>
-            {enquiryPathOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.title}
-              </option>
+            <option disabled value="">Choose an option</option>
+            {enquiryPathOptions.map(({ title, value }) => (
+              <option key={value} value={value}>{title}</option>
             ))}
           </select>
         </div>
 
-        {showBookingFields ? (
+        {(nativeForm || isBooking) && (
           <div className="contact-page__form-fields contact-page__form-fields--conditional">
-            <FormField
-              id="contact-availability"
-              label={
-                hasHydrated
-                  ? "Availability"
-                  : "Availability (required for an appointment or consult)"
-              }
-              required={isBooking}
-              wide
-            >
+            <label className="contact-page__form-field contact-page__form-field--wide">
+              <span>Availability{nativeForm && " (required for an appointment or consult)"}</span>
               <input
                 id="contact-availability"
                 maxLength={enquiryFieldLimits.availability}
@@ -376,67 +236,41 @@ export default function EnquiryForm({ initialRenderAt }: EnquiryFormProps) {
                 required={isBooking}
                 type="text"
               />
-            </FormField>
+            </label>
 
-            {showConsultMobile ? (
-              <FormField
-                id="contact-mobile"
-                label={
-                  hasHydrated
-                    ? "Mobile number"
-                    : "Mobile number (required for a consult)"
-                }
-                required={isConsult}
-              >
+            {(nativeForm || isConsult) && (
+              <label className="contact-page__form-field">
+                <span>Mobile number{nativeForm && " (required for a consult)"}</span>
                 <input
                   autoComplete="tel"
                   id="contact-mobile"
-                  inputMode="tel"
                   maxLength={enquiryFieldLimits.mobile}
                   name="mobile"
                   placeholder="For example: 0412 345 678"
                   required={isConsult}
                   type="tel"
                 />
-              </FormField>
-            ) : null}
+              </label>
+            )}
 
-            <FormField
-              id="contact-timezone"
-              label={
-                hasHydrated
-                  ? "Timezone"
-                  : "Timezone (required for an appointment or consult)"
-              }
-              required={isBooking}
-            >
-              <select
-                defaultValue=""
-                id="contact-timezone"
-                name="timeZone"
-                required={isBooking}
-              >
+            <label className="contact-page__form-field">
+              <span>Timezone{nativeForm && " (required for an appointment or consult)"}</span>
+              <select defaultValue="" id="contact-timezone" name="timeZone" required={isBooking}>
                 <option value="">Select your timezone</option>
-                {timeZoneOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
+                {timeZoneOptions.map(({ label, value }) => (
+                  <option key={value} value={value}>{label}</option>
                 ))}
               </select>
-            </FormField>
+            </label>
           </div>
-        ) : null}
+        )}
 
-        <div className="contact-page__form-actions">
-          <button className="site-button" disabled={submitStatus === "sending"} type="submit">
-            {submitStatus === "sending"
-              ? "Sending..."
-              : selectedOption?.submitLabel ?? "Send enquiry"}
-          </button>
-        </div>
+        <button className="site-button" type="submit">
+          {sending ? "Sending..." : selectedOption?.submitLabel ?? "Send enquiry"}
+        </button>
 
-        {submitStatus === "error" ? (
-          <div className="contact-page__form-error" role="alert">
+        {submitStatus === "error" && (
+          <div className="contact-page__form-error" ref={revealError} role="alert">
             <p>
               {enquiryFailureContent.messageBeforeEmail}{" "}
               <a className="site-text-link" href={`mailto:${enquiryFailureContent.email}`}>
@@ -445,11 +279,11 @@ export default function EnquiryForm({ initialRenderAt }: EnquiryFormProps) {
               {enquiryFailureContent.messageAfterEmail}
             </p>
           </div>
-        ) : null}
-      </div>
+        )}
+      </fieldset>
 
       <p className="contact-page__crisis-note">
-        If you’re in crisis, <Link className="site-text-link" to={crisisSupportHref}>find support now</Link>.
+        If you’re in crisis, <Link className="site-text-link" to={publicRoutePaths.crisisSupport}>find support now</Link>.
       </p>
     </form>
   );
