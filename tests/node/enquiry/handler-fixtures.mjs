@@ -2,11 +2,19 @@ import { handleEnquiry } from "../../../api/enquiry.ts";
 import { createResponse } from "../support/http-response.mjs";
 
 export const generalEnquiry = {
+  contactPath: "question",
   email: "alex@example.com",
-  enquiryType: "general",
   message: "I would like to ask a question.",
   name: "Alex Person",
   website: "",
+};
+
+export const consultEnquiry = {
+  ...generalEnquiry,
+  contactPath: "consult",
+  availability: "Tuesday afternoons",
+  mobile: "0412 345 678",
+  timeZone: "AWST",
 };
 
 export const analyticsContext = {
@@ -41,5 +49,6 @@ export async function submitEnquiry(body, { headers = jsonHeaders, ...overrides 
     ...overrides,
   });
 
-  return { result, deliveries, errors, warnings, events, background };
+  await Promise.all(background);
+  return { result, deliveries, errors, warnings, events };
 }

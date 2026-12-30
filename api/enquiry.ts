@@ -11,7 +11,6 @@ import {
 import {
   sendPublicFailure,
   sendSuccess,
-  sendValidationError,
   type EnquiryResponse,
 } from "../src/server/enquiry/response.ts";
 import { validateEnquiryPayload } from "../src/server/enquiry/validation.ts";
@@ -138,7 +137,6 @@ export async function handleEnquiry(
   }
 
   const payload = getPayloadBody(request);
-  const analyticsContext = getEnquiryAnalyticsContext(payload);
   const validation = validateEnquiryPayload(payload);
 
   if (validation.type === "honeypot") {
@@ -146,9 +144,10 @@ export async function handleEnquiry(
   }
 
   if (validation.type === "invalid") {
-    return sendValidationError(response, responseMode);
+    return sendPublicFailure(response, 400, responseMode);
   }
 
+  const analyticsContext = getEnquiryAnalyticsContext(payload);
   const attemptedEventWork = scheduleEnquiryEvent(
     analyticsContext,
     "enquiry_submit_attempted",

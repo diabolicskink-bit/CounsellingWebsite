@@ -4,7 +4,13 @@ import { enquiryEmail, enquiryFailureMessage } from "../../../src/shared/enquiry
 import { generalEnquiry, jsonHeaders, submitEnquiry } from "./handler-fixtures.mjs";
 
 test("delivers JSON to the configured inbox with server-owned email headers", async () => {
-  const payload = { ...generalEnquiry, subject: "Untrusted subject", to: "other@example.com" };
+  const payload = {
+    ...generalEnquiry,
+    from: "other@example.com",
+    reply_to: "other@example.com",
+    subject: "Untrusted subject",
+    to: "other@example.com",
+  };
   const { result, deliveries } = await submitEnquiry(JSON.stringify(payload), {
     headers: { ...jsonHeaders, host: "vivecounselling.com.au", origin: "https://vivecounselling.com.au" },
   });
@@ -30,7 +36,7 @@ test("quotes the visitor's name safely and escapes multiline booking details in 
   const message = "First & second\r\n<script>";
   const availability = "Monday\n<Friday>";
   const { deliveries } = await submitEnquiry({
-    ...generalEnquiry,
+    email: generalEnquiry.email,
     name: 'Alex "The Great" Person <script>',
     enquiryType: "booking",
     bookingType: "appointment",
@@ -64,12 +70,13 @@ test("missing mail configuration fails before sending and stays out of the publi
   assert.match(JSON.stringify(errors), /RESEND_API_KEY|ENQUIRY_FROM_EMAIL/);
 });
 
-test("network failures give the visitor a safe fallback", async () => {
+test("network failures keep request details out of the response and logs", async () => {
   const { result, errors } = await submitEnquiry(generalEnquiry, {
-    fetch: async () => { throw new Error("network socket reset"); },
+    fetch: async () => { throw new Error(`Request failed for ${generalEnquiry.email}`); },
   });
 
   assert.equal(result.statusCode, 500);
   assert.deepEqual(result.body, { error: enquiryFailureMessage });
   assert.ok(errors.length > 0);
+  assert.ok(!JSON.stringify(errors).includes(generalEnquiry.email));
 });

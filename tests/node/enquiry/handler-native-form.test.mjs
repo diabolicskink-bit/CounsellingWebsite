@@ -1,31 +1,36 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { enquiryEmail } from "../../../src/shared/enquiry/contact.ts";
-import { generalEnquiry, submitEnquiry } from "./handler-fixtures.mjs";
+import { consultEnquiry, generalEnquiry, submitEnquiry } from "./handler-fixtures.mjs";
 
-const headers = { "content-type": "application/x-www-form-urlencoded; charset=UTF-8" };
-const question = { ...generalEnquiry, enquiryType: "", contactPath: "question", message: "Fees & availability?" };
+function submitForm(fields, options) {
+  return submitEnquiry(new URLSearchParams(fields).toString(), {
+    headers: { "content-type": "application/x-www-form-urlencoded; charset=UTF-8" },
+    ...options,
+  });
+}
 
-test("native forms use the selected contact path and deliver the relevant details", async () => {
-  const appointment = { ...question, contactPath: "appointment", availability: "Tuesday afternoons", timeZone: "AWST" };
-  const consult = { ...appointment, contactPath: "consult", mobile: "0412 345 678" };
+test("native forms deliver only the details relevant to the selected contact path", async () => {
+  // Without JavaScript the browser submits every field, even after a change of choice.
+  const form = { ...consultEnquiry, message: "Fees & availability?" };
+  for (const contactPath of ["question", "appointment", "consult"]) {
+    const { result, deliveries } = await submitForm({ ...form, contactPath });
 
-  for (const [form, detail] of [
-    [question, question.message],
-    [appointment, appointment.availability],
-    [consult, consult.mobile],
-  ]) {
-    const { result, deliveries } = await submitEnquiry(new URLSearchParams(form).toString(), { headers });
-
-    assert.equal(result.statusCode, 200, form.contactPath);
+    assert.equal(result.statusCode, 200, contactPath);
     assert.match(result.headers["content-type"], /^text\/html/);
     assert.equal(deliveries.length, 1);
-    assert.ok(deliveries[0].body.text.includes(detail), form.contactPath);
+    const email = deliveries[0].body;
+    assert.ok(email.text.includes(form.message), contactPath);
+    for (const format of ["text", "html"]) {
+      const body = email[format];
+      assert.equal(body.includes(form.availability), contactPath !== "question", `${contactPath} availability in ${format}`);
+      assert.equal(body.includes(form.mobile), contactPath === "consult", `${contactPath} mobile in ${format}`);
+    }
   }
 });
 
 test("native delivery failures offer direct email without exposing configuration", async () => {
-  const { result } = await submitEnquiry(new URLSearchParams(question).toString(), { headers, environment: {} });
+  const { result } = await submitForm(generalEnquiry, { environment: {} });
 
   assert.equal(result.statusCode, 500);
   assert.match(result.headers["content-type"], /^text\/html/);
